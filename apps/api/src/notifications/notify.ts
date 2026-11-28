@@ -309,6 +309,8 @@ export async function emitOperatorAlert(
     });
     if (!result.created) continue;
     created += 1;
+    // An operator's own game already mails them as its creator; the in-app alert stays.
+    if (alert.ownerUid && alert.ownerUid === uid) continue;
     await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, {
       title: alert.title,
       jobId: alert.jobId,
