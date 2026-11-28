@@ -56,7 +56,7 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('A new game gets an art brief and one visual check before its first preview');
     expect(shell).toContain(
-      '`draw.backdrop` for the background, `draw.sprite` with a different named silhouette for each kind of object',
+      '`draw.backdrop` for the background, `draw.sprite` with a different generated kind for each kind of object',
     );
     // 2026-11-28: one build captured 14 times, another fixed nothing.
     expect(shell).toContain('two captures and one fix, however the second frame looks');
