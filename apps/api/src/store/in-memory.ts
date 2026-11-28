@@ -34,7 +34,13 @@ import type {
 } from './records/contribution.js';
 import type { JobCostEntry, JobSeedOutcome } from './records/dispatch.js';
 import { DELETED_ACCOUNT_UID } from './records/identity.js';
-import type { AccountIdentityDeletionResult, ClaimHandleResult, HandleRecord, User } from './records/identity.js';
+import type {
+  AccountIdentityDeletionResult,
+  ClaimHandleResult,
+  HandleRecord,
+  NotificationChannelPatch,
+  User,
+} from './records/identity.js';
 import type { PushSubscriptionRecord, StoredNotification } from './records/notifications.js';
 import type { EditorDraftRecord, GameSaveRecord, PlayAffinityRecord, WorldEntryRecord } from './records/player-data.js';
 import type { CreationLimits, FeaturedPoolConfig, PublicPlayConfig, UsageCounters } from './records/quota.js';
@@ -419,6 +425,10 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
 
   async readProposalsMutedAt(uid: string): Promise<string | null> {
     return this.identityStore.readProposalsMutedAt(uid);
+  }
+
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    return this.identityStore.setNotificationChannels(uid, patch);
   }
 
   async setDiscoveryJournal(uid: string, since: string | null): Promise<void> {

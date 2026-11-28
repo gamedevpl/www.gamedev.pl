@@ -6,6 +6,7 @@ import { normalizeLocale } from './email-templates.js';
 import { createPusherFromEnv, type Pusher } from './pusher.js';
 import { mintUnsubscribeToken, unsubscribeSecretFromEnv } from './unsubscribe-token.js';
 import type { ShareNotificationType, Store, StoredNotification } from '../platform/store.js';
+import { channelAllowed } from './notification-channels.js';
 
 export interface ShareNotice {
   type: ShareNotificationType;
@@ -42,7 +43,7 @@ async function sendEmail(
   if (!mailer || !unsubscribeSecret) return false;
   try {
     const user = await deps.store.getUser(uid);
-    if (!user?.email || user.emailUnsubscribedAt) return false;
+    if (!user?.email || user.emailUnsubscribedAt || !channelAllowed(user, { type }, 'email')) return false;
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';
     const actionUrl = absoluteAppUrl(appBaseUrl, notification.link);
     const unsubscribeUrl = absoluteAppUrl(
@@ -92,7 +93,7 @@ async function sendPush(
   if (!pusher) return;
   try {
     const [user, subscriptions] = await Promise.all([deps.store.getUser(uid), deps.store.listPushSubscriptions(uid)]);
-    if (subscriptions.length === 0) return;
+    if (subscriptions.length === 0 || !channelAllowed(user, { type }, 'push')) return;
     const locale = normalizeLocale(user?.locale);
     const content = sharePushContent(locale, type, params.title, params.actorName);
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';

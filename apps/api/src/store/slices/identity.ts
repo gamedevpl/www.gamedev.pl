@@ -1,6 +1,7 @@
 import { FieldValue, type Firestore } from '@google-cloud/firestore';
 import type { AvatarMode } from '../../platform/creator-profile.js';
 import { stripUndefined } from '../firestore-util.js';
+import { applyChannelPatch, channelPatchPaths, type NotificationChannelPatch } from '../records/identity.js';
 import type { User, HandleRecord, ClaimHandleResult } from '../records/identity.js';
 import { claimHandleInMemory, claimHandleFirestore } from './identity-claim-handle.js';
 import {
@@ -15,57 +16,43 @@ import {
 
 export interface IdentityStore {
   getUser(uid: string): Promise<User | null>;
-
   // Case-insensitive handle lookup.
   getUserByHandle(handle: string): Promise<User | null>;
-
   // Includes cooldown-released rows; getUserByHandle hides those.
   getHandleReservation(handle: string): Promise<HandleRecord | null>;
-
   // Transactional against handles so two creators can't collide.
   claimHandle(uid: string, handle: string, at: string): Promise<ClaimHandleResult>;
-
   // Updates profileName / bio / avatarMode only; handle unchanged.
   updateCreatorProfile(
     uid: string,
     patch: { profileName?: string; bio?: string; avatarMode?: AvatarMode },
   ): Promise<User | null>;
-
   // Drops all handle reservations + profile fields (erasure path).
   releaseCreatorHandles(uid: string, at: string): Promise<string[]>;
-
   // Marks an account for later erasure; deletes nothing yet.
   scheduleAccountDeletion(uid: string, requestedAt: string, scheduledFor: string): Promise<User | null>;
-
   // Removes a pending deletion marker (e.g. person re-signs in).
   cancelAccountDeletion(uid: string): Promise<boolean>;
-
   // Accounts whose recovery window elapsed, oldest deadline first.
   listAccountsDueForDeletion(at: string, limit: number): Promise<User[]>;
-
   // Null on 0 or 2+ matches -- never signs into the wrong account.
   findUserByEmail(email: string): Promise<User | null>;
 
   upsertUser(userData: Partial<User> & { uid: string }): Promise<User>;
-
   // Sets/clears the global email-unsubscribe timestamp (null clears).
   setEmailUnsubscribed(uid: string, at: string | null): Promise<void>;
-
   // Sets/clears the weekly-digest opt-out timestamp (null clears).
   setDigestOptOut(uid: string, at: string | null): Promise<void>;
-
   // Null turns concept proposals back on.
   setProposalsMuted(uid: string, at: string | null): Promise<void>;
-
   // Never cached: a delayed opt-out still spends the creator's money.
   readProposalsMutedAt(uid: string): Promise<string | null>;
-
+  // Writes only the given cells (dotted paths), so concurrent patches never clobber.
+  setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void>;
   // Idempotent; null only when uid has no account.
   ensureRecipientCode(uid: string, at: string): Promise<string | null>;
-
   // Mints a fresh code; the old one stops resolving.
   rotateRecipientCode(uid: string, at: string): Promise<string | null>;
-
   // Null when nothing wears this code, including a rotated-away one.
   getUserByRecipientCode(code: string): Promise<User | null>;
 }
@@ -190,6 +177,7 @@ export class InMemoryIdentityStore implements IdentityStore {
       emailUnsubscribedAt: existing?.emailUnsubscribedAt ?? null,
       digestOptOutAt: existing?.digestOptOutAt ?? null,
       proposalsMutedAt: existing?.proposalsMutedAt ?? null,
+      notificationChannels: existing?.notificationChannels,
       // Carried explicitly -- omitting it silently dropped every activity-hook write.
       activeDays: userData.activeDays ?? existing?.activeDays,
       // Profile fields are never set by sign-in, only claim/update routes.
@@ -228,6 +216,12 @@ export class InMemoryIdentityStore implements IdentityStore {
 
   async readProposalsMutedAt(uid: string): Promise<string | null> {
     return this.users.get(uid)?.proposalsMutedAt ?? null;
+  }
+
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    const user = this.users.get(uid);
+    if (user)
+      this.users.set(uid, { ...user, notificationChannels: applyChannelPatch(user.notificationChannels, patch) });
   }
 
   async ensureRecipientCode(uid: string, at: string): Promise<string | null> {
@@ -473,6 +467,12 @@ export class FirestoreIdentityStore implements IdentityStore {
 
   async setProposalsMuted(uid: string, at: string | null): Promise<void> {
     await this.db.collection('users').doc(uid).set({ proposalsMutedAt: at }, { merge: true });
+    this.forgetUser(uid);
+  }
+
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    const fields = Object.fromEntries(channelPatchPaths(patch).map(([k, v]) => [k, v ?? FieldValue.delete()]));
+    if (Object.keys(fields).length > 0) await this.db.collection('users').doc(uid).update(fields);
     this.forgetUser(uid);
   }
 

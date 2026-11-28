@@ -5,8 +5,9 @@
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Store } from '../platform/store.js';
+import type { Store, User } from '../platform/store.js';
 import { invalidateNotificationCache, readNotificationsCached } from './notification-cache.js';
+import { ChannelPatchSchema, readChannelMatrix, toStoredPatch } from './notification-channels.js';
 
 const MarkReadSchema = z
   .object({
@@ -17,13 +18,19 @@ const MarkReadSchema = z
     message: 'provide ids or all: true',
   });
 
+// Absent keys mean "leave it"; email on undoes a one-click unsubscribe.
 const PreferencesSchema = z.object({
-  /** Weekly creator digest. Absent means "leave it as it is". */
   digest: z.boolean().optional(),
-  /** Notification email in general. Turning this on undoes a one-click unsubscribe. */
   email: z.boolean().optional(),
-  // Concept proposals in the studio thread; off is "ask me less".
   proposals: z.boolean().optional(),
+  channels: ChannelPatchSchema.optional(),
+});
+
+const preferencesView = (user: User | null) => ({
+  digest: !user?.digestOptOutAt,
+  email: !user?.emailUnsubscribedAt,
+  proposals: !user?.proposalsMutedAt,
+  channels: readChannelMatrix(user?.notificationChannels),
 });
 
 export interface NotificationRoutesOptions {
@@ -87,14 +94,8 @@ export async function registerNotificationRoutes(
     if (!request.user) {
       return reply.status(401).send({ error: 'authentication required' });
     }
-    const user = await store.getUser(request.user.uid);
-    return reply.send({
-      // Reported as "is it on", not as the timestamps behind it: a client should not have
-      // to know that off is stored as a date and on as null.
-      digest: !user?.digestOptOutAt,
-      email: !user?.emailUnsubscribedAt,
-      proposals: !user?.proposalsMutedAt,
-    });
+    // "Is it on", not the timestamps behind it.
+    return reply.send(preferencesView(await store.getUser(request.user.uid)));
   });
 
   app.put('/api/me/notification-preferences', async (request, reply) => {
@@ -119,12 +120,7 @@ export async function registerNotificationRoutes(
     if (parsed.data.proposals !== undefined) {
       await store.setProposalsMuted(uid, parsed.data.proposals ? null : now);
     }
-
-    const user = await store.getUser(uid);
-    return reply.send({
-      digest: !user?.digestOptOutAt,
-      email: !user?.emailUnsubscribedAt,
-      proposals: !user?.proposalsMutedAt,
-    });
+    if (parsed.data.channels) await store.setNotificationChannels(uid, toStoredPatch(parsed.data.channels));
+    return reply.send(preferencesView(await store.getUser(uid)));
   });
 }

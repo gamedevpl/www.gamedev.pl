@@ -1949,7 +1949,8 @@
       "unknown": "Nie udało się zaktualizować profilu."
     },
     "accountNavCredentials": "Dane dostępowe",
-    "accountNavAccount": "Konto"
+    "accountNavAccount": "Konto",
+    "accountNavNotifications": "Powiadomienia"
   },
   "pwa": {
     "ariaLabel": "Zainstaluj tę aplikację",
@@ -2481,5 +2482,54 @@
     "attached": "Dołączono: {{seconds}} s. Trafi z tą wiadomością do managed agenta.",
     "local": "{{seconds}} s w tej karcie (do 2 minut). Wysyłane tylko po dołączeniu.",
     "empty": "Zagraj, aby zebrać zapis rozgrywki."
+  },
+  "notificationSettings": {
+    "title": "Powiadomienia",
+    "hint": "Wybierz, co ma do Ciebie trafiać mailem i jako push. Dzwonek w aplikacji zawsze pokazuje wszystko.",
+    "loadError": "Nie udało się wczytać ustawień powiadomień. Spróbuj ponownie później.",
+    "emailMaster": "Wysyłaj mi maile z powiadomieniami",
+    "digest": "Tygodniowe podsumowanie (wszystkie kanały)",
+    "typeColumn": "Rodzaj",
+    "channel": {
+      "email": "E-mail",
+      "push": "Push"
+    },
+    "pushHint": "Push dociera tylko do przeglądarek, w których włączono go z dzwonka.",
+    "group": {
+      "builds": {
+        "label": "Start budowania",
+        "help": "Twoja gra się buduje."
+      },
+      "results": {
+        "label": "Wyniki budowania",
+        "help": "Opublikowana, wymaga zmian, kontrola stanu."
+      },
+      "selfBuilds": {
+        "label": "Rundy z Twojego agenta",
+        "help": "Budowanie i prośby o zmiany, gdy buduje Twój agent. Domyślnie wyłączone; publikacja to nadal wynik budowania."
+      },
+      "collab": {
+        "label": "Propozycje i udostępnianie",
+        "help": "Proponowane zmiany, zaproszenia, przekazania gier."
+      },
+      "follows": {
+        "label": "Obserwowane gry",
+        "help": "Nowa wersja jest dostępna."
+      },
+      "opBuilds": {
+        "label": "Operator: kolejka budowania",
+        "help": "Gotowe do przeglądu, błędy, zawieszone buildy."
+      },
+      "opOwn": {
+        "label": "Operator: Twoje własne gry",
+        "help": "Alerty kolejki o grach, które budujesz sam. Domyślnie wyłączone."
+      },
+      "opQueue": {
+        "label": "Operator: społeczność",
+        "help": "Lista oczekujących, zgłoszenia, przeglądy."
+      }
+    },
+    "unavailable": "Jeszcze niedostępne",
+    "saveError": "Nie udało się zapisać zmiany. Nic nie zmieniono, spróbuj ponownie."
   }
 }

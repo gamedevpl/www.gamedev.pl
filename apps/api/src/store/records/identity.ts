@@ -1,5 +1,43 @@
 import type { AvatarMode } from '../../platform/creator-profile.js';
 
+export type NotificationChannel = 'email' | 'push';
+export type NotificationGroup =
+  'builds' | 'results' | 'selfBuilds' | 'collab' | 'follows' | 'opBuilds' | 'opOwn' | 'opQueue';
+export type NotificationChannelPrefs = Partial<
+  Record<NotificationGroup, Partial<Record<NotificationChannel, boolean>>>
+>;
+// Null resets a cell to its default.
+export type NotificationChannelPatch = Partial<
+  Record<NotificationGroup, Partial<Record<NotificationChannel, boolean | null>>>
+>;
+
+// Firestore dotted paths for each patched cell.
+export function channelPatchPaths(patch: NotificationChannelPatch): [string, boolean | null][] {
+  return Object.entries(patch).flatMap(([group, cells]) =>
+    Object.entries(cells ?? {}).map(([channel, value]): [string, boolean | null] => [
+      `notificationChannels.${group}.${channel}`,
+      value ?? null,
+    ]),
+  );
+}
+
+export function applyChannelPatch(
+  current: NotificationChannelPrefs | undefined,
+  patch: NotificationChannelPatch,
+): NotificationChannelPrefs {
+  const next: NotificationChannelPrefs = { ...current };
+  for (const [group, cells] of Object.entries(patch) as [NotificationGroup, Record<string, boolean | null>][]) {
+    const cell: Partial<Record<NotificationChannel, boolean>> = { ...next[group] };
+    for (const [channel, value] of Object.entries(cells) as [NotificationChannel, boolean | null][]) {
+      if (value === null) delete cell[channel];
+      else cell[channel] = value;
+    }
+    if (Object.keys(cell).length > 0) next[group] = cell;
+    else delete next[group];
+  }
+  return next;
+}
+
 export interface User {
   uid: string;
   email?: string;
@@ -25,6 +63,8 @@ export interface User {
   digestOptOutAt?: string | null;
   // Set when the creator asked for no more concept proposals (NP-1v).
   proposalsMutedAt?: string | null;
+  // Per-group email/push choices; a missing cell means on.
+  notificationChannels?: NotificationChannelPrefs;
   /**
    * Recent days (`yyyy-mm-dd`) on which this account made an authenticated request,
    * newest first and capped at `ACTIVE_DAYS_KEPT`.
