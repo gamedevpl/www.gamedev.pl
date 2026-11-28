@@ -2529,6 +2529,7 @@
         "help": "Lista oczekujących, zgłoszenia, przeglądy."
       }
     },
-    "unavailable": "Jeszcze niedostępne"
+    "unavailable": "Jeszcze niedostępne",
+    "saveError": "Nie udało się zapisać zmiany. Nic nie zmieniono, spróbuj ponownie."
   }
 }

@@ -109,4 +109,17 @@ describe('NotificationSettingsPanel', () => {
     });
     expect(container.querySelectorAll('tr[data-group="follows"] td input')).toHaveLength(1);
   });
+
+  it('says so when a save fails', async () => {
+    api.updateNotificationPreferences.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      root.render(createElement(NotificationSettingsPanel));
+      await flush();
+    });
+    await act(async () => {
+      container.querySelector<HTMLInputElement>('tr[data-group="builds"] td input')!.click();
+      await flush();
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not save');
+  });
 });

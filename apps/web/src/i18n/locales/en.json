@@ -2513,6 +2513,7 @@
         "help": "Waitlist, reports, review sweeps."
       }
     },
-    "unavailable": "Not available yet"
+    "unavailable": "Not available yet",
+    "saveError": "Could not save that change. Nothing was changed; please try again."
   }
 }

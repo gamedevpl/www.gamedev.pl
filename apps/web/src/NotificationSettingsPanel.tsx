@@ -23,6 +23,7 @@ export function NotificationSettingsPanel() {
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     fetchNotificationPreferences()
@@ -35,8 +36,9 @@ export function NotificationSettingsPanel() {
     setBusy(true);
     try {
       setPrefs(await updateNotificationPreferences(change));
+      setSaveFailed(false);
     } catch {
-      setFailed(true);
+      setSaveFailed(true);
     } finally {
       setBusy(false);
     }
@@ -50,6 +52,11 @@ export function NotificationSettingsPanel() {
   return (
     <section className="notif-settings" aria-label={t('notificationSettings.title')}>
       <p className="notif-settings-hint">{t('notificationSettings.hint')}</p>
+      {saveFailed && (
+        <p className="notif-settings-error" role="alert">
+          {t('notificationSettings.saveError')}
+        </p>
+      )}
       <label className="notif-settings-switch">
         <input
           type="checkbox"
