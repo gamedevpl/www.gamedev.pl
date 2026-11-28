@@ -22,6 +22,7 @@ describe('buildPrompt for a new game on the shell lane', () => {
       expect(shell).toContain(check);
       expect(shell).toContain('two captures and one fix, no more');
       expect(shell).toContain('draw every game object with `draw.sprite(kind, x, y, size, { seed, color })`');
+      expect(shell).toContain('four mushroom species are four looks');
       expect(shell).not.toContain(rough);
       expect(shell).toContain('`end` straight after the submit returns');
     }
