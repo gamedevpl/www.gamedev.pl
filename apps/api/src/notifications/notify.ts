@@ -309,6 +309,7 @@ export async function emitOperatorAlert(
     });
     if (!result.created) continue;
     created += 1;
+    if (alert.ownerUid === uid) continue; // own game: creator mail covers it
     await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, {
       title: alert.title,
       jobId: alert.jobId,
@@ -316,7 +317,6 @@ export async function emitOperatorAlert(
     });
     await maybePush(deps, uid, result.notification);
   }
-
   return { created };
 }
 
