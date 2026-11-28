@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AccountDeletionControl } from './AccountDeletionControl.js';
+import { NotificationSettingsPanel } from './NotificationSettingsPanel.js';
 import { PixelIcon } from './PixelIcon.js';
 import { RecipientCodePanel } from './RecipientCodePanel.js';
 import { StudioCreatorAgentKeyPanel } from './surfaces/studio/StudioCreatorAgentKeyPanel.js';
 import { StudioOAuthClientsPanel } from './surfaces/studio/StudioOAuthClientsPanel.js';
 import { StudioPatPanel } from './surfaces/studio/StudioPatPanel.js';
 
-type AccountSettingsSection = 'credentials' | 'account';
+type AccountSettingsSection = 'credentials' | 'notifications' | 'account';
 
 export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -17,11 +18,9 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [section, setSection] = useState<AccountSettingsSection>('credentials');
-
   useEffect(() => {
     if (isOpen) setSection('credentials');
   }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -39,10 +38,10 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const sections: { id: AccountSettingsSection; icon: 'lock' | 'user'; label: string }[] = [
+  const sections: { id: AccountSettingsSection; icon: 'lock' | 'user' | 'signal'; label: string }[] = [
     { id: 'account', icon: 'user', label: t('creatorProfile.accountNavAccount') },
     { id: 'credentials', icon: 'lock', label: t('creatorProfile.accountNavCredentials') },
+    { id: 'notifications', icon: 'signal', label: t('creatorProfile.accountNavNotifications') },
   ];
 
   return createPortal(
@@ -61,7 +60,6 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
         <header className="claim-handle-modal-head">
           <h2 id={headingId}>{t('creatorProfile.accountSettings')}</h2>
         </header>
-
         <div className="account-settings-body">
           <nav className="account-settings-nav" aria-label={t('creatorProfile.accountSettings')}>
             {sections.map((entry) => (
@@ -78,7 +76,6 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
               </button>
             ))}
           </nav>
-
           <div className="account-settings-panel" data-section="credentials" hidden={section !== 'credentials'}>
             <p className="studio-rail-credentials-hint">{t('studioPanel.rail.credentialsHint')}</p>
             <div className="studio-rail-credentials-body">
@@ -86,6 +83,9 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
               <StudioPatPanel />
               <StudioOAuthClientsPanel />
             </div>
+          </div>
+          <div className="account-settings-panel" data-section="notifications" hidden={section !== 'notifications'}>
+            {section === 'notifications' && <NotificationSettingsPanel />}
           </div>
           <div className="account-settings-panel" data-section="account" hidden={section !== 'account'}>
             <RecipientCodePanel />

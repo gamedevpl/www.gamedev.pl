@@ -1,5 +1,12 @@
 import type { AvatarMode } from '../../platform/creator-profile.js';
 
+export type NotificationChannel = 'email' | 'push';
+export type NotificationGroup =
+  'builds' | 'results' | 'selfBuilds' | 'collab' | 'follows' | 'opBuilds' | 'opOwn' | 'opQueue';
+export type NotificationChannelPrefs = Partial<
+  Record<NotificationGroup, Partial<Record<NotificationChannel, boolean>>>
+>;
+
 export interface User {
   uid: string;
   email?: string;
@@ -25,6 +32,8 @@ export interface User {
   digestOptOutAt?: string | null;
   // Set when the creator asked for no more concept proposals (NP-1v).
   proposalsMutedAt?: string | null;
+  // Per-group email/push choices; a missing cell means on.
+  notificationChannels?: NotificationChannelPrefs;
   /**
    * Recent days (`yyyy-mm-dd`) on which this account made an authenticated request,
    * newest first and capped at `ACTIVE_DAYS_KEPT`.

@@ -24,6 +24,7 @@ import {
   type OperatorEmailParams,
 } from './operator-email-templates.js';
 import { createMailerFromEnv, type Mailer } from './mailer.js';
+import { channelAllowed } from './notification-channels.js';
 import { invalidateNotificationCache } from './notification-cache.js';
 import type { JobAlert } from './operator-alerts.js';
 import { gameOwnerUid } from '../platform/game-access-resolve.js';
@@ -141,8 +142,7 @@ export async function maybeSendEmail(deps: EmitDeps, uid: string, notification: 
   if (!mailer || !unsubscribeSecret) return false;
   try {
     const user = await deps.store.getUser(uid);
-    if (!user?.email || user.emailUnsubscribedAt) return false;
-    if (notification.type === 'creator.digest' && user.digestOptOutAt) return false;
+    if (!user?.email || user.emailUnsubscribedAt || !channelAllowed(user, notification, 'email')) return false;
 
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';
     const actionUrl = absoluteAppUrl(appBaseUrl, notification.link);
@@ -203,11 +203,8 @@ export async function maybePush(deps: EmitDeps, uid: string, notification: Store
   try {
     const [user, subscriptions] = await Promise.all([deps.store.getUser(uid), deps.store.listPushSubscriptions(uid)]);
     if (subscriptions.length === 0 || notification.type.startsWith('share.')) return;
-    // The digest opt-out is per-notification, not per-channel: someone who asked to stop
-    // the weekly summary meant the summary, not just the email carrying it. Without this
-    // an unsubscribed creator keeps getting pushed every Monday, which is the version of
-    // this bug they cannot fix from their inbox.
-    if (notification.type === 'creator.digest' && user?.digestOptOutAt) return;
+    // Digest opt-out covers every channel, so channelAllowed checks it too.
+    if (!channelAllowed(user, notification, 'push')) return;
 
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';
     const locale = normalizeLocale(user?.locale);
@@ -301,17 +298,22 @@ export async function emitOperatorAlert(
         title: alert.title,
         jobId: String(alert.jobId),
         ...(alert.stall ? { detail: alert.stall } : {}),
+        ...(alert.ownerUid === uid ? { own: '1' } : {}),
       },
       link: OPERATOR_ALERT_LINK,
     });
     if (!result.created) continue;
     created += 1;
-    if (alert.ownerUid === uid) continue; // own game: creator mail covers it
-    await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, {
-      title: alert.title,
-      jobId: alert.jobId,
-      ...(alert.stall ? { detail: alert.stall } : {}),
-    });
+    // Own game: opOwn group decides, off unless the operator opted in.
+    const ownMuted =
+      alert.ownerUid === uid && !channelAllowed(await deps.store.getUser(uid), result.notification, 'email');
+    if (!ownMuted) {
+      await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, {
+        title: alert.title,
+        jobId: alert.jobId,
+        ...(alert.stall ? { detail: alert.stall } : {}),
+      });
+    }
     await maybePush(deps, uid, result.notification);
   }
   return { created };
@@ -455,7 +457,8 @@ export async function sendOperatorEmail(
 
   try {
     const user = await deps.store.getUser(uid);
-    if (!user?.email) return;
+    // Explicit opt-out from Settings, unlike the email-link unsubscribe.
+    if (!user?.email || !channelAllowed(user, { type }, 'email')) return;
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';
     const actionUrl = absoluteAppUrl(appBaseUrl, link);
     await mailer.send(operatorNotificationMessage(user.email, type, { ...params, actionUrl }));
@@ -476,7 +479,7 @@ export interface SubmissionNotificationEvent {
   statusToken: string;
   /** Present for `submission.published`: deep-link straight to the playable game. */
   slug?: string;
-  quiet?: boolean;
+  selfBuilt?: boolean;
 }
 
 export interface FollowedGameNotificationEvent {
@@ -612,20 +615,15 @@ export async function emitSubmissionNotification(
     createdAt: now,
     titleKey: `notifications.${event.type}.title`,
     bodyKey: `notifications.${event.type}.body`,
-    params: { title: event.gameTitle },
+    params: { title: event.gameTitle, ...(event.selfBuilt ? { builder: 'self' } : {}) },
     link,
   });
 
-  if (event.quiet) return { created };
   // Email is best effort and idempotent via emailedAt; a failed send retries.
   await maybeSendEmail(deps, event.uid, notification);
 
-  // Fan out to Web Push (best effort). Only on a freshly created notification —
-  // push is a transient "ping", so re-emitting an already-delivered one would just
-  // re-ping every device; the in-app + email records already cover durability.
-  if (created) {
-    await maybePush(deps, event.uid, notification);
-  }
+  // Push only when fresh: a re-emit would re-ping every device.
+  if (created) await maybePush(deps, event.uid, notification);
 
   return { created };
 }
@@ -704,7 +702,7 @@ export async function notifyOnTransition(
     gameTitle: submission.title,
     statusToken,
     slug: status.status === 'published' ? (status as SubmissionPublishedResponse).slug : undefined,
-    quiet: submission.builder === 'self' && event !== 'submission.published',
+    selfBuilt: submission.builder === 'self',
   });
   await deps.store.setSubmissionNotifiedStatus(submission.jobId, status.status);
   // Stamp the finish line the first time we see it, so build times can be measured

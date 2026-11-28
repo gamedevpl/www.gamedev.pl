@@ -55,15 +55,17 @@ export async function clearNotifications(target: string[] | 'all'): Promise<void
   });
 }
 
-/** What this account has chosen to receive. `true` means "send it". */
+// `true` means "send it"; email false is the one-click unsubscribe.
 export type NotificationPreferences = {
-  /** The weekly summary of how the creator's games are doing. */
   digest: boolean;
-  /** Notification email in general; `false` is the one-click unsubscribe. */
   email: boolean;
-  // Concept proposals in the studio thread; `false` is "ask me less".
   proposals?: boolean;
+  channels?: ChannelMatrix;
 };
+
+export type NotificationChannelGroup =
+  'builds' | 'results' | 'selfBuilds' | 'collab' | 'follows' | 'opBuilds' | 'opOwn' | 'opQueue';
+export type ChannelMatrix = Record<NotificationChannelGroup, { email: boolean; push: boolean }>;
 
 export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
   const response = await fetch(`${API_BASE}/api/me/notification-preferences`, { credentials: 'include' });
@@ -75,11 +77,7 @@ type PreferencesListener = (prefs: NotificationPreferences) => void;
 
 const preferencesListeners = new Set<PreferencesListener>();
 
-/**
- * Two surfaces carry the same switches -- the bell and the studio's proposal card -- and
- * each held its own copy, so toggling one left the other showing yesterday's answer until
- * a reload. Anything that reads a preference subscribes; every write tells them.
- */
+// Several surfaces show these switches; every write tells all of them.
 export function onNotificationPreferencesChanged(listener: PreferencesListener): () => void {
   preferencesListeners.add(listener);
   return () => {
@@ -87,12 +85,11 @@ export function onNotificationPreferencesChanged(listener: PreferencesListener):
   };
 }
 
-/**
- * Updates only the switches named. Omitting one leaves it as it is, so this client cannot
- * reset a preference it does not know about.
- */
+// Only the named switches change, so unknown ones are never reset.
 export async function updateNotificationPreferences(
-  changes: Partial<NotificationPreferences>,
+  changes: Partial<Omit<NotificationPreferences, 'channels'>> & {
+    channels?: Partial<Record<NotificationChannelGroup, Partial<{ email: boolean; push: boolean }>>>;
+  },
 ): Promise<NotificationPreferences> {
   const response = await fetch(`${API_BASE}/api/me/notification-preferences`, {
     method: 'PUT',

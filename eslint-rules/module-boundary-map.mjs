@@ -741,6 +741,7 @@ const FILE_BUCKET = {
 
   // notifications
   'notification-cache': 'notifications',
+  'notification-channels': 'notifications',
   notify: 'notifications',
   notifications: 'notifications',
   'game-follow-notify': 'notifications',

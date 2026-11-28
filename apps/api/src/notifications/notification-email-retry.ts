@@ -1,6 +1,7 @@
 import { createMailerFromEnv } from './mailer.js';
 import type { EmitDeps } from './notify.js';
 import { maybeSendEmail } from './notify.js';
+import { channelAllowed } from './notification-channels.js';
 import { retryShareNotificationEmail } from './notify-share.js';
 import { TRANSFER_INVITE_TTL_MS } from '../store/records/game-transfer.js';
 import { unsubscribeSecretFromEnv } from './unsubscribe-token.js';
@@ -65,7 +66,7 @@ export async function retryPendingNotificationEmails(
       continue;
     }
     const user = await deps.store.getUser(uid);
-    if (!user?.email || user.emailUnsubscribedAt || (notification.type === 'creator.digest' && user.digestOptOutAt)) {
+    if (!user?.email || user.emailUnsubscribedAt || !channelAllowed(user, notification, 'email')) {
       await deps.store.markNotificationEmailed(uid, notification.id);
       skipped += 1;
       continue;

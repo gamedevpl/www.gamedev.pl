@@ -95,7 +95,7 @@ describe('AccountSettingsModal', () => {
     const order = [...document.body.querySelectorAll('.account-settings-nav-item')].map((el) =>
       el.getAttribute('data-section'),
     );
-    expect(order).toEqual(['account', 'credentials']);
+    expect(order).toEqual(['account', 'credentials', 'notifications']);
     expect(panel('credentials')?.hidden).toBe(false);
   });
 

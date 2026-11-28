@@ -1935,7 +1935,8 @@
       "unknown": "Could not update the profile."
     },
     "accountNavCredentials": "Credentials",
-    "accountNavAccount": "Account"
+    "accountNavAccount": "Account",
+    "accountNavNotifications": "Notifications"
   },
   "pwa": {
     "ariaLabel": "Install this app",
@@ -2465,5 +2466,52 @@
     "attached": "Attached: {{seconds}} s. Sent with this message to the managed agent.",
     "local": "{{seconds}} s kept in this tab (up to 2 minutes). Sent only when attached.",
     "empty": "Play the game to collect a recording."
+  },
+  "notificationSettings": {
+    "title": "Notifications",
+    "hint": "Choose what reaches you by email and push. The bell in the app always shows everything.",
+    "loadError": "Could not load notification settings. Try again later.",
+    "emailMaster": "Send me notification emails",
+    "digest": "Weekly summary (all channels)",
+    "typeColumn": "Type",
+    "channel": {
+      "email": "Email",
+      "push": "Push"
+    },
+    "pushHint": "Push only reaches browsers where you turned it on from the bell.",
+    "group": {
+      "builds": {
+        "label": "Build started",
+        "help": "Your game is building."
+      },
+      "results": {
+        "label": "Build results",
+        "help": "Published, needs changes, health checks."
+      },
+      "selfBuilds": {
+        "label": "Rounds from your own agent",
+        "help": "Building and needs changes when your agent builds. Off by default; publishing still counts as a build result."
+      },
+      "collab": {
+        "label": "Proposals and sharing",
+        "help": "Proposed changes, editor invites, transfers."
+      },
+      "follows": {
+        "label": "Games you follow",
+        "help": "A new version is live."
+      },
+      "opBuilds": {
+        "label": "Operator: build queue",
+        "help": "Ready for review, failed, stuck builds."
+      },
+      "opOwn": {
+        "label": "Operator: your own games",
+        "help": "Queue alerts about games you build yourself. Off by default."
+      },
+      "opQueue": {
+        "label": "Operator: community",
+        "help": "Waitlist, reports, review sweeps."
+      }
+    }
   }
 }
