@@ -13,6 +13,8 @@ import './notification-settings.css';
 const CREATOR_GROUPS: NotificationChannelGroup[] = ['builds', 'results', 'selfBuilds', 'collab', 'follows'];
 const OPERATOR_GROUPS: NotificationChannelGroup[] = ['opBuilds', 'opOwn', 'opQueue'];
 const CHANNELS = ['email', 'push'] as const;
+// Followed-game email is not sent yet; push only.
+const UNSUPPORTED = new Set(['follows:email']);
 
 // Per-group email/push matrix; operator mail ignores the creator unsubscribe.
 export function NotificationSettingsPanel() {
@@ -86,13 +88,17 @@ export function NotificationSettingsPanel() {
               </th>
               {CHANNELS.map((channel) => (
                 <td key={channel}>
-                  <input
-                    type="checkbox"
-                    aria-label={`${t(`notificationSettings.group.${group}.label`)}: ${t(`notificationSettings.channel.${channel}`)}`}
-                    checked={channels[group][channel]}
-                    disabled={busy || (channel === 'email' && !prefs.email && !OPERATOR_GROUPS.includes(group))}
-                    onChange={() => void save({ channels: { [group]: { [channel]: !channels[group][channel] } } })}
-                  />
+                  {UNSUPPORTED.has(`${group}:${channel}`) ? (
+                    <span aria-label={t('notificationSettings.unavailable')}>—</span>
+                  ) : (
+                    <input
+                      type="checkbox"
+                      aria-label={`${t(`notificationSettings.group.${group}.label`)}: ${t(`notificationSettings.channel.${channel}`)}`}
+                      checked={channels[group][channel]}
+                      disabled={busy || (channel === 'email' && !prefs.email && !OPERATOR_GROUPS.includes(group))}
+                      onChange={() => void save({ channels: { [group]: { [channel]: !channels[group][channel] } } })}
+                    />
+                  )}
                 </td>
               ))}
             </tr>

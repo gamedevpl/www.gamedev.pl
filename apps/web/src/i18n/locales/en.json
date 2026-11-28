@@ -2512,6 +2512,7 @@
         "label": "Operator: community",
         "help": "Waitlist, reports, review sweeps."
       }
-    }
+    },
+    "unavailable": "Not available yet"
   }
 }

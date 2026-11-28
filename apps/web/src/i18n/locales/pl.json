@@ -2528,6 +2528,7 @@
         "label": "Operator: społeczność",
         "help": "Lista oczekujących, zgłoszenia, przeglądy."
       }
-    }
+    },
+    "unavailable": "Jeszcze niedostępne"
   }
 }

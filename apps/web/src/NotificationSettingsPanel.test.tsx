@@ -101,4 +101,12 @@ describe('NotificationSettingsPanel', () => {
     expect(emailCell('builds').disabled).toBe(true);
     expect(emailCell('opBuilds').disabled).toBe(false);
   });
+
+  it('shows no email switch for followed games', async () => {
+    await act(async () => {
+      root.render(createElement(NotificationSettingsPanel));
+      await flush();
+    });
+    expect(container.querySelectorAll('tr[data-group="follows"] td input')).toHaveLength(1);
+  });
 });
