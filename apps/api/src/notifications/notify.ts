@@ -135,10 +135,7 @@ export async function maybeSendEmail(deps: EmitDeps, uid: string, notification: 
   // unsubscribe and must not be silenced by one. Guarded here rather than left to the
   // call sites so a future caller cannot accidentally route one through creator mail.
   if (isOperatorNotification(notification.type) || notification.type.startsWith('share.')) return false;
-  // Explicit deps win (tests inject them). Otherwise fall back to env config so
-  // the default call sites send email in prod with no extra wiring: a real mailer
-  // only when RESEND_API_KEY is set (no false "sent" via the console fake), and
-  // the configured unsubscribe secret.
+  // Injected deps win; otherwise a real mailer only when RESEND_API_KEY is set.
   const mailer = deps.mailer ?? (process.env.RESEND_API_KEY ? createMailerFromEnv() : undefined);
   const unsubscribeSecret = deps.unsubscribeSecret ?? unsubscribeSecretFromEnv();
   if (!mailer || !unsubscribeSecret) return false;
@@ -479,6 +476,7 @@ export interface SubmissionNotificationEvent {
   statusToken: string;
   /** Present for `submission.published`: deep-link straight to the playable game. */
   slug?: string;
+  quiet?: boolean;
 }
 
 export interface FollowedGameNotificationEvent {
@@ -618,8 +616,8 @@ export async function emitSubmissionNotification(
     link,
   });
 
-  // Fan out to email (best effort, idempotent via emailedAt). Runs on a fresh
-  // notification and also retries one whose earlier send failed (emailedAt null).
+  if (event.quiet) return { created };
+  // Email is best effort and idempotent via emailedAt; a failed send retries.
   await maybeSendEmail(deps, event.uid, notification);
 
   // Fan out to Web Push (best effort). Only on a freshly created notification —
@@ -686,7 +684,7 @@ export async function emitProposalNotification(
  */
 export async function notifyOnTransition(
   deps: EmitDeps,
-  submission: Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'lastNotifiedStatus' | 'slug'>,
+  submission: Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'lastNotifiedStatus' | 'slug' | 'builder'>,
   status: SubmissionStatusResponse,
   statusToken: string,
 ): Promise<{ emitted: boolean }> {
@@ -706,6 +704,7 @@ export async function notifyOnTransition(
     gameTitle: submission.title,
     statusToken,
     slug: status.status === 'published' ? (status as SubmissionPublishedResponse).slug : undefined,
+    quiet: submission.builder === 'self' && event !== 'submission.published',
   });
   await deps.store.setSubmissionNotifiedStatus(submission.jobId, status.status);
   // Stamp the finish line the first time we see it, so build times can be measured
