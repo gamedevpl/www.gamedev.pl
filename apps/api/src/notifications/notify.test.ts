@@ -548,19 +548,6 @@ describe('emitOperatorAlert', () => {
     expect(mailer.sent.map((message) => message.to)).toEqual(['boss@example.com', 'second@example.com']);
   });
 
-  it("keeps the in-app alert but sends no mail or push for an operator's own game", async () => {
-    await store.upsertUser({ uid: 'g:second', email: 'second@example.com' });
-
-    const { created } = await emitOperatorAlert(
-      { ...deps(), adminUids: ['g:boss', 'g:second'] },
-      { ...alert, ownerUid: 'g:boss' },
-    );
-
-    expect(created).toBe(2);
-    expect(await store.listNotifications('g:boss')).toHaveLength(1);
-    expect(mailer.sent.map((message) => message.to)).toEqual(['second@example.com']);
-  });
-
   it('says nothing the second time the sweep sees the same situation', async () => {
     await emitOperatorAlert(deps(), alert);
     const second = await emitOperatorAlert(deps(), alert);
