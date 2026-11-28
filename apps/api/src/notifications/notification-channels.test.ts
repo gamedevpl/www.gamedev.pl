@@ -126,7 +126,7 @@ describe('sending respects channel preferences', () => {
 
   it('mails an operator about their own game once they opt in', async () => {
     const { store, mailer, deps } = await setup();
-    await store.setNotificationChannels('g:op', { opOwn: { email: true } });
+    await store.setNotificationChannels('g:op', { opOwn: { email: true }, opBuilds: { email: false } });
     const alert = {
       id: 'op-10-review_ready',
       kind: 'review_ready' as const,

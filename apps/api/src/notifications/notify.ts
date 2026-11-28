@@ -304,16 +304,8 @@ export async function emitOperatorAlert(
     });
     if (!result.created) continue;
     created += 1;
-    // Own game: opOwn group decides, off unless the operator opted in.
-    const ownMuted =
-      alert.ownerUid === uid && !channelAllowed(await deps.store.getUser(uid), result.notification, 'email');
-    if (!ownMuted) {
-      await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, {
-        title: alert.title,
-        jobId: alert.jobId,
-        ...(alert.stall ? { detail: alert.stall } : {}),
-      });
-    }
+    const emailParams = { title: alert.title, jobId: alert.jobId, ...(alert.stall ? { detail: alert.stall } : {}) };
+    await sendOperatorEmail(deps, uid, alert.id, type, OPERATOR_ALERT_LINK, emailParams, result.notification.params);
     await maybePush(deps, uid, result.notification);
   }
   return { created };
@@ -451,6 +443,7 @@ export async function sendOperatorEmail(
   type: OperatorNotificationType,
   link: string,
   params: Omit<OperatorEmailParams, 'actionUrl'>,
+  routing?: Record<string, string>,
 ): Promise<void> {
   const mailer = deps.mailer ?? (process.env.RESEND_API_KEY ? createMailerFromEnv() : undefined);
   if (!mailer) return;
@@ -458,7 +451,7 @@ export async function sendOperatorEmail(
   try {
     const user = await deps.store.getUser(uid);
     // Explicit opt-out from Settings, unlike the email-link unsubscribe.
-    if (!user?.email || !channelAllowed(user, { type }, 'email')) return;
+    if (!user?.email || !channelAllowed(user, { type, params: routing }, 'email')) return;
     const appBaseUrl = deps.appBaseUrl ?? process.env.APP_BASE_URL?.trim() ?? 'https://www.gamedev.pl';
     const actionUrl = absoluteAppUrl(appBaseUrl, link);
     await mailer.send(operatorNotificationMessage(user.email, type, { ...params, actionUrl }));

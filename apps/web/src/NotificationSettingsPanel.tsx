@@ -14,7 +14,7 @@ const CREATOR_GROUPS: NotificationChannelGroup[] = ['builds', 'results', 'selfBu
 const OPERATOR_GROUPS: NotificationChannelGroup[] = ['opBuilds', 'opOwn', 'opQueue'];
 const CHANNELS = ['email', 'push'] as const;
 
-// Per-group email/push matrix; in-app notifications always land.
+// Per-group email/push matrix; operator mail ignores the creator unsubscribe.
 export function NotificationSettingsPanel() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -90,7 +90,7 @@ export function NotificationSettingsPanel() {
                     type="checkbox"
                     aria-label={`${t(`notificationSettings.group.${group}.label`)}: ${t(`notificationSettings.channel.${channel}`)}`}
                     checked={channels[group][channel]}
-                    disabled={busy || (channel === 'email' && !prefs.email)}
+                    disabled={busy || (channel === 'email' && !prefs.email && !OPERATOR_GROUPS.includes(group))}
                     onChange={() => void save({ channels: { [group]: { [channel]: !channels[group][channel] } } })}
                   />
                 </td>

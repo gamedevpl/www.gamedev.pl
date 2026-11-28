@@ -88,4 +88,17 @@ describe('NotificationSettingsPanel', () => {
     expect(api.updateNotificationPreferences).toHaveBeenCalledWith({ channels: { builds: { email: false } } });
     expect(container.querySelector<HTMLInputElement>('tr[data-group="builds"] td input')!.checked).toBe(false);
   });
+
+  it('keeps operator email cells usable after a creator unsubscribe', async () => {
+    auth.user.admin = true;
+    api.fetchNotificationPreferences.mockResolvedValue(prefs({ email: false }));
+    await act(async () => {
+      root.render(createElement(NotificationSettingsPanel));
+      await flush();
+    });
+    const emailCell = (group: string) =>
+      container.querySelector<HTMLInputElement>(`tr[data-group="${group}"] td input`)!;
+    expect(emailCell('builds').disabled).toBe(true);
+    expect(emailCell('opBuilds').disabled).toBe(false);
+  });
 });
