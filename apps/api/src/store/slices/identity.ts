@@ -1,7 +1,8 @@
 import { FieldValue, type Firestore } from '@google-cloud/firestore';
 import type { AvatarMode } from '../../platform/creator-profile.js';
 import { stripUndefined } from '../firestore-util.js';
-import type { User, HandleRecord, ClaimHandleResult, NotificationChannelPrefs } from '../records/identity.js';
+import { applyChannelPatch, channelPatchPaths, type NotificationChannelPatch } from '../records/identity.js';
+import type { User, HandleRecord, ClaimHandleResult } from '../records/identity.js';
 import { claimHandleInMemory, claimHandleFirestore } from './identity-claim-handle.js';
 import {
   ensureRecipientCodeInMemory,
@@ -46,8 +47,8 @@ export interface IdentityStore {
   setProposalsMuted(uid: string, at: string | null): Promise<void>;
   // Never cached: a delayed opt-out still spends the creator's money.
   readProposalsMutedAt(uid: string): Promise<string | null>;
-  // Replaces the whole matrix; the route merges before calling.
-  setNotificationChannels(uid: string, channels: NotificationChannelPrefs): Promise<void>;
+  // Writes only the given cells (dotted paths), so concurrent patches never clobber.
+  setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void>;
   // Idempotent; null only when uid has no account.
   ensureRecipientCode(uid: string, at: string): Promise<string | null>;
   // Mints a fresh code; the old one stops resolving.
@@ -217,9 +218,10 @@ export class InMemoryIdentityStore implements IdentityStore {
     return this.users.get(uid)?.proposalsMutedAt ?? null;
   }
 
-  async setNotificationChannels(uid: string, channels: NotificationChannelPrefs): Promise<void> {
-    const existing = this.users.get(uid);
-    if (existing) this.users.set(uid, { ...existing, notificationChannels: channels });
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    const user = this.users.get(uid);
+    if (user)
+      this.users.set(uid, { ...user, notificationChannels: applyChannelPatch(user.notificationChannels, patch) });
   }
 
   async ensureRecipientCode(uid: string, at: string): Promise<string | null> {
@@ -468,9 +470,9 @@ export class FirestoreIdentityStore implements IdentityStore {
     this.forgetUser(uid);
   }
 
-  // update() replaces the map; set+merge would keep stale cells.
-  async setNotificationChannels(uid: string, channels: NotificationChannelPrefs): Promise<void> {
-    await this.db.collection('users').doc(uid).update({ notificationChannels: channels });
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    const fields = Object.fromEntries(channelPatchPaths(patch).map(([k, v]) => [k, v ?? FieldValue.delete()]));
+    if (Object.keys(fields).length > 0) await this.db.collection('users').doc(uid).update(fields);
     this.forgetUser(uid);
   }
 

@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Store, User } from '../platform/store.js';
 import { invalidateNotificationCache, readNotificationsCached } from './notification-cache.js';
-import { ChannelPatchSchema, mergeChannelPrefs, readChannelMatrix } from './notification-channels.js';
+import { ChannelPatchSchema, readChannelMatrix, toStoredPatch } from './notification-channels.js';
 
 const MarkReadSchema = z
   .object({
@@ -120,10 +120,7 @@ export async function registerNotificationRoutes(
     if (parsed.data.proposals !== undefined) {
       await store.setProposalsMuted(uid, parsed.data.proposals ? null : now);
     }
-    if (parsed.data.channels) {
-      const current = (await store.getUser(uid))?.notificationChannels;
-      await store.setNotificationChannels(uid, mergeChannelPrefs(current, parsed.data.channels));
-    }
+    if (parsed.data.channels) await store.setNotificationChannels(uid, toStoredPatch(parsed.data.channels));
     return reply.send(preferencesView(await store.getUser(uid)));
   });
 }

@@ -3,7 +3,7 @@ import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import { InMemoryStore } from '../store/in-memory.js';
 import { ConsoleMailer } from './mailer.js';
-import { channelAllowed, mergeChannelPrefs, notificationGroup } from './notification-channels.js';
+import { channelAllowed, notificationGroup, toStoredPatch } from './notification-channels.js';
 import { emitOperatorAlert, emitSubmissionNotification } from './notify.js';
 
 const sessionSecret = 'dev-session-secret-change-me';
@@ -40,16 +40,24 @@ describe('notification channel helpers', () => {
     expect(channelAllowed({ digestOptOutAt: '2026-11-01' }, { type: 'creator.digest' }, 'push')).toBe(false);
   });
 
-  it('merges a patch and stores only the off cells', () => {
-    const merged = mergeChannelPrefs(
-      { builds: { email: false } },
-      { results: { push: false }, builds: { push: true } },
-    );
-    expect(merged).toEqual({ builds: { email: false }, results: { push: false } });
-    expect(mergeChannelPrefs(merged, { builds: { email: true } })).toEqual({ results: { push: false } });
-    expect(mergeChannelPrefs(undefined, { selfBuilds: { email: true, push: false } })).toEqual({
-      selfBuilds: { email: true },
+  it('stores a cell equal to its default as a reset', () => {
+    expect(toStoredPatch({ builds: { email: false, push: true }, selfBuilds: { email: true, push: false } })).toEqual({
+      builds: { email: false, push: null },
+      selfBuilds: { email: true, push: null },
     });
+  });
+
+  it('patches cells independently in the store', async () => {
+    const store = new InMemoryStore();
+    await store.upsertUser({ uid: 'g:me' });
+    await store.setNotificationChannels('g:me', { builds: { email: false } });
+    await store.setNotificationChannels('g:me', { results: { push: false } });
+    expect((await store.getUser('g:me'))?.notificationChannels).toEqual({
+      builds: { email: false },
+      results: { push: false },
+    });
+    await store.setNotificationChannels('g:me', { builds: { email: null } });
+    expect((await store.getUser('g:me'))?.notificationChannels).toEqual({ results: { push: false } });
   });
 });
 

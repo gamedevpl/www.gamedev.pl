@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { NotificationType } from '../store/records/notifications.js';
 import type {
   NotificationChannel,
+  NotificationChannelPatch,
   NotificationChannelPrefs,
   NotificationGroup,
   User,
@@ -71,19 +72,16 @@ const CellSchema = z.object({ email: z.boolean().optional(), push: z.boolean().o
 
 export const ChannelPatchSchema = z.partialRecord(z.enum(NOTIFICATION_GROUPS), CellSchema);
 
-// Sent cells overwrite; only choices that differ from default are stored.
-export function mergeChannelPrefs(
-  current: NotificationChannelPrefs | undefined,
-  patch: z.infer<typeof ChannelPatchSchema>,
-): NotificationChannelPrefs {
-  const next: NotificationChannelPrefs = {};
+// Cells equal to their default become null, which deletes them.
+export function toStoredPatch(patch: z.infer<typeof ChannelPatchSchema>): NotificationChannelPatch {
+  const stored: NotificationChannelPatch = {};
   for (const group of NOTIFICATION_GROUPS) {
-    const cell = { ...current?.[group], ...patch[group] };
+    const cell = patch[group];
+    if (!cell) continue;
     const fallback = !OFF_BY_DEFAULT.has(group);
-    const kept = Object.fromEntries(
-      CHANNELS.filter((c) => cell[c] !== undefined && cell[c] !== fallback).map((c) => [c, cell[c]]),
+    stored[group] = Object.fromEntries(
+      CHANNELS.filter((c) => cell[c] !== undefined).map((c) => [c, cell[c] === fallback ? null : cell[c]]),
     );
-    if (Object.keys(kept).length > 0) next[group] = kept;
   }
-  return next;
+  return stored;
 }

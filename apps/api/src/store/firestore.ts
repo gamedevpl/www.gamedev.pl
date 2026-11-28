@@ -33,7 +33,7 @@ import type {
   AccountIdentityDeletionResult,
   ClaimHandleResult,
   HandleRecord,
-  NotificationChannelPrefs,
+  NotificationChannelPatch,
   User,
 } from './records/identity.js';
 import type { PushSubscriptionRecord, StoredNotification } from './records/notifications.js';
@@ -421,8 +421,8 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     return this.identityStore.readProposalsMutedAt(uid);
   }
 
-  async setNotificationChannels(uid: string, channels: NotificationChannelPrefs): Promise<void> {
-    return this.identityStore.setNotificationChannels(uid, channels);
+  async setNotificationChannels(uid: string, patch: NotificationChannelPatch): Promise<void> {
+    return this.identityStore.setNotificationChannels(uid, patch);
   }
 
   async setDiscoveryJournal(uid: string, since: string | null): Promise<void> {

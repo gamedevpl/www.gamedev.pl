@@ -6,6 +6,37 @@ export type NotificationGroup =
 export type NotificationChannelPrefs = Partial<
   Record<NotificationGroup, Partial<Record<NotificationChannel, boolean>>>
 >;
+// Null resets a cell to its default.
+export type NotificationChannelPatch = Partial<
+  Record<NotificationGroup, Partial<Record<NotificationChannel, boolean | null>>>
+>;
+
+// Firestore dotted paths for each patched cell.
+export function channelPatchPaths(patch: NotificationChannelPatch): [string, boolean | null][] {
+  return Object.entries(patch).flatMap(([group, cells]) =>
+    Object.entries(cells ?? {}).map(([channel, value]): [string, boolean | null] => [
+      `notificationChannels.${group}.${channel}`,
+      value ?? null,
+    ]),
+  );
+}
+
+export function applyChannelPatch(
+  current: NotificationChannelPrefs | undefined,
+  patch: NotificationChannelPatch,
+): NotificationChannelPrefs {
+  const next: NotificationChannelPrefs = { ...current };
+  for (const [group, cells] of Object.entries(patch) as [NotificationGroup, Record<string, boolean | null>][]) {
+    const cell: Partial<Record<NotificationChannel, boolean>> = { ...next[group] };
+    for (const [channel, value] of Object.entries(cells) as [NotificationChannel, boolean | null][]) {
+      if (value === null) delete cell[channel];
+      else cell[channel] = value;
+    }
+    if (Object.keys(cell).length > 0) next[group] = cell;
+    else delete next[group];
+  }
+  return next;
+}
 
 export interface User {
   uid: string;
