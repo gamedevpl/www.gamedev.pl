@@ -56,8 +56,10 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('A new game gets an art brief and one visual check before its first preview');
     expect(shell).toContain(
-      '`draw.backdrop` for the background, `draw.sprite` with a different generated kind for each kind of object',
+      '`draw.backdrop` for the background, `draw.sprite(kind, x, y, size, { seed })` for every object',
     );
+    expect(shell).toContain('grep `GameKitSpriteName` in `shared/game-kit.d.ts`');
+    expect(shell).toContain('an object drawn by hand where a `draw.sprite` kind fits');
     // 2026-11-28: one build captured 14 times, another fixed nothing.
     expect(shell).toContain('two captures and one fix, however the second frame looks');
     expect(shell).toContain('A check that names no defect and changes nothing is not done');
