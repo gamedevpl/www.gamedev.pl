@@ -740,9 +740,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               // that escapes that root is rejected.
               const sourcePath = resolveGameTypeScriptPath(args.resolveDir, args.path);
               const isAllowed =
-                sourcePath &&
-                (sourcePath.startsWith(`${sourceRoot}/`) ||
-                  (sourceKind === 'game' && sourcePath.startsWith(`${SHARED_SIM_ROOT}/`)));
+                sourcePath && (sourcePath.startsWith(`${sourceRoot}/`) || sourcePath.startsWith(`${SHARED_SIM_ROOT}/`));
               if (!isAllowed) {
                 return {
                   errors: [{ text: `${sourceKind} imports must be TypeScript or JSON files inside ${sourceRoot}` }],
@@ -772,8 +770,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               if (source === null && loadedPath.endsWith('.ts')) {
                 const indexPath = `${loadedPath.slice(0, -'.ts'.length)}/index.ts`;
                 const isAllowedIndex =
-                  indexPath.startsWith(`${sourceRoot}/`) ||
-                  (sourceKind === 'game' && indexPath.startsWith(`${SHARED_SIM_ROOT}/`));
+                  indexPath.startsWith(`${sourceRoot}/`) || indexPath.startsWith(`${SHARED_SIM_ROOT}/`);
                 if (isAllowedIndex) {
                   const indexSource =
                     overrideOf(indexPath) ??
