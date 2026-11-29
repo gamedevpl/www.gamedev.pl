@@ -59,9 +59,9 @@ describe('builderSystemPrompt', () => {
       '`draw.backdrop` for the background, `draw.sprite` with a different generated kind for each kind of object',
     );
     // 2026-11-28: one build captured 14 times, another fixed nothing.
-    expect(shell).toContain('write what is literally drawn');
-    expect(shell).toContain('Stop when no score is below 4, or after the third capture');
-    expect(shell).toContain('a review that names none is not done');
+    expect(shell).toContain('with what the frames literally show');
+    expect(shell).toContain('Do both fixes however good a frame looks to you');
+    expect(shell).toContain('first any object that does not read as the thing the brief names');
     expect(shell).toContain('is in the language of the brief');
     expect(shell).toContain('never placeholder text');
     expect(shell).toContain('Before you stage that first preview');

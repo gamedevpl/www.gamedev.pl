@@ -20,7 +20,7 @@ describe('buildPrompt for a new game on the shell lane', () => {
     for (const brief of [BRIEF, create]) {
       const shell = buildPrompt(brief, { shell: true });
       expect(shell).toContain(check);
-      expect(shell).toContain('at most three captures');
+      expect(shell).toContain('three captures and two fixes');
       expect(shell).toContain('draw every game object with `draw.sprite(kind, x, y, size, { seed, color })`');
       expect(shell).toContain('four mushroom species are four looks');
       expect(shell).not.toContain(rough);
