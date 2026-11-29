@@ -4,7 +4,10 @@
 
 // Why that matters on a rollback: ops repo read-cost doc.
 
-export const SHELF_REBUILD_INTERVAL_MS = 60 * 60_000;
+// Daily: readers repair a drifted shelf themselves on read.
+
+// Hourly rebuilt every shelf, changed or not, and scaled with accounts.
+export const SHELF_REBUILD_INTERVAL_MS = 24 * 60 * 60_000;
 
 // Bounded per run: this rides a two-minute job.
 export const SHELF_REBUILD_BATCH = 10;
