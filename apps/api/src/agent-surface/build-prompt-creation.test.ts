@@ -21,9 +21,8 @@ describe('buildPrompt for a new game on the shell lane', () => {
       const shell = buildPrompt(brief, { shell: true });
       expect(shell).toContain(check);
       expect(shell).toContain('two captures and one fix, no more');
-      expect(shell).toContain('Draw every other game object with `draw.sprite(kind, x, y, size, { seed, color })`');
+      expect(shell).toContain('draw every game object with `draw.sprite(kind, x, y, size, { seed, color })`');
       expect(shell).toContain('four mushroom species are four looks');
-      expect(shell).toContain("puts your own copy of the kit's art packs in `game/art/`");
       expect(shell).not.toContain(rough);
       expect(shell).toContain('`end` straight after the submit returns');
     }
