@@ -11,16 +11,16 @@ const BRIEF: BuildBrief = {
 };
 
 describe('buildPrompt for a new game on the shell lane', () => {
-  const check = 'before the first submit, do the one visual check';
+  const check = 'before the first submit, do the look review';
   const rough = 'even if you can see things you would rather improve';
 
   // 2026-11-27: builders end after one submit.
-  it('asks for the visual check before the first submit, Studio slug or create_game', () => {
+  it('asks for the look review before the first submit, Studio slug or create_game', () => {
     const create = { ...BRIEF, slug: undefined, createGame: { title: 'Star Parcel Run', concept: 'Guide a ship.' } };
     for (const brief of [BRIEF, create]) {
       const shell = buildPrompt(brief, { shell: true });
       expect(shell).toContain(check);
-      expect(shell).toContain('two captures and one fix, no more');
+      expect(shell).toContain('at most three captures');
       expect(shell).toContain('draw every game object with `draw.sprite(kind, x, y, size, { seed, color })`');
       expect(shell).toContain('four mushroom species are four looks');
       expect(shell).not.toContain(rough);
