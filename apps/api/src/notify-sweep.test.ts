@@ -570,13 +570,8 @@ describe('operator alerts on the notify sweep', () => {
     expect(await sweep(app)).toMatchObject({ alerts: 1, alerted: 1, alertsSkipped: 0 });
     const afterFirst = created.mock.calls.length;
 
-    expect(await sweep(app)).toMatchObject({ alerts: 1, alerted: 0, alertsSkipped: 0 });
-    const afterSecond = created.mock.calls.length;
-    expect(afterSecond).toBeGreaterThan(afterFirst);
-
-    // Run two learned the alert exists; run three asks nothing.
     expect(await sweep(app)).toMatchObject({ alerts: 1, alerted: 0, alertsSkipped: 1 });
-    expect(created.mock.calls.length).toBe(afterSecond);
+    expect(created.mock.calls.length).toBe(afterFirst);
     await app.close();
   });
 

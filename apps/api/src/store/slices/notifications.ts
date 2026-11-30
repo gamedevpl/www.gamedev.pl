@@ -3,6 +3,9 @@ import type { Firestore } from '@google-cloud/firestore';
 import type { StoredNotification, PushSubscriptionRecord } from '../records/notifications.js';
 
 const ALREADY_EXISTS = 6;
+const NOT_FOUND = 5;
+
+export const OPERATOR_ALERTS_SENT_COLLECTION = 'operatorAlertsSent';
 
 function isAlreadyExists(error: unknown): boolean {
   const candidate = error as { code?: number; message?: string } | null;
@@ -52,6 +55,7 @@ export class InMemoryNotificationsStore implements NotificationsStore {
   // Not private -- deleteAccountIdentity reaches across these (documented exception, see PR).
   notifications = new Map<string, Map<string, StoredNotification>>(); // uid -> (notificationId -> notification)
   pushSubs = new Map<string, Map<string, PushSubscriptionRecord>>(); // uid -> (endpoint-hash -> subscription)
+  readonly operatorAlertsSent = new Map<string, Set<string>>();
 
   async createNotification(
     uid: string,
@@ -59,10 +63,7 @@ export class InMemoryNotificationsStore implements NotificationsStore {
   ): Promise<{ created: boolean; notification: StoredNotification }> {
     const forUser = this.notifications.get(uid) ?? new Map<string, StoredNotification>();
     const existing = forUser.get(notification.id);
-    if (existing) {
-      return { created: false, notification: { ...existing } };
-    }
-    const record: StoredNotification = {
+    const record: StoredNotification = existing ?? {
       id: notification.id,
       type: notification.type,
       createdAt: notification.createdAt ?? new Date().toISOString(),
@@ -73,6 +74,13 @@ export class InMemoryNotificationsStore implements NotificationsStore {
       params: { ...notification.params },
       link: notification.link,
     };
+    if (notification.type.startsWith('operator.')) {
+      const sent = this.operatorAlertsSent.get(uid) ?? new Set<string>();
+      if (sent.has(record.id)) return { created: false, notification: { ...record } };
+      sent.add(record.id);
+      this.operatorAlertsSent.set(uid, sent);
+    }
+    if (existing) return { created: false, notification: { ...existing } };
     forUser.set(record.id, record);
     this.notifications.set(uid, forUser);
     return { created: true, notification: { ...record } };
@@ -173,12 +181,28 @@ export class FirestoreNotificationsStore implements NotificationsStore {
       params: notification.params,
       link: notification.link,
     };
+    const markerRef = record.type.startsWith('operator.')
+      ? this.db.collection('users').doc(uid).collection(OPERATOR_ALERTS_SENT_COLLECTION).doc(record.id)
+      : null;
+    const marker = { claimedAt: record.createdAt };
     try {
-      // create() is the atomic insert; the loser is told, and reads nothing.
-      await docRef.create(record);
+      if (markerRef) {
+        const batch = this.db.batch();
+        batch.create(markerRef, marker);
+        batch.create(docRef, record);
+        await batch.commit();
+      } else {
+        await docRef.create(record);
+      }
       return { created: true, notification: record };
     } catch (error) {
       if (!isAlreadyExists(error)) throw error;
+      if (markerRef) {
+        // A legacy bell entry may have blocked the batch.
+        await markerRef.create(marker).catch((markerError: unknown) => {
+          if (!isAlreadyExists(markerError)) throw markerError;
+        });
+      }
       const snap = await docRef.get();
       const stored = snap.data() as StoredNotification | undefined;
       return { created: false, notification: stored ?? record };
@@ -228,7 +252,11 @@ export class FirestoreNotificationsStore implements NotificationsStore {
   }
 
   async markNotificationEmailed(uid: string, id: string, at?: string): Promise<void> {
-    await this.notificationRef(uid, id).set({ emailedAt: at ?? new Date().toISOString() }, { merge: true });
+    try {
+      await this.notificationRef(uid, id).update({ emailedAt: at ?? new Date().toISOString() });
+    } catch (error) {
+      if ((error as { code?: number } | null)?.code !== NOT_FOUND) throw error;
+    }
   }
 
   async listPendingEmailNotifications(opts?: {

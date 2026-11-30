@@ -66,7 +66,7 @@ import { FirestoreContributionStore } from './slices/contribution.js';
 import { FirestoreDispatchStore } from './slices/dispatch.js';
 import { findUserByAppleSubFirestore, setAppleSubFirestore } from './slices/identity-apple-link.js';
 import { FirestoreIdentityStore } from './slices/identity.js';
-import { FirestoreNotificationsStore } from './slices/notifications.js';
+import { FirestoreNotificationsStore, OPERATOR_ALERTS_SENT_COLLECTION } from './slices/notifications.js';
 import { FirestoreOAuthStore } from './slices/oauth.js';
 import { FirestorePlayerDataStore } from './slices/player-data.js';
 import { FirestorePublicationStore } from './slices/publication.js';
@@ -250,6 +250,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
       activeHandles,
       previousHandles,
       notifications,
+      operatorAlertsSent,
       pushSubscriptions,
       saves,
       drafts,
@@ -272,6 +273,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
       this.db.collection('handles').where('uid', '==', uid).get(),
       this.db.collection('handles').where('previousUid', '==', uid).get(),
       this.db.collection('users').doc(uid).collection('notifications').get(),
+      this.db.collection('users').doc(uid).collection(OPERATOR_ALERTS_SENT_COLLECTION).get(),
       this.db.collection('users').doc(uid).collection('pushSubscriptions').get(),
       this.db.collection('users').doc(uid).collection('gameSaves').get(),
       this.db.collection('users').doc(uid).collection('editorDrafts').get(),
@@ -309,6 +311,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
       activeHandles,
       previousHandles,
       notifications,
+      operatorAlertsSent,
       pushSubscriptions,
       saves,
       drafts,

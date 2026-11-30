@@ -187,7 +187,7 @@ export function fakeFirestore() {
         validate: () => {
           rejectUndefined(data);
           rejectNestedArrays(data);
-          if (!docs.has(docKey)) throw new Error('no document to update');
+          if (!docs.has(docKey)) throw Object.assign(new Error('no document to update'), { code: 5 });
         },
         // Same sentinel handling as a merge `set` -- update() honours FieldValue.delete() too.
         apply: () => {

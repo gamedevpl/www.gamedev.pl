@@ -342,6 +342,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
       if (invite.createdByUid === uid || invite.claimedUid === uid) this.accessStore.betaInvites.delete(id);
     }
     this.notificationsStore.notifications.delete(uid);
+    this.notificationsStore.operatorAlertsSent.delete(uid);
     this.notificationsStore.pushSubs.delete(uid);
     this.playerDataStore.gameSaves.delete(uid);
     this.playerDataStore.editorDrafts.delete(uid);
