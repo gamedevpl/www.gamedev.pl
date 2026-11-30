@@ -74,7 +74,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
   // Scanning every open round each run dominated sweep reads.
   const openRoundsWindow = store ? createOpenRoundsWindow({ store, now }) : null;
   let skipFalseInboxAt = 0;
-  // An alert id is stable, so a remembered hit is final.
+  // Warm sweeps can skip alerts with durable claims.
   const alertsAlreadyEmitted = new Set<string>();
   const MAX_REMEMBERED_ALERTS = 2_000;
   function rememberAlert(id: string): void {
@@ -255,7 +255,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
           try {
             const { created } = await emitOperatorAlert({ ...buildNotifyDeps(), adminUids }, alert);
             alerted += created;
-            if (created === 0) rememberAlert(alert.id);
+            rememberAlert(alert.id);
           } catch (alertError) {
             request.log.error({ err: alertError, alert: alert.id }, 'operator alert emit failed');
           }

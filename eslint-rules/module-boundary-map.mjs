@@ -759,6 +759,7 @@ const FILE_BUCKET = {
   'unsubscribe-token-codec': 'notifications',
   contact: 'notifications',
   'operator-alerts': 'notifications',
+  'operator-alert-delivery.test': 'notifications',
   'operator-email-templates': 'notifications',
   'proposal-feedback-alert': 'notifications',
   'uncollected-feedback': 'notifications',

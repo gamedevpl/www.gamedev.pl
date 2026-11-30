@@ -267,18 +267,7 @@ function digestEmailParams(
   };
 }
 
-/**
- * Fan an operator alert out to everyone who can act on it.
- *
- * Deliberately not routed through `maybeSendEmail`: that path is built for creator mail,
- * where an unsubscribe is a right and a send is skipped when it was exercised. An alert
- * is the opposite kind of message — the queue telling its operator it needs them — and a
- * pager that someone silenced eighteen months ago by clicking "unsubscribe" on a build
- * notification would fail exactly when it mattered and say nothing about why.
- *
- * The in-app notification is still the durable record, and its id is the alert's, so a
- * sweep running every two minutes emits each situation once.
- */
+// Operator alerts bypass creator unsubscribe and honor their channel settings.
 export async function emitOperatorAlert(
   deps: EmitDeps & { adminUids: Iterable<string> },
   alert: JobAlert,
