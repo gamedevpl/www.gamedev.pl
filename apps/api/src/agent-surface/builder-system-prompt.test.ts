@@ -63,6 +63,8 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('A check that names no defect and changes nothing is not done');
     expect(shell).toContain('is in the language of the brief');
     expect(shell).toContain('never placeholder text');
+    expect(shell).toContain('every kind of object the brief names on screen');
+    expect(shell).toContain('objects enter the play area below that band');
     expect(shell).toContain('Before you stage that first preview');
     expect(shell).toContain('staging the same `CAPTURE.json` you just ran');
     expect(shell).toContain('capture only for a visual request or a new game’s first preview');
