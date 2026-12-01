@@ -43,9 +43,13 @@ FROM node:22
 # server (apps/api/src/delivery/gate-sandbox.ts). chromium-sandbox is the setuid helper
 # Chrome falls back to when the build host gives it no user namespaces; best effort,
 # because the package name is the one part of this line a base-image bump can move.
+# fonts-noto-color-emoji: games draw emoji in canvas text (a honey pot for a price, a
+# heart for lives). Without a colour emoji font, headless Chrome draws them as empty
+# boxes, so gate frames, thumbnails and the visual judge saw "35 ▯" where players see
+# "35 🍯".
 ARG CHROME_MIN_MAJOR=157
 RUN apt-get update -qq \
- && apt-get install -y -qq --no-install-recommends ffmpeg git ca-certificates iptables curl gnupg \
+ && apt-get install -y -qq --no-install-recommends ffmpeg git ca-certificates iptables curl gnupg fonts-noto-color-emoji \
  && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
  && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list \
  && apt-get update -qq \
