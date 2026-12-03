@@ -1,8 +1,8 @@
 # MCP listing artifacts (BY-18c)
 
-The **official MCP Registry entry is published and live**. Every other listing in this
-folder is still a draft for the owner to submit later — do not publish them to any
-registry, directory, or marketplace without the owner clearing it.
+Gamedev.pl is listed in the **official MCP Registry** and the
+[**GitHub MCP Registry**](https://github.com/mcp/pl.gamedev/creator). See the table below for other channels.
+Do not publish draft listings without the owner's approval.
 
 D5 still stands: everything here is a listing, a manifest, a URL, or a deep link — never
 an npm package we maintain.
@@ -23,7 +23,7 @@ as of 2026-08; we intentionally ship the official registry shape instead.
 | Path                                                                                 | Target                                  | Status                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`official-registry/server.json`](./official-registry/server.json)                   | Official MCP Registry                   | ✅ **Published 2026-08-06** as `pl.gamedev/creator` 1.0.1 — see below                                                                                                                                                                                                                                                          |
-| [`github-mcp-registry/listing.md`](./github-mcp-registry/listing.md)                 | GitHub MCP Registry (Copilot, VS Code)  | Prerequisite now met (official-registry publication); curation request to partnerships@github.com is owner-gated                                                                                                                                                                                                               |
+| [`github-mcp-registry/listing.md`](./github-mcp-registry/listing.md)                 | GitHub MCP Registry (Copilot, VS Code)  | [Listed on GitHub](https://github.com/mcp/pl.gamedev/creator) |
 | [`claude-plugin/`](./claude-plugin/)                                                 | Claude plugin (self-hosted marketplace) | No submission and no review — users add `gamedevpl/www.gamedev.pl` as a marketplace. Catalog: [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json). Ships the [`gamedevpl`](./claude-plugin/skills/gamedevpl/SKILL.md) skill, and doubles as an [Agent Plugins](https://agent-plugins.org) 1.0.0 package |
 | [`cursor-directory/listing.md`](./cursor-directory/listing.md)                       | Cursor Marketplace + cursor.directory   | Draft — https://cursor.com/marketplace/publish (official, reviewed) and https://cursor.directory/plugins/new (community)                                                                                                                                                                                                       |
 | [`claude-connectors-directory/listing.md`](./claude-connectors-directory/listing.md) | Claude Connectors Directory             | Draft — portal at https://claude.ai/admin-settings/directory/submissions/new (**requires Team/Enterprise org**)                                                                                                                                                                                                                |

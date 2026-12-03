@@ -88,7 +88,7 @@ prompt history without overwriting newer edits in the editor. If delivery times
 out or the connection closes, acceptance may be unknown: check the transcript
 before resending. Queued requests do not resume the agent's internal conversation.
 
-Until a release exists, from the repo root after a pull:
+To build from source instead, run these commands from the repo root:
 
 ```bash
 npm install

@@ -1,6 +1,6 @@
-# GitHub MCP Registry (Copilot / VS Code) — draft listing (NOT SUBMITTED)
+# GitHub MCP Registry (Copilot / VS Code)
 
-**Status:** prepared for owner review. Do not publish.
+**Status:** [Listed in the GitHub MCP Registry](https://github.com/mcp/pl.gamedev/creator). Creating games still requires an approved creator account.
 
 ## Sources (DOCUMENTED, read 2026-08-03)
 
@@ -17,9 +17,8 @@
    `pl.gamedev/*` namespace (DNS domain proof on `gamedev.pl`). See
    [`../official-registry/server.json`](../official-registry/server.json) and
    [`../README.md`](../README.md). This step no longer blocks the curation request.
-2. **Request curation:** email `partnerships@github.com` asking for inclusion in the
-   GitHub MCP Registry. No form, no published SLA; community servers have waited
-   weeks-to-months. Version updates auto-sync from the official registry once onboarded.
+2. **GitHub curation:** approval and the requested tool-list update were recorded in
+   [#742](https://github.com/gamedevpl/www.gamedev.pl/pull/742). The [public listing](https://github.com/mcp/pl.gamedev/creator) is live.
 3. Onboarding also populates the **VS Code in-product MCP gallery**
    (code.visualstudio.com/mcp is a view over the GitHub registry).
 
