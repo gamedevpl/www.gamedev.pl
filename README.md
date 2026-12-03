@@ -82,12 +82,11 @@ more exist and are deliberately never advertised, so an agent will not discover 
 [`listings/mcp/README.md`](./listings/mcp/README.md) lists every tool with its annotations,
 what each destructive one actually consumes, and why the rest are hidden.
 
-**CLI.** `apps/cli` is the `gamedevpl` terminal client (no local model). With no verb it
-opens a REPL: talk first; a game starts when you ask for one. `gamedevpl checkout <slug>` is the own-editor
-path. Installers (`/install.sh`) 404 while `CLI_SURFACE` is off. With the flag on, the
-route serves the script even if no `cli-v*` GitHub release exists yet — that download is
-what fails then. Until a release ships, `npm install` then `npm run bundle -w @gamedevpl/cli`. Details:
-[`apps/cli/README.md`](./apps/cli/README.md).
+**CLI.** `gamedevpl` is the terminal client (no local model). Use
+`gamedevpl checkout <slug>` to work on a game in your own editor. It needs Node 22.5+.
+See the [CLI install guide](./apps/cli/README.md#install) or download a standalone
+or npm-installable bundle from a [CLI release](https://github.com/gamedevpl/www.gamedev.pl/releases/tag/cli-v0.71.0).
+The `/install.sh` endpoint requires the `CLI_SURFACE` deploy flag.
 
 > **Creating games is in closed beta.** The tools load for anyone; the calls need an
 > approved creator account. That is the gate, not an outage —
