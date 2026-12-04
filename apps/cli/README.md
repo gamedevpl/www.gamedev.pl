@@ -582,7 +582,7 @@ provides a separate local draft stack without a repository.
 
 The helper caches a commit per delivered version in `refs/gamedevpl/`,
 which Git maps to `origin/main`. It never updates a local branch. Repeated fetches
-reuse imported commits and fetch only new source trees; PNG/WebP files retain
+reuse imported commits and fetch only new source trees; PNG/WebP and MP3 files retain
 the checkout's representation: base64 text in standard workspaces, raw bytes in source
 repositories (`src/`). Manually configured legacy remotes retain raw raster imports.
 Layouts and platform origins have separate caches. Cold imports stream one version at a time. Private refs are separated
@@ -861,7 +861,9 @@ directory. Plain `/checkout` continues to reuse the current game's checkout.
 Local play and verification run the repository's `npm run setup` to prepare the
 pinned Kit in `.gamedev/local/`. The CLI mirrors current game sources into that
 build directory, including deletions; edit `src/`, not the generated runtime.
-PNG/WebP assets remain binary files in `src/` and the runtime; delivery uses base64.
+PNG/WebP images and MP3 clips remain binary files in `src/` and the runtime.
+Declare clips in `GAME.json.audio.bank`, for example `{"voice":"audio/voice.mp3"}`.
+Each clip can use up to 640 KiB. Sliced publishes include the effective manifest’s clips.
 Kit changes remain controlled by `gamedev-kit.json` and the repository's setup.
 Play and verification warn if a separately installed Kit identifies a different
 engine revision. A missing version marker cannot establish whether copies match.

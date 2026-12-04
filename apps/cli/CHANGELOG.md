@@ -7,6 +7,10 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+### Added
+
+- Push, preview and restore MP3 clips declared in `GAME.json.audio.bank`, including sliced publishes.
+
 ## 0.72.0 — 2026-12-06
 
 ### Added

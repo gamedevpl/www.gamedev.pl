@@ -1,7 +1,7 @@
 import { decodeCanonicalBase64, InvalidBase64Error } from './canonical-base64.js';
 import { RASTER_ASSET_MAX_FILE_BYTES, WASM_ASSET_MAX_FILE_BYTES } from './raster-contract.js';
 
-export { isBinarySourcePath, isRasterSourcePath, isWasmSourcePath } from '@gamedevpl/contract';
+export { isAudioBankSourcePath, isBinarySourcePath, isRasterSourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 
 export function mimeForImagePath(relPath: string): string {
   return relPath.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/png';
@@ -135,8 +135,28 @@ export function decodeWasmSourceContent(path: string, content: string): Buffer {
   return bytes;
 }
 
+export const AUDIO_BANK_MAX_FILE_BYTES = 640 * 1024;
+
+// audio.bank clip: MPEG frame sync or ID3 tag must lead.
+export function decodeAudioBankSourceContent(path: string, content: string): Buffer {
+  let bytes: Buffer;
+  try {
+    bytes = decodeCanonicalBase64(content);
+  } catch (error) {
+    if (error instanceof InvalidBase64Error) {
+      throw new Error(`${path} is not valid base64 — MP3 clips must be sent as encoding=base64`, { cause: error });
+    }
+    throw error;
+  }
+  if (bytes.length > AUDIO_BANK_MAX_FILE_BYTES) throw new Error(`${path} exceeds 640 KiB per MP3`);
+  const frame = bytes[0] === 255 && (bytes[1]! & 224) === 224;
+  if (!frame && bytes.toString('latin1', 0, 3) !== 'ID3') throw new Error(`${path} is not an MP3`);
+  return bytes;
+}
+
 export function decodeBinarySourceContent(path: string, content: string): Buffer {
-  return path.toLowerCase().endsWith('.wasm')
-    ? decodeWasmSourceContent(path, content)
-    : decodeRasterSourceContent(path, content);
+  const lower = path.toLowerCase();
+  if (lower.endsWith('.wasm')) return decodeWasmSourceContent(path, content);
+  if (lower.endsWith('.mp3')) return decodeAudioBankSourceContent(path, content);
+  return decodeRasterSourceContent(path, content);
 }

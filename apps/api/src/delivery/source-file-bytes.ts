@@ -1,18 +1,18 @@
 import {
   decodeBinarySourceContent,
   encodeRasterSourceContent,
+  isAudioBankSourcePath,
   isBinarySourcePath,
   isWasmSourcePath,
   mimeForImagePath,
 } from '../platform/raster-source.js';
+import { sourceObjectBytes } from '../platform/source-bytes.js';
 
-export function sourceObjectBytes(path: string, content: string): Buffer {
-  if (isBinarySourcePath(path)) return decodeBinarySourceContent(path, content);
-  return Buffer.from(content, 'utf8');
-}
+export { sourceObjectBytes };
 
 export function sourceObjectContentType(path: string): string {
   if (isWasmSourcePath(path)) return 'application/wasm';
+  if (isAudioBankSourcePath(path)) return 'audio/mpeg';
   return isBinarySourcePath(path) ? mimeForImagePath(path) : 'text/plain; charset=utf-8';
 }
 

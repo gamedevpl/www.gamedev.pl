@@ -1,3 +1,7 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { materializeCandidate } from './gate-materialize.js';
 import { describe, expect, it } from 'vitest';
 import { createGcsGamesStore, InvalidUploadError, validateSourceUpload, type SourceFile } from './games-store.js';
 
@@ -94,5 +98,48 @@ describe('GCS games store rasters', () => {
 describe('validateSourceUpload raster errors', () => {
   it('surfaces InvalidUploadError for a bad raster path', () => {
     expect(() => validateSourceUpload([...MINIMAL, { path: 'hero.png', content: 'png' }])).toThrow(InvalidUploadError);
+  });
+});
+
+const voicePath = 'audio/voices/line.mp3';
+const voice = Buffer.from([255, 251, 0, 144, 128, 193]);
+const bankManifest = {
+  path: 'GAME.json',
+  content: JSON.stringify({
+    engine: { modules: ['audio'] },
+    howToPlay: HOW_TO_PLAY,
+    audio: { music: 'bright-chase', sounds: ['ui-toggle'], bank: { line: voicePath, replay: voicePath } },
+  }),
+};
+const withBank = [...MINIMAL.filter((file) => file.path !== 'GAME.json'), bankManifest];
+
+describe('declared audio bank delivery', () => {
+  it('round-trips an aliased MP3 through candidate storage and gate checkout', async () => {
+    const { impl, objects } = stubGcs();
+    const store = createGcsGamesStore({ bucket: 'b', getAccessToken: async () => 'token', fetchImpl: impl });
+    const files = [...withBank, { path: voicePath, content: voice.toString('base64') }];
+    const { version } = await store.putCandidateSources({ slug: 'g', jobId: 1, files });
+    expect(objects.get(`games/g/versions/${version}/source/${voicePath}`)).toEqual(voice);
+    await expect(store.getSourceFile('g', version, voicePath)).resolves.toBe(voice.toString('base64'));
+    const manifest = await store.getManifest('g', version);
+    const dir = await mkdtemp(join(tmpdir(), 'game-voice-'));
+    try {
+      await materializeCandidate(store, manifest!, dir);
+      expect(await readFile(join(dir, voicePath))).toEqual(voice);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each(['preview', 'publish'] as const)('checks the complete %s tree', (mode) => {
+    const file = { path: voicePath, content: voice.toString('base64') };
+    expect(() => validateSourceUpload(withBank, mode)).toThrow(/missing file/);
+    expect(() => validateSourceUpload([...MINIMAL, file], mode)).toThrow(/not declared/);
+    expect(() => validateSourceUpload([...withBank, { ...file, content: '???' }], mode)).toThrow(/base64/);
+    expect(() => validateSourceUpload([...withBank, { ...file, content: TINY_WEBP_B64 }], mode)).toThrow(/not an MP3/);
+    const large = Buffer.alloc(640 * 1024 + 1, 255);
+    expect(() => validateSourceUpload([...withBank, { ...file, content: large.toString('base64') }], mode)).toThrow(
+      /640 KiB/,
+    );
   });
 });

@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   AGENT_CHANNEL_ROUTES,
+  isBinarySourcePath,
   isRetiredDeliveryPath,
   MAX_AGENT_SHOT_BYTES,
   MAX_SHOT_BYTES,
@@ -44,7 +45,6 @@ import {
 import { uploadRequest } from './upload-request.js';
 import type { BuildShot } from '../store/records/build-log.js';
 import { dreamClaimHolds } from '../store/slices/round-budget.js';
-import { isBinarySourcePath } from '../platform/raster-source.js';
 import { STAGE_LIMITS } from '../platform/raster-contract.js';
 import { carriesPixels, imageSize, isPng, sameAspectRatio, type ImageSize } from '../platform/image-size.js';
 import { DREAM_FRAME_SHOT_LABEL, isDreamShotLabel, MAX_PROPOSAL_FRAME_BYTES } from '../platform/dream-shots.js';
@@ -620,8 +620,8 @@ export async function registerAgentChannelRoutes(
   // N1: unwired means no staging advisory, never a delivery/ import from here.
   const stageAdvisories = options.computeStageAdvisories ?? (async (): Promise<StageAdvisories> => ({}));
 
-  // Raw PUT parsers for curl --upload-file (octet-stream / PNG / text).
-  const RAW_UPLOAD_TYPES = new Set(['application/octet-stream', 'image/png', 'text/plain']);
+  // Raw PUT accepts binary assets and text.
+  const RAW_UPLOAD_TYPES = new Set(['application/octet-stream', 'image/png', 'audio/mpeg', 'text/plain']);
   const parseRawBuffer = (
     _request: FastifyRequest,
     body: Buffer | string | ArrayBuffer,
@@ -641,6 +641,7 @@ export async function registerAgentChannelRoutes(
   for (const type of [
     'application/octet-stream',
     'application/wasm',
+    'audio/mpeg',
     'image/png',
     'text/plain',
     'text/plain; charset=utf-8',

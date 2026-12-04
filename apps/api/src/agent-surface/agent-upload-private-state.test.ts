@@ -6,6 +6,7 @@ import { buildApp } from '../platform/app.js';
 import { InMemoryStore } from '../platform/store.js';
 import { mintUploadToken, type UploadKind } from './agent-upload-token.js';
 import { MCP_INSTRUCTIONS, ROUND_SEQUENCE_TEXT } from './mcp-round-guide.js';
+import { BATCH_PATH_SEPARATOR, stageUploadContract } from './stage-upload-batch.js';
 import { UPLOAD_REQUEST_PROPS } from './upload-request.js';
 
 const secret = 'test-secret';
@@ -54,7 +55,7 @@ function stubGamesStore(): GamesStore {
   } as unknown as GamesStore;
 }
 
-async function createApp(store: InMemoryStore) {
+async function createApp(store: InMemoryStore, gamesStore = stubGamesStore()) {
   return await buildApp({
     store,
     sessionSecret: 'dev-session-secret-change-me',
@@ -62,7 +63,7 @@ async function createApp(store: InMemoryStore) {
       githubClient: stubGitHub(),
       githubToken: 'gh-token',
       submissionTokenSecret: secret,
-      agentChannel: { gamesStore: stubGamesStore() },
+      agentChannel: { gamesStore },
     },
   });
 }
@@ -106,6 +107,30 @@ describe('upload capabilities and channel state', () => {
   afterEach(async () => {
     await app?.close();
     app = null;
+  });
+
+  it('preserves MP3 bytes under the issued single and mixed-batch headers', async () => {
+    const store = new InMemoryStore();
+    await seedJob(store);
+    const gamesStore = stubGamesStore();
+    app = await createApp(store, gamesStore);
+    const path = 'audio/voices/line.mp3';
+    const voice = Buffer.from([255, 251, 0, 144, 255]);
+    for (const paths of [[path], ['game.ts', path]]) {
+      const token = mintUploadToken(secret, {
+        jobId: ISSUE,
+        roundGeneration: 1,
+        kind: 'stage',
+        path: paths.join(BATCH_PATH_SEPARATOR),
+      });
+      const { method, url, headers } = stageUploadContract(token, paths);
+      const query = paths.length > 1 ? `?path=${encodeURIComponent(path)}` : '';
+      const response = await app.inject({ method, url: new URL(url).pathname + query, headers, payload: voice });
+      expect(response.statusCode).toBe(200);
+      await expect(
+        gamesStore.getStagedSourceFile({ jobId: ISSUE, roundGeneration: 1, slug: 'waterfall-quest', path }),
+      ).resolves.toBe(voice.toString('base64'));
+    }
   });
 
   for (const kind of ['stage', 'screenshot'] as const) {

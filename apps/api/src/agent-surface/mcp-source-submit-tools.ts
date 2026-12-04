@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { AGENT_CHANNEL_ROUTES } from '@gamedevpl/contract';
-import { decodeBinarySourceContent, encodeRasterSourceContent, isBinarySourcePath } from '../platform/raster-source.js';
+import { AGENT_CHANNEL_ROUTES, isBinarySourcePath } from '@gamedevpl/contract';
+import { sourceObjectBytes } from '../platform/source-bytes.js';
 import { decodeCanonicalBase64Utf8, InvalidBase64Error } from '../platform/canonical-base64.js';
 import { selfBuildDeliveryCap } from '../platform/self-build-delivery-cap.js';
 import { DELIVERY_MAX_FILES } from '../platform/games-repo-contract.js';
@@ -324,17 +324,15 @@ export function createSourceSubmitTools(deps: SourceSubmitToolsDeps): Record<str
         for (const file of inlineFiles) {
           if (isBinarySourcePath(file.path)) {
             if (file.encoding === 'utf8') {
-              return toolErr(
-                `file ${file.path}: ${file.path.toLowerCase().endsWith('.wasm') ? 'WebAssembly binaries' : 'PNG/WebP'} must be sent as encoding=base64`,
-              );
+              return toolErr(`file ${file.path}: binary sources must be sent as encoding=base64`);
             }
             try {
               decodedFiles.push({
                 path: file.path,
-                content: encodeRasterSourceContent(decodeBinarySourceContent(file.path, file.content)),
+                content: sourceObjectBytes(file.path, file.content).toString('base64'),
               });
             } catch (error) {
-              return toolErr(`file ${file.path}: ${error instanceof Error ? error.message : 'invalid binary asset'}`);
+              return toolErr(`file ${file.path}: ${error instanceof Error ? error.message : 'invalid binary source'}`);
             }
             continue;
           }

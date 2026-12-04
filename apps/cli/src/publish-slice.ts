@@ -1,4 +1,5 @@
-import { DELIVERY_FIXED_FILES, isDeliverablePath, isBinarySourcePath } from '@gamedevpl/contract';
+import { manifestHotBehavior, manifestMediaPaths, parseManifestObject } from './publish-manifest.js';
+import { DELIVERY_FIXED_FILES, isDeliverablePath } from '@gamedevpl/contract';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -35,7 +36,6 @@ import { verificationFilesHash, verificationSourceHash } from './verification-so
 import { VerificationError, type runLadder } from './verify.js';
 
 const NON_CODE_FIXED = new Set<string>(DELIVERY_FIXED_FILES.filter((file) => file !== 'game.ts' && file !== 'sim.ts'));
-const HOT_BEHAVIOR_PATTERN = /^game\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.ts$/;
 
 export function parseEntryFlag(raw: string | boolean | undefined): string | undefined {
   if (raw === undefined || raw === false) return undefined;
@@ -298,32 +298,6 @@ function collectOverrideFiles(
   return files;
 }
 
-function parseManifestObject(gameJsonContent: string | undefined): Record<string, unknown> | null {
-  if (!gameJsonContent) return null;
-  try {
-    const parsed: unknown = JSON.parse(gameJsonContent);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function manifestBinaryPaths(manifest: Record<string, unknown> | null): [string, string][] {
-  return (['images', 'wasm'] as const).flatMap((field) => {
-    const entries = manifest?.[field];
-    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return [];
-    const kind = field === 'wasm' ? 'WASM' : 'Image';
-    return Object.values(entries as Record<string, unknown>)
-      .filter((v): v is string => typeof v === 'string' && isBinarySourcePath(v))
-      .map((v): [string, string] => [kind, v]);
-  });
-}
-
-function manifestHotBehavior(manifest: Record<string, unknown> | null): string | null {
-  const behavior = (manifest?.hot as { behavior?: unknown } | undefined)?.behavior;
-  return typeof behavior === 'string' && HOT_BEHAVIOR_PATTERN.test(behavior) ? behavior : null;
-}
-
 export function buildPublishSlice(
   dest: string,
   slug: string,
@@ -381,7 +355,7 @@ export function buildPublishSlice(
     map.set(file.path, file);
   }
 
-  for (const [kind, relPath] of manifestBinaryPaths(manifest)) {
+  for (const [kind, relPath] of manifestMediaPaths(manifest)) {
     if (map.has(relPath)) continue;
     const abs = kitPath(sourceRoot, relPath);
     if (!existsSync(abs) || !lstatSync(abs).isFile()) continue;
