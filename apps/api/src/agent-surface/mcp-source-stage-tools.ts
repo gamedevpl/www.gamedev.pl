@@ -1,16 +1,14 @@
 import type { FastifyRequest } from 'fastify';
-import { AGENT_CHANNEL_ROUTES } from '@gamedevpl/contract';
-import { canonicalAppBaseUrl } from '../platform/canonical-app-url.js';
+import { AGENT_CHANNEL_ROUTES, isBinarySourcePath } from '@gamedevpl/contract';
 import {
   BATCH_PATH_SEPARATOR,
-  batchUploadContract,
+  stageUploadContract,
   STAGE_UPLOAD_DESCRIPTION,
   STAGE_UPLOAD_OUTPUT,
 } from './stage-upload-batch.js';
 import { DEFAULT_UPLOAD_URL_TTL_SECONDS, mintUploadToken } from './agent-upload-token.js';
-import { uploadRequest } from './upload-request.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
-import { decodeRasterSourceContent, encodeRasterSourceContent, isRasterSourcePath } from '../platform/raster-source.js';
+import { sourceObjectBytes } from '../platform/source-bytes.js';
 import { decodeCanonicalBase64Utf8, InvalidBase64Error } from '../platform/canonical-base64.js';
 import { largeSourceFileHint } from '../creation/module-size.js';
 import { stagedFileHint } from './staged-file-hint.js';
@@ -171,20 +169,17 @@ export function createSourceStageTools(deps: SourceStageToolsDeps): Record<strin
         if (hasPath) {
           const path = validPaths[0]!;
           const token = mint(path);
-          const url = `${canonicalAppBaseUrl()}${AGENT_CHANNEL_ROUTES.SOURCES_STAGE_UPLOAD}`;
           return toolOk({
-            url,
+            ...stageUploadContract(token, validPaths),
             expiresAt,
             expiresInSeconds: ttlSeconds,
             path,
-            ...uploadRequest(token, 'text/plain; charset=utf-8'),
-            maxBytes: 1_000_000,
           });
         }
 
         const token = mint(validPaths.join(BATCH_PATH_SEPARATOR));
         return toolOk({
-          batch: batchUploadContract(token, validPaths),
+          batch: { ...stageUploadContract(token, validPaths), paths: validPaths },
           expiresAt,
           expiresInSeconds: ttlSeconds,
           ...(rejected.length ? { rejected } : {}),
@@ -250,14 +245,14 @@ export function createSourceStageTools(deps: SourceStageToolsDeps): Record<strin
         if (!path) return toolErr('path is required');
         if (typeof args.content !== 'string') return toolErr('content is required');
         let content = args.content;
-        if (isRasterSourcePath(path)) {
+        if (isBinarySourcePath(path)) {
           if (args.encoding === 'utf8') {
-            return toolErr(`file ${path}: PNG/WebP must be sent as encoding=base64`);
+            return toolErr(`file ${path}: binary sources must be sent as encoding=base64`);
           }
           try {
-            content = encodeRasterSourceContent(decodeRasterSourceContent(path, args.content));
+            content = sourceObjectBytes(path, args.content).toString('base64');
           } catch (error) {
-            return toolErr(`file ${path}: ${error instanceof Error ? error.message : 'invalid raster'}`);
+            return toolErr(`file ${path}: ${error instanceof Error ? error.message : 'invalid binary source'}`);
           }
         } else if (args.encoding === 'base64') {
           try {

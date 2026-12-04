@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { isDeliverablePath, isRasterSourcePath } from '@gamedevpl/contract';
+import { isDeliverablePath, isBinarySourcePath } from '@gamedevpl/contract';
 import { withCheckoutWriter } from './workbench-lock.js';
 import { pathInside } from './checkout-sync.js';
 
@@ -33,7 +33,7 @@ export function codeFileAllowed(checkout: CodeCheckout, path: string): boolean {
   const own =
     path.startsWith(projectPrefix) &&
     isDeliverablePath(path.slice(projectPrefix.length)) &&
-    !isRasterSourcePath(path.slice(projectPrefix.length));
+    !isBinarySourcePath(path.slice(projectPrefix.length));
   const kit = /^shared\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.ts$/.test(path);
   return own || kit;
 }

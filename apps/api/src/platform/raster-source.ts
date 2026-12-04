@@ -1,8 +1,6 @@
 import { decodeCanonicalBase64, InvalidBase64Error } from './canonical-base64.js';
 import { RASTER_ASSET_MAX_FILE_BYTES } from './raster-contract.js';
 
-export { isRasterSourcePath } from '@gamedevpl/contract';
-
 export function mimeForImagePath(relPath: string): string {
   return relPath.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/png';
 }
@@ -26,10 +24,6 @@ export function decodeRasterSourceContent(path: string, content: string): Buffer
   assertImageFileSize(name, bytes.byteLength);
   assertImageSignature(name, path, bytes);
   return bytes;
-}
-
-export function encodeRasterSourceContent(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString('base64');
 }
 
 function isPng(bytes: Uint8Array): boolean {

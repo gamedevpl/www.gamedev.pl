@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { historyFixture } from './history-edit-fixture.js';
 import { initializeGitCheckout } from '../src/git-checkout.js';
 import { checkoutGit } from '../src/git-checkout-layout.js';
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import type { TreeFile } from '../src/checkout-sync.js';
 
 export function gitFixture(project = false) {
@@ -25,7 +25,7 @@ export function gitFixture(project = false) {
     );
   const deliver = (version: string, files: TreeFile[]) => {
     f.trees[version] = files.map((file) =>
-      isRasterSourcePath(file.path) ? { ...file, encoding: 'base64' } : { ...file },
+      isBinarySourcePath(file.path) ? { ...file, encoding: 'base64' } : { ...file },
     );
     const createdAt = new Date(Date.parse(f.versions[0]?.createdAt ?? '2026-10-01T00:00:00Z') + 1000).toISOString();
     f.versions.unshift({

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { isDeliverablePath, isRasterSourcePath } from '@gamedevpl/contract';
+import { isDeliverablePath, isBinarySourcePath } from '@gamedevpl/contract';
 import { checkUserAccess } from '../platform/auth.js';
 import { registerCreatorCodeRoutes, type CreatorCodeRoutesOptions } from './creator-code.js';
 import { completeWithBudget } from './tab-complete-budget.js';
@@ -16,7 +16,7 @@ const inputSchema = z
       .string()
       .min(1)
       .max(120)
-      .refine((path) => isDeliverablePath(path) && !isRasterSourcePath(path)),
+      .refine((path) => isDeliverablePath(path) && !isBinarySourcePath(path)),
     prefixWindow: z.string().max(MAX_PREFIX_CHARS),
     suffixWindow: z.string().max(MAX_SUFFIX_CHARS),
   })

@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import { findCheckout, localGameFiles } from './checkout.js';
 import { hashContent, readBase, type TreeFile } from './checkout-sync.js';
 import { CliError, EXIT_INPUT, EXIT_REFUSED } from './exit-codes.js';
@@ -59,7 +59,7 @@ export function localWorkspace(cwd: string) {
     files = localGameFiles(here.root, here.slug);
   for (const file of files) {
     const bytes = before.files.get(file.path)?.bytes;
-    const encoding = project && isRasterSourcePath(file.path) ? 'base64' : 'utf8';
+    const encoding = project && isBinarySourcePath(file.path) ? 'base64' : 'utf8';
     if (bytes && !Buffer.from(bytes.toString(encoding), encoding).equals(bytes))
       throw new CliError(
         'Source text must be valid UTF-8 before stashing or resolving. Original bytes were preserved.',
@@ -92,7 +92,7 @@ export async function workspaceBase(api: ApiClient, ws: LocalWorkspace): Promise
     files: TreeFile[] = [];
   for (const [path, hash] of Object.entries(ws.base.files)) {
     const bytes = all.get(path),
-      content = bytes?.toString(isRasterSourcePath(path) ? 'base64' : 'utf8');
+      content = bytes?.toString(isBinarySourcePath(path) ? 'base64' : 'utf8');
     if (content === undefined || hashContent(content) !== hash)
       throw new CliError('Historical sources do not match the synchronization base.', EXIT_REFUSED);
     files.push({ path, content });
