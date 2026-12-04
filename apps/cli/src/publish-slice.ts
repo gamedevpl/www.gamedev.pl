@@ -1,4 +1,5 @@
-import { DELIVERY_FIXED_FILES, isDeliverablePath, isRasterSourcePath } from '@gamedevpl/contract';
+import { manifestHotBehavior, manifestMediaPaths, parseManifestObject } from './publish-manifest.js';
+import { DELIVERY_FIXED_FILES, isDeliverablePath } from '@gamedevpl/contract';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -35,7 +36,6 @@ import { verificationFilesHash, verificationSourceHash } from './verification-so
 import { VerificationError, type runLadder } from './verify.js';
 
 const NON_CODE_FIXED = new Set<string>(DELIVERY_FIXED_FILES.filter((file) => file !== 'game.ts' && file !== 'sim.ts'));
-const HOT_BEHAVIOR_PATTERN = /^game\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.ts$/;
 
 export function parseEntryFlag(raw: string | boolean | undefined): string | undefined {
   if (raw === undefined || raw === false) return undefined;
@@ -298,29 +298,6 @@ function collectOverrideFiles(
   return files;
 }
 
-function parseManifestObject(gameJsonContent: string | undefined): Record<string, unknown> | null {
-  if (!gameJsonContent) return null;
-  try {
-    const parsed: unknown = JSON.parse(gameJsonContent);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function manifestRasterPaths(manifest: Record<string, unknown> | null): string[] {
-  const images = manifest?.images;
-  if (!images || typeof images !== 'object' || Array.isArray(images)) return [];
-  return Object.values(images as Record<string, unknown>).filter(
-    (value): value is string => typeof value === 'string' && isRasterSourcePath(value),
-  );
-}
-
-function manifestHotBehavior(manifest: Record<string, unknown> | null): string | null {
-  const behavior = (manifest?.hot as { behavior?: unknown } | undefined)?.behavior;
-  return typeof behavior === 'string' && HOT_BEHAVIOR_PATTERN.test(behavior) ? behavior : null;
-}
-
 export function buildPublishSlice(
   dest: string,
   slug: string,
@@ -378,13 +355,13 @@ export function buildPublishSlice(
     map.set(file.path, file);
   }
 
-  for (const relPath of manifestRasterPaths(manifest)) {
+  for (const relPath of manifestMediaPaths(manifest)) {
     if (map.has(relPath)) continue;
     const abs = kitPath(sourceRoot, relPath);
     if (existsSync(abs) && lstatSync(abs).isFile()) {
       const match = isIgnored(relPath, false);
       if (match) {
-        throw new CliError(`Image "${relPath}" declared in GAME.json is ignored (${match.pattern}).`, EXIT_REFUSED);
+        throw new CliError(`Asset "${relPath}" declared in GAME.json is ignored (${match.pattern}).`, EXIT_REFUSED);
       }
       map.set(relPath, { path: relPath, content: readGameContent(abs, relPath, binaryRasters) });
     }

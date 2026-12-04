@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DELIVERY_FIXED_FILES,
   deliveryPathRefusal,
+  isBinarySourcePath,
   isDeliverablePath,
   isDeliveryTestPath,
   isRasterSourcePath,
@@ -10,7 +11,13 @@ import {
 describe('isDeliverablePath', () => {
   it('accepts every fixed file, own modules and raster assets', () => {
     for (const path of DELIVERY_FIXED_FILES) expect(isDeliverablePath(path)).toBe(true);
-    for (const path of ['game/level.ts', 'entities/player.ts', 'images/hero.png', 'scenes/a/b.webp']) {
+    for (const path of [
+      'game/level.ts',
+      'entities/player.ts',
+      'images/hero.png',
+      'scenes/a/b.webp',
+      'audio/dialogue/line.mp3',
+    ]) {
       expect(isDeliverablePath(path)).toBe(true);
     }
   });
@@ -21,6 +28,12 @@ describe('isDeliverablePath', () => {
       'notes.txt',
       'README.md',
       'media/cover.png',
+      'audio/../line.mp3',
+      'audio//line.mp3',
+      'audio/sub/.mp3',
+      'audio/line.wav',
+      'audio/Music.MP3',
+      'images/line.mp3',
       'tsconfig.json',
       'setup.js',
       '.env',
@@ -73,6 +86,8 @@ describe('isDeliverablePath', () => {
   });
 
   it('matches raster paths without doubled slashes', () => {
+    expect(isBinarySourcePath('audio/line.mp3')).toBe(true);
+    expect(isRasterSourcePath('audio/line.mp3')).toBe(false);
     expect(isRasterSourcePath('cast/hero.PNG')).toBe(true);
     expect(isRasterSourcePath('cast//hero.png')).toBe(false);
   });

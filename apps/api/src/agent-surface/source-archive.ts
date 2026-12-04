@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { decodeRasterSourceContent, isRasterSourcePath } from '../platform/raster-source.js';
+import { isBinarySourcePath } from '@gamedevpl/contract';
+import { sourceObjectBytes } from '../platform/source-bytes.js';
 import { writeTarGz } from '../platform/tar.js';
 
 // A round's base sources as one download for shell agents.
@@ -16,24 +17,17 @@ export interface SourceManifestEntry {
   sha256: string;
 }
 
-// Rasters are base64 in the channel; the archive holds real bytes.
-function fileBytes(file: SourceFile): Buffer {
-  return isRasterSourcePath(file.path)
-    ? decodeRasterSourceContent(file.path, file.content)
-    : Buffer.from(file.content, 'utf8');
-}
-
 export function sha256Hex(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
 export function sourceManifest(files: readonly SourceFile[]): SourceManifestEntry[] {
   return files.map((file) => {
-    const bytes = fileBytes(file);
+    const bytes = sourceObjectBytes(file.path, file.content);
     return {
       path: file.path,
       bytes: bytes.length,
-      ...(isRasterSourcePath(file.path) ? {} : { lines: file.content.split('\n').length }),
+      ...(isBinarySourcePath(file.path) ? {} : { lines: file.content.split('\n').length }),
       sha256: sha256Hex(bytes),
     };
   });
@@ -49,6 +43,6 @@ export function sourceArchive(files: readonly SourceFile[], root: string): Buffe
   return writeTarGz(
     [...files]
       .sort((a, b) => a.path.localeCompare(b.path))
-      .map((file) => ({ path: `${root}/${file.path}`, content: fileBytes(file) })),
+      .map((file) => ({ path: `${root}/${file.path}`, content: sourceObjectBytes(file.path, file.content) })),
   );
 }

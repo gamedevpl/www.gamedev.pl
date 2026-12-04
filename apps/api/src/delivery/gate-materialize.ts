@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { decodeRasterSourceContent, isRasterSourcePath } from '../platform/raster-source.js';
+import { sourceObjectBytes } from './source-file-bytes.js';
 import type { GamesStore, VersionManifest } from './games-store.js';
 
 export async function materializeCandidate(
@@ -20,10 +20,6 @@ export async function materializeCandidate(
     if (content === null) throw new Error(`version ${manifest.version} claims ${relative}, which is not stored`);
     const target = path.join(gameDir, relative);
     await mkdir(path.dirname(target), { recursive: true });
-    if (isRasterSourcePath(relative)) {
-      await writeFile(target, decodeRasterSourceContent(relative, content));
-    } else {
-      await writeFile(target, content, 'utf8');
-    }
+    await writeFile(target, sourceObjectBytes(relative, content));
   }
 }

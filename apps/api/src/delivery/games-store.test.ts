@@ -579,7 +579,7 @@ describe('assertDeliverableSourcePath refusal text', () => {
     expect(() => validateSourceUpload([...MINIMAL, { path: 'NOTATKI-I-POMYSLY.md', content: 'x' }])).toThrow(
       new InvalidUploadError(
         "path not deliverable: NOTATKI-I-POMYSLY.md. Deliver only your own game's files " +
-          `(${ALLOWED_SOURCE_FILES.join(', ')}, your own .ts modules, or scenes/cast/images PNG/WebP).`,
+          `(${ALLOWED_SOURCE_FILES.join(', ')}, your own .ts modules, scenes/cast/images PNG/WebP, or audio.bank MP3).`,
       ),
     );
   });

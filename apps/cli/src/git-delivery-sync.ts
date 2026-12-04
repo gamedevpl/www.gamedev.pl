@@ -1,4 +1,4 @@
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import type { ApiClient } from './api.js';
 import { checkoutGit, projectGitFiles, type GitLayout } from './git-checkout-layout.js';
 import { readHistory, readHistoryTree } from './history-api.js';
@@ -28,7 +28,7 @@ export async function synchronizeGitDelivery(input: {
     throw Error('Git delivery history identity mismatch.');
   const files = [...historyTree(tree)].map(([path, bytes]) => ({
     path,
-    content: bytes.toString(isRasterSourcePath(path) ? 'base64' : 'utf8'),
+    content: bytes.toString(isBinarySourcePath(path) ? 'base64' : 'utf8'),
   }));
   rememberGitDelivery({ ...input, files });
   const known = knownHistoryCommits(input.slug, input.cwd, input.scope);

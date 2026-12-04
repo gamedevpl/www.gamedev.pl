@@ -355,7 +355,8 @@ it('removes deleted mirror files even when runtime ignore rules hide them', () =
 it.each([
   ['images/hero.png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC8sAAAAASUVORK5CYII='],
   ['cast/hero.webp', 'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'],
-])('preserves binary raster bytes across mirror, delivery and pull: %s', async (path, content) => {
+  ['audio/voices/hero.mp3', '//sAkCDA'],
+])('preserves binary bytes across mirror, delivery and pull: %s', async (path, content) => {
   const { root, runtime, put } = fixture();
   put('src/game.ts', 'export const score = 2;');
   const before = localGameFiles(root, 'airtime');
@@ -384,7 +385,7 @@ it.each(['YWJj!!!', 'YWJj='])('refuses damaged raster transport before deleting 
   const { root } = fixture();
   const before = localGameFiles(root, 'airtime');
   expect(() => writeGameFiles(root, 'airtime', [{ path: 'images/hero.png', content }], { force: true })).toThrow(
-    'Invalid base64 raster content',
+    'Invalid base64 binary content',
   );
   expect(localGameFiles(root, 'airtime')).toEqual(before);
   expect(existsSync(join(root, 'src/images/hero.png'))).toBe(false);

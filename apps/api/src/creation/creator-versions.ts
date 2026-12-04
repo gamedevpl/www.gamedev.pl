@@ -5,7 +5,7 @@ import { canActOnSlug } from '../platform/game-access-permissions.js';
 import type { Store } from '../platform/store.js';
 import { historyMetadata } from './version-history-metadata.js';
 import { createHistoryReadBudget, readHistoryFiles } from './version-history-reader.js';
-import { deliveryPathRefusal, isRasterSourcePath } from '@gamedevpl/contract';
+import { deliveryPathRefusal, isBinarySourcePath } from '@gamedevpl/contract';
 
 const SlugParams = z.object({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,60}$/),
@@ -105,7 +105,7 @@ export async function registerCreatorVersionRoutes(
           slug: parsed.data.slug,
           version: parsed.data.version,
           metadata: historyMetadata(manifest),
-          files: files.map((file) => ({ ...file, ...(isRasterSourcePath(file.path) ? { encoding: 'base64' } : {}) })),
+          files: files.map((file) => ({ ...file, ...(isBinarySourcePath(file.path) ? { encoding: 'base64' } : {}) })),
         });
       } finally {
         readsDone();

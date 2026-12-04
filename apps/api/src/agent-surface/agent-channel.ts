@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   AGENT_CHANNEL_ROUTES,
+  isBinarySourcePath,
   isRetiredDeliveryPath,
   MAX_AGENT_SHOT_BYTES,
   MAX_SHOT_BYTES,
@@ -44,7 +45,6 @@ import {
 import { uploadRequest } from './upload-request.js';
 import type { BuildShot } from '../store/records/build-log.js';
 import { dreamClaimHolds } from '../store/slices/round-budget.js';
-import { isRasterSourcePath } from '../platform/raster-source.js';
 import { carriesPixels, imageSize, isPng, sameAspectRatio, type ImageSize } from '../platform/image-size.js';
 import { DREAM_FRAME_SHOT_LABEL, isDreamShotLabel, MAX_PROPOSAL_FRAME_BYTES } from '../platform/dream-shots.js';
 import { MAX_BUILD_PREVIEW_BYTES } from '../platform/build-preview-limits.js';
@@ -55,7 +55,11 @@ import type { GcsObjectStore } from '../delivery/gcs-sign.js';
 import type { DeliveryMode, GamesStore } from '../delivery/games-store.js';
 import { forbiddenIndexHtmlWriteReason } from '../platform/delivery-path-guard.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
-import { DELIVERY_MAX_FILES, DELIVERY_MAX_UPLOAD_BYTES } from '../platform/games-repo-contract.js';
+import {
+  DELIVERY_MAX_FILES,
+  DELIVERY_MAX_INLINE_BODY_BYTES,
+  DELIVERY_MAX_UPLOAD_BYTES,
+} from '../platform/games-repo-contract.js';
 import { canTransition, resolveJobState, type JobState } from '../creation/job-state.js';
 import { createKitFileStore } from './kit-files.js';
 import { registerAgentChannelKitFileRoutes } from './agent-channel-kit-files.js';
@@ -618,25 +622,18 @@ export async function registerAgentChannelRoutes(
   // N1: unwired means no staging advisory, never a delivery/ import from here.
   const stageAdvisories = options.computeStageAdvisories ?? (async (): Promise<StageAdvisories> => ({}));
 
-  // Raw PUT parsers for curl --upload-file (octet-stream / PNG / text).
-  const RAW_UPLOAD_TYPES = new Set(['application/octet-stream', 'image/png', 'text/plain']);
+  // Raw PUT accepts binary assets and text.
+  const RAW_UPLOAD_TYPES = new Set(['application/octet-stream', 'image/png', 'audio/mpeg', 'text/plain']);
   const parseRawBuffer = (
     _request: FastifyRequest,
     body: Buffer | string | ArrayBuffer,
     done: (error: Error | null, result?: Buffer) => void,
   ): void => {
-    if (Buffer.isBuffer(body)) {
-      done(null, body);
-      return;
-    }
-    if (typeof body === 'string') {
-      done(null, Buffer.from(body));
-      return;
-    }
-    done(null, Buffer.from(body));
+    if (typeof body === 'string') return done(null, Buffer.from(body));
+    done(null, Buffer.isBuffer(body) ? body : Buffer.from(body));
   };
   // Named types only — a '' parser would buffer every untyped request app-wide.
-  for (const type of ['application/octet-stream', 'image/png', 'text/plain', 'text/plain; charset=utf-8'] as const) {
+  for (const type of [...RAW_UPLOAD_TYPES, 'text/plain; charset=utf-8']) {
     try {
       app.addContentTypeParser(type, { parseAs: 'buffer' }, parseRawBuffer);
     } catch {
@@ -1513,7 +1510,7 @@ export async function registerAgentChannelRoutes(
           .status(413)
           .send({ error: `file too large: ${path} is ${bytes.length} bytes (max 1000000 per file)` });
       }
-      const content = isRasterSourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
+      const content = isBinarySourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
 
       const slug = record.slug;
       if (!slug) {
@@ -1945,7 +1942,7 @@ export async function registerAgentChannelRoutes(
    */
   app.post(
     AGENT_CHANNEL_ROUTES.SOURCES,
-    { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
+    { bodyLimit: DELIVERY_MAX_INLINE_BODY_BYTES, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const resolved = await resolveBuild(request, reply);
       if (!resolved) return reply;

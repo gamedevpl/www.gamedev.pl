@@ -1,4 +1,4 @@
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import type { ApiClient } from './api.js';
 import { sanitizePath } from './ansi.js';
 import { jsonMode } from './argv.js';
@@ -146,7 +146,7 @@ export async function historyEditCommand(input: Input): Promise<boolean> {
         const bytes = trees.get(latest.version)!.get(path);
         if (
           !bytes ||
-          hashContent(isRasterSourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8')) !== hash
+          hashContent(isBinarySourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8')) !== hash
         )
           throw new CliError(
             'Synchronization base does not match its delivered version; reconcile the checkout first.',
