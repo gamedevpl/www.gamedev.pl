@@ -55,7 +55,11 @@ import type { GcsObjectStore } from '../delivery/gcs-sign.js';
 import type { DeliveryMode, GamesStore } from '../delivery/games-store.js';
 import { forbiddenIndexHtmlWriteReason } from '../platform/delivery-path-guard.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
-import { DELIVERY_MAX_FILES, DELIVERY_MAX_UPLOAD_BYTES } from '../platform/games-repo-contract.js';
+import {
+  DELIVERY_MAX_FILES,
+  DELIVERY_MAX_INLINE_BODY_BYTES,
+  DELIVERY_MAX_UPLOAD_BYTES,
+} from '../platform/games-repo-contract.js';
 import { canTransition, resolveJobState, type JobState } from '../creation/job-state.js';
 import { createKitFileStore } from './kit-files.js';
 import { registerAgentChannelKitFileRoutes } from './agent-channel-kit-files.js';
@@ -625,15 +629,8 @@ export async function registerAgentChannelRoutes(
     body: Buffer | string | ArrayBuffer,
     done: (error: Error | null, result?: Buffer) => void,
   ): void => {
-    if (Buffer.isBuffer(body)) {
-      done(null, body);
-      return;
-    }
-    if (typeof body === 'string') {
-      done(null, Buffer.from(body));
-      return;
-    }
-    done(null, Buffer.from(body));
+    if (typeof body === 'string') return done(null, Buffer.from(body));
+    done(null, Buffer.isBuffer(body) ? body : Buffer.from(body));
   };
   // Named types only — a '' parser would buffer every untyped request app-wide.
   for (const type of [...RAW_UPLOAD_TYPES, 'text/plain; charset=utf-8']) {
@@ -1945,7 +1942,7 @@ export async function registerAgentChannelRoutes(
    */
   app.post(
     AGENT_CHANNEL_ROUTES.SOURCES,
-    { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
+    { bodyLimit: DELIVERY_MAX_INLINE_BODY_BYTES, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const resolved = await resolveBuild(request, reply);
       if (!resolved) return reply;

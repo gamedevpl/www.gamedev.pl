@@ -309,6 +309,8 @@ export const DELIVERY_MAX_FILES = 300;
 
 /** Total bytes one delivery may carry. */
 export const DELIVERY_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Base64 plus JSON paths and metadata for a full binary delivery.
+export const DELIVERY_MAX_INLINE_BODY_BYTES = 4 * Math.ceil(DELIVERY_MAX_UPLOAD_BYTES / 3) + 128 * 1024;
 
 /** The games-repo delivery contract as read off the wire. */
 export interface DeliveryContract {
