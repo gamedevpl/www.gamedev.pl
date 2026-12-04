@@ -627,15 +627,8 @@ export async function registerAgentChannelRoutes(
     body: Buffer | string | ArrayBuffer,
     done: (error: Error | null, result?: Buffer) => void,
   ): void => {
-    if (Buffer.isBuffer(body)) {
-      done(null, body);
-      return;
-    }
-    if (typeof body === 'string') {
-      done(null, Buffer.from(body));
-      return;
-    }
-    done(null, Buffer.from(body));
+    if (typeof body === 'string') return done(null, Buffer.from(body));
+    done(null, Buffer.isBuffer(body) ? body : Buffer.from(body));
   };
   // Named types only — a '' parser would buffer every untyped request app-wide.
   for (const type of [
