@@ -218,11 +218,15 @@ describe('CreatorStudioView', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(10)));
+    const games = manyGames(10);
+    const older = { ...games[0]!, title: games[0]!.title, slug: 'older-project', token: 'older' };
+    fetchStudioGames
+      .mockResolvedValueOnce({ ...studioShelf(games, true, 11), nextCursor: 'page-2' })
+      .mockResolvedValueOnce(studioShelf([games[0]!, older], false, 11));
 
     const { container, root } = await renderStudio();
 
-    expect(container.textContent).toMatch(/10 games/i);
+    expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/10 of 11/i);
     expect(container.querySelector('input[type="search"]')).toBeTruthy();
     expect(container.textContent).toContain('Building');
     expect(container.textContent).toContain('Live');
@@ -238,7 +242,11 @@ describe('CreatorStudioView', () => {
     });
 
     const items = Array.from(container.querySelectorAll('.studio-shelf-item'));
-    expect(items.length).toBe(3);
+    expect(fetchStudioGames).toHaveBeenCalledWith(undefined, 'page-2');
+    expect(items.length).toBe(4);
+    expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/4 of 11/i);
+    expect(container.querySelectorAll('.studio-shelf-identifier')).toHaveLength(2);
+    expect(items.find((item) => item.textContent?.includes('older-project'))).toBeTruthy();
     expect(items.every((item) => item.textContent?.includes('Writing code'))).toBe(true);
 
     root.unmount();
@@ -261,6 +269,18 @@ describe('CreatorStudioView', () => {
 
     expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
     expect(container.querySelector('.studio-shelf-backdrop')).toBeTruthy();
+
+    const chat = container.querySelector<HTMLButtonElement>('.studio-head-action--chat')!;
+    if (chat.getAttribute('aria-pressed') === 'true') await act(async () => chat.click());
+    await act(async () => chat.click());
+    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
+    expect(container.querySelector('.studio-layout.is-shelf-open')).toBeTruthy();
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Details"]')!.click());
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(container.querySelector('.studio-rail')).toBeNull();
+    expect(container.querySelector('.studio-layout.is-shelf-open')).toBeTruthy();
 
     root.unmount();
   });
@@ -536,6 +556,11 @@ describe('CreatorStudioView', () => {
     expect(container.querySelector('.studio-stage')).not.toBeNull();
 
     // The shelf drawer also covers the stage on a narrow screen, and also has the exit.
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'));
+    });
     const shelfOpen = container.querySelector<HTMLButtonElement>('.studio-shelf-open');
     await act(async () => {
       shelfOpen!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -552,6 +577,7 @@ describe('CreatorStudioView', () => {
     expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
     expect(container.querySelector('.studio-stage')).not.toBeNull();
 
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
   });
 

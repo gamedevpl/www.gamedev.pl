@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { PixelIcon } from '../../PixelIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import {
@@ -19,6 +19,7 @@ export function StudioShelfControls({
   buildingCount,
   liveCount,
   totalCount,
+  partial,
   onQueryChange,
   onFilterChange,
 }: {
@@ -30,6 +31,7 @@ export function StudioShelfControls({
   buildingCount: number;
   liveCount: number;
   totalCount: number;
+  partial: boolean;
   onQueryChange: (value: string) => void;
   onFilterChange: (value: StudioShelfFilter) => void;
 }) {
@@ -67,7 +69,10 @@ export function StudioShelfControls({
             onClick={() => onFilterChange(id)}
           >
             {label}
-            <span className="studio-shelf-filter-count">{count}</span>
+            <span className="studio-shelf-filter-count">
+              {count}
+              {partial && id !== 'all' ? '+' : ''}
+            </span>
           </button>
         ))}
       </div>
@@ -77,12 +82,14 @@ export function StudioShelfControls({
 
 export function StudioShelfList({
   games,
+  allGames,
   selected,
   locale,
   emptyLabel,
   onSelect,
 }: {
   games: StudioShelfGame[];
+  allGames: StudioShelfGame[];
   selected: string | null;
   locale: string;
   emptyLabel: string;
@@ -90,8 +97,26 @@ export function StudioShelfList({
 }) {
   const { t } = useTranslation();
 
+  const descriptions = useMemo(() => {
+    const groups = new Map<string, StudioShelfGame[]>();
+    for (const game of allGames) {
+      const title = game.title.trim().toLowerCase();
+      const group = groups.get(title);
+      if (group) group.push(game);
+      else groups.set(title, [game]);
+    }
+    const labels = new Map<string, string>();
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      group.forEach((game, index) => {
+        labels.set(game.token, game.slug ?? t('studioPanel.shelf.untitledAddress', { number: index + 1 }));
+      });
+    }
+    return labels;
+  }, [allGames, t]);
+
   if (games.length === 0) {
-    return <p className="studio-shelf-empty">{emptyLabel}</p>;
+    return emptyLabel ? <p className="studio-shelf-empty">{emptyLabel}</p> : null;
   }
 
   return (
@@ -109,7 +134,7 @@ export function StudioShelfList({
               className={`studio-shelf-item${active ? ' is-active' : ''}${building ? ' is-live' : ''}${live ? ' is-published' : ''}`}
               onClick={() => onSelect(game.token)}
               aria-current={active ? 'true' : undefined}
-              title={game.title}
+              title={[game.title, descriptions.get(game.token)].filter(Boolean).join(' · ')}
             >
               <span
                 className={`studio-shelf-mark${building ? ' is-live' : ''}${live ? ' is-published' : ''}`}
@@ -119,6 +144,9 @@ export function StudioShelfList({
               </span>
               <span className="studio-shelf-copy">
                 <span className="studio-shelf-title">{game.title}</span>
+                {descriptions.has(game.token) && (
+                  <span className="studio-shelf-identifier">{descriptions.get(game.token)}</span>
+                )}
                 {game.viewerRole === 'editor' ? (
                   <span className="studio-shelf-role" data-testid={`studio-shelf-role-${game.token}`}>
                     {t('studioPanel.shelf.editorRole', {

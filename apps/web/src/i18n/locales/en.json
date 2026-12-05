@@ -423,7 +423,10 @@
       "noMatches": "No games match that search.",
       "editorRole": "Editor · {{name}}",
       "countTruncated": "Showing {{shown}} of {{total}} games",
-      "truncated": "You have more games than we can show here. The newest fifty are listed.",
+      "loadMore": "Load more games",
+      "loadingMore": "Loading more games…",
+      "loadMoreError": "Could not load more games. Try again.",
+      "untitledAddress": "Project {{number}}",
       "openShelf": "Your games",
       "expandShelf": "Expand games list",
       "collapseShelf": "Collapse games list"

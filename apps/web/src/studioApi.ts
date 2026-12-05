@@ -212,24 +212,22 @@ async function throwResponseError(response: Response): Promise<never> {
 }
 
 /** The signed-in creator's control-panel shelf (slug + publish time when known). */
-
-/** The signed-in creator's control-panel shelf (slug + publish time when known). */
-export async function fetchStudioGames(game?: string): Promise<StudioGamesResponse> {
-  const query = game ? `?game=${encodeURIComponent(game)}` : '';
+export async function fetchStudioGames(game?: string, after?: string): Promise<StudioGamesResponse> {
+  const params = new URLSearchParams();
+  if (game) params.set('game', game);
+  if (after) params.set('after', after);
+  const query = params.size ? `?${params}` : '';
   const response = await fetch(`${API_BASE}/api/me/studio${query}`, { credentials: 'include' });
   if (!response.ok) {
     await throwResponseError(response);
   }
-  const body = (await response.json()) as {
-    games?: StudioGame[];
-    truncated?: boolean;
-    totalGames?: number;
-  };
+  const body = (await response.json()) as Partial<StudioGamesResponse>;
   const games = body.games ?? [];
   return {
     games,
     truncated: body.truncated ?? false,
     totalGames: body.totalGames ?? games.length,
+    nextCursor: body.nextCursor,
   };
 }
 

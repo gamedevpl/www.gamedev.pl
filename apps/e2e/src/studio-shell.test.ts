@@ -12,36 +12,10 @@ import {
 } from './browser.js';
 
 /**
- * The studio thread as an app screen, and the things that share the window with it.
- *
- * Separate from anonymous-and-mobile.test.ts, which is deliberately gated on a browser
- * alone so it runs anywhere Chromium exists; the studio is behind sign-in and needs a
- * token.
- *
- * What this is for: when a game is open, the studio owns the window at every width — the
- * page does not scroll, and the composer is pinned to the bottom edge. That is a good
- * shape and it has two failure modes, both of which have shipped:
- *
- *   1. Anything else anchored to the bottom of the window lands on top of the composer,
- *      and removing the page scroll removed the only way a reader had to get out from
- *      under it.
- *   2. Taking the page's scroll away without leaving the transcript a working scroller of
- *      its own cuts a long conversation off at the bottom edge with nothing to drag.
- *
- * A screen with a short thread and no banner on it looks perfect in both cases, which is
- * exactly why this needs a test rather than another look.
- *
- * The widths are not decoration. The first version of this file ran at 390 only, and the
- * next change to the shell reintroduced both failures at every width above 800 — a review
- * caught what this test was written to catch, because this test never went there. Each
- * entry below is a band the shell is assembled by different rules in.
- *
- * Data is stubbed, not borrowed from `bot:e2e`'s shelf. The layout contract is CSS and
- * the real React tree; which games that identity happens to own is not part of it, and
- * a gate that skipped when the shelf was empty shipped the bugs above twice (#386, #391).
- * Stubbing the shelf + status responses keeps the suite read-only against production
- * (no submission, no agent build) and means an emptied shelf cannot turn the gate into
- * four green ticks that asserted nothing.
+ * A real Studio shell with fixture games and status responses. The authenticated
+ * browser runs the actual UI without changing the signed-in creator's games.
+ * Cover each responsive layout, including an overflowing thread, pinned composer,
+ * bottom banners, and simultaneous panels.
  */
 const prereq = e2ePrerequisites();
 if (!prereq.ok) {
@@ -515,6 +489,25 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
       }
     });
   }
+
+  it('keeps chat reachable with the desktop shelf expanded and from the landscape menu', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await visit(page, '/studio', 4_000);
+    const chat = page.locator('.studio-head-action--chat');
+    const composer = page.locator('.studio-chat-rail textarea').first();
+    await composer.waitFor({ state: 'visible' });
+    await chat.click();
+    await page.locator('.studio-shelf-summary').click();
+    await chat.click();
+    await composer.fill('Draft in the open shelf');
+    expect(await page.locator('.studio-layout.is-shelf-open').count()).toBe(1);
+
+    await page.setViewportSize({ width: 900, height: 420 });
+    await page.keyboard.press('Escape');
+    await page.locator('.studio-head-menu > button').click();
+    await page.getByRole('menuitem', { name: 'Chat', exact: true }).click();
+    await page.locator('.studio-chat-rail.is-collapsed').waitFor({ state: 'attached' });
+  });
 
   // #862: no flex-wrap below 1099px let Akcje crowd the banner.
   const CODE_HEADER_VIEWPORTS = [
