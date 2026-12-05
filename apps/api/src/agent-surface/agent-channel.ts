@@ -44,7 +44,7 @@ import {
 import { uploadRequest } from './upload-request.js';
 import type { BuildShot } from '../store/records/build-log.js';
 import { dreamClaimHolds } from '../store/slices/round-budget.js';
-import { isRasterSourcePath } from '../platform/raster-source.js';
+import { isBinarySourcePath } from '../platform/raster-source.js';
 import { carriesPixels, imageSize, isPng, sameAspectRatio, type ImageSize } from '../platform/image-size.js';
 import { DREAM_FRAME_SHOT_LABEL, isDreamShotLabel, MAX_PROPOSAL_FRAME_BYTES } from '../platform/dream-shots.js';
 import { MAX_BUILD_PREVIEW_BYTES } from '../platform/build-preview-limits.js';
@@ -1513,7 +1513,7 @@ export async function registerAgentChannelRoutes(
           .status(413)
           .send({ error: `file too large: ${path} is ${bytes.length} bytes (max 1000000 per file)` });
       }
-      const content = isRasterSourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
+      const content = isBinarySourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
 
       const slug = record.slug;
       if (!slug) {

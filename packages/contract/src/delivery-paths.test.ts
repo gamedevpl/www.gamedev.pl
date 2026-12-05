@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   DELIVERY_FIXED_FILES,
   deliveryPathRefusal,
+  isBinarySourcePath,
   isDeliverablePath,
   isDeliveryTestPath,
   isRasterSourcePath,
+  isWasmSourcePath,
 } from './delivery-paths.js';
 
 describe('isDeliverablePath', () => {
@@ -75,5 +77,16 @@ describe('isDeliverablePath', () => {
   it('matches raster paths without doubled slashes', () => {
     expect(isRasterSourcePath('cast/hero.PNG')).toBe(true);
     expect(isRasterSourcePath('cast//hero.png')).toBe(false);
+  });
+
+  it('accepts wasm modules under wasm/ as binary sources', () => {
+    expect(isWasmSourcePath('wasm/flight.wasm')).toBe(true);
+    expect(isWasmSourcePath('wasm//flight.wasm')).toBe(false);
+    expect(isWasmSourcePath('flight.wasm')).toBe(false);
+    expect(isBinarySourcePath('wasm/flight.wasm')).toBe(true);
+    expect(isBinarySourcePath('images/hero.png')).toBe(true);
+    expect(isBinarySourcePath('game.ts')).toBe(false);
+    expect(isDeliverablePath('wasm/flight.wasm')).toBe(true);
+    expect(isDeliverablePath('wasm/../flight.wasm')).toBe(false);
   });
 });

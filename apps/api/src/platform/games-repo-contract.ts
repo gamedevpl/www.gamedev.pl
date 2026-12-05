@@ -92,6 +92,8 @@ export const GAME_KIT_MODULES = [
   'settings',
   // Studio scene inspection; the shell owns the inspector UI.
   'inspect',
+  // Offline base64 WebAssembly loader for GAME.json `wasm` modules.
+  'wasm',
 ] as const;
 
 export type GameKitModuleName = (typeof GAME_KIT_MODULES)[number];

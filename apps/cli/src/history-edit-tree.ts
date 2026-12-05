@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   isDeliverablePath,
-  isRasterSourcePath,
+  isBinarySourcePath,
   type HistorySourceFile,
   type HistoryVersion,
   type VersionHistoryTree,
@@ -72,11 +72,11 @@ export function historyTree(tree: VersionHistoryTree): SourceTree {
 }
 
 export function localTree(files: TreeFile[]): SourceTree {
-  return validateTree(new Map(files.map((f) => [sourcePath(f.path), decode(f.content, isRasterSourcePath(f.path))])));
+  return validateTree(new Map(files.map((f) => [sourcePath(f.path), decode(f.content, isBinarySourcePath(f.path))])));
 }
 
 export function localBytes(path: string, bytes: Buffer, sourceRepository: boolean): Buffer {
-  return isRasterSourcePath(path) && !sourceRepository ? Buffer.from(bytes.toString('base64')) : bytes;
+  return isBinarySourcePath(path) && !sourceRepository ? Buffer.from(bytes.toString('base64')) : bytes;
 }
 
 export async function reverseVersion(

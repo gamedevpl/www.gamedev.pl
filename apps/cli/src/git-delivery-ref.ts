@@ -1,4 +1,4 @@
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import { checkoutGit, projectGitFiles, type GitLayout } from './git-checkout-layout.js';
 import { hashesOf, type TreeFile } from './checkout-sync.js';
 import { fastImportScript, versionImportRef } from './git-history-import.js';
@@ -45,7 +45,7 @@ export function bindGitDelivery(input: {
             projectGitFiles(
               input.files.map((file) => ({
                 ...file,
-                encoding: isRasterSourcePath(file.path) ? ('base64' as const) : ('utf8' as const),
+                encoding: isBinarySourcePath(file.path) ? ('base64' as const) : ('utf8' as const),
               })),
               input.layout,
             ),

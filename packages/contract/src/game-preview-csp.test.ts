@@ -6,6 +6,7 @@ const META_PREFIX = '<meta http-equiv="Content-Security-Policy"';
 describe('game preview CSP', () => {
   it('blocks the network and carries nothing a meta tag would ignore', () => {
     expect(GAME_PREVIEW_CSP).toContain("default-src 'none'");
+    expect(GAME_PREVIEW_CSP).toContain("script-src 'unsafe-inline' 'wasm-unsafe-eval'");
     expect(GAME_PREVIEW_CSP).toContain("connect-src 'none'");
     expect(GAME_PREVIEW_CSP).not.toMatch(/sandbox|frame-ancestors/);
     expect(GAME_PREVIEW_CSP_HEADER.startsWith('sandbox allow-scripts allow-pointer-lock; ')).toBe(true);

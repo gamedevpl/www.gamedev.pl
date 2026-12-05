@@ -45,7 +45,7 @@ export async function startPhonePreview(input: {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader(
       'content-security-policy',
-      `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; frame-src about:; connect-src 'self' ${origin.replace('http:', 'ws:')}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+      `default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; frame-src about:; connect-src 'self' ${origin.replace('http:', 'ws:')}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
     );
     const reply = (code: number, value: unknown) => {
       res.writeHead(code, { 'content-type': 'application/json' });

@@ -122,7 +122,7 @@ export function previewSource(url: string, signal: AbortSignal): PreviewSource {
 }
 
 export const CAPTURE_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; frame-src about:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; frame-src about:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 export function captureGameDocument(html: string, scenario?: CaptureScenario): string {
   const bridge = scenario
     ? `<script>${CAPTURE_SCENARIO_SCRIPT}\nGAMEDEV_CAPTURE_SCENARIO.start(${JSON.stringify(scenario.plan).replace(/</g, '\\u003c')}, ${JSON.stringify(scenario.mark ?? null).replace(/</g, '\\u003c')});</script>`

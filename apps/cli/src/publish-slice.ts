@@ -1,4 +1,4 @@
-import { DELIVERY_FIXED_FILES, isDeliverablePath, isRasterSourcePath } from '@gamedevpl/contract';
+import { DELIVERY_FIXED_FILES, isDeliverablePath, isBinarySourcePath } from '@gamedevpl/contract';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -312,7 +312,7 @@ function manifestRasterPaths(manifest: Record<string, unknown> | null): string[]
   const images = manifest?.images;
   if (!images || typeof images !== 'object' || Array.isArray(images)) return [];
   return Object.values(images as Record<string, unknown>).filter(
-    (value): value is string => typeof value === 'string' && isRasterSourcePath(value),
+    (value): value is string => typeof value === 'string' && isBinarySourcePath(value),
   );
 }
 

@@ -7,6 +7,10 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+### Added
+
+- Support `wasm/*.wasm` binary game modules and `'wasm-unsafe-eval'` in local preview CSP.
+
 ## 0.71.0 — 2026-11-23
 
 ### Breaking

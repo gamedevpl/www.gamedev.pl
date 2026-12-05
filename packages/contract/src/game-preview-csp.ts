@@ -1,6 +1,6 @@
 // No-network policy for unreviewed game documents; valid in a meta tag.
 export const GAME_PREVIEW_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
   'img-src data: blob:; media-src data: blob:; font-src data:; ' +
   "connect-src 'none'; form-action 'none'; base-uri 'none'";
 

@@ -10,7 +10,7 @@ import {
 import { DEFAULT_UPLOAD_URL_TTL_SECONDS, mintUploadToken } from './agent-upload-token.js';
 import { uploadRequest } from './upload-request.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
-import { decodeRasterSourceContent, encodeRasterSourceContent, isRasterSourcePath } from '../platform/raster-source.js';
+import { decodeBinarySourceContent, encodeRasterSourceContent, isBinarySourcePath } from '../platform/raster-source.js';
 import { decodeCanonicalBase64Utf8, InvalidBase64Error } from '../platform/canonical-base64.js';
 import { largeSourceFileHint } from '../creation/module-size.js';
 import { stagedFileHint } from './staged-file-hint.js';
@@ -250,14 +250,16 @@ export function createSourceStageTools(deps: SourceStageToolsDeps): Record<strin
         if (!path) return toolErr('path is required');
         if (typeof args.content !== 'string') return toolErr('content is required');
         let content = args.content;
-        if (isRasterSourcePath(path)) {
+        if (isBinarySourcePath(path)) {
           if (args.encoding === 'utf8') {
-            return toolErr(`file ${path}: PNG/WebP must be sent as encoding=base64`);
+            return toolErr(
+              `file ${path}: ${path.toLowerCase().endsWith('.wasm') ? 'WebAssembly binaries' : 'PNG/WebP'} must be sent as encoding=base64`,
+            );
           }
           try {
-            content = encodeRasterSourceContent(decodeRasterSourceContent(path, args.content));
+            content = encodeRasterSourceContent(decodeBinarySourceContent(path, args.content));
           } catch (error) {
-            return toolErr(`file ${path}: ${error instanceof Error ? error.message : 'invalid raster'}`);
+            return toolErr(`file ${path}: ${error instanceof Error ? error.message : 'invalid binary asset'}`);
           }
         } else if (args.encoding === 'base64') {
           try {
