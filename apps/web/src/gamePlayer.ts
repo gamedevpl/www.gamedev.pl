@@ -295,6 +295,7 @@ export function useGamePlayer(
   // A pointer or touch is held down, or released.
   onPointerHeldChange?: (held: boolean) => void,
   onExitGame?: () => void,
+  fullscreen?: { can: boolean; active: boolean; toggle: () => void },
 ) {
   const [meta, setMeta] = useState<GamePlayerMeta | null>(null);
   const [controls, setControls] = useState<ReportedControls | null>(null);
@@ -314,6 +315,8 @@ export function useGamePlayer(
   onPointerHeldChangeRef.current = onPointerHeldChange;
   const onExitGameRef = useRef(onExitGame);
   onExitGameRef.current = onExitGame;
+  const fullscreenRef = useRef(fullscreen);
+  fullscreenRef.current = fullscreen;
 
   useEffect(() => {
     if (!active) {
@@ -347,6 +350,8 @@ export function useGamePlayer(
       if (data.type === 'meta') {
         setMeta({ title: String(data.title ?? ''), desc: String(data.desc ?? '') });
         setMuted(Boolean(data.muted));
+        const screen = fullscreenRef.current;
+        if (screen?.can) postGameHostMessage(frameRef.current, { type: 'fullscreen', active: screen.active });
       } else if (data.type === 'controls') {
         // The bridge re-sends this (i18n and GameKit both land after load), so a later
         // report replaces an earlier one — but a report with nothing in it never clears
@@ -361,6 +366,8 @@ export function useGamePlayer(
         setShellMenu(true);
       } else if (data.type === 'exit-game') {
         onExitGameRef.current?.();
+      } else if (data.type === 'fullscreen') {
+        if (fullscreenRef.current?.can) fullscreenRef.current.toggle();
       } else if (data.type === 'key' && data.key === 'Escape') {
         if (!hasShellMenu) onEscapeRef.current?.();
       } else if (data.type === 'pointer') {
@@ -379,7 +386,9 @@ export function useGamePlayer(
     // listener attached (or the game was swapped), nudge it a few times.
     let tries = 0;
     const timer = window.setInterval(() => {
-      postGameHostMessage(frameRef.current, { type: 'hello' });
+      const screen = fullscreenRef.current;
+      postGameHostMessage(frameRef.current, screen?.can ? { type: 'hello', fullscreen: true } : { type: 'hello' });
+      if (screen?.can) postGameHostMessage(frameRef.current, { type: 'fullscreen', active: screen.active });
       if (++tries >= 5) window.clearInterval(timer);
     }, 200);
     return () => {
@@ -387,6 +396,13 @@ export function useGamePlayer(
       window.clearInterval(timer);
     };
   }, [active, frameRef]);
+
+  const fullscreenCan = Boolean(fullscreen?.can);
+  const fullscreenActive = Boolean(fullscreen?.active);
+  useEffect(() => {
+    if (!active || !fullscreenCan) return;
+    postGameHostMessage(frameRef.current, { type: 'fullscreen', active: fullscreenActive });
+  }, [active, fullscreenCan, fullscreenActive, frameRef]);
 
   const toggleSound = useCallback(() => {
     setMuted((prev) => {

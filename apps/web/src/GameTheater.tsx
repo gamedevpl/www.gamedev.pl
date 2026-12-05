@@ -278,6 +278,7 @@ export function GameTheater({
     notePlayerEnd,
     undefined,
     quitGame,
+    { can: canFullscreen, active: fullscreen, toggle: toggleFullscreen },
   );
 
   // What the game says about itself, falling back to what the catalog says about it.

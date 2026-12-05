@@ -39,6 +39,7 @@ vi.mock('./PublishedGameFrame', () => ({
 }));
 
 import { GameTheater } from './GameTheater.js';
+import { messageFromFrame } from './test-utils/frameMessage.js';
 
 function stubMatchMedia(rules: { coarse?: boolean; landscape?: boolean }) {
   const listeners = new Map<string, Set<() => void>>();
@@ -156,6 +157,37 @@ describe('GameTheater orientation lock', () => {
     expect(exitFullscreenSpy).toHaveBeenCalledTimes(1);
     expect(unlockSpy).toHaveBeenCalled();
     expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a game that loads late that the theater can go fullscreen', async () => {
+    stubMatchMedia({ coarse: false, landscape: true });
+    await draw('landscape');
+    const win = container.querySelector('iframe')!.contentWindow!;
+    const sent = vi.spyOn(win, 'postMessage');
+    await act(async () => {
+      window.dispatchEvent(messageFromFrame(win, { source: 'gdpl-player', type: 'meta', title: 'Cozycraft' }, 'null'));
+    });
+    expect(JSON.stringify(sent.mock.calls)).toContain('"type":"fullscreen","active":false');
+  });
+
+  it("toggles fullscreen when the game's own Settings asks for it", async () => {
+    stubMatchMedia({ coarse: false, landscape: true });
+    await draw('landscape');
+    const ask = async () => {
+      await act(async () => {
+        window.dispatchEvent(
+          messageFromFrame(
+            container.querySelector('iframe')!.contentWindow!,
+            { source: 'gdpl-player', type: 'fullscreen' },
+            'null',
+          ),
+        );
+      });
+    };
+    await ask();
+    expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
+    await ask();
+    expect(exitFullscreenSpy).toHaveBeenCalledTimes(1);
   });
 
   it('does not auto-fullscreen on desktop pointers or adaptive games', async () => {
