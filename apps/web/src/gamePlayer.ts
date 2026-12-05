@@ -295,7 +295,6 @@ export function useGamePlayer(
   // A pointer or touch is held down, or released.
   onPointerHeldChange?: (held: boolean) => void,
   onExitGame?: () => void,
-  // The theater's full screen, so a game's own Settings can switch it.
   fullscreen?: { can: boolean; active: boolean; toggle: () => void },
 ) {
   const [meta, setMeta] = useState<GamePlayerMeta | null>(null);
