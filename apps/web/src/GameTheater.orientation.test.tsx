@@ -159,6 +159,17 @@ describe('GameTheater orientation lock', () => {
     expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a game that loads late that the theater can go fullscreen', async () => {
+    stubMatchMedia({ coarse: false, landscape: true });
+    await draw('landscape');
+    const win = container.querySelector('iframe')!.contentWindow!;
+    const sent = vi.spyOn(win, 'postMessage');
+    await act(async () => {
+      window.dispatchEvent(messageFromFrame(win, { source: 'gdpl-player', type: 'meta', title: 'Cozycraft' }, 'null'));
+    });
+    expect(JSON.stringify(sent.mock.calls)).toContain('"type":"fullscreen","active":false');
+  });
+
   it("toggles fullscreen when the game's own Settings asks for it", async () => {
     stubMatchMedia({ coarse: false, landscape: true });
     await draw('landscape');

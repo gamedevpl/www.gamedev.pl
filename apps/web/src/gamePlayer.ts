@@ -350,6 +350,8 @@ export function useGamePlayer(
       if (data.type === 'meta') {
         setMeta({ title: String(data.title ?? ''), desc: String(data.desc ?? '') });
         setMuted(Boolean(data.muted));
+        const screen = fullscreenRef.current;
+        if (screen?.can) postGameHostMessage(frameRef.current, { type: 'fullscreen', active: screen.active });
       } else if (data.type === 'controls') {
         // The bridge re-sends this (i18n and GameKit both land after load), so a later
         // report replaces an earlier one — but a report with nothing in it never clears
