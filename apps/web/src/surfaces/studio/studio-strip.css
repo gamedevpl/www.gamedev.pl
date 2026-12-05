@@ -33,6 +33,11 @@
     visibility 0s linear 0s;
 }
 
+/* Open menus extend into the stage, above chat and the details rail. */
+.studio-strip:has(.studio-head-menu-popover, .studio-head-share-popover) {
+  z-index: 65;
+}
+
 /* Same idea as `.game-theater-bar.is-idle`: fade out and stop hit-testing,
    but only actually leave rendering after the fade — any tap brings it back
    at once via the base rule's zero-delay visibility. */
