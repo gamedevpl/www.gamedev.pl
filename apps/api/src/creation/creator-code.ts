@@ -16,6 +16,11 @@ import { codeSurfaceEnabled, isLiveAgentRound, isOpenAgentRound } from './code-s
 import type { GcsObjectStore } from '../delivery/gcs-sign.js';
 import type { GamesStore, SourceFile, StagedSourceEntry } from '../delivery/games-store.js';
 import { DELIVERY_MAX_FILES } from '../platform/games-repo-contract.js';
+import {
+  STAGE_JSON_BODY_LIMIT_BYTES,
+  WASM_ASSET_MAX_BASE64_CHARS,
+  withinStagedContentLimit,
+} from '../platform/raster-contract.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
 import type { TabCompleteGate } from './creation-limits.js';
 import type { GitHubClient } from '../catalog/github-client.js';
@@ -371,26 +376,31 @@ export async function registerCreatorCodeRoutes(
     },
   );
 
-  const StageInputSchema = z.object({
-    path: z.string().trim().min(1).max(120),
-    content: z.string().max(1_000_000),
-    /**
-     * CE-13: autosave and the stage rebuild are deliberately separate acts in the
-     * inverted layout — an automatic rebuild would change the game behind the
-     * creator's panel while they are still typing. Default `true` (unset) matches
-     * the agent channel's own behaviour, where every staged file is meant to reach
-     * the stage; the owner-authored editor's autosave passes `false` and drives the
-     * rebuild only from the explicit "Stage it" route below.
-     */
-    rebuild: z.boolean().optional(),
-    // CE-20: tool-written, not typed.
-    agentAuthored: z.boolean().optional(),
-  });
+  const StageInputSchema = z
+    .object({
+      path: z.string().trim().min(1).max(120),
+      content: z.string().max(WASM_ASSET_MAX_BASE64_CHARS),
+      /**
+       * CE-13: autosave and the stage rebuild are deliberately separate acts in the
+       * inverted layout — an automatic rebuild would change the game behind the
+       * creator's panel while they are still typing. Default `true` (unset) matches
+       * the agent channel's own behaviour, where every staged file is meant to reach
+       * the stage; the owner-authored editor's autosave passes `false` and drives the
+       * rebuild only from the explicit "Stage it" route below.
+       */
+      rebuild: z.boolean().optional(),
+      // CE-20: tool-written, not typed.
+      agentAuthored: z.boolean().optional(),
+    })
+    .refine(withinStagedContentLimit, { message: 'file content exceeds per-file limit', path: ['content'] });
 
   // Owner staging shares the agent upload's correction headroom.
   app.put<{ Params: { slug: string } }>(
     '/api/me/studio/games/:slug/sources/stage',
-    { config: { rateLimit: { max: DELIVERY_MAX_FILES * 2, timeWindow: '1 hour' } } },
+    {
+      bodyLimit: STAGE_JSON_BODY_LIMIT_BYTES,
+      config: { rateLimit: { max: DELIVERY_MAX_FILES * 2, timeWindow: '1 hour' } },
+    },
     async (request, reply) => {
       if (notFoundIfDisabled(reply)) return reply;
       if (!options.gamesStore) {

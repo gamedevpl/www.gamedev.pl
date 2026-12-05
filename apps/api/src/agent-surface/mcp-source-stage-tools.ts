@@ -10,6 +10,7 @@ import {
 import { DEFAULT_UPLOAD_URL_TTL_SECONDS, mintUploadToken } from './agent-upload-token.js';
 import { uploadRequest } from './upload-request.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
+import { maxStagedFileBytes } from '../platform/raster-contract.js';
 import { decodeBinarySourceContent, encodeRasterSourceContent, isBinarySourcePath } from '../platform/raster-source.js';
 import { decodeCanonicalBase64Utf8, InvalidBase64Error } from '../platform/canonical-base64.js';
 import { largeSourceFileHint } from '../creation/module-size.js';
@@ -178,7 +179,7 @@ export function createSourceStageTools(deps: SourceStageToolsDeps): Record<strin
             expiresInSeconds: ttlSeconds,
             path,
             ...uploadRequest(token, 'text/plain; charset=utf-8'),
-            maxBytes: 1_000_000,
+            maxBytes: maxStagedFileBytes(path),
           });
         }
 
