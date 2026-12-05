@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isSubmissionInFlight } from '@gamedevpl/contract';
-import { pageOwnerGames } from './owner-games.js';
+import { collapseJobsToOwnerGames, pageOwnerGames } from './owner-games.js';
 import { recordShelfShadow } from './shelf-shadow.js';
 import { mintToken } from '../platform/submission-token.js';
 import type { ManagedAvailabilityGate } from '../agent-surface/managed-availability.js';
@@ -72,7 +72,8 @@ export async function registerCreatorSelfRoutes(
     const records = await readOwnerShelfRecords(
       store,
       request.user!.uid,
-      (owned, ownedNow) => recordShelfShadow({ store, log: request.log }, request.user!.uid, owned, ownedNow).then(() => undefined),
+      (owned, ownedNow) =>
+        recordShelfShadow({ store, log: request.log }, request.user!.uid, owned, ownedNow).then(() => undefined),
       { fromDocument: shelfReadsFromDocument(), verify: shelfVerifySamplerFor(app) },
     );
     const { games: shelf, truncated, total } = pageOwnerGames(records, 'shelf');
@@ -111,7 +112,7 @@ export async function registerCreatorSelfRoutes(
       owned.map(async (round) => !round.slug || (await canActOnSlug(store, round.slug, uid, 'read'))),
     );
     const open = owned.filter((_, index) => stillOwned[index]);
-    const { games } = pageOwnerGames(open, 'shelf');
+    const games = collapseJobsToOwnerGames(open, 'shelf');
     const active = games.filter(({ tip }) => isSubmissionInFlight(tip.lastStatus ?? tip.lastNotifiedStatus)).length;
     return reply.send({ active });
   });

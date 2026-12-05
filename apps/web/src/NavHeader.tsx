@@ -64,6 +64,9 @@ export function NavHeader({
   const isOperator = user?.admin === true;
   const isReviewer = user?.reviewer === true || isOperator;
 
+  const activeBuildLabel = t('header.activeBuilds', { count: activeBuildCount });
+  const studioBadge = activeBuildCount > 0 && <span className="specs-count-badge">{activeBuildLabel}</span>;
+
   useEffect(() => {
     if (!isReviewer) {
       setReviewRemaining(null);
@@ -150,22 +153,8 @@ export function NavHeader({
         <button type="button" className={`header-nav-link${isOnCreate ? ' is-active' : ''}`} onClick={onCreate}>
           {t('header.navCreate')}
         </button>
-        <button
-          type="button"
-          className={`header-nav-link${isOnStudio ? ' is-active' : ''}`}
-          onClick={onStudio}
-          aria-label={
-            activeBuildCount > 0
-              ? `${t('header.navStudio')} — ${t('myGames.liveCount', { count: activeBuildCount })}`
-              : undefined
-          }
-        >
-          {t('header.navStudio')}
-          {activeBuildCount > 0 ? (
-            <span className="specs-count-badge" aria-hidden="true">
-              {activeBuildCount}
-            </span>
-          ) : null}
+        <button type="button" className={`header-nav-link${isOnStudio ? ' is-active' : ''}`} onClick={onStudio}>
+          {t('header.navStudio')} {studioBadge}
         </button>
         <button type="button" className={`header-nav-link${isOnParty ? ' is-active' : ''}`} onClick={onParty}>
           {t('header.navParty')}
@@ -218,17 +207,13 @@ export function NavHeader({
             className="hamburger-btn"
             aria-expanded={isMenuOpen}
             aria-haspopup="menu"
-            aria-label={
-              activeBuildCount > 0
-                ? `Menu — ${t('header.activeBuilds', { count: activeBuildCount })}`
-                : 'Toggle Navigation Menu'
-            }
+            aria-label={activeBuildCount > 0 ? `Menu — ${activeBuildLabel}` : 'Toggle Navigation Menu'}
             onClick={() => setIsMenuOpen((prev) => !prev)}
           >
             <PixelIcon name="menu" size={16} />
             {activeBuildCount > 0 && !isMenuOpen ? (
               <span className="hamburger-live-badge" aria-hidden="true">
-                {activeBuildCount > 99 ? '99+' : activeBuildCount}
+                {activeBuildCount}
               </span>
             ) : null}
           </button>
@@ -263,14 +248,7 @@ export function NavHeader({
                 }}
               >
                 <PixelIcon name="wrench" size={14} /> {t('header.navStudio')}
-                {activeBuildCount > 0 ? (
-                  <span
-                    className="specs-count-badge"
-                    aria-label={t('header.activeBuilds', { count: activeBuildCount })}
-                  >
-                    {activeBuildCount}
-                  </span>
-                ) : null}
+                {studioBadge}
               </button>
               <button
                 className={`nav-link nav-link--flat-mirror${isOnParty ? ' is-active' : ''}`}

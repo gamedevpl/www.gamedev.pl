@@ -187,6 +187,7 @@
 }
 
 .specs-count-badge {
+  white-space: nowrap;
   background: var(--turquoise);
   color: #0b221d;
   font-size: 11px;

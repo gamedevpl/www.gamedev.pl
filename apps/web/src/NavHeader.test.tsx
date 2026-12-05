@@ -635,7 +635,7 @@ describe('NavHeader Studio live count', () => {
           AuthProvider,
           null,
           createElement(NavHeader, {
-            activeBuildCount: 9,
+            activeBuildCount: 123,
             ...navFns({ onStudio }),
             upTarget: null,
           }),
@@ -651,19 +651,19 @@ describe('NavHeader Studio live count', () => {
       container.querySelectorAll<HTMLButtonElement>('.header-nav .header-nav-link'),
     ).find((el) => el.textContent?.includes('Studio'));
     expect(flatStudioLink).toBeDefined();
-    expect(flatStudioLink?.querySelector('.specs-count-badge')?.textContent).toBe('9');
+    expect(flatStudioLink?.querySelector('.specs-count-badge')?.textContent).toBe('123 in progress');
 
     await act(async () => flatStudioLink?.click());
     expect(onStudio).toHaveBeenCalledOnce();
 
     // The hamburger carries the same count once the flat nav hides.
     const hamburger = container.querySelector<HTMLButtonElement>('.hamburger-btn');
-    expect(hamburger?.querySelector('.hamburger-live-badge')?.textContent).toBe('9');
+    expect(hamburger?.querySelector('.hamburger-live-badge')?.textContent).toBe('123');
     await act(async () => hamburger?.click());
     const dropdownStudioLink = Array.from(
       container.querySelectorAll<HTMLButtonElement>('.dropdown-menu .nav-link'),
     ).find((el) => /Studio/i.test(el.textContent ?? ''));
-    expect(dropdownStudioLink?.querySelector('.specs-count-badge')?.textContent).toBe('9');
+    expect(dropdownStudioLink?.querySelector('.specs-count-badge')?.textContent).toBe('123 in progress');
 
     await act(async () => root.unmount());
   });

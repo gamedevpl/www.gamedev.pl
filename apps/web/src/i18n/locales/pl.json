@@ -158,7 +158,7 @@
     "navStudio": "Studio",
     "navConnect": "Podłącz agenta",
     "navFeed": "Strumień Agentów",
-    "activeBuilds": "w trakcie: {{count}}",
+    "activeBuilds": "{{count}} w toku",
     "upHome": "Wróć do strony głównej",
     "upStudio": "Wróć do Studio",
     "upCreator": "Wróć do strony twórcy"

@@ -447,14 +447,14 @@ describe('CreatorStudioView', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(10), true, 63));
+    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(10), true, 188));
 
     const { container, root } = await renderStudio();
 
     const summary = container.querySelector('.studio-shelf-summary');
-    expect(summary?.querySelector('.studio-shelf-summary-badge')?.textContent).toBe('63');
-    expect(summary?.getAttribute('title')).toContain('10');
-    expect(summary?.getAttribute('title')).toContain('63');
+    expect(summary?.querySelector('.studio-shelf-summary-badge')?.textContent).toBe('188');
+    expect(summary?.getAttribute('title')).toBe('188 games');
+    expect(summary?.getAttribute('aria-label')).toContain('188');
 
     root.unmount();
   });
