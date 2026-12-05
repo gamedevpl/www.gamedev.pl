@@ -254,6 +254,12 @@
   line-height: 1.25;
 }
 
+.studio-shelf-identifier {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .studio-shelf-role {
   display: block;
   font-size: 0.7rem;

@@ -5,7 +5,7 @@ import { DEFAULT_SIGNED_URL_TTL_SECONDS, type GcsObjectStore } from '../delivery
 import { KitRegistryError, parseKitRegistry, parseKitSidecar } from '../platform/kit-registry.js';
 import { codeSurfaceEnabled } from './code-surface.js';
 import { gameLiveness, type RepoPublishedSlugs } from './game-liveness.js';
-import { collapseJobsToOwnerGames, MAX_OWNER_GAMES, pageOwnerGames } from './owner-games.js';
+import { collapseJobsToOwnerGames, MAX_OWNER_GAMES, pageOwnerGames, type OwnerGame } from './owner-games.js';
 import { recordShelfShadow } from './shelf-shadow.js';
 import { loadShelfRecords, reconcileTransferredOwnership } from './studio-shelf-records.js';
 import { shelfVerifySamplerFor } from './shelf-source.js';
@@ -63,7 +63,20 @@ const QuerySchema = z.object({
 
 const ShelfQuerySchema = z.object({
   game: z.string().trim().min(1).max(512).optional(),
+  after: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\|\d{16}$/)
+    .optional(),
 });
+
+/** Cursor follows the same timestamp and numeric job-id order as the collapsed shelf. */
+function pageStudioShelf(games: readonly OwnerGame[], after?: string) {
+  const cursor = ({ tip }: OwnerGame) => `${tip.createdAt}|${String(tip.jobId).padStart(16, '0')}`;
+  const start = after ? games.findIndex((game) => cursor(game) < after) : 0;
+  const shelf = start < 0 ? [] : games.slice(start, start + MAX_OWNER_GAMES);
+  const nextCursor = start >= 0 && start + shelf.length < games.length ? cursor(shelf[shelf.length - 1]!) : null;
+  return { shelf, nextCursor };
+}
 
 export interface CreatorStudioRoutesOptions {
   store: Store;
@@ -137,14 +150,13 @@ export async function registerCreatorStudioRoutes(
     );
     const collapsed = collapseJobsToOwnerGames(records, 'shelf');
     const total = collapsed.length;
-    const truncated = total > MAX_OWNER_GAMES;
-    const shelf = collapsed.slice(0, MAX_OWNER_GAMES);
+    const { shelf, nextCursor } = pageStudioShelf(collapsed, parsed.data.after);
 
     // A profile deep link must keep working even when its game has fallen below the
     // 50-row shelf. Resolve only against this creator's records, then append the
     // collapsed tip for that game so legacy capability-token URLs keep working too.
     const requested = parsed.data.game;
-    if (requested) {
+    if (requested && !parsed.data.after) {
       const addressedRecord = records.find(
         (record) => record.slug === requested || options.mintStatusToken!(record.jobId) === requested,
       );
@@ -231,7 +243,12 @@ export async function registerCreatorStudioRoutes(
       };
     });
 
-    return reply.send({ games, truncated, totalGames: total });
+    return reply.send({
+      games,
+      truncated: Boolean(nextCursor || parsed.data.after),
+      totalGames: total,
+      nextCursor: games.length < total ? nextCursor : null,
+    });
   });
 
   /**

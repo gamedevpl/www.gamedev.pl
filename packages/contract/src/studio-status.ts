@@ -1,7 +1,6 @@
 import type { GameHealth } from './game-health.js';
 import type { SubmissionState } from './submission-state.js';
 
-// One row on the creator's Studio shelf.
 export interface StudioGame {
   token: string;
   title: string;
@@ -30,6 +29,7 @@ export interface StudioGame {
 
 export interface StudioGamesResponse {
   games: StudioGame[];
+  nextCursor?: string | null;
   truncated: boolean;
   totalGames: number;
 }

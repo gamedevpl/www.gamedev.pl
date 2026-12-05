@@ -24,6 +24,7 @@ import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import { useStageSource } from '../../useStageSource.js';
 import { useStudioStatusPoll, defaultRailOpen } from './useStudioStatusPoll.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
+import { useStudioShelfPages } from './useStudioShelfPages.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
 import { GameTheater } from '../../GameTheater.js';
 import {
@@ -51,7 +52,6 @@ import {
   fetchStudioHealth,
   fetchStudioScorecards,
   type StudioGame,
-  type StudioGamesResponse,
   type StudioScorecard,
 } from '../../studioApi.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
@@ -107,23 +107,17 @@ export function CreatorStudioView({
   const { user } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
-  const [games, setGames] = useState<StudioGame[]>([]);
+  const [shelfQuery, setShelfQuery] = useState('');
+  const [shelfFilter, setShelfFilter] = useState<StudioShelfFilter>('all');
+  const shelfPages = useStudioShelfPages(Boolean(shelfQuery.trim()) || shelfFilter !== 'all', user?.uid);
+  const { games, setGames, applyShelfPage, totalGames, shelfTruncated, shelfLoadedFor } = shelfPages;
   const [healthRows, setHealthRows] = useState<GameHealth[]>([]);
   const [scorecards, setScorecards] = useState<StudioScorecard[]>([]);
   const [healthDays, setHealthDays] = useState<string[] | null>([]);
   const [truncated, setTruncated] = useState(false);
-  const [shelfTruncated, setShelfTruncated] = useState(false);
-  const [shelfLoadedFor, setShelfLoadedFor] = useState<string>();
-  const [totalGames, setTotalGames] = useState(0);
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const applyShelfPage = useCallback((page: StudioGamesResponse, game?: string) => {
-    setGames(page.games);
-    setShelfTruncated(page.truncated);
-    setTotalGames(page.totalGames);
-    setShelfLoadedFor(game);
-  }, []);
   const [abandonNotice, setAbandonNotice] = useState<string | null>(null);
   // Internally a game is its token — that is what every API call on this screen takes.
   // The URL says slug; the shelf is what translates between them.
@@ -138,8 +132,6 @@ export function CreatorStudioView({
   const editorPushRef = useRef<EditorContentPush | null>(null);
   const [editorController, setEditorController] = useState<EditorControllerState | null>(null);
   const [editorSurfaceMode, setEditorSurfaceMode] = useState<'docked' | 'full'>('docked');
-  const [shelfQuery, setShelfQuery] = useState('');
-  const [shelfFilter, setShelfFilter] = useState<StudioShelfFilter>('all');
   /** Desktop rail expand, or mobile drawer open. Closed by default once a game is open. */
   const [shelfOpen, setShelfOpen] = useState(false);
   /** Manual rail collapse for a shelf below STUDIO_SHELF_TOOLS_AT. */
@@ -252,7 +244,7 @@ export function CreatorStudioView({
     return () => {
       cancelled = true;
     };
-  }, [user, days, t, applyShelfPage]);
+  }, [user, days, t, applyShelfPage, setGames]);
 
   // Keyed on `user` alone, deliberately: a scorecard is the nightly roll-up's fixed window
   // and does not move when the creator switches 7/14/30d. Fetching it in the effect above
@@ -434,6 +426,7 @@ export function CreatorStudioView({
    * must close it, and there must be something to tap beside it to dismiss. The game
    * picker already does all three; this arrived without any of them.
    */
+  const drawerOpen = shelfOpen && shelfIsDrawer;
   const detailsOpen = tab === 'details';
   /** Which Details icon-pane is open — Cursor-style strip, one job at a time. */
   const [detailsPane, setDetailsPane] = useState<DetailsPaneId>('overview');
@@ -451,25 +444,20 @@ export function CreatorStudioView({
     sync();
     query?.addEventListener('change', sync);
     window.addEventListener('resize', sync);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') openTabRef.current('thread');
-    };
-    window.addEventListener('keydown', onKey);
     return () => {
       query?.removeEventListener('change', sync);
       window.removeEventListener('resize', sync);
-      window.removeEventListener('keydown', onKey);
     };
   }, [detailsOpen]);
 
   useEffect(() => {
-    if (!detailsIsSheet) return;
+    if (!detailsIsSheet && !drawerOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [detailsIsSheet]);
+  }, [detailsIsSheet, drawerOpen]);
 
   useEffect(() => {
     const query = typeof window.matchMedia === 'function' ? window.matchMedia(SHELF_DRAWER_QUERY) : null;
@@ -497,27 +485,30 @@ export function CreatorStudioView({
   }
 
   useEffect(() => {
-    if (!shelfOpen || !activeGame) return;
-    const previous = document.body.style.overflow;
-    // Only the phone drawer needs to freeze the page; the desktop rail expands in flow.
-    if (shelfIsDrawer) document.body.style.overflow = 'hidden';
+    if (!shelfOpen) return;
     const focusFrame = window.requestAnimationFrame(() => shelfSearchRef.current?.focus());
+    return () => window.cancelAnimationFrame(focusFrame);
+  }, [shelfOpen]);
+
+  useEffect(() => {
+    if (!shelfOpen && !detailsOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setShelfOpen(false);
-      // Hand focus back to the opener on the phone drawer; desktop rail collapse keeps
-      // the edge toggle itself as the natural landing place.
-      if (shelfIsDrawer) {
-        window.requestAnimationFrame(() => shelfOpenRef.current?.focus());
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const focusInShelf = document.activeElement?.closest('.studio-shelf');
+      if (detailsOpen && !drawerOpen && (!shelfOpen || detailsIsSheet || !focusInShelf)) {
+        openTabRef.current('thread');
+      } else {
+        closeShelf({ restoreFocus: drawerOpen });
+        if (!drawerOpen && focusInShelf) {
+          window.requestAnimationFrame(() =>
+            document.querySelector<HTMLButtonElement>('.studio-shelf-summary')?.focus(),
+          );
+        }
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.cancelAnimationFrame(focusFrame);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [shelfOpen, activeGame, shelfIsDrawer]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shelfOpen, drawerOpen, detailsOpen, detailsIsSheet]);
 
   function selectGame(token: string) {
     const next = shelfGames.find((game) => game.token === token) ?? null;
@@ -636,15 +627,7 @@ export function CreatorStudioView({
   const onInviteAccepted = async (slug: string) => {
     try {
       const shelfPage = await fetchStudioGames(slug);
-      setGames((prev) => {
-        const open = selectedRef.current;
-        if (!open || shelfPage.games.some((game) => game.token === open)) return shelfPage.games;
-        const kept = prev.filter((game) => game.token === open);
-        return kept.length > 0 ? [...shelfPage.games, ...kept] : shelfPage.games;
-      });
-      setShelfTruncated(shelfPage.truncated);
-      setTotalGames(shelfPage.totalGames);
-      setShelfLoadedFor(slug);
+      applyShelfPage(shelfPage, slug, selectedRef.current);
     } catch {
       // The invitation is gone either way; the shelf catches up on reload.
     }
@@ -667,12 +650,17 @@ export function CreatorStudioView({
     </>
   );
 
+  const shelfCountLabel =
+    visibleGames.length < shelfSummaryCount
+      ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
+      : t('studioPanel.shelf.count', { count: shelfSummaryCount });
   const shelfList = (
     <StudioShelfList
       games={visibleGames}
+      allGames={shelfGames}
       selected={selected}
       locale={i18n.language}
-      emptyLabel={t('studioPanel.shelf.noMatches')}
+      emptyLabel={shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches')}
       onSelect={selectGame}
     />
   );
@@ -774,11 +762,7 @@ export function CreatorStudioView({
             >
               <div className="studio-shelf-head">
                 <h2 className="studio-shelf-heading">{t('studioPanel.shelf.heading')}</h2>
-                <span className="studio-shelf-count">
-                  {shelfTruncated
-                    ? t('studioPanel.shelf.countTruncated', { shown: shelfGames.length, total: totalGames })
-                    : t('studioPanel.shelf.count', { count: shelfGames.length })}
-                </span>
+                <span className="studio-shelf-count">{shelfCountLabel}</span>
                 {activeGame ? (
                   <button
                     type="button"
@@ -817,11 +801,7 @@ export function CreatorStudioView({
                   }}
                   aria-expanded={shelfOpen}
                   aria-label={t('studioPanel.shelf.expandShelf')}
-                  title={
-                    shelfTruncated
-                      ? t('studioPanel.shelf.countTruncated', { shown: shelfGames.length, total: totalGames })
-                      : t('studioPanel.shelf.count', { count: shelfGames.length })
-                  }
+                  title={shelfCountLabel}
                 >
                   <PixelIcon name="folder" size={16} />
                   <span className="studio-shelf-summary-badge" aria-hidden="true">
@@ -841,11 +821,25 @@ export function CreatorStudioView({
                 showTools={showShelfTools || (shelfOpen && shelfGames.length > 1)}
                 buildingCount={buildingCount}
                 liveCount={liveCount}
-                totalCount={shelfGames.length}
+                totalCount={shelfSummaryCount}
+                partial={shelfGames.length < shelfSummaryCount}
                 onQueryChange={setShelfQuery}
                 onFilterChange={setShelfFilter}
               />
-              {shelfTruncated ? <p className="studio-shelf-truncated">{t('studioPanel.shelf.truncated')}</p> : null}
+              {shelfPages.hasMore && (
+                <div className="studio-shelf-truncated">
+                  {shelfPages.pending ? (
+                    <p role="status">{t('studioPanel.shelf.loadingMore')}</p>
+                  ) : (
+                    <>
+                      {shelfPages.failed && <p role="alert">{t('studioPanel.shelf.loadMoreError')}</p>}
+                      <button type="button" className="studio-shelf-filter" onClick={shelfPages.loadMore}>
+                        {t('studioPanel.shelf.loadMore')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
               {inviteInboxes}
               {shelfList}
             </aside>
@@ -857,7 +851,7 @@ export function CreatorStudioView({
                 {(() => {
                   const covered = shelfOpen || tab === 'details' || tab === 'edit' || tab === 'code';
                   // Drawer covers chat; keep its opener and rows clickable.
-                  const chatCovered = shelfOpen || tab === 'details' || tab === 'edit';
+                  const chatCovered = drawerOpen || tab === 'details' || tab === 'edit';
                   const chatVisible = railOpen && !chatCovered;
                   const canClaim = canClaimPublishHandle(activeGame, user?.handle);
                   const backToFullBleed = () => {
@@ -938,7 +932,8 @@ export function CreatorStudioView({
                           const next = chatCovered || !railOpen;
                           setRailManualOpen(next);
                           if (next) {
-                            if (chatCovered) openTab('thread');
+                            if (drawerOpen) closeShelf();
+                            if (tab === 'details' || tab === 'edit') openTab('thread');
                             seenActivityRef.current += checklistUnread;
                             setChecklistUnread(0);
                           }
