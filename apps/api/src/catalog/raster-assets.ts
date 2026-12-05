@@ -1,8 +1,36 @@
 // Same shape as games-repo tools/lib/raster-assets.ts.
 const HANDLE = /^[a-z][a-z0-9-]*$/;
 const REL_PATH = /^(?:scenes|cast|images)\/[a-z0-9][a-z0-9/_-]*\.(?:png|webp)$/i;
+const WASM_PATH = /^wasm\/[a-z0-9][a-z0-9/_-]*\.wasm$/i;
+const MAX_WASM_ENTRIES = 8;
 
 export type ImageManifest = Record<string, string>;
+export type WasmManifest = Record<string, string>;
+
+export function parseGameWasm(wasm: unknown): WasmManifest {
+  if (wasm == null) return {};
+  if (typeof wasm !== 'object' || Array.isArray(wasm)) {
+    throw new Error('game manifest wasm must be an object of name → path');
+  }
+  const entries = Object.entries(wasm as Record<string, unknown>);
+  if (entries.length > MAX_WASM_ENTRIES) {
+    throw new Error(`game manifest wasm lists ${entries.length} modules; the cap is ${MAX_WASM_ENTRIES}`);
+  }
+  const out: WasmManifest = Object.create(null);
+  for (const [name, relPath] of entries) {
+    if (!HANDLE.test(name)) {
+      throw new Error(`game wasm name "${name}" must be kebab-case`);
+    }
+    if (typeof relPath !== 'string' || !relPath) {
+      throw new Error(`game declares wasm "${name}" with a non-string path`);
+    }
+    if (!WASM_PATH.test(relPath) || relPath.includes('..') || relPath.includes('//')) {
+      throw new Error(`game wasm "${name}" path must be under wasm/ as a .wasm`);
+    }
+    out[name] = relPath;
+  }
+  return out;
+}
 
 export function parseGameImages(images: unknown): ImageManifest {
   if (images == null) return {};

@@ -1,10 +1,11 @@
 import { GAME_KIT_MODULES, type GameKitModuleName } from '../platform/games-repo-contract.js';
-import { parseGameImages, type ImageManifest } from './raster-assets.js';
+import { parseGameImages, parseGameWasm, type ImageManifest, type WasmManifest } from './raster-assets.js';
 
 interface GameManifest {
   engine?: { modules?: unknown };
   audio?: { sounds?: unknown; music?: unknown; musicTracks?: unknown; bank?: unknown };
   images?: unknown;
+  wasm?: unknown;
 }
 
 export interface ParsedGameManifest {
@@ -15,6 +16,7 @@ export interface ParsedGameManifest {
   // Per-game clips; mirrors games-repo tools/lib/audio-bank.ts.
   bank: Record<string, string>;
   images: ImageManifest;
+  wasm: WasmManifest;
 }
 
 function isKebabCaseName(value: unknown): value is string {
@@ -64,9 +66,18 @@ export function parseGameManifest(source: string): ParsedGameManifest {
   }
 
   const images = parseGameImages(manifest.images);
+  const wasm = parseGameWasm(manifest.wasm);
 
   if (!modules.includes('audio')) {
-    return { modules: modules as GameKitModuleName[], sounds: [], music: null, musicTracks: [], bank: {}, images };
+    return {
+      modules: modules as GameKitModuleName[],
+      sounds: [],
+      music: null,
+      musicTracks: [],
+      bank: {},
+      images,
+      wasm,
+    };
   }
 
   const sounds = manifest.audio?.sounds;
@@ -106,5 +117,6 @@ export function parseGameManifest(source: string): ParsedGameManifest {
     musicTracks,
     bank: parseAudioBank(manifest.audio?.bank),
     images,
+    wasm,
   };
 }

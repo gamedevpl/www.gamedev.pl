@@ -30,7 +30,12 @@ import {
   SOURCE_GRAPH_BUDGET_BYTES,
   type GameKitModuleName,
 } from '../platform/games-repo-contract.js';
-import { bakeGameImageAssets, resolveGameImageBytes } from './bake-game-images.js';
+import {
+  bakeGameImageAssets,
+  bakeGameWasmAssets,
+  resolveGameImageBytes,
+  resolveGameWasmBytes,
+} from './bake-game-images.js';
 import { parseGameManifest } from './parse-game-manifest.js';
 import { isRateLimitResponse } from '../platform/github-rate-limit.js';
 import { generateIndexHtml, type GameManifest as IndexHtmlManifest } from './index-html-generator.js';
@@ -1368,6 +1373,13 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         assetChunks.push(bakedImages.assetChunk);
         assetChunks.push(bakedImages.bootJs);
         loaderHtml = bakedImages.loaderHtml;
+      }
+
+      const bakedWasm = await bakeGameWasmAssets(manifest.wasm, (relPath, name) =>
+        resolveGameWasmBytes(relPath, name, overrides, options?.noRefFallback, () => readGame(relPath)),
+      );
+      if (bakedWasm) {
+        assetChunks.push(bakedWasm.assetChunk);
       }
 
       const assetsJs = assetChunks.length > 0 ? `${assetChunks.join('\n')}\n` : '';

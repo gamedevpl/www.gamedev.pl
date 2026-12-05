@@ -167,4 +167,33 @@ describe('getGameSources images', () => {
       ),
     ).rejects.toThrow(/not found: scenes\/glade\/bg.png/);
   });
+
+  it('embeds declared GAME.json wasm binaries from candidate overlays', async () => {
+    const tinyWasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    const files = new Map<string, string | Uint8Array>([
+      ['shared/game-shell.css', '.shell {}'],
+      ['shared/modules/core.ts', 'window.GameKit = { mount() {} };'],
+      ['shared/modules/input.ts', 'GameKit.createInput = function (): void {};'],
+      ['shared/modules/wasm.ts', 'GameKit.wasm = {};'],
+    ]);
+    const client = createGitHubClient({ token: 'test-token', repo, fetchImpl: contentsFetch(files) });
+    const sources = await client.getGameSources(
+      'main',
+      'painted',
+      {
+        'game.ts': 'GameKit.mount({ ok: true });',
+        'GAME.json': JSON.stringify({
+          engine: { modules: ['input', 'wasm'] },
+          wasm: { flight: 'wasm/flight.wasm' },
+        }),
+        'index.html': '<canvas id="game"></canvas>',
+        'style.css': '.game {}',
+        'SPEC.md': specMd({ title: 'Painted' }),
+        'wasm/flight.wasm': tinyWasm.toString('base64'),
+      },
+      { noRefFallback: true },
+    );
+    expect(sources?.gameJs).toContain('window.__GAME_WASM_ASSETS__ = Object.freeze(');
+    expect(sources?.gameJs).toContain(JSON.stringify(tinyWasm.toString('base64')));
+  });
 });

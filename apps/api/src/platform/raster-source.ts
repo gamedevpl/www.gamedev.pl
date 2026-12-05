@@ -103,6 +103,17 @@ function isWasmBinary(bytes: Uint8Array): boolean {
   );
 }
 
+export function assertWasmBinary(name: string, bytes: Uint8Array): void {
+  if (bytes.byteLength > WASM_ASSET_MAX_FILE_BYTES) {
+    throw new Error(
+      `game wasm "${name}" is ${bytes.byteLength} bytes; WebAssembly modules must stay under ${WASM_ASSET_MAX_FILE_BYTES}`,
+    );
+  }
+  if (!isWasmBinary(bytes)) {
+    throw new Error(`game wasm "${name}" is not a valid WebAssembly v1 binary (missing \\0asm header)`);
+  }
+}
+
 export function decodeWasmSourceContent(path: string, content: string): Buffer {
   let bytes: Buffer;
   try {
@@ -120,14 +131,7 @@ export function decodeWasmSourceContent(path: string, content: string): Buffer {
       .split('/')
       .pop()
       ?.replace(/\.wasm$/i, '') || 'module';
-  if (bytes.byteLength > WASM_ASSET_MAX_FILE_BYTES) {
-    throw new Error(
-      `game wasm "${name}" is ${bytes.byteLength} bytes; WebAssembly modules must stay under ${WASM_ASSET_MAX_FILE_BYTES}`,
-    );
-  }
-  if (!isWasmBinary(bytes)) {
-    throw new Error(`game wasm "${name}" is not a valid WebAssembly v1 binary (missing \\0asm header)`);
-  }
+  assertWasmBinary(name, bytes);
   return bytes;
 }
 
