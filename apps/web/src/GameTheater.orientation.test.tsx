@@ -39,6 +39,7 @@ vi.mock('./PublishedGameFrame', () => ({
 }));
 
 import { GameTheater } from './GameTheater.js';
+import { messageFromFrame } from './test-utils/frameMessage.js';
 
 function stubMatchMedia(rules: { coarse?: boolean; landscape?: boolean }) {
   const listeners = new Map<string, Set<() => void>>();
@@ -156,6 +157,26 @@ describe('GameTheater orientation lock', () => {
     expect(exitFullscreenSpy).toHaveBeenCalledTimes(1);
     expect(unlockSpy).toHaveBeenCalled();
     expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles fullscreen when the game's own Settings asks for it", async () => {
+    stubMatchMedia({ coarse: false, landscape: true });
+    await draw('landscape');
+    const ask = async () => {
+      await act(async () => {
+        window.dispatchEvent(
+          messageFromFrame(
+            container.querySelector('iframe')!.contentWindow!,
+            { source: 'gdpl-player', type: 'fullscreen' },
+            'null',
+          ),
+        );
+      });
+    };
+    await ask();
+    expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
+    await ask();
+    expect(exitFullscreenSpy).toHaveBeenCalledTimes(1);
   });
 
   it('does not auto-fullscreen on desktop pointers or adaptive games', async () => {
