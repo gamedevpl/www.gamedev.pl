@@ -308,13 +308,14 @@ function parseManifestObject(gameJsonContent: string | undefined): Record<string
   }
 }
 
-function manifestBinaryPaths(manifest: Record<string, unknown> | null): string[] {
+function manifestBinaryPaths(manifest: Record<string, unknown> | null): [string, string][] {
   return (['images', 'wasm'] as const).flatMap((field) => {
     const entries = manifest?.[field];
     if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return [];
-    return Object.values(entries as Record<string, unknown>).filter(
-      (value): value is string => typeof value === 'string' && isBinarySourcePath(value),
-    );
+    const kind = field === 'wasm' ? 'WASM' : 'Image';
+    return Object.values(entries as Record<string, unknown>)
+      .filter((v): v is string => typeof v === 'string' && isBinarySourcePath(v))
+      .map((v): [string, string] => [kind, v]);
   });
 }
 
@@ -380,16 +381,14 @@ export function buildPublishSlice(
     map.set(file.path, file);
   }
 
-  for (const relPath of manifestBinaryPaths(manifest)) {
+  for (const [kind, relPath] of manifestBinaryPaths(manifest)) {
     if (map.has(relPath)) continue;
     const abs = kitPath(sourceRoot, relPath);
-    if (existsSync(abs) && lstatSync(abs).isFile()) {
-      const match = isIgnored(relPath, false);
-      if (match) {
-        throw new CliError(`Asset "${relPath}" declared in GAME.json is ignored (${match.pattern}).`, EXIT_REFUSED);
-      }
-      map.set(relPath, { path: relPath, content: readGameContent(abs, relPath, binaryRasters) });
-    }
+    if (!existsSync(abs) || !lstatSync(abs).isFile()) continue;
+    const match = isIgnored(relPath, false);
+    if (match)
+      throw new CliError(`${kind} "${relPath}" declared in GAME.json is ignored (${match.pattern}).`, EXIT_REFUSED);
+    map.set(relPath, { path: relPath, content: readGameContent(abs, relPath, binaryRasters) });
   }
 
   const files = [...map.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
