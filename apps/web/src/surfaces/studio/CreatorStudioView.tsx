@@ -800,12 +800,12 @@ export function CreatorStudioView({
                     setShelfOpen(true);
                   }}
                   aria-expanded={shelfOpen}
-                  aria-label={t('studioPanel.shelf.expandShelf')}
-                  title={shelfCountLabel}
+                  aria-label={`${t('studioPanel.shelf.expandShelf')} (${shelfSummaryCount})`}
+                  title={t('studioPanel.shelf.count', { count: shelfSummaryCount })}
                 >
                   <PixelIcon name="folder" size={16} />
                   <span className="studio-shelf-summary-badge" aria-hidden="true">
-                    {shelfSummaryCount > 99 ? '99+' : shelfSummaryCount}
+                    {shelfSummaryCount}
                   </span>
                 </button>
               ) : null}

@@ -5213,6 +5213,24 @@ describe('GET /api/submissions/mine/active-count', () => {
     await app.close();
   });
 
+  it('counts each active game once across the full shelf', async () => {
+    const { githubClient } = createGithubClientStub({});
+    const store = new InMemoryStore();
+    const { app, authHeaders } = await createApp({ githubClient, submissionTokenSecret: secret, store });
+
+    for (let id = 1; id <= 88; id++) {
+      await store.createSubmission(id, 'g:test-user', 'Game');
+      await store.setSubmissionSlug(id, `game-${id}`);
+      await store.setSubmissionLastStatus(id, id <= 63 ? 'in_review' : 'published');
+    }
+    await store.createSubmission(89, 'g:test-user', 'Another round of game 1');
+    await store.setSubmissionSlug(89, 'game-1');
+    const res = await app.inject({ method: 'GET', url: '/api/submissions/mine/active-count', headers: authHeaders });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ active: 63 });
+    await app.close();
+  });
+
   it('drops an abandoned build the same way the shelf does', async () => {
     const { githubClient } = createGithubClientStub({});
     const store = new InMemoryStore();
