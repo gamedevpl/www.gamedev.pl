@@ -9,6 +9,8 @@ import { canTransition, type JobTransition } from '../creation/job-state.js';
 import { lastRoundActivityAt } from '../platform/quiet-round.js';
 import type { GateCrash, VersionManifest } from './games-store.js';
 import { buildRefsForCandidate, type GateBuildIdentity } from './gate-build-identity.js';
+import { candidateSince, maybeAutoRetryCrashedGate, type GateAutoRetryTrigger } from './gate-crash-retry.js';
+import { restartNeverStartedGate } from './gate-never-started.js';
 import { gateTriggerOptionsFromEnv } from './gate-trigger.js';
 import { workerPoolRegion } from './gate-build-spec.js';
 
@@ -41,8 +43,11 @@ export function logDeliveryGateCrashed(
 
 export interface GateCrashProbeDeps {
   recordJobTransition: Store['recordJobTransition'];
+  recordJobCost?: Store['recordJobCost'];
   getManifest: (slug: string, version: string) => Promise<Partial<VersionManifest> | null>;
   putGateCrash: (slug: string, version: string, crash: GateCrash) => Promise<boolean>;
+  claimGateAutoRetry?: (slug: string, version: string, failedBuildId: string) => Promise<boolean>;
+  retryGate?: GateAutoRetryTrigger;
   readBuildOutcome: (buildId: string, candidate: GateBuildIdentity) => Promise<GateBuildOutcome>;
   log: CrashLogger & { warn?: (context: object, message: string) => void };
   now: () => number;
@@ -60,6 +65,7 @@ export function createGateCrashProbe(
 
     try {
       const roundGeneration = record.roundGeneration ?? 1;
+      if (state === 'submitted' && (await restartNeverStartedGate(deps, record, roundGeneration))) return null;
       const versions = [record.previewVersion, record.deliveredVersion].filter(
         (version, index, all): version is string => Boolean(version) && all.indexOf(version) === index,
       );
@@ -75,7 +81,7 @@ export function createGateCrashProbe(
         }
       }
       if (!version || !manifest || manifest.gate || manifest.previewGate) return null;
-      const since = manifest.createdAt ?? record.stateSince ?? record.createdAt;
+      const since = candidateSince(manifest, record.stateSince ?? record.createdAt);
       if (!Number.isFinite(Date.parse(since)) || deps.now() - Date.parse(since) <= deps.thresholdMs) return null;
       const refs = manifest.gateCrash
         ? [manifest.gateCrash.buildId]
@@ -94,6 +100,23 @@ export function createGateCrashProbe(
       }
       if (!buildId) return null;
       if (outcome !== 'failed' && outcome !== 'timed_out') return null;
+      if (
+        await maybeAutoRetryCrashedGate({
+          outcome,
+          alreadyCrashed,
+          record,
+          roundGeneration,
+          version,
+          buildId,
+          manifest,
+          claimGateAutoRetry: deps.claimGateAutoRetry,
+          retryGate: deps.retryGate,
+          recordJobCost: deps.recordJobCost,
+          log: deps.log,
+          now: deps.now,
+        })
+      )
+        return null;
       if (
         !(await deps.putGateCrash(record.slug, version, {
           buildId,
@@ -136,6 +159,7 @@ export function createGateCrashProbe(
 interface GamesStoreLike {
   getManifest?: GateCrashProbeDeps['getManifest'];
   putGateCrash?: GateCrashProbeDeps['putGateCrash'];
+  claimGateAutoRetry?: GateCrashProbeDeps['claimGateAutoRetry'];
 }
 
 let cachedReader: ReturnType<typeof createCloudBuildOutcomeReader> | null | undefined;
@@ -158,8 +182,9 @@ export function resetGateCrashProbe(): void {
 export async function probeGateCrash(
   record: SubmissionRecord,
   deps: {
-    store: Pick<Store, 'recordJobTransition'> | null;
+    store: (Pick<Store, 'recordJobTransition'> & Partial<Pick<Store, 'recordJobCost'>>) | null;
     gamesStore: GamesStoreLike | undefined;
+    retryGate?: GateAutoRetryTrigger;
     log: CrashLogger & { warn?: (context: object, message: string) => void };
     now: () => number;
   },
@@ -168,10 +193,14 @@ export async function probeGateCrash(
   const getManifest = deps.gamesStore?.getManifest;
   const putGateCrash = deps.gamesStore?.putGateCrash;
   if (!readBuildOutcome || !getManifest || !putGateCrash || !deps.store) return null;
+  const claimGateAutoRetry = deps.gamesStore?.claimGateAutoRetry;
   return createGateCrashProbe({
     recordJobTransition: deps.store.recordJobTransition.bind(deps.store),
+    ...(deps.store.recordJobCost ? { recordJobCost: deps.store.recordJobCost.bind(deps.store) } : {}),
     getManifest: getManifest.bind(deps.gamesStore),
     putGateCrash: putGateCrash.bind(deps.gamesStore),
+    ...(claimGateAutoRetry ? { claimGateAutoRetry: claimGateAutoRetry.bind(deps.gamesStore) } : {}),
+    ...(deps.retryGate ? { retryGate: deps.retryGate } : {}),
     readBuildOutcome,
     log: deps.log,
     now: deps.now,

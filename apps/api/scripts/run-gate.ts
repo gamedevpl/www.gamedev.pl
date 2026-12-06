@@ -44,6 +44,7 @@ import type { GameProject } from '@gamedevpl/contract';
 import { gateProgressFor, type GateProgressLane, type GateProgressStage } from '../src/delivery/gate-progress.js';
 import { runGate } from '../src/delivery/gate-runner.js';
 import { createGcsGamesStore } from '../src/delivery/games-store.js';
+import { describeTransportError } from '../src/delivery/storage-read-retry.js';
 import { withRemoteVerdicts } from '../src/delivery/gate-verdict-client.js';
 import { createLocalGamesClient } from '../src/catalog/local-games-repo.js';
 import { createHarnessRunner } from '../src/delivery/gate-sandbox.js';
@@ -101,13 +102,11 @@ async function main(): Promise<void> {
     console.error('usage: gate:run -- --slug <slug> --version <version>');
     process.exit(2);
   }
-
   const bucket = process.env.GAMES_STORE_BUCKET?.trim();
   if (!bucket) {
     console.error('GAMES_STORE_BUCKET is required');
     process.exit(2);
   }
-
   const token = (process.env.GAMES_REPO_TOKEN ?? process.env.GITHUB_TOKEN)?.trim();
   if (!token) {
     console.error('GAMES_REPO_TOKEN (or GITHUB_TOKEN) is required to fetch the harness');
@@ -248,6 +247,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.stack : String(error));
+  const stack = error instanceof Error && error.stack ? `\n${error.stack}` : '';
+  console.error(`${describeTransportError(error)}${stack}`);
   process.exit(1);
 });

@@ -2602,7 +2602,8 @@ describe('submission routes', () => {
     expect(status.statusCode).toBe(200);
     expect(status.json().phase).toBe('ready_for_review');
     expect(getManifest).toHaveBeenCalledWith('space-parcels', 'v2');
-    expect(getManifest).not.toHaveBeenCalledWith('space-parcels', 'v1');
+    const after = await store.getSubmission(job.jobId);
+    expect(after?.transitions?.at(-1)).toMatchObject({ to: 'ready_for_review', at: '2026-08-01T10:30:00.000Z' });
 
     await app.close();
   });

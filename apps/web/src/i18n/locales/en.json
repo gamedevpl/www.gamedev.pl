@@ -758,6 +758,8 @@
       "restoreTitle": "Restore this build?",
       "restoreDescription": "Studio will create a new build from this version’s source files.",
       "restoreConfirm": "Restore build",
+      "retryGateAction": "Re-run verification",
+      "retryingGate": "Restarting verification…",
       "authorship": {
         "agent": "Built by AI Agent",
         "owner": "Edited by Creator",
@@ -770,6 +772,7 @@
       "failedStageLabel": "Failed check: {{stage}} ({{id}})",
       "activeStageLabel": "Current check: {{stage}}",
       "failureNextStep": "What to do: Open Chat and ask the agent to fix the checks, edit & publish again from Code, or revert to an earlier passed build below.",
+      "failureNextStepCrashed": "What to do: Click \"Re-run verification\" below to check this version again — your files are saved. You can also open Chat or revert to an earlier passed build.",
       "failureReason": {
         "default": "Automatic verification checks failed for this version, so it was not published.",
         "kit_outdated": "This game uses an older kit contract and needs a refresh before publishing.",

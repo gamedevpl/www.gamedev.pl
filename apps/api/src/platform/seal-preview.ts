@@ -11,8 +11,10 @@ export function sealRefusal(
   record: Pick<SubmissionRecord, 'state' | 'slug' | 'previewVersion' | 'deliveredVersion'>,
 ): SealRefusal | null {
   if (record.state !== 'ready_for_review') return 'not_reviewable';
-  // Already publishable; sealing would duplicate it for nothing.
-  if (record.deliveredVersion) return 'already_delivered';
+  // Already publishable at this preview; sealing would duplicate it.
+  if (record.deliveredVersion && (!record.previewVersion || record.deliveredVersion === record.previewVersion)) {
+    return 'already_delivered';
+  }
   if (!record.slug) return 'no_slug';
   if (!record.previewVersion) return 'no_preview';
   return null;

@@ -85,7 +85,11 @@ export function formatBuildFailureGuidance(
       : (build.failedStage ?? 'default');
   return {
     reason: t(`studioPanel.buildHistory.failureReason.${key}`, { defaultValue: fallback }),
-    nextStep: t('studioPanel.buildHistory.failureNextStep'),
+    nextStep: t(
+      build.status === 'crashed' || build.status === 'timed_out'
+        ? 'studioPanel.buildHistory.failureNextStepCrashed'
+        : 'studioPanel.buildHistory.failureNextStep',
+    ),
   };
 }
 

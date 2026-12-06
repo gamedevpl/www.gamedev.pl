@@ -22,6 +22,7 @@ import { registerServingBrake } from './serving-brake.js';
 import { parsePublicPlaySlugs, publicPlayRequestSlug } from './public-play.js';
 import { registerProxyDiagnosticsRoutes } from './proxy-diagnostics.js';
 import { registerSecurityHeaders, resolveCspReportOnly } from './security-headers.js';
+import { registerJobOpsRoutes } from '../creation/job-admin-ops-routes.js';
 import { registerJobAdminRoutes } from '../creation/job-admin-routes.js';
 import { decideEditorialClearance } from '../community/editorial-clearance.js';
 import { createGameSeederFromEnv } from '../creation/seed-provider-env.js';
@@ -837,6 +838,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // The build queue, answered from the store alone. Until jobs carried their own state
   // there was nothing to answer it with: deriving every in-flight submission's status on
   // demand is the fan-out that has rate-limited the site before.
+  registerJobOpsRoutes(app, { store, adminUids, gamesStore, gateTrigger });
   await registerJobAdminRoutes(app, {
     store,
     adminUids,

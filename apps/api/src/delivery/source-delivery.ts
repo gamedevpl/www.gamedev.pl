@@ -24,6 +24,7 @@ import type { TypecheckPreflightResult } from '../creation/typecheck-preflight.j
 import { enforceDefineGamePreflight } from './define-game-preflight.js';
 import type { StagedPreviewPublisher } from './staged-preview.js';
 import type { ContentChecker, RejectCategory } from '../platform/moderation.js';
+import { startDeliveryGate } from './gate-start.js';
 import { createDeliveryModerationGate } from './delivery-moderation.js';
 import { gameOwnerUid } from '../platform/game-access-resolve.js';
 
@@ -573,14 +574,7 @@ export function createSourceDeliveryService(options: SourceDeliveryServiceOption
           });
       }
 
-      const gate = await options.onSourcesDelivered?.({
-        jobId: input.jobId,
-        slug: input.slug,
-        version,
-        ...(input.mode === 'preview' ? { mode: 'preview' as const } : {}),
-      });
-      const buildId = gate && typeof gate === 'object' && typeof gate.buildId === 'string' ? gate.buildId : undefined;
-      const gateStarted = Boolean(buildId || (gate && typeof gate === 'object' && gate.accepted === true));
+      const { buildId, gateStarted } = await startDeliveryGate(options, { ...input, version });
       if (buildId) {
         await options.store
           .recordJobCost(input.jobId, {

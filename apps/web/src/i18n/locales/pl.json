@@ -764,6 +764,8 @@
       "restoreTitle": "Przywrócić ten build?",
       "restoreDescription": "Z plików źródłowych tej wersji powstanie nowy build.",
       "restoreConfirm": "Przywróć build",
+      "retryGateAction": "Uruchom weryfikację ponownie",
+      "retryingGate": "Wznawianie weryfikacji…",
       "authorship": {
         "agent": "Zbudowane przez Agenta AI",
         "owner": "Edytowane przez Twórcę",
@@ -778,6 +780,7 @@
       "failedStageLabel": "Niezaliczony test: {{stage}} ({{id}})",
       "activeStageLabel": "Bieżący test: {{stage}}",
       "failureNextStep": "Co dalej: Otwórz Czat i poproś agenta o naprawę testów, popraw kod w zakładce Code i opublikuj ponownie albo przywróć starszy zaliczony build poniżej.",
+      "failureNextStepCrashed": "Co dalej: Kliknij „Uruchom weryfikację ponownie” poniżej, aby jeszcze raz sprawdzić tę wersję — Twoje pliki są zapisane. Możesz też otworzyć Czat lub przywrócić starszy zaliczony build.",
       "failureReason": {
         "default": "Automatyczne testy weryfikacyjne dla tej wersji nie przeszły, więc nie została opublikowana.",
         "kit_outdated": "Gra korzysta ze starszego kontraktu kit i wymaga odświeżenia przed publikacją.",
