@@ -69,6 +69,19 @@ describe('wasmModuleInfo', () => {
     ]);
   });
 
+  it('includes imported memory limits in the memory summary', () => {
+    const str = (s: string) => {
+      const b = [...Buffer.from(s, 'utf8')];
+      return [b.length, ...b];
+    };
+    const importBody = [1, ...str('env'), ...str('memory'), 0x02, 0x01, 2, 4];
+    const raw = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 2, importBody.length, ...importBody]);
+    const info = inspectWasmBase64(encodeWasmBytes(raw));
+    expect(info.valid).toBe(true);
+    expect(info.imports).toEqual([{ module: 'env', name: 'memory', kind: 'memory' }]);
+    expect(info.memories).toEqual([{ initialPages: 2, maxPages: 4 }]);
+  });
+
   it('rejects corrupt base64 or non-WASM binaries gracefully', () => {
     expect(inspectWasmBase64('not valid base64!').valid).toBe(false);
     const bad = inspectWasmBase64(Buffer.from('hello world').toString('base64'));

@@ -156,14 +156,14 @@ class WasmCursor {
   }
 }
 
-function skipImportDescriptor(cursor: WasmCursor, kindByte: number): void {
+function readImportDescriptor(cursor: WasmCursor, kindByte: number, memories: WasmMemoryInfo[]): void {
   if (kindByte === 0) {
     cursor.u32();
   } else if (kindByte === 1) {
     cursor.u8();
     cursor.limits();
   } else if (kindByte === 2) {
-    cursor.limits();
+    memories.push(cursor.limits());
   } else if (kindByte === 3) {
     cursor.u8();
     cursor.u8();
@@ -222,7 +222,7 @@ export function inspectWasmBytes(bytes: Uint8Array): WasmModuleInfo {
           const module = sub.str();
           const name = sub.str();
           const kindByte = sub.u8();
-          skipImportDescriptor(sub, kindByte);
+          readImportDescriptor(sub, kindByte, memories);
           imports.push({ module, name, kind: EXTERNAL_KINDS[kindByte] ?? 'func' });
         }
       } else if (id === 3) {
