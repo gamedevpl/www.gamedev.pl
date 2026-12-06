@@ -16,6 +16,7 @@ import {
 import { StudioLiveRoundRow } from './StudioLiveRoundRow.js';
 import { StudioPublicationStatus } from './StudioPublicationStatus.js';
 import { StudioBuildHistorySummary } from './StudioBuildHistorySummary.js';
+import { StudioRestoreBuildAction } from './StudioRestoreBuildAction.js';
 import { StudioRetryGateButton } from './StudioRetryGateButton.js';
 import './studio-build-history.css';
 import './studio-credentials.css';
@@ -96,7 +97,7 @@ export function StudioBuildHistory({
 
   const handleRevert = async (build: RecentBuild) => {
     const slug = status.slug;
-    if (!slug || !window.confirm(t('studioPanel.buildHistory.revertConfirm', { version: build.version }))) return;
+    if (!slug || revertingVersion || build.version === head?.version) return;
     setRevertingVersion(build.version);
     setRevertError(null);
     setRevertSuccess(null);
@@ -271,19 +272,13 @@ export function StudioBuildHistory({
                       </button>
                     ) : null}
                     {status.slug && build.verdict !== 'pending' ? (
-                      <button
-                        type="button"
-                        className="studio-build-action-btn is-revert"
-                        disabled={isReverting || build.version === head?.version}
-                        onClick={() => void handleRevert(build)}
-                      >
-                        <PixelIcon name="undo" size={12} />
-                        <span>
-                          {isReverting
-                            ? t('studioPanel.buildHistory.reverting')
-                            : t('studioPanel.buildHistory.revertAction')}
-                        </span>
-                      </button>
+                      <StudioRestoreBuildAction
+                        key={status.slug}
+                        version={build.version}
+                        disabled={revertingVersion !== null || build.version === head?.version}
+                        reverting={isReverting}
+                        onRestore={() => void handleRevert(build)}
+                      />
                     ) : null}
                   </div>
                 </div>

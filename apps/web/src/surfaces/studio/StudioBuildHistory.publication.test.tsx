@@ -2,18 +2,19 @@
 
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
-import type { SubmissionStatus } from '../../submissionApi.js';
+import * as submissionApi from '../../submissionApi.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 import { isStudioGameShelfLive } from '../../studioShelf.js';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanups.splice(0).forEach((cleanup) => cleanup());
 });
 
-const builds: SubmissionStatus = {
+const builds: submissionApi.SubmissionStatus = {
   status: 'in_review',
   slug: 'cozycraft',
   recentBuilds: [
@@ -92,4 +93,34 @@ it('shows publication status without build history and translates the public and
   const host = await render({ status: { status: 'building' }, published: false }, 'pl');
   expect(host.querySelector('.studio-publication-heading')?.textContent).toBe('Nieopublikowana');
   expect(host.querySelector('.studio-publication-status')?.textContent).toContain('Gra nie ma wersji publicznej.');
+});
+
+it('restores the selected historical version only after the creator confirms', async () => {
+  const revert = vi.spyOn(submissionApi, 'revertGameVersion').mockResolvedValue({ accepted: true });
+  const onReverted = vi.fn();
+  const host = await render({ status: builds, published: true, publishedVersion: 'v2', onReverted });
+  await act(async () => host.querySelectorAll<HTMLElement>('.studio-build-history-summary')[1]!.click());
+  const trigger = host.querySelector<HTMLButtonElement>('.is-revert')!;
+  const dialog = host.querySelector<HTMLDialogElement>('dialog')!;
+  // jsdom has no native dialog methods.
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  dialog.close = () => {
+    dialog.open = false;
+  };
+
+  await act(async () => trigger.click());
+  expect(dialog.open).toBe(true);
+  expect(dialog.textContent).toContain('Version v2');
+  const [cancel, restore] = dialog.querySelectorAll('button');
+  await act(async () => cancel!.click());
+  expect(dialog.open).toBe(false);
+  expect(revert).not.toHaveBeenCalled();
+
+  await act(async () => trigger.click());
+  await act(async () => restore!.click());
+  expect(dialog.open).toBe(false);
+  expect(revert.mock.calls).toEqual([['cozycraft', 'v2']]);
+  expect(onReverted).toHaveBeenCalledWith(expect.objectContaining({ version: 'v2' }));
 });
