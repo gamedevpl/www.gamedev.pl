@@ -41,7 +41,7 @@ import { useCodeSurfaceLanguageService } from './useCodeSurfaceLanguageService.j
 import { CodeSurfaceKitViewer } from './CodeSurfaceKitViewer.js';
 import { CodeMirrorBoundary } from './CodeMirrorBoundary.js';
 import { WasmModuleViewer } from './WasmModuleViewer.js';
-import { wasmViewerLabels } from './wasmModuleInfo.js';
+import { isWasmPath, wasmViewerLabels } from './wasmModuleInfo.js';
 import {
   AGENT_ACTIVITY_BANNER_MS,
   AUTOSAVE_MS,
@@ -1088,7 +1088,7 @@ export function CodeSurface({
           ) : null}
           {!file ? (
             <p className="code-surface-empty">{t('studioPanel.code.noFiles')}</p>
-          ) : file.path.endsWith('.wasm') ? (
+          ) : isWasmPath(file.path) ? (
             <WasmModuleViewer
               path={file.path}
               base64={content}

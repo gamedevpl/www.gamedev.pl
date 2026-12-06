@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirrorEditor from '../../web/src/surfaces/studio/CodeMirrorEditor.js';
 import { WasmModuleViewer } from '../../web/src/surfaces/studio/WasmModuleViewer.js';
+import { isWasmPath } from '../../web/src/surfaces/studio/wasmModuleInfo.js';
 import {
   createCodeSurfaceLanguageService,
   fromVfsPath,
@@ -414,8 +415,8 @@ export function CodePanel() {
         onClose={() => setFilesOpen(false)}
       >
         {draft && file && (
-          <div className={`code-editor${file.path.endsWith('.wasm') ? ' is-wasm' : ''}`}>
-            {file.path.endsWith('.wasm') ? (
+          <div className={`code-editor${isWasmPath(file.path) ? ' is-wasm' : ''}`}>
+            {isWasmPath(file.path) ? (
               <WasmModuleViewer path={file.path} base64={draft.content} editable={!file.readOnly} onReplace={edit} />
             ) : (
               <CodeMirrorEditor

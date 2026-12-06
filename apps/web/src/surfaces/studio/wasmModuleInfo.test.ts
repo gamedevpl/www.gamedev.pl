@@ -5,6 +5,7 @@ import {
   formatByteSize,
   hasWasmMagic,
   inspectWasmBase64,
+  isWasmPath,
 } from './wasmModuleInfo.js';
 
 function buildSampleWasm(): Uint8Array {
@@ -89,5 +90,8 @@ describe('wasmModuleInfo', () => {
     expect(bad.error).toContain('magic');
     expect(formatByteSize(512)).toBe('512 B');
     expect(formatByteSize(2048)).toBe('2.0 KB');
+    expect(isWasmPath('wasm/flight.wasm')).toBe(true);
+    expect(isWasmPath('games/demo/wasm/flight.WASM')).toBe(true);
+    expect(isWasmPath('game.ts')).toBe(false);
   });
 });

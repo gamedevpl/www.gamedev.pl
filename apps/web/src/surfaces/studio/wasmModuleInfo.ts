@@ -100,6 +100,10 @@ export function encodeWasmBytes(bytes: Uint8Array): string {
   return btoa(chunks.join(''));
 }
 
+export function isWasmPath(path: string): boolean {
+  return /\.wasm$/i.test(path);
+}
+
 export function formatByteSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
