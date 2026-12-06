@@ -16,6 +16,7 @@ import {
 import { StudioLiveRoundRow } from './StudioLiveRoundRow.js';
 import { StudioPublicationStatus } from './StudioPublicationStatus.js';
 import { StudioBuildHistorySummary } from './StudioBuildHistorySummary.js';
+import { StudioRetryGateButton } from './StudioRetryGateButton.js';
 import './studio-build-history.css';
 import './studio-credentials.css';
 
@@ -32,6 +33,7 @@ export function StudioBuildHistory({
   publishedVersion,
   onReverted,
   onSealed,
+  onRetried,
 }: {
   status: SubmissionStatus;
   token?: string;
@@ -44,6 +46,7 @@ export function StudioBuildHistory({
   onReverted?: (result: { version: string; token?: string; roundOpened?: number }) => void;
   // Refresh immediately: the polling snapshot still permits sealing.
   onSealed?: () => void;
+  onRetried?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [expandedBuildVersion, setExpandedBuildVersion] = useState<string | null>(null);
@@ -59,21 +62,17 @@ export function StudioBuildHistory({
 
   const builds = mergeBuildHistory(status.recentBuilds ?? [], extraBuilds ?? []);
   const head = builds[0];
-
   useEffect(() => {
     setExtraBuilds(null);
   }, [status.slug]);
-
   const live = isBuildLive(status);
   const liveKey = resolveBuildHistoryLiveKey(status, head, playingVersion);
   const showLiveRoundRow = live && !newestBuildIsCurrentRound(builds, status);
   if (!showLiveRoundRow && builds.length === 0 && published === undefined) {
     return emptyLabel ? <p className="studio-rail-empty">{emptyLabel}</p> : null;
   }
-
   const totalCount = status.totalBuildsCount ?? builds.length;
   const displayedBuilds = showAll ? builds : builds.slice(0, DEFAULT_INITIAL_LIMIT);
-
   const toggleExpand = (version: string) => {
     setExpandedBuildVersion((prev) => (prev === version ? null : version));
   };
@@ -238,6 +237,14 @@ export function StudioBuildHistory({
                   ) : null}
 
                   <div className="studio-build-history-actions">
+                    <StudioRetryGateButton
+                      status={status}
+                      build={build}
+                      head={head}
+                      token={token}
+                      onRetried={onRetried}
+                      onError={setSealError}
+                    />
                     {build.jobId === status.jobId && token && status.canSeal && build.mode === 'preview' ? (
                       <button
                         type="button"
@@ -249,7 +256,6 @@ export function StudioBuildHistory({
                         <span>{sealing ? t('statusView.seal.sending') : t('statusView.seal.action')}</span>
                       </button>
                     ) : null}
-
                     {canPreview ? (
                       <button
                         type="button"
@@ -262,7 +268,6 @@ export function StudioBuildHistory({
                         </span>
                       </button>
                     ) : null}
-
                     {status.slug && build.verdict !== 'pending' ? (
                       <button
                         type="button"

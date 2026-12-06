@@ -760,6 +760,8 @@
       "latestPreviewAction": "Wróć do najnowszego podglądu",
       "revertAction": "Przywróć ten build",
       "reverting": "Przywracanie…",
+      "retryGateAction": "Uruchom weryfikację ponownie",
+      "retryingGate": "Wznawianie weryfikacji…",
       "revertSuccess": "Rozpoczęto roll-forward do wersji {{version}}",
       "revertConfirm": "Czy na pewno chcesz przywrócić wersję {{version}}? Utworzy to nowy build (roll-forward) z dokładną zawartością plików z wersji {{version}}.",
       "authorship": {
@@ -776,6 +778,7 @@
       "failedStageLabel": "Niezaliczony test: {{stage}} ({{id}})",
       "activeStageLabel": "Bieżący test: {{stage}}",
       "failureNextStep": "Co dalej: Otwórz Czat i poproś agenta o naprawę testów, popraw kod w zakładce Code i opublikuj ponownie albo przywróć starszy zaliczony build poniżej.",
+      "failureNextStepCrashed": "Co dalej: Kliknij „Uruchom weryfikację ponownie” poniżej, aby jeszcze raz sprawdzić tę wersję — Twoje pliki są zapisane. Możesz też otworzyć Czat lub przywrócić starszy zaliczony build.",
       "failureReason": {
         "default": "Automatyczne testy weryfikacyjne dla tej wersji nie przeszły, więc nie została opublikowana.",
         "kit_outdated": "Gra korzysta ze starszego kontraktu kit i wymaga odświeżenia przed publikacją.",

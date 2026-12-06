@@ -11,6 +11,7 @@ import type { Store, SubmissionRecord } from '../platform/store.js';
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 import { allowsCreatorBuilderHandoff, isActiveBuildRound, type BuilderKind } from './builder.js';
 import { detectStall, type JobTransition } from './job-state.js';
+import { registerRetryGateRoute } from './retry-gate-route.js';
 import type { ResumeOutcome } from './resume-build.js';
 
 export interface HandoffSealRoutesOptions {
@@ -373,4 +374,14 @@ export function registerHandoffSealRoutes(app: FastifyInstance, options: Handoff
       return reply.send({ ok: true, version });
     },
   );
+
+  registerRetryGateRoute(app, {
+    store,
+    gamesStore,
+    submissionTokenSecret,
+    now,
+    checkUserAccess,
+    invalidateStatusCache,
+    gateTrigger,
+  });
 }
