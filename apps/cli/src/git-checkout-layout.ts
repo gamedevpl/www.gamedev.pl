@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { isBinarySourcePath, type HistorySourceFile } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath, type HistorySourceFile } from '@gamedevpl/contract';
 import { CliError, EXIT_REFUSED } from './exit-codes.js';
 
 export type GitLayout = { root: string; rasters: 'raw' | 'base64' };
@@ -49,6 +49,8 @@ export function historyScope(origin: string, slug: string, layout: GitLayout): s
 }
 export function projectGitFiles(files: HistorySourceFile[], layout: GitLayout): HistorySourceFile[] {
   return files.map((file) =>
-    layout.rasters === 'base64' && isBinarySourcePath(file.path) ? { ...file, encoding: 'utf8' } : file,
+    layout.rasters === 'base64' && isBinarySourcePath(file.path) && !isWasmSourcePath(file.path)
+      ? { ...file, encoding: 'utf8' }
+      : file,
   );
 }

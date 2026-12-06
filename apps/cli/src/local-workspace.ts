@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { isBinarySourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 import { findCheckout, localGameFiles } from './checkout.js';
 import { hashContent, readBase, type TreeFile } from './checkout-sync.js';
 import { CliError, EXIT_INPUT, EXIT_REFUSED } from './exit-codes.js';
@@ -59,7 +59,7 @@ export function localWorkspace(cwd: string) {
     files = localGameFiles(here.root, here.slug);
   for (const file of files) {
     const bytes = before.files.get(file.path)?.bytes;
-    const encoding = project && isBinarySourcePath(file.path) ? 'base64' : 'utf8';
+    const encoding = isWasmSourcePath(file.path) || (project && isBinarySourcePath(file.path)) ? 'base64' : 'utf8';
     if (bytes && !Buffer.from(bytes.toString(encoding), encoding).equals(bytes))
       throw new CliError(
         'Source text must be valid UTF-8 before stashing or resolving. Original bytes were preserved.',

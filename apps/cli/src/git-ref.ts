@@ -14,7 +14,7 @@ import {
 import { join } from 'node:path';
 import { CliError, EXIT_REFUSED } from './exit-codes.js';
 import { BASE_FILE } from './checkout-sync.js';
-import { isBinarySourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 import { checkoutGit, type GitLayout } from './git-checkout-layout.js';
 
 const ARCHIVE_BYTES = 80 * 1024 * 1024;
@@ -79,7 +79,7 @@ export function materializePushCheckout(input: {
           stat = lstatSync(path);
         if (stat.isSymbolicLink()) throw new CliError('Git sources must not contain symbolic links.', EXIT_REFUSED);
         if (stat.isDirectory()) convert(path, rel);
-        else if (isBinarySourcePath(rel)) {
+        else if (isBinarySourcePath(rel) && !isWasmSourcePath(rel)) {
           const bytes = readFileSync(path),
             text = bytes.toString('utf8').replace(/\s+/g, '');
           const encoded =
