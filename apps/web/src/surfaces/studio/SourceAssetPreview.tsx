@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import { previewMediaType } from '@gamedevpl/contract';
 
-type Labels = {
-  loading: string;
-  unavailable: string;
-  unsupported: string;
-  imports: string;
-  exports: string;
-  more: string;
-};
+type Label = keyof (typeof import('../../i18n/locales/en.json'))['assetPreview'];
 
 type Preview =
   { url: string } | { imports: WebAssembly.ModuleImportDescriptor[]; exports: WebAssembly.ModuleExportDescriptor[] };
@@ -60,14 +53,14 @@ export function SourceAssetPreview({
   content,
   load,
   size,
-  labels,
+  label,
   locale,
 }: {
   path: string;
   content?: string;
   load?: (signal: AbortSignal) => Promise<Blob>;
   size?: number;
-  labels: Labels;
+  label: (key: Label) => string;
   locale?: string;
 }) {
   const type = previewMediaType(path);
@@ -111,17 +104,19 @@ export function SourceAssetPreview({
   const length = bytes ?? size;
   const formatSize = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'short' }).format(value);
+  const format = type ?? /\.([^./]+)$/.exec(path)?.[1].toUpperCase();
+  const details = [format, length !== undefined ? formatSize(length) : undefined].filter(Boolean).join(' · ');
   return (
     <section className="source-asset-preview" aria-label={path}>
       <strong>{path.split('/').pop()}</strong>
-      <small>{[type, length !== undefined ? formatSize(length) : undefined].filter(Boolean).join(' · ')}</small>
+      {details && <small>{details}</small>}
       {!type || failed || !preview ? (
-        <p role="status">{!type ? labels.unsupported : failed ? labels.unavailable : labels.loading}</p>
+        <p role="status">{!type ? label('unsupported') : failed ? label('unavailable') : label('loading')}</p>
       ) : 'imports' in preview ? (
         <div>
           <strong>WebAssembly</strong>
-          <WasmSymbols title={labels.exports} symbols={preview.exports} more={labels.more} />
-          <WasmSymbols title={labels.imports} symbols={preview.imports} more={labels.more} />
+          <WasmSymbols title={label('exports')} symbols={preview.exports} more={label('more')} />
+          <WasmSymbols title={label('imports')} symbols={preview.imports} more={label('more')} />
         </div>
       ) : type.startsWith('audio/') ? (
         <audio controls preload="metadata" aria-label={path} src={preview.url} onError={() => setFailed(true)} />

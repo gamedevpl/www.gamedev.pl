@@ -15,5 +15,7 @@ export function LocalAssetPreview({
     (signal: AbortSignal) => fetchCodeAsset(projectId, path, revision, signal),
     [projectId, path, revision],
   );
-  return <SourceAssetPreview key={path} path={path} size={size} load={load} labels={assetPreview} locale="en" />;
+  return (
+    <SourceAssetPreview key={path} path={path} size={size} load={load} label={(key) => assetPreview[key]} locale="en" />
+  );
 }

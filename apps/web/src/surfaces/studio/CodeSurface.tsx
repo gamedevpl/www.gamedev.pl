@@ -1109,7 +1109,7 @@ export function CodeSurface({
               path={file.path}
               content={content}
               locale={i18n.language}
-              labels={t('assetPreview', { returnObjects: true })}
+              label={(key) => t(`assetPreview.${key}`)}
             />
           ) : showDiff ? (
             diff ? (
