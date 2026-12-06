@@ -276,7 +276,10 @@ export function createStagedPreviewPublisher(options: StagedPreviewOptions): Sta
     const assembleStartedAt = Date.now();
     const html = assembleGameHtml(projectFromSources(sources, sources.title ?? slug), { restrictNetwork: true });
     const assembleMs = Date.now() - assembleStartedAt;
-    if (Buffer.byteLength(html, 'utf8') > maxBytes) return 'too_large';
+    if (Buffer.byteLength(html, 'utf8') > maxBytes) {
+      options.log.warn({ jobId, bytes: Buffer.byteLength(html, 'utf8'), maxBytes }, 'staged preview too large');
+      return 'too_large';
+    }
 
     // Cheap guard against a thrash the creator would see as a flickering preview: an agent
     // that stages a file back to the bytes it already had produces the same document, and
@@ -447,7 +450,10 @@ export function createStagedPreviewPublisher(options: StagedPreviewOptions): Sta
       const html = assembleGameHtml(projectFromSources(sources, sources.title ?? slug), { restrictNetwork: true });
       const assembleMs = Date.now() - assembleStartedAt;
       if (Buffer.byteLength(html, 'utf8') > maxBytes) {
-        options.log.warn({ jobId, version, bytes: Buffer.byteLength(html, 'utf8') }, 'candidate preview too large');
+        options.log.warn(
+          { jobId, version, bytes: Buffer.byteLength(html, 'utf8'), maxBytes },
+          'candidate preview too large',
+        );
         return 'too_large';
       }
 

@@ -6,6 +6,7 @@ import { isPublishableMode } from '../platform/publication-state.js';
 import { resolveGameAccess, sameOwner } from '../platform/game-access-resolve.js';
 import type { Store } from '../platform/store.js';
 import { loadJobPreview } from './job-admin-preview.js';
+import { publishRefusal as refusal } from './job-admin-timeline.js';
 import {
   claimReviewedPublish,
   previewMatchesDelivery,
@@ -60,11 +61,11 @@ export async function registerJobAdminRoutes(
       if (!record) return reply.code(404).send({ error: 'not_found' });
       const expectedVersion = request.body?.expectedVersion;
       if (typeof expectedVersion !== 'string' || !expectedVersion) {
-        return reply.code(400).send({ error: 'expected_version_required' });
+        return reply.code(400).send(refusal('expected_version_required', record));
       }
-      if (!record.slug || !record.deliveredVersion) return reply.code(409).send({ error: 'nothing_delivered' });
+      if (!record.slug || !record.deliveredVersion) return reply.code(409).send(refusal('nothing_delivered', record));
       const reviewError = reviewedPublishError(record, expectedVersion);
-      if (reviewError) return reply.code(409).send({ error: reviewError });
+      if (reviewError) return reply.code(409).send(refusal(reviewError, record));
 
       // Creator-owned games need a publishable profile: the canonical owner's.
       const initialAccess = await resolveGameAccess(store, record.slug);
@@ -72,21 +73,16 @@ export async function registerJobAdminRoutes(
       if (publishOwner.kind === 'creator') {
         const owner = await store.getUser(publishOwner.uid);
         if (!hasPublishableProfile(owner)) {
-          return reply.code(409).send({ error: 'profile_required' });
+          return reply.code(409).send(refusal('profile_required', record));
         }
       }
 
       const manifest = await gamesStore.getManifest(record.slug, record.deliveredVersion);
-      if (!manifest?.gate) return reply.code(409).send({ error: 'not_gated' });
-      if (!manifest.gate.green) return reply.code(409).send({ error: 'gate_red' });
-      // A proposal is somebody else's change to this game, and a green gate on one says
-      // only that it runs. It becomes publishable when the game's owner accepts it, which
-      // rewrites the mode — so a version still in proposal mode has not been accepted, and
-      // publishing it here would route around the one consent this feature depends on.
-      // Read off the manifest rather than from the proposal registry deliberately: this
-      // refusal must hold even for a caller who never heard of proposals.
+      if (!manifest?.gate) return reply.code(409).send(refusal('not_gated', record));
+      if (!manifest.gate.green) return reply.code(409).send(refusal('gate_red', record));
+      // Proposal-mode versions need owner acceptance first; read off the manifest.
       if (!isPublishableMode(manifest.deliveryMode)) {
-        return reply.code(409).send({ error: 'not_publishable' });
+        return reply.code(409).send(refusal('not_publishable', record));
       }
 
       const clearance = await resolveEditorialPublish({
@@ -101,12 +97,12 @@ export async function registerJobAdminRoutes(
       const latest = await resolveGameAccess(store, record.slug);
       const stale =
         latest.accessRevision !== initialAccess.accessRevision || !sameOwner(latest.owner, initialAccess.owner);
-      if (stale) return reply.code(409).send({ error: 'owner_changed' });
+      if (stale) return reply.code(409).send(refusal('owner_changed', record));
 
       // Re-checked after every await above: a delivery may have landed meanwhile.
       const fresh = await store.getSubmission(jobId);
       if (!fresh || !previewMatchesDelivery(fresh, expectedVersion)) {
-        return reply.code(409).send({ error: 'preview_superseded_delivery' });
+        return reply.code(409).send(refusal('preview_superseded_delivery', fresh ?? record));
       }
 
       const at = new Date(now()).toISOString();
@@ -114,7 +110,7 @@ export async function registerJobAdminRoutes(
       // what a job is in while this is happening, and skipping it would leave no record
       // that it ever was — which is the state a failed publish has to fall back from.
       const claimed = await claimReviewedPublish(store, fresh, expectedVersion, at, clearance.reason);
-      if (!claimed) return reply.code(409).send({ error: 'review_version_changed' });
+      if (!claimed) return reply.code(409).send(refusal('review_version_changed', fresh));
       await store.setPublication({
         slug: record.slug,
         state: 'published',

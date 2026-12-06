@@ -133,13 +133,19 @@ export function createCloudBuildGateTrigger(
         .json()
         .then((body: unknown) => (body as { metadata?: { build?: { id?: string } } })?.metadata?.build?.id)
         .catch(() => undefined);
-      log?.info({ slug: input.slug, version: input.version, buildId }, 'gate started');
+      log?.info(
+        { jobId: input.jobId, slug: input.slug, version: input.version, mode: input.mode ?? 'publish', buildId },
+        'gate started',
+      );
       // Always mark accepted on 2xx — missing id is a bookkeeping gap, not a failed start.
       return { accepted: true, ...(buildId ? { buildId } : {}) };
     } catch (error) {
       // Loud, because the consequence is silent: the candidate is stored, the agent
       // thinks it is done, and nothing will ever verify it unless someone notices this.
-      log?.error({ err: error, slug: input.slug, version: input.version }, 'could not start the gate for a delivery');
+      log?.error(
+        { err: error, jobId: input.jobId, slug: input.slug, version: input.version, mode: input.mode ?? 'publish' },
+        'could not start the gate for a delivery',
+      );
       return {};
     }
   };

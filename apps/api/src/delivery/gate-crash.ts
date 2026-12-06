@@ -10,6 +10,7 @@ import { lastRoundActivityAt } from '../platform/quiet-round.js';
 import type { GateCrash, VersionManifest } from './games-store.js';
 import { buildRefsForCandidate, type GateBuildIdentity } from './gate-build-identity.js';
 import { candidateSince, maybeAutoRetryCrashedGate, type GateAutoRetryTrigger } from './gate-crash-retry.js';
+import { restartNeverStartedGate } from './gate-never-started.js';
 import { gateTriggerOptionsFromEnv } from './gate-trigger.js';
 import { workerPoolRegion } from './gate-build-spec.js';
 
@@ -64,6 +65,7 @@ export function createGateCrashProbe(
 
     try {
       const roundGeneration = record.roundGeneration ?? 1;
+      if (state === 'submitted' && (await restartNeverStartedGate(deps, record, roundGeneration))) return null;
       const versions = [record.previewVersion, record.deliveredVersion].filter(
         (version, index, all): version is string => Boolean(version) && all.indexOf(version) === index,
       );

@@ -309,7 +309,15 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
       );
       let version: string | undefined;
       let manifest: Awaited<ReturnType<GamesStore['getManifest']>> = null;
-      for (const candidate of candidateVersions) {
+      // In `submitted` a newer preview must not hide the publish verdict.
+      if (state === 'submitted' && record.deliveredVersion && record.previewVersion !== record.deliveredVersion) {
+        const delivered = await gamesStore.getManifest(record.slug, record.deliveredVersion);
+        if (delivered?.roundGeneration === roundGeneration && delivered.gate) {
+          version = record.deliveredVersion;
+          manifest = delivered;
+        }
+      }
+      for (const candidate of version ? [] : candidateVersions) {
         const candidateManifest = await gamesStore.getManifest(record.slug, candidate);
         if (candidateManifest?.roundGeneration === roundGeneration) {
           version = candidate;
@@ -423,7 +431,8 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
         const sealable = state === 'building' && builderFinished && !record.deliveredVersion;
         if (!sealable || !canTransition(state, 'ready_for_review')) {
           await dream(record);
-          return null;
+          // The publish delivery still owes a verdict; probe its gate.
+          return state === 'submitted' ? probeGateCrash(record, { store, gamesStore, log, now }) : null;
         }
         const at = new Date(now()).toISOString();
         const transition: JobTransition = { to: 'ready_for_review', at, by: 'gate', reason: 'preview_gate_green' };

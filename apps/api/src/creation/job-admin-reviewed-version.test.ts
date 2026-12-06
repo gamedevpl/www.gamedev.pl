@@ -64,7 +64,7 @@ describe('publish reviewed version', () => {
       headers: adminHeaders,
     });
     expect(missing.statusCode).toBe(400);
-    expect(missing.json()).toEqual({ error: 'expected_version_required' });
+    expect(missing.json()).toMatchObject({ error: 'expected_version_required' });
 
     await store.setSubmissionDeliveredVersion(1_000_001, 'v2');
     const stale = await app.inject({
@@ -74,7 +74,7 @@ describe('publish reviewed version', () => {
       payload: { expectedVersion: 'v1' },
     });
     expect(stale.statusCode).toBe(409);
-    expect(stale.json()).toEqual({ error: 'review_version_changed' });
+    expect(stale.json()).toMatchObject({ error: 'review_version_changed' });
     expect(await store.getPublication('comet-courier')).toBeNull();
     await app.close();
   });
@@ -107,7 +107,7 @@ describe('publish reviewed version', () => {
       payload: { expectedVersion: 'v1' },
     });
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ error: 'review_version_changed' });
+    expect(response.json()).toMatchObject({ error: 'review_version_changed' });
     expect(await store.getPublication('comet-courier')).toBeNull();
     await app.close();
   });
@@ -122,7 +122,7 @@ describe('publish reviewed version', () => {
       payload: { expectedVersion: 'v1' },
     });
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ error: 'not_ready_for_review' });
+    expect(response.json()).toMatchObject({ error: 'not_ready_for_review' });
     expect(await store.getPublication('comet-courier')).toBeNull();
     await app.close();
   });
@@ -139,7 +139,7 @@ describe('publish reviewed version', () => {
     });
 
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ error: 'preview_superseded_delivery' });
+    expect(response.json()).toMatchObject({ error: 'preview_superseded_delivery' });
     expect(await store.getPublication('comet-courier')).toBeNull();
 
     await app.close();
@@ -159,7 +159,7 @@ describe('publish reviewed version', () => {
     });
 
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ error: 'review_version_changed' });
+    expect(response.json()).toMatchObject({ error: 'review_version_changed' });
     await app.close();
   });
 
@@ -184,7 +184,7 @@ describe('publish reviewed version', () => {
     });
 
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ error: 'preview_superseded_delivery' });
+    expect(response.json()).toMatchObject({ error: 'preview_superseded_delivery' });
     expect(await store.getPublication('comet-courier')).toBeNull();
     expect((await store.getSubmission(1_000_001))?.state).not.toBe('publishing');
     await built.app.close();

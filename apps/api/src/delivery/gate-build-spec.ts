@@ -18,6 +18,8 @@ export interface GateTriggerInput {
    * (publish) gate, exactly as before.
    */
   mode?: 'health' | 'preview' | 'proposal';
+  // Logged only.
+  jobId?: number;
 }
 
 /** Hard caps — keep identical to `infra/cloudbuild-gate.yaml`. */

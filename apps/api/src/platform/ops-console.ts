@@ -10,8 +10,8 @@ export const OPERATOR_HEADER = 'x-operator-uid';
 const ID = '[A-Za-z0-9_-]+';
 // Only what needs server credentials; the console does the rest.
 const OPS_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
-  { method: 'POST', path: new RegExp(`^/api/admin/jobs/${ID}/(publish|retry|cancel)$`) },
-  { method: 'GET', path: new RegExp(`^/api/admin/jobs/${ID}/preview$`) },
+  { method: 'POST', path: new RegExp(`^/api/admin/jobs/${ID}/(publish|retry|cancel|regate)$`) },
+  { method: 'GET', path: new RegExp(`^/api/admin/jobs/${ID}/(preview|timeline)$`) },
   { method: 'POST', path: new RegExp(`^/api/admin/games/${ID}/(regate|unpublish|purge)$`) },
   { method: 'POST', path: /^\/api\/admin\/(slug|title|game-access)-backfill$/ },
   { method: 'GET', path: /^\/api\/admin\/game-trash$/ },
