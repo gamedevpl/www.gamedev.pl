@@ -272,6 +272,25 @@ describe('a finished session that delivered only a preview', () => {
     expect(await reconciler.reconcileGateVerdict(evaluated)).toBeNull();
     expect((await store.getSubmission(9))?.state).toBe('building');
   });
+
+  it('waits for the newer preview gate and makes it sealable even when an older deliveredVersion exists', async () => {
+    const { store, gate, poll } = await setup(null);
+    // Earlier publish v0 exists; this round repairs with preview v1.
+    await store.setSubmissionDeliveredVersion(9, 'v0');
+    await store.setSubmissionPreviewVersion(9, 'v1');
+    // Stale deliveredVersion must not close while v1 gate is pending.
+    expect(await poll()).toBeNull();
+    expect((await store.getSubmission(9))?.state).toBe('building');
+    // Green v1 transitions to ready_for_review and becomes owner-sealable.
+    gate.current = { green: true };
+    const transition = await poll();
+    expect(transition).toMatchObject({ to: 'ready_for_review', reason: 'preview_gate_green' });
+    const after = (await store.getSubmission(9))!;
+    expect(after.deliveredVersion).toBe('v0');
+    expect(after.previewVersion).toBe('v1');
+    expect(sealRefusal(after)).toBeNull();
+    expect(await store.claimSeal(9, AT)).not.toBeNull();
+  });
 });
 
 describe.each<[string, () => Store]>([

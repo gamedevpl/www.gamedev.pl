@@ -19,7 +19,7 @@ export async function retryClosedPreviewDream(
     !record.slug ||
     !version ||
     record.state !== 'ready_for_review' ||
-    record.deliveredVersion ||
+    record.deliveredVersion === version ||
     record.abandonedAt ||
     record.moderationBlockedAt ||
     record.transitions?.at(-1)?.reason !== 'preview_gate_green' ||
