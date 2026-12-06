@@ -7,6 +7,8 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+## 0.73.0 — 2026-12-06
+
 ### Added
 
 - Inspect, download, and replace `wasm/*.wasm` binary modules directly in the Play Code panel (sections, exports, imports, and linear memory).
@@ -15,7 +17,6 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 ### Fixed
 
 - Preview audio, video, images and WebAssembly modules in the Play code editor. Other game assets show file details (#2204).
-
 - Read and write `wasm/*.wasm` modules as raw binary bytes in `games/<slug>/` checkouts.
 
 ## 0.72.0 — 2026-12-06
