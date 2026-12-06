@@ -17,7 +17,7 @@ export function StudioDetailsBuildProgress({
   published,
   publishedVersion,
   onReverted,
-}: Omit<Parameters<typeof StudioBuildHistory>[0], 'status' | 'onSealed'> & { token: string }) {
+}: Omit<Parameters<typeof StudioBuildHistory>[0], 'status' | 'onSealed' | 'onRetried'> & { token: string }) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -54,6 +54,7 @@ export function StudioDetailsBuildProgress({
       publishedVersion={publishedVersion}
       onReverted={onReverted}
       onSealed={() => pokeStudioStatus(token, i18n.language)}
+      onRetried={() => pokeStudioStatus(token, i18n.language)}
     />
   );
 }

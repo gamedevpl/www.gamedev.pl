@@ -1363,7 +1363,8 @@ export async function registerSubmissionRoutes(
     releaseWorkspace,
     resumeBuild,
     acknowledgeBuilderHandoff,
-    probeGateCrash,
+    probeGateCrash: (record, probeDeps) =>
+      probeGateCrash(record, { ...probeDeps, retryGate: options.agentChannel?.onSourcesDelivered }),
     postGateScreenshot: postGateScreenshotToThread,
     onGateScreenshotPosted: (jobId: number) => buildStatus.invalidateMedia(jobId),
     onGateRed: createGateRepairHandler({ store, builderOf, resumeBuild, now, log: app.log }),

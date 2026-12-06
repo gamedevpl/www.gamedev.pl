@@ -1,4 +1,5 @@
 import type { VersionManifest } from './games-store.js';
+import { retryStorageRequest, type StorageRetryOptions } from './storage-read-retry.js';
 
 export async function listStoredVersions(input: {
   slug: string;
@@ -7,6 +8,7 @@ export async function listStoredVersions(input: {
   getAccessToken: () => Promise<string>;
   readObject: (path: string) => Promise<Buffer | null>;
   parse: (body: Buffer) => VersionManifest;
+  readRetry?: StorageRetryOptions;
   limit?: number;
   before?: string;
 }): Promise<VersionManifest[]> {
@@ -18,9 +20,11 @@ export async function listStoredVersions(input: {
   do {
     const query = new URLSearchParams({ prefix, delimiter: '/', fields: 'prefixes,nextPageToken' });
     if (token) query.set('pageToken', token);
-    const response = await input.fetchImpl(
-      `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(input.bucket)}/o?${query}`,
-      { headers: { authorization: `Bearer ${await input.getAccessToken()}` } },
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(input.bucket)}/o?${query}`;
+    const response = await retryStorageRequest(
+      `games store list of ${prefix}`,
+      async () => input.fetchImpl(url, { headers: { authorization: `Bearer ${await input.getAccessToken()}` } }),
+      input.readRetry,
     );
     if (response.status === 404) return [];
     if (!response.ok) throw new Error(`games store list of ${prefix} failed: ${response.status}`);

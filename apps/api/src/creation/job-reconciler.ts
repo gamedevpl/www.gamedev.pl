@@ -59,7 +59,7 @@ export interface JobReconcilerDeps {
   probeGateCrash: (
     record: SubmissionRecord,
     deps: {
-      store: { recordJobTransition: (jobId: number, transition: JobTransition) => Promise<boolean> } | null;
+      store: (Pick<Store, 'recordJobTransition'> & Partial<Pick<Store, 'recordJobCost'>>) | null;
       gamesStore: GamesStore | undefined;
       log: ReconcilerLog;
       now: () => number;

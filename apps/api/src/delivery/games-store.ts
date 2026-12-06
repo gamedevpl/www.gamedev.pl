@@ -1,4 +1,5 @@
 import { runTrashWorkflow } from './purge-game-objects.js';
+import { retryStorageRequest, type StorageRetryOptions } from './storage-read-retry.js';
 import { retryStorageWrite } from './storage-write-retry.js';
 import { listStoredVersions } from './stored-version-history.js';
 import { deliveryPathRefusal, isRetiredDeliveryPath, type DeliveryMode } from '@gamedevpl/contract';
@@ -365,6 +366,8 @@ export interface VersionManifest {
   /** Verdict of our own gate. A version without a green one is never publishable. */
   gate?: GateVerdict;
   gateCrash?: GateCrash;
+  gateAutoRetried?: { failedBuildId: string; at: string };
+  gateRetriedAt?: string;
   /** Mid-gate milestone; cleared on verdict. */
   gateProgress?: GateProgress;
   /**
@@ -589,6 +592,8 @@ export interface GamesStore {
   }): Promise<{ cleared: number }>;
   getManifest(slug: string, version: string): Promise<VersionManifest | null>;
   putGateCrash?(slug: string, version: string, crash: GateCrash): Promise<boolean>;
+  claimGateAutoRetry?(slug: string, version: string, failedBuildId: string): Promise<boolean>;
+  clearGateCrash?(slug: string, version: string): Promise<VersionManifest | null>;
   // Fills or replaces the changelog sentence on a version.
   setVersionSummary?(slug: string, version: string, summary: string): Promise<void>;
   /**
@@ -668,6 +673,7 @@ export interface GcsGamesStoreOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   getAccessToken?: () => Promise<string>;
+  readRetry?: StorageRetryOptions;
   /** Injectable so version ids are deterministic under test. */
   versionId?: (at: Date) => string;
 }
@@ -724,7 +730,11 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
 
   async function readObjectWithGeneration(name: string): Promise<{ body: Buffer; generation: number } | null> {
     const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(name)}?alt=media`;
-    const response = await fetchImpl(url, { headers: { authorization: `Bearer ${await getAccessToken()}` } });
+    const response = await retryStorageRequest(
+      `games store read of ${name}`,
+      async () => fetchImpl(url, { headers: { authorization: `Bearer ${await getAccessToken()}` } }),
+      options.readRetry,
+    );
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`games store read of ${name} failed: ${response.status}`);
     const generationHeader = response.headers.get('x-goog-generation');
@@ -768,10 +778,15 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
 
   async function deleteObject(name: string): Promise<void> {
     const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(name)}`;
-    const response = await fetchImpl(url, {
-      method: 'DELETE',
-      headers: { authorization: `Bearer ${await getAccessToken()}` },
-    });
+    const response = await retryStorageRequest(
+      `games store delete of ${name}`,
+      async () =>
+        fetchImpl(url, {
+          method: 'DELETE',
+          headers: { authorization: `Bearer ${await getAccessToken()}` },
+        }),
+      options.readRetry,
+    );
     // 404 is fine — clear is idempotent.
     if (!response.ok && response.status !== 404) {
       throw new Error(`games store delete of ${name} failed: ${response.status}`);
@@ -1143,6 +1158,7 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
         getAccessToken,
         readObject,
         parse: parseVersionManifest,
+        readRetry: options.readRetry,
         ...opts,
       });
     },
@@ -1153,11 +1169,60 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
       const url =
         `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o` +
         `?prefix=${encodeURIComponent(prefix)}&delimiter=${encodeURIComponent('/')}&fields=prefixes`;
-      const response = await fetchImpl(url, { headers: { authorization: `Bearer ${await getAccessToken()}` } });
+      const response = await retryStorageRequest(
+        `games store count of ${prefix}`,
+        async () => fetchImpl(url, { headers: { authorization: `Bearer ${await getAccessToken()}` } }),
+        options.readRetry,
+      );
       if (response.status === 404) return 0;
       if (!response.ok) return 0;
       const listing = (await response.json()) as { prefixes?: string[] };
       return (listing.prefixes ?? []).length;
+    },
+
+    async claimGateAutoRetry(slug, version, failedBuildId) {
+      const name = `${versionPrefix(slug, version)}/manifest.json`;
+      for (let attempt = 0; attempt < MAX_STAGING_MANIFEST_RETRIES; attempt++) {
+        const got = await readObjectWithGeneration(name);
+        if (!got) return false;
+        const manifest = parseVersionManifest(got.body);
+        if (manifest.gate || manifest.previewGate || manifest.gateCrash || manifest.gateAutoRetried) return false;
+        manifest.gateAutoRetried = { failedBuildId, at: new Date(now()).toISOString() };
+        delete manifest.gateProgress;
+        try {
+          await writeObject(name, Buffer.from(JSON.stringify(manifest, null, 2)), 'application/json', {
+            ifGenerationMatch: got.generation,
+          });
+          return true;
+        } catch (error) {
+          if (error instanceof StagingGenerationMismatchError) continue;
+          throw error;
+        }
+      }
+      return false;
+    },
+
+    async clearGateCrash(slug, version) {
+      const name = `${versionPrefix(slug, version)}/manifest.json`;
+      for (let attempt = 0; attempt < MAX_STAGING_MANIFEST_RETRIES; attempt++) {
+        const got = await readObjectWithGeneration(name);
+        if (!got) return null;
+        const manifest = parseVersionManifest(got.body);
+        if (manifest.gate || manifest.previewGate || !manifest.gateCrash) return null;
+        delete manifest.gateCrash;
+        delete manifest.gateProgress;
+        manifest.gateRetriedAt = new Date(now()).toISOString();
+        try {
+          await writeObject(name, Buffer.from(JSON.stringify(manifest, null, 2)), 'application/json', {
+            ifGenerationMatch: got.generation,
+          });
+          return manifest;
+        } catch (error) {
+          if (error instanceof StagingGenerationMismatchError) continue;
+          throw error;
+        }
+      }
+      return null;
     },
 
     async putGateCrash(slug, version, crash) {
