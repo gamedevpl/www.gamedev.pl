@@ -1,8 +1,10 @@
+import type { CodeAsset } from '@gamedevpl/contract';
 import { gameSourcePath } from './source-project.js';
 import { lstat, readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathInside } from './checkout-sync.js';
 import {
+  codeAssetListed,
   codeFileAllowed,
   codeFileRevision,
   codeProjectId,
@@ -13,6 +15,8 @@ import {
 export async function readCodeIndex(checkout: CodeCheckout) {
   const root = await realpath(checkout.root);
   const files: { path: string; revision: string; readOnly: boolean }[] = [];
+  const assets: CodeAsset[] = [];
+  const gameRoot = gameSourcePath(checkout.root, checkout.slug);
   let visited = 0;
   let bytes = 0n;
   const safe = async (path: string) => {
@@ -38,14 +42,21 @@ export async function readCodeIndex(checkout: CodeCheckout) {
       if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
       const next = `${path}/${entry.name}`;
       if (entry.isDirectory()) await walk(next);
-      else if (entry.isFile() && codeFileAllowed(checkout, next)) {
+      else if (entry.isFile()) {
+        const text = codeFileAllowed(checkout, next);
+        if (!text && !(next.startsWith(gameRoot + '/') && codeAssetListed(next.slice(gameRoot.length + 1)))) continue;
         let stat;
         try {
           stat = await lstat(await safe(next), { bigint: true });
         } catch {
           continue;
         }
-        if (!stat.isFile() || stat.nlink !== 1n || stat.size > 1_000_000n) continue;
+        if (!stat.isFile() || stat.nlink !== 1n) continue;
+        if (!text) {
+          assets.push({ path: next, revision: codeFileRevision(stat), size: Number(stat.size) });
+          continue;
+        }
+        if (stat.size > 1_000_000n) continue;
         bytes += stat.size;
         if (files.length >= 2000 || bytes > 16_000_000n) throw Error('Project exceeds editor limits');
         files.push({ path: next, revision: codeFileRevision(stat), readOnly: next.startsWith('shared/') });
@@ -53,7 +64,7 @@ export async function readCodeIndex(checkout: CodeCheckout) {
     }
   };
   codeProjectId(checkout);
-  await walk(gameSourcePath(checkout.root, checkout.slug));
+  await walk(gameRoot);
   await walk('shared');
-  return { projectId: codeProjectId(checkout), files };
+  return { projectId: codeProjectId(checkout), files, assets };
 }

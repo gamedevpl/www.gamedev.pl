@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { expect, it } from 'vitest';
@@ -241,3 +241,64 @@ it.skipIf(!executablePath)(
     }
   },
 );
+
+it.skipIf(!executablePath)('previews selected game assets without mounting a text editor', async () => {
+  const fixture = await playCodeFixture();
+  const browser = await chromium.launch({
+    executablePath: executablePath!,
+    headless: true,
+    chromiumSandbox: chromiumSandbox().enabled,
+  });
+  try {
+    const dir = join(fixture.root, 'games/demo/assets');
+    mkdirSync(dir);
+    for (const name of ['intro.mp4', 'tone.mp3'])
+      copyFileSync(new URL('../fixtures/asset-preview/' + name, import.meta.url), join(dir, name));
+    writeFileSync(
+      join(dir, 'flight.wasm'),
+      Buffer.from('0061736d010000000105016000017f030201000707010372756e00000a06010400412a0b', 'hex'),
+    );
+    writeFileSync(join(dir, 'mesh.custom'), 'hidden payload');
+    const page = await browser.newPage();
+    const reads: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/code/asset') reads.push(request.postDataJSON().path);
+    });
+    await page.goto(fixture.url);
+    await page.click('#code-open');
+    await page.waitForSelector('.cm-content');
+    expect(reads).toEqual([]);
+    for (const [name, tag] of [
+      ['tone.mp3', 'audio'],
+      ['intro.mp4', 'video'],
+    ]) {
+      await selectCodeFile(page, 'assets/' + name);
+      const media = page.locator('.source-asset-preview ' + tag);
+      await media.waitFor();
+      await expect.poll(() => media.evaluate((el: HTMLMediaElement) => el.duration)).toBeGreaterThan(0);
+      expect(await media.evaluate((el: HTMLMediaElement) => el.controls)).toBe(true);
+      await media.evaluate(async (el: HTMLMediaElement) => {
+        el.muted = true;
+        await el.play();
+      });
+      await expect.poll(() => media.evaluate((el: HTMLMediaElement) => el.currentTime)).toBeGreaterThan(0);
+      expect(await page.locator('#code-save').isDisabled()).toBe(true);
+    }
+    await selectCodeFile(page, 'assets/flight.wasm');
+    await page.locator('.source-asset-preview code', { hasText: 'run' }).waitFor();
+    await selectCodeFile(page, 'assets/mesh.custom');
+    await page.getByText('No preview is available for this file type.').waitFor();
+    expect(await page.locator('.source-asset-preview').innerText()).not.toContain('hidden payload');
+    expect(await page.locator('.cm-content').count()).toBe(0);
+    expect(reads).toEqual([
+      'games/demo/assets/tone.mp3',
+      'games/demo/assets/intro.mp4',
+      'games/demo/assets/flight.wasm',
+    ]);
+    await selectCodeFile(page, 'game.ts');
+    await page.waitForSelector('.cm-content');
+  } finally {
+    await browser.close();
+    await fixture.close();
+  }
+});

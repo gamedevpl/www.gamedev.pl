@@ -1,3 +1,4 @@
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -47,21 +48,6 @@ import { completeWithBudget } from './tab-complete-budget.js';
 import { studioKitFromTree } from './language-kit-sources.js';
 import { typeCheckGame } from './type-check.js';
 
-/**
- * The Code surface's own routes (creator-code-editing-execution-plan.md §2 Waves A/C):
- * an owner's read of their game's sources (CE-03), owner-authored staging writes that
- * are the twin of the agent channel's own (CE-10, CE-04's `stagedBy` stamp), and the
- * in-memory typecheck (CE-11). Registered beside `registerCreatorStudioRoutes` and
- * `registerEditorRoutes` in app.ts, sharing the same `store` / `gamesStore` /
- * `objectStore` those already hold.
- *
- * Every route here 404s (never 403) for a slug the caller does not own — the workspace
- * checkout route's own posture, restated in CE-03: a creator has no reason to learn
- * which other slugs exist. Every route also 404s when {@link codeSurfaceEnabled}
- * (CE-02) is off, which is the kill switch's whole point: absent the flag, the surface
- * must look like it was never built, not like it errored.
- */
-
 export interface CreatorCodeRoutesOptions {
   store: Store;
   gamesStore?: GamesStore;
@@ -108,9 +94,7 @@ export const DELIVER_COOLDOWN_MS = 10 * 60 * 1000;
 export { DEFAULT_DAILY_TAB_COMPLETE_QUOTA } from './tab-complete-budget.js';
 
 /** One entry in the merged "what the next delivery would contain" file list (CE-03). */
-export interface CreatorCodeFile {
-  path: string;
-  content: string;
+export interface CreatorCodeFile extends SourceFile {
   /** Present only for a file the staging buffer overrides — absent means "as delivered". */
   stagedBy?: 'agent' | 'owner';
   // Delivered content this staged edit overrides — lets the client diff live.
@@ -339,21 +323,19 @@ export async function registerCreatorCodeRoutes(
           deleted.push(path);
           continue;
         }
-        if (stagedEntry) {
-          const content = stagedContentByPath.get(path)?.content ?? '';
-          const base = baseContentByPath.get(path);
-          files.push({
-            path,
-            content,
-            stagedBy: stagedEntry.stagedBy ?? 'agent',
-            ...(base !== undefined ? { base } : {}),
-            budget: budgetFor(path, content),
-          });
-          continue;
-        }
-        const content = baseContentByPath.get(path);
+        const base = baseContentByPath.get(path);
+        const staged = stagedContentByPath.get(path);
+        const content = stagedEntry ? (staged?.content ?? '') : base;
         if (content === undefined) continue;
-        files.push({ path, content, budget: budgetFor(path, content) });
+        const binary = staged?.encoding === 'base64' || isBinarySourcePath(path);
+        files.push({
+          path,
+          content,
+          ...(binary ? { encoding: 'base64' as const } : {}),
+          ...(stagedEntry ? { stagedBy: stagedEntry.stagedBy ?? 'agent' } : {}),
+          ...(stagedEntry && !binary && base !== undefined ? { base } : {}),
+          budget: budgetFor(path, content),
+        });
       }
 
       const liveAgent = isLiveAgentRound(record);

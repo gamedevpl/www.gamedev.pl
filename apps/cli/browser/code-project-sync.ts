@@ -1,3 +1,4 @@
+import type { Workspace } from './code-drafts.js';
 import { codeApi, CodeRequestError, type CodeFile, type CodeIndex, type CodeProject } from './code-api.js';
 import type { CodeSurfaceLanguageService } from '../../web/src/surfaces/studio/codeSurfaceLanguageService.js';
 
@@ -58,4 +59,21 @@ export function syncCodeLanguageFiles(
       changed = true;
     }
   return changed;
+}
+
+export function codeTreeFiles(project: CodeProject | null, workspace?: Workspace) {
+  const sources = project?.files.filter((file) => !file.readOnly) ?? [];
+  const assets = project?.assets ?? [];
+  const firstPath = sources[0]?.path ?? assets[0]?.path;
+  const projectPrefix = firstPath?.match(/^games\/[^/]+\//)?.[0] ?? '';
+  const treeFiles = [...sources, ...assets].map((file) => ({ path: file.path.slice(projectPrefix.length) }));
+  for (const draft of workspace?.drafts.values() ?? []) {
+    if (draft.content === draft.base.content || draft.base.readOnly) continue;
+    const path = draft.base.path.slice(projectPrefix.length);
+    const index = treeFiles.findIndex((entry) => entry.path === path);
+    const changed = { path, stagedBy: 'owner' as const };
+    if (index < 0) treeFiles.push(changed);
+    else treeFiles[index] = changed;
+  }
+  return { projectPrefix, treeFiles };
 }

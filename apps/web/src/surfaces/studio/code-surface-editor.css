@@ -376,3 +376,31 @@
   max-height: 8em;
   overflow-y: auto;
 }
+
+.source-asset-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+}
+
+.source-asset-preview small {
+  display: block;
+  margin: 0.3rem 0 1rem;
+  color: var(--muted);
+}
+
+.source-asset-preview :is(audio, video, img) {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.source-asset-preview audio {
+  width: min(100%, 32rem);
+}
+
+.source-asset-preview details {
+  margin-block: 0.5rem;
+}
