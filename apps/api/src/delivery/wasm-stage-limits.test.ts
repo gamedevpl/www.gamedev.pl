@@ -50,7 +50,7 @@ describe('WASM staging size limits', () => {
     const { impl, objects } = stubGcs();
     const store = createGcsGamesStore({
       bucket: 'test-bucket',
-      getToken: async () => 'tok',
+      getAccessToken: async () => 'tok',
       fetchImpl: impl,
     });
     const rawSize = 1_200_000;
