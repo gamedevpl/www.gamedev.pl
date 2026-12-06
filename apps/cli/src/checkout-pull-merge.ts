@@ -1,5 +1,5 @@
 import type { ApiClient } from './api.js';
-import { isBinarySourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 import { readBase, type TreeFile } from './checkout-sync.js';
 import { mergeCheckout } from './checkout-merge.js';
 import { CliError, EXIT_REFUSED } from './exit-codes.js';
@@ -24,7 +24,9 @@ export async function preparePullMerge(input: {
   for (const file of input.local) {
     const bytes = snapshot.files.get(file.path)?.bytes;
     const content =
-      sourceRepository && isBinarySourcePath(file.path) ? bytes?.toString('base64') : bytes?.toString('utf8');
+      isWasmSourcePath(file.path) || (sourceRepository && isBinarySourcePath(file.path))
+        ? bytes?.toString('base64')
+        : bytes?.toString('utf8');
     if (content !== file.content)
       throw new CliError('Sources changed while preparing pull. Retry after reviewing local edits.', EXIT_REFUSED);
   }

@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { isBinarySourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 import type { ApiClient } from './api.js';
 import { hashesOf, type BaseRecord, type TreeFile } from './checkout-sync.js';
 import { checkoutGit, type GitLayout } from './git-checkout-layout.js';
@@ -49,7 +49,9 @@ function commitFiles(cwd: string, commit: string, layout: GitLayout): TreeFile[]
         bytes = git(['show', `${commit}:${path}`]);
       return {
         path: relative,
-        content: bytes.toString(isBinarySourcePath(relative) && layout.rasters === 'raw' ? 'base64' : 'utf8'),
+        content: bytes.toString(
+          isWasmSourcePath(relative) || (isBinarySourcePath(relative) && layout.rasters === 'raw') ? 'base64' : 'utf8',
+        ),
       };
     });
 }

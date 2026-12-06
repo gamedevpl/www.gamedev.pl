@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   isDeliverablePath,
   isBinarySourcePath,
+  isWasmSourcePath,
   type HistorySourceFile,
   type HistoryVersion,
   type VersionHistoryTree,
@@ -76,7 +77,9 @@ export function localTree(files: TreeFile[]): SourceTree {
 }
 
 export function localBytes(path: string, bytes: Buffer, sourceRepository: boolean): Buffer {
-  return isBinarySourcePath(path) && !sourceRepository ? Buffer.from(bytes.toString('base64')) : bytes;
+  return isBinarySourcePath(path) && !sourceRepository && !isWasmSourcePath(path)
+    ? Buffer.from(bytes.toString('base64'))
+    : bytes;
 }
 
 export async function reverseVersion(

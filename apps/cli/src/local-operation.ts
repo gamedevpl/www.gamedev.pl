@@ -1,4 +1,4 @@
-import { isBinarySourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
 import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, rmSync } from 'node:fs';
 import * as z from 'zod';
@@ -334,7 +334,9 @@ export function resolveLocalPath(api: ApiClient, root: string, path: string, cho
             const bytes = Buffer.from(file.content, 'base64');
             files.push({
               path: name,
-              content: bytes.toString(ws.project && isBinarySourcePath(name) ? 'base64' : 'utf8'),
+              content: bytes.toString(
+                isWasmSourcePath(name) || (ws.project && isBinarySourcePath(name)) ? 'base64' : 'utf8',
+              ),
             });
           }
         }
