@@ -59,7 +59,9 @@ export interface RoundsStore {
 // Mirrors platform/seal-preview.ts's sealRefusal, kept free of its import.
 function isSealable(record: Pick<SubmissionRecord, 'state' | 'slug' | 'previewVersion' | 'deliveredVersion'>): boolean {
   return (
-    record.state === 'ready_for_review' && !record.deliveredVersion && Boolean(record.slug && record.previewVersion)
+    record.state === 'ready_for_review' &&
+    Boolean(record.slug && record.previewVersion) &&
+    record.deliveredVersion !== record.previewVersion
   );
 }
 

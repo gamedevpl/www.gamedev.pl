@@ -18,8 +18,13 @@ describe('sealRefusal', () => {
     expect(sealRefusal({ ...READY, state: 'published' })).toBe('not_reviewable');
   });
 
-  it('refuses a round that already has a publishable candidate', () => {
-    expect(sealRefusal({ ...READY, deliveredVersion: 'v2' })).toBe('already_delivered');
+  it('refuses a round that already delivered this exact preview version', () => {
+    expect(sealRefusal({ ...READY, deliveredVersion: 'v1' })).toBe('already_delivered');
+    expect(sealRefusal({ ...READY, previewVersion: undefined, deliveredVersion: 'v1' })).toBe('already_delivered');
+  });
+
+  it('allows sealing a newer preview that supersedes an earlier deliveredVersion', () => {
+    expect(sealRefusal({ ...READY, previewVersion: 'v2', deliveredVersion: 'v1' })).toBeNull();
   });
 
   it('refuses a round with nothing to promote', () => {

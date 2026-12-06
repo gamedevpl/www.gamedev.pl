@@ -167,7 +167,9 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
     let observation;
     try {
       observation = await selected.observe(lastRef, {
-        hasCandidate: Boolean(record.deliveredVersion),
+        hasCandidate: Boolean(
+          record.deliveredVersion && (!record.previewVersion || record.deliveredVersion === record.previewVersion),
+        ),
         // Pull-delivery backends harvest inside observe.
         jobId: record.jobId,
         ...(record.slug ? { slug: record.slug } : {}),
@@ -428,7 +430,7 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
           });
         // Manual rounds have no agent session to wait for.
         const builderFinished = !record.dispatch?.refs.length || currentSessionFinished(record);
-        const sealable = state === 'building' && builderFinished && !record.deliveredVersion;
+        const sealable = state === 'building' && builderFinished && record.deliveredVersion !== version;
         if (!sealable || !canTransition(state, 'ready_for_review')) {
           await dream(record);
           // The publish delivery still owes a verdict; probe its gate.

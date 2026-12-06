@@ -73,6 +73,8 @@ export function StudioBuildHistory({
   }
   const totalCount = status.totalBuildsCount ?? builds.length;
   const displayedBuilds = showAll ? builds : builds.slice(0, DEFAULT_INITIAL_LIMIT);
+  const sealableVersion =
+    token && status.canSeal ? builds.find((b) => b.jobId === status.jobId && b.mode === 'preview')?.version : null;
   const toggleExpand = (version: string) => {
     setExpandedBuildVersion((prev) => (prev === version ? null : version));
   };
@@ -245,7 +247,7 @@ export function StudioBuildHistory({
                       onRetried={onRetried}
                       onError={setSealError}
                     />
-                    {build.jobId === status.jobId && token && status.canSeal && build.mode === 'preview' ? (
+                    {build.version === sealableVersion ? (
                       <button
                         type="button"
                         className="studio-build-action-btn is-seal"
