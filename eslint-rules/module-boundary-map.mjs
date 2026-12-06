@@ -527,6 +527,7 @@ const FILE_BUCKET = {
   'self-build-connect-routes': 'agent-surface',
   'creator-agent-key-routes': 'agent-surface',
   'kit-digest': 'agent-surface',
+  'kit-digest-budget': 'agent-surface',
   'kit-files': 'agent-surface',
   // Content and status for BYOCA/MCP agents specifically (get_examples, the build
   // brief, round-0 draft availability) -- read only by agent-channel.ts/mcp-server.ts,
