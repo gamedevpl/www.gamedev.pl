@@ -7,6 +7,8 @@ import {
   codeFileRevision,
   codeProjectId,
   codeStoragePath,
+  isWasmCodePath,
+  MAX_WASM_CODE_BYTES,
   type CodeCheckout,
 } from './workbench-code-files.js';
 
@@ -45,7 +47,8 @@ export async function readCodeIndex(checkout: CodeCheckout) {
         } catch {
           continue;
         }
-        if (!stat.isFile() || stat.nlink !== 1n || stat.size > 1_000_000n) continue;
+        const maxBytes = isWasmCodePath(checkout, next) ? BigInt(MAX_WASM_CODE_BYTES) : 1_000_000n;
+        if (!stat.isFile() || stat.nlink !== 1n || stat.size > maxBytes) continue;
         bytes += stat.size;
         if (files.length >= 2000 || bytes > 16_000_000n) throw Error('Project exceeds editor limits');
         files.push({ path: next, revision: codeFileRevision(stat), readOnly: next.startsWith('shared/') });
