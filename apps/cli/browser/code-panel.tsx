@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirrorEditor from '../../web/src/surfaces/studio/CodeMirrorEditor.js';
+import { WasmModuleViewer } from '../../web/src/surfaces/studio/WasmModuleViewer.js';
 import {
   createCodeSurfaceLanguageService,
   fromVfsPath,
@@ -413,32 +414,36 @@ export function CodePanel() {
         onClose={() => setFilesOpen(false)}
       >
         {draft && file && (
-          <div className="code-editor">
-            <CodeMirrorEditor
-              reportCompletion={reportCodeCompletion}
-              key={`${project?.projectId}:${file.path}`}
-              value={draft.content}
-              language={languageFor(file.path)}
-              onChange={edit}
-              onSave={() => void save()}
-              diagnostics={[]}
-              readOnly={file.readOnly}
-              languageService={languageService}
-              onGotoDefinition={(path, from, to) => {
-                const target = fromVfsPath(path);
-                if (project?.files.some((entry) => entry.path === target)) {
-                  chooseFile(target);
-                  setSelection({ anchor: from, head: to });
-                }
-              }}
-              initialSelection={selection}
-              fetchGhostText={fetchGhostText}
-              initialEditorState={draft.editor}
-              onEditorStateChange={(state) => {
-                draft.editor = state;
-                persist();
-              }}
-            />
+          <div className={`code-editor${file.path.endsWith('.wasm') ? ' is-wasm' : ''}`}>
+            {file.path.endsWith('.wasm') ? (
+              <WasmModuleViewer path={file.path} base64={draft.content} editable={!file.readOnly} onReplace={edit} />
+            ) : (
+              <CodeMirrorEditor
+                reportCompletion={reportCodeCompletion}
+                key={`${project?.projectId}:${file.path}`}
+                value={draft.content}
+                language={languageFor(file.path)}
+                onChange={edit}
+                onSave={() => void save()}
+                diagnostics={[]}
+                readOnly={file.readOnly}
+                languageService={languageService}
+                onGotoDefinition={(path, from, to) => {
+                  const target = fromVfsPath(path);
+                  if (project?.files.some((entry) => entry.path === target)) {
+                    chooseFile(target);
+                    setSelection({ anchor: from, head: to });
+                  }
+                }}
+                initialSelection={selection}
+                fetchGhostText={fetchGhostText}
+                initialEditorState={draft.editor}
+                onEditorStateChange={(state) => {
+                  draft.editor = state;
+                  persist();
+                }}
+              />
+            )}
           </div>
         )}
       </CodeWorkspace>

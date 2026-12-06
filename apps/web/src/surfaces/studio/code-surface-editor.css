@@ -1,3 +1,5 @@
+@import './code-surface-wasm.css';
+
 /* Code surface editor pane: CodeMirror container/theming, readonly view, diff view, kit viewer, diagnostics (CodeSurface.tsx). */
 
 .code-surface-viewer {
