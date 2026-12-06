@@ -26,7 +26,7 @@
   cursor: pointer;
 }
 
-.studio-removal-dialog {
+dialog.qa-confirm-dialog {
   width: min(420px, calc(100% - 2rem));
   overflow-wrap: anywhere;
   color: var(--text);
@@ -47,11 +47,11 @@
   cursor: default;
 }
 
-.studio-removal-dialog::backdrop {
+dialog.qa-confirm-dialog::backdrop {
   background: rgb(0 0 0 / 65%);
 }
 
-.studio-removal-dialog .qa-confirm-actions {
+dialog.qa-confirm-dialog .qa-confirm-actions {
   flex-wrap: wrap;
 }
 

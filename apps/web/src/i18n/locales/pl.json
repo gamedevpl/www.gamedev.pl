@@ -760,8 +760,10 @@
       "latestPreviewAction": "Wróć do najnowszego podglądu",
       "revertAction": "Przywróć ten build",
       "reverting": "Przywracanie…",
-      "revertSuccess": "Rozpoczęto roll-forward do wersji {{version}}",
-      "revertConfirm": "Czy na pewno chcesz przywrócić wersję {{version}}? Utworzy to nowy build (roll-forward) z dokładną zawartością plików z wersji {{version}}.",
+      "revertSuccess": "Rozpoczęto przywracanie wersji {{version}}.",
+      "restoreTitle": "Przywrócić ten build?",
+      "restoreDescription": "Z plików źródłowych tej wersji powstanie nowy build.",
+      "restoreConfirm": "Przywróć build",
       "authorship": {
         "agent": "Zbudowane przez Agenta AI",
         "owner": "Edytowane przez Twórcę",
