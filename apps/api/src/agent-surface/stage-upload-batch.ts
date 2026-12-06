@@ -1,5 +1,5 @@
 // One upload contract per stage_upload_url batch, for every session.
-import { AGENT_CHANNEL_ROUTES } from '@gamedevpl/contract';
+import { AGENT_CHANNEL_ROUTES, isBinarySourcePath } from '@gamedevpl/contract';
 import { canonicalAppBaseUrl } from '../platform/canonical-app-url.js';
 import { maxStagedFileBytes, STAGE_TEXT_MAX_FILE_BYTES } from '../platform/raster-contract.js';
 import { uploadRequest, UPLOAD_REQUEST_PROPS } from './upload-request.js';
@@ -49,10 +49,10 @@ export const STAGE_UPLOAD_OUTPUT = {
   },
 } as const;
 
-export function batchUploadContract(token: string, paths: string[]) {
+export function stageUploadContract(token: string, paths: string[]) {
   return {
     url: `${canonicalAppBaseUrl()}${AGENT_CHANNEL_ROUTES.SOURCES_STAGE_UPLOAD}`,
-    ...uploadRequest(token, 'text/plain; charset=utf-8'),
+    ...uploadRequest(token, paths.some(isBinarySourcePath) ? 'application/octet-stream' : 'text/plain; charset=utf-8'),
     paths,
     maxBytes: Math.max(STAGE_TEXT_MAX_FILE_BYTES, ...paths.map(maxStagedFileBytes)),
   };

@@ -1,3 +1,4 @@
+import { parseAudioBank } from '../platform/audio-bank-manifest.js';
 import { GAME_KIT_MODULES, type GameKitModuleName } from '../platform/games-repo-contract.js';
 import { parseGameImages, parseGameWasm, type ImageManifest, type WasmManifest } from './raster-assets.js';
 
@@ -21,30 +22,6 @@ export interface ParsedGameManifest {
 
 function isKebabCaseName(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value);
-}
-
-const BANK_NAME = /^[a-z][a-z0-9-]*$/;
-const BANK_PATH = /^audio\/[a-z0-9][a-z0-9/_-]*\.mp3$/;
-
-function parseAudioBank(raw: unknown): Record<string, string> {
-  if (raw === undefined || raw === null) return {};
-  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('game manifest contains invalid audio bank');
-  const entries = Object.entries(raw as Record<string, unknown>);
-  if (entries.length > 64) throw new Error('game manifest audio bank lists too many clips');
-  const bank: Record<string, string> = Object.create(null);
-  for (const [name, rel] of entries) {
-    if (
-      !BANK_NAME.test(name) ||
-      typeof rel !== 'string' ||
-      !BANK_PATH.test(rel) ||
-      rel.includes('..') ||
-      rel.includes('//')
-    ) {
-      throw new Error('game manifest contains invalid audio bank');
-    }
-    bank[name] = rel;
-  }
-  return bank;
 }
 
 export function parseGameManifest(source: string): ParsedGameManifest {

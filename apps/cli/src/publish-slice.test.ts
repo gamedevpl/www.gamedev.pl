@@ -179,33 +179,6 @@ describe('collectReachableModules & buildPublishSlice', () => {
     expect(byPath.has('publish.ts')).toBe(false);
   });
 
-  it('traces imports introduced by override modules and includes manifest-declared rasters', () => {
-    const root = makeTemp('gdpl-override-deps-');
-    writeFiles(root, {
-      'games/demo/SPEC.md': '# Demo\n',
-      'games/demo/GAME.json': JSON.stringify({ images: { hero: 'cast/hero.png', valley: 'scenes/valley.webp' } }),
-      'games/demo/cast/hero.png': 'aGVybw==',
-      'games/demo/scenes/valley.webp': 'dmFsbGV5',
-      'games/demo/game.ts': "import './game/settings.ts';\n",
-      'games/demo/game/settings.ts': "import { secret } from './secret.ts';\nexport const cfg = secret;\n",
-      'games/demo/game/secret.ts': 'export const secret = 1;\n',
-      'games/demo/game/extra.ts': 'export const extra = 2;\n',
-      'games/demo/publish.ts': "import { cfg } from './game/settings.ts';\nconsole.log(cfg);\n",
-      'games/demo/publish/GAME.json': JSON.stringify({ images: { valley: 'scenes/valley.webp' } }),
-      'games/demo/publish/game/settings.ts': "import { extra } from './extra.ts';\nexport const cfg = extra;\n",
-    });
-
-    const slice = buildPublishSlice(root, 'demo', 'publish.ts');
-    expect(slice.files.map((f) => f.path)).toEqual([
-      'GAME.json',
-      'SPEC.md',
-      'game.ts',
-      'game/extra.ts',
-      'game/settings.ts',
-      'scenes/valley.webp',
-    ]);
-  });
-
   it('does not treat game/ as an override directory when entry is game.ts', () => {
     const root = makeTemp('gdpl-game-entry-');
     writeFiles(root, {

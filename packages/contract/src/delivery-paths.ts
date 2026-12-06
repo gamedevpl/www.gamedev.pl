@@ -68,15 +68,19 @@ export function isWasmSourcePath(path: string): boolean {
   return DELIVERY_EXTRA_WASM_PATTERN.test(path) && !path.includes('//');
 }
 
+export function isAudioBankSourcePath(path: string): boolean {
+  return /^audio\/[a-z0-9][a-z0-9/_-]*\.mp3$/.test(path) && !path.includes('//') && !path.includes('/.');
+}
+
 export function isBinarySourcePath(path: string): boolean {
-  return isRasterSourcePath(path) || isWasmSourcePath(path);
+  return isRasterSourcePath(path) || isWasmSourcePath(path) || isAudioBankSourcePath(path);
 }
 
 const FORBIDDEN_DELIVERY_BASENAME =
   /^(tsconfig(\..*)?\.json|package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|composer\.json|\.npmrc|\.eslintrc(\..*)?|vite\.config\..+|webpack\.config\..+|rollup\.config\..+|jest\.config\..+|vitest\.config\..+)$/i;
 const FORBIDDEN_DELIVERY_EXTENSION = /\.(js|mjs|cjs|jsx|tsx|sh|bash|zsh|ps1|bat|cmd|exe|bin|yml|yaml|toml|lock)$/i;
 
-const ALLOWED_SOURCES_HINT = `${DELIVERY_FIXED_FILES.join(', ')}, your own .ts modules, or scenes/cast/images PNG/WebP`;
+const ALLOWED_SOURCES_HINT = `${DELIVERY_FIXED_FILES.join(', ')}, your own .ts modules, scenes/cast/images PNG/WebP, or audio.bank MP3`;
 
 // Refusal for config-, executable- or media-shaped paths, else null.
 export function forbiddenDeliveryPathReason(path: string): string | null {
@@ -130,13 +134,9 @@ export function deliveryPathRefusal(rawPath: string): string | null {
   const allowed =
     (DELIVERY_FIXED_FILES as readonly string[]).includes(path) ||
     (DELIVERY_EXTRA_MODULE_PATTERN.test(path) && !path.includes('//')) ||
-    isRasterSourcePath(path) ||
-    isWasmSourcePath(path);
+    isBinarySourcePath(path);
   if (!allowed) {
-    return (
-      `path not deliverable: ${path}. Deliver only your own game's files ` +
-      `(${DELIVERY_FIXED_FILES.join(', ')}, your own .ts modules, or scenes/cast/images PNG/WebP).`
-    );
+    return `path not deliverable: ${path}. Deliver only your own game's files ` + `(${ALLOWED_SOURCES_HINT}).`;
   }
   return null;
 }

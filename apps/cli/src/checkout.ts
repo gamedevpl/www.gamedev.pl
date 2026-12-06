@@ -95,11 +95,11 @@ export function readGameContent(path: string, relativePath: string, binaryRaster
     : readFileSync(path, 'utf8');
 }
 
-export function rasterBytes(file: TreeFile): Buffer {
+export function binarySourceBytes(file: TreeFile): Buffer {
   const compact = file.content.replace(/\s+/g, '');
   const bytes = Buffer.from(compact, 'base64');
   if (!compact || bytes.toString('base64') !== compact)
-    throw new CliError(`Invalid base64 raster content: ${file.path}.`, EXIT_REFUSED);
+    throw new CliError(`Invalid base64 binary content: ${file.path}.`, EXIT_REFUSED);
   return bytes;
 }
 
@@ -263,7 +263,7 @@ export function writeGameFiles(
   const root = gameSourceRoot(dest, slug);
   const binaryRasters = options?.binaryRasters || gameSourcePath(dest, slug) === 'src';
   const contents = files.map((file) =>
-    binaryRasters && isBinarySourcePath(file.path) ? rasterBytes(file) : file.content,
+    binaryRasters && isBinarySourcePath(file.path) ? binarySourceBytes(file) : file.content,
   );
   for (const stale of localGameFiles(dest, slug)) {
     if (!keep.has(stale.path)) rmSync(pathInside(root, stale.path));

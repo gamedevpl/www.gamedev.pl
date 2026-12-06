@@ -6,7 +6,7 @@ import { createApi } from './api.js';
 import { parseArgv } from './argv.js';
 import { writeBase } from './checkout.js';
 import { memoryStore } from './keychain.js';
-import { resolveDeliveryEntry } from './publish-slice.js';
+import { buildPublishSlice, resolveDeliveryEntry } from './publish-slice.js';
 import { formatSubmitLines, submitGame } from './submit.js';
 
 const tempDirs: string[] = [];
@@ -176,6 +176,39 @@ describe('default publish.ts entry and --full opt-out', () => {
         },
       }),
     ).rejects.toThrow(/Sources changed during verification; result is stale/);
+  });
+
+  it('traces imports introduced by override modules and includes the effective manifest’s declared media', () => {
+    const root = makeTemp('gdpl-override-deps-');
+    writeFiles(root, {
+      'games/demo/SPEC.md': '# Demo\n',
+      'games/demo/GAME.json': JSON.stringify({ images: { hero: 'cast/hero.png', valley: 'scenes/valley.webp' } }),
+      'games/demo/audio/dialogue/line.mp3': '//sAkCDA',
+      'games/demo/audio/unused.mp3': '//sAksBA',
+      'games/demo/cast/hero.png': 'aGVybw==',
+      'games/demo/scenes/valley.webp': 'dmFsbGV5',
+      'games/demo/game.ts': "import './game/settings.ts';\n",
+      'games/demo/game/settings.ts': "import { secret } from './secret.ts';\nexport const cfg = secret;\n",
+      'games/demo/game/secret.ts': 'export const secret = 1;\n',
+      'games/demo/game/extra.ts': 'export const extra = 2;\n',
+      'games/demo/publish.ts': "import { cfg } from './game/settings.ts';\nconsole.log(cfg);\n",
+      'games/demo/publish/GAME.json': JSON.stringify({
+        images: { valley: 'scenes/valley.webp' },
+        audio: { bank: { line: 'audio/dialogue/line.mp3', replay: 'audio/dialogue/line.mp3' } },
+      }),
+      'games/demo/publish/game/settings.ts': "import { extra } from './extra.ts';\nexport const cfg = extra;\n",
+    });
+
+    const slice = buildPublishSlice(root, 'demo', 'publish.ts');
+    expect(slice.files.map((f) => f.path)).toEqual([
+      'GAME.json',
+      'SPEC.md',
+      'audio/dialogue/line.mp3',
+      'game.ts',
+      'game/extra.ts',
+      'game/settings.ts',
+      'scenes/valley.webp',
+    ]);
   });
 
   it('honors ignore rules on publish overrides and refuses ignored slice dependencies or rasters', async () => {

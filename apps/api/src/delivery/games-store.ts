@@ -129,7 +129,7 @@ export function validateSourceUpload(
     try {
       total += measureUploadedSourceBytes(path, file.content);
     } catch (error) {
-      throw new InvalidUploadError(error instanceof Error ? error.message : `invalid raster: ${path}`);
+      throw new InvalidUploadError(error instanceof Error ? error.message : `invalid binary source: ${path}`);
     }
     if (total > MAX_UPLOAD_BYTES) throw new InvalidUploadError(`upload too large: over ${MAX_UPLOAD_BYTES} bytes`);
 
@@ -150,7 +150,7 @@ export function validateSourceUpload(
   if (editorProblem) throw new InvalidUploadError(editorProblem);
   const gameJson = files.find((file) => file.path.trim() === 'GAME.json');
   // 2026-11-27: the gate refused these after a full build wait.
-  const modulesProblem = gameJson ? manifestModulesProblem(gameJson.content) : null;
+  const modulesProblem = manifestModulesProblem(gameJson?.content ?? '{}', seen);
   if (modulesProblem) throw new GameManifestUploadError(modulesProblem);
 
   const indexHtml = files.find((file) => file.path.trim() === 'index.html');
