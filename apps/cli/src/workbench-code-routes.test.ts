@@ -99,3 +99,30 @@ it('reports only provider availability, requires opt-in and clears it on project
     ).status,
   ).toBe(404);
 });
+
+it('indexes asset metadata and serves only the selected revision as read-only bytes', async () => {
+  const f = await fixture();
+  const path = 'games/demo/intro.mp4';
+  const bytes = Buffer.from([0, 0, 0, 20, 102, 116, 121, 112]);
+  writeFileSync(join(f.root, path), bytes);
+  mkdirSync(join(f.root, 'games/demo/assets'));
+  writeFileSync(join(f.root, 'games/demo/assets/mesh.custom'), bytes);
+  const { assets, files } = await f.get('/code/project').then((r) => r.json());
+  const asset = assets.find((entry: { path: string }) => entry.path === path);
+  expect(asset).toEqual({ path, revision: expect.any(String), size: bytes.length });
+  expect(files.some((entry: { path: string }) => entry.path === path)).toBe(false);
+  const request = { path, revision: asset.revision, projectId: f.project.projectId };
+  const response = await f.post('/code/asset', request);
+  expect(response.headers.get('content-type')).toBe('video/mp4');
+  expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+  expect((await f.post('/code/asset', request, { Authorization: '' })).status).toBe(401);
+  expect((await f.post('/code/asset', { ...request, path: 'games/demo/assets/mesh.custom' })).status).toBe(415);
+  expect((await f.post('/code/file', { projectId: request.projectId, path })).status).toBe(415);
+  expect(
+    (await f.post('/code/save', { projectId: request.projectId, path, version: asset.revision, content: 'edit' }))
+      .status,
+  ).toBe(409);
+  expect(readFileSync(join(f.root, path))).toEqual(bytes);
+  writeFileSync(join(f.root, path), 'changed');
+  expect((await f.post('/code/asset', request)).status).toBe(415);
+});

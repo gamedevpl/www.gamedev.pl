@@ -1,3 +1,4 @@
+import { pipeline } from 'node:stream';
 import { codeRoutes, type CodeOptions } from './workbench-code-routes.js';
 import { isJsonContentType } from './workbench-http.js';
 import { CLI_VERSION } from './update.js';
@@ -187,7 +188,13 @@ export async function startSessionBrowser(
         reply(image ? 200 : 404, image ?? { error: 'Attachment unavailable' });
         return;
       }
-      if (await code.route(req, origin, body, reply)) return;
+      if (
+        await code.route(req, origin, body, reply, ({ mime, size, stream }) => {
+          res.writeHead(200, { 'content-type': mime, 'content-length': size });
+          pipeline(stream, res, () => {});
+        })
+      )
+        return;
       if (req.method === 'GET' && /^\/diff\/\d+$/.test(req.url ?? '')) {
         const id = Number(req.url!.slice(6));
         const diff = session.get().diffs.find((item) => item.id === id);

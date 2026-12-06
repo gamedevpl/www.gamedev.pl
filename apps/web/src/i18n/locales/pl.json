@@ -1,4 +1,9 @@
 {
+  "assetPreview": {
+    "loading": "Wczytywanie podglądu…",
+    "unavailable": "Nie udało się wyświetlić podglądu tego pliku.",
+    "unsupported": "Podgląd tego typu pliku jest niedostępny."
+  },
   "localActivity": {
     "interactive": "Interaktywny agent steruje terminalem. Odpowiadaj tam na pytania o zgodę.",
     "title": "Lokalny agent: {{agent}}",

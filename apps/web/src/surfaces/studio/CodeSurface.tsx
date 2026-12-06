@@ -38,6 +38,8 @@ import {
 } from './webmcp.js';
 import { CodeSurfaceAgentMode } from './CodeSurfaceAgentMode.js';
 import { useCodeSurfaceLanguageService } from './useCodeSurfaceLanguageService.js';
+import { isSourceAsset } from './isSourceAsset.js';
+import { SourceAssetPreview } from './SourceAssetPreview.js';
 import { CodeSurfaceKitViewer } from './CodeSurfaceKitViewer.js';
 import { CodeMirrorBoundary } from './CodeMirrorBoundary.js';
 import { WasmModuleViewer } from './WasmModuleViewer.js';
@@ -82,21 +84,6 @@ const DELIVER_REFUSAL_KEYS: Record<string, string> = {
 function deliverRefusalKey(rejected: string): string {
   return DELIVER_REFUSAL_KEYS[rejected] ?? 'studioPanel.code.deliverRefused';
 }
-
-/**
- * The Code surface (creator-code-editing-execution-plan.md CE-06/07/08/09/13/15):
- * docked over the stage the way `EditorPanel` docks for Edit.
- *
- * Working-copy model (owner feedback 2026-08-11): edits autosave into the staging
- * buffer (MCP `stage` equivalent); the full-bleed stage auto-rebuilds after saves
- * settle; Publish delivers through the gate (MCP `submit_sources`); Discard clears
- * the owner's unsubmitted buffer. No separate "Stage it" click — that read as a
- * second save and hid that the buffer already held the working copy.
- *
- * CodeMirror 6 (CE-14) is a lazy route chunk. The read path (CE-07) never imports
- * it: a locked agent round gets `codeTokens.ts`. `CodeMirrorBoundary` falls back
- * to a plain `<textarea>` if the chunk fails to load.
- */
 
 const LazyCodeMirrorEditor = lazy(() => import('./CodeMirrorEditor.js'));
 
@@ -420,10 +407,11 @@ export function CodeSurface({
 
   const file = useMemo(() => sources?.files.find((entry) => entry.path === selected) ?? null, [sources, selected]);
   const content = selected !== null ? (drafts[selected] ?? file?.content ?? '') : '';
+  const asset = file && isSourceAsset(file);
   const diff = useMemo(() => {
-    if (file?.base === undefined) return null;
+    if (asset || file?.base === undefined) return null;
     return diffLines(file.base, content);
-  }, [file, content]);
+  }, [file, content, asset]);
   // Track 3: EDITOR.json's declared params, shown above the raw text.
   const editorParams = useMemo(() => {
     if (file?.path !== 'EDITOR.json') return null;
@@ -469,7 +457,11 @@ export function CodeSurface({
   // Search corpus: drafts overlay, matching what the editor shows.
   const actionsContents = useMemo(() => {
     if (!sources) return {};
-    return Object.fromEntries(sources.files.map((entry) => [entry.path, drafts[entry.path] ?? entry.content]));
+    return Object.fromEntries(
+      sources.files
+        .filter((entry) => !isSourceAsset(entry))
+        .map((entry) => [entry.path, drafts[entry.path] ?? entry.content]),
+    );
   }, [sources, drafts]);
 
   const actionsFiles = useMemo(() => {
@@ -481,11 +473,11 @@ export function CodeSurface({
    * move as the creator types toward the ceiling, not jump on the next reload. */
   const liveBudget = useMemo(() => {
     const base = file?.budget;
-    if (!base) return null;
+    if (!base || asset) return null;
     const lines = content.split('\n').length;
     const bytes = new TextEncoder().encode(content).length;
     return { ...base, lines, bytes, oversize: lines > base.maxLines || bytes > base.maxBytes };
-  }, [file, content]);
+  }, [file, content, asset]);
 
   /** CE-11's diagnostics, reshaped for CodeMirror's gutter and scoped to the open file. */
   const cmDiagnostics = useMemo((): CodeMirrorDiagnostic[] => {
@@ -952,7 +944,7 @@ export function CodeSurface({
           {'←'} {t('studioPanel.code.back')}
         </button>
         <h2>{t('studioPanel.tabs.code')}</h2>
-        {file?.base !== undefined ? (
+        {!asset && file?.base !== undefined ? (
           <button
             type="button"
             className={`code-surface-diff-toggle${showDiff ? ' is-active' : ''}`}
@@ -1095,6 +1087,14 @@ export function CodeSurface({
               editable={editable}
               onReplace={onEdit}
               labels={wasmViewerLabels(t)}
+            />
+          ) : asset ? (
+            <SourceAssetPreview
+              key={file.path}
+              path={file.path}
+              content={content}
+              locale={i18n.language}
+              label={(key) => t(`assetPreview.${key}`)}
             />
           ) : showDiff ? (
             diff ? (

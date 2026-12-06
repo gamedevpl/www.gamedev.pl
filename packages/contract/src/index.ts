@@ -167,3 +167,4 @@ export { PLAY_JOURNAL_RECORDER } from './play-journal-recorder.js';
 export { gameTypeScriptEntry, type HotGameDeclaration } from './hot-game-entry.js';
 
 export { CODING_AGENT_PLUGIN_TARGETS } from './coding-agent-plugins.js';
+export { previewMediaType, type CodeAsset } from './asset-preview.js';

@@ -1,4 +1,9 @@
 {
+  "assetPreview": {
+    "loading": "Loading preview…",
+    "unavailable": "This file could not be previewed.",
+    "unsupported": "No preview is available for this file type."
+  },
   "localActivity": {
     "interactive": "The interactive agent owns the terminal. Respond to permission prompts there.",
     "title": "Local agent: {{agent}}",

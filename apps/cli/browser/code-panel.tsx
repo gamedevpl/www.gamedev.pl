@@ -1,3 +1,4 @@
+import { LocalAssetPreview } from './local-asset-preview.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirrorEditor from '../../web/src/surfaces/studio/CodeMirrorEditor.js';
 import { WasmModuleViewer } from '../../web/src/surfaces/studio/WasmModuleViewer.js';
@@ -13,7 +14,7 @@ import { PixelIcon } from '../../web/src/PixelIcon.js';
 import { CodeWorkspace, CodePreviewResizeHandle } from './code-workspace.js';
 import { CodePanelViewControls, useCodePanelView } from './code-panel-view.js';
 import { codeApi, CodeRequestError, type CodeFile, type CodeProject, type CompletionStatus } from './code-api.js';
-import { refreshCodeProject, syncCodeLanguageFiles } from './code-project-sync.js';
+import { codeTreeFiles, refreshCodeProject, syncCodeLanguageFiles } from './code-project-sync.js';
 import { useCodeDrafts, reconcileCodeDrafts } from './code-drafts.js';
 import { reportCodeCompletion, reportCodeStep } from './code-telemetry.js';
 
@@ -43,6 +44,7 @@ export function CodePanel() {
   const workspace = project ? workspaces.current.get(project.projectId) : undefined;
   const draft = workspace?.drafts.get(selected);
   const diskFile = project?.files.find((entry) => entry.path === selected);
+  const asset = project?.assets?.find((entry) => entry.path === selected);
   const file = diskFile ?? draft?.base;
   const dirty = Boolean(draft && draft.content !== draft.base.content);
   const conflict = Boolean(draft && dirty && (!diskFile || draft.base.version !== diskFile.version));
@@ -53,19 +55,7 @@ export function CodePanel() {
         : undefined,
     [ready, diskFile?.path, languageRevision],
   );
-  const projectPrefix = project?.files.find((entry) => !entry.readOnly)?.path.match(/^games\/[^/]+\//)?.[0] ?? '';
-  const treeFiles = [
-    ...(project?.files ?? []),
-    ...[...(workspace?.drafts.values() ?? [])]
-      .filter((entry) => !project?.files.some((file) => file.path === entry.base.path))
-      .map((entry) => entry.base),
-  ]
-    .filter((entry) => !entry.readOnly)
-    .map((entry) => ({
-      path: entry.path.slice(projectPrefix.length),
-      ...(workspace?.drafts.get(entry.path)?.content !== entry.content ? { stagedBy: 'owner' as const } : {}),
-    }));
-
+  const { projectPrefix, treeFiles } = codeTreeFiles(project, workspace);
   useEffect(() => {
     const narrow = window.matchMedia?.('(max-width: 600px)');
     if (!narrow) return;
@@ -111,7 +101,7 @@ export function CodePanel() {
           };
           workspaces.current.set(next.projectId, stored);
         }
-        reconcileCodeDrafts(stored, next.files);
+        reconcileCodeDrafts(stored, next.files, next.assets);
         setSelected(stored.selected);
         if (
           !changed &&
@@ -236,7 +226,7 @@ export function CodePanel() {
     redraw((value) => value + 1);
   };
   const save = async () => {
-    if (!project || !draft || !file || !dirty || saving || file.readOnly) return;
+    if (asset || !project || !draft || !file || !dirty || saving || file.readOnly) return;
     const snapshot = {
       projectId: project.projectId,
       path: file.path,
@@ -326,6 +316,12 @@ export function CodePanel() {
         }
       : undefined;
 
+  const fileStatus = file?.readOnly
+    ? 'Creator Kit · read-only'
+    : dirty
+      ? 'Unsaved draft · Ctrl/Cmd+S to save'
+      : 'Saved locally';
+  const tsStatus = ready ? 'ready · Ctrl/Cmd-click for definition' : 'starting…';
   return (
     <aside
       id="code-panel"
@@ -361,15 +357,16 @@ export function CodePanel() {
         <span className="code-current-file" data-path={selected} title={selected}>
           {selected.startsWith(projectPrefix) ? selected.slice(projectPrefix.length) : selected}
         </span>
-        <button id="code-save" onClick={() => void save()} disabled={!dirty || saving || file?.readOnly || !file}>
+        <button
+          id="code-save"
+          onClick={() => void save()}
+          disabled={Boolean(asset) || !dirty || saving || file?.readOnly || !file}
+        >
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
-      <div className="code-status">
-        {file?.readOnly ? 'Creator Kit · read-only' : dirty ? 'Unsaved draft · Ctrl/Cmd+S to save' : 'Saved locally'} ·
-        TypeScript {ready ? 'ready · Ctrl/Cmd-click for definition' : 'starting…'}
-      </div>
-      {conflict && (
+      <div className="code-status">{asset ? 'Asset preview' : `${fileStatus} · TypeScript ${tsStatus}`}</div>
+      {!asset && conflict && (
         <div className="code-conflict" role="alert">
           This file changed on disk. Your draft is kept.
           <button
@@ -384,9 +381,13 @@ export function CodePanel() {
           </button>
           <details>
             <summary>Compare disk version</summary>
-            <pre>
-              {diskFile?.content ?? 'File deleted on disk. Copy your draft before restoring the file externally.'}
-            </pre>
+            {diskFile && isWasmPath(diskFile.path) ? (
+              <WasmModuleViewer path={diskFile.path} base64={diskFile.content} />
+            ) : (
+              <pre>
+                {diskFile?.content ?? 'File deleted on disk. Copy your draft before restoring the file externally.'}
+              </pre>
+            )}
           </details>
           <button
             disabled={!diskFile}
@@ -414,7 +415,8 @@ export function CodePanel() {
         }}
         onClose={() => setFilesOpen(false)}
       >
-        {draft && file && (
+        {asset && open && project && <LocalAssetPreview asset={asset} projectId={project.projectId} />}
+        {!asset && draft && file && (
           <div className={`code-editor${isWasmPath(file.path) ? ' is-wasm' : ''}`}>
             {isWasmPath(file.path) ? (
               <WasmModuleViewer path={file.path} base64={draft.content} editable={!file.readOnly} onReplace={edit} />

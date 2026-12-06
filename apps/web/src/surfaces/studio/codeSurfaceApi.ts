@@ -1,7 +1,3 @@
-// Client for the Code surface's own routes (creator-code-editing-execution-plan.md
-// CE-03, CE-10, CE-11) — mirrors studioApi.ts's shape (a small typed fetch wrapper
-// per route, one shared error class) rather than adding a dependency.
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export class CodeSurfaceApiError extends Error {
@@ -35,6 +31,7 @@ export type CodeSurfaceFileBudget = {
 };
 
 export type CodeSurfaceFile = {
+  encoding?: 'utf8' | 'base64';
   path: string;
   content: string;
   /** Present only when the staging buffer overrides the delivered content. */

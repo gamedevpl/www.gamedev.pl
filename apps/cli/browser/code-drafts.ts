@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type Draft = { content: string; base: CodeFile; editor?: CodeSurfaceEditorState };
 export type Workspace = { drafts: Map<string, Draft>; selected: string };
-export function reconcileCodeDrafts(workspace: Workspace, files: CodeFile[]) {
+export function reconcileCodeDrafts(workspace: Workspace, files: CodeFile[], assets: readonly { path: string }[] = []) {
   const present = new Set(files.map((file) => file.path));
   for (const [path, draft] of workspace.drafts)
     if (!present.has(path) && draft.content === draft.base.content) workspace.drafts.delete(path);
@@ -13,10 +13,11 @@ export function reconcileCodeDrafts(workspace: Workspace, files: CodeFile[]) {
     if (!draft || (draft.content === draft.base.content && draft.base.version !== file.version))
       workspace.drafts.set(file.path, { content: file.content, base: file });
   }
-  if (!workspace.drafts.has(workspace.selected))
+  if (!workspace.drafts.has(workspace.selected) && !assets.some((asset) => asset.path === workspace.selected))
     workspace.selected =
       files.find((file) => !file.readOnly && file.path.endsWith('/game.ts'))?.path ??
       files.find((file) => !file.readOnly)?.path ??
+      assets[0]?.path ??
       '';
 }
 const key = 'play-code-drafts';

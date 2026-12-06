@@ -6,6 +6,7 @@ import {
   codeProjectId,
   isWasmCodePath,
   MAX_WASM_CODE_BASE64_CHARS,
+  openCodeAsset,
   readCodeFile,
   saveCodeFile,
   type CodeCheckout,
@@ -37,6 +38,7 @@ export function codeRoutes(options: CodeOptions) {
     origin: string,
     body: (req: IncomingMessage, limit?: number) => Promise<unknown>,
     reply: (status: number, value: unknown) => void,
+    replyAsset: (asset: ReturnType<typeof openCodeAsset>) => void,
   ): Promise<boolean> => {
     if (!req.url?.startsWith('/code/')) return false;
     const checkout = options.checkout?.();
@@ -75,6 +77,21 @@ export function codeRoutes(options: CodeOptions) {
       const latest = options.checkout?.();
       return Boolean(latest && codeProjectId(latest) === currentId);
     };
+    if (req.url === '/code/asset') {
+      const request = projectRequest
+        .extend({ revision: z.string().regex(/^[a-f0-9]{64}$/) })
+        .strict()
+        .parse(await body(req));
+      if (request.projectId !== currentId) reply(409, { error: 'Project changed' });
+      else {
+        try {
+          replyAsset(openCodeAsset(checkout, request.path, request.revision));
+        } catch {
+          reply(415, { error: 'Asset changed or unavailable' });
+        }
+      }
+      return true;
+    }
     if (req.url === '/code/file') {
       const request = projectRequest.strict().parse(await body(req));
       if (request.projectId !== currentId) reply(409, { error: 'Project changed' });

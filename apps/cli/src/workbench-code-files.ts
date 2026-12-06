@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   constants,
   closeSync,
+  createReadStream,
   existsSync,
   fstatSync,
   lstatSync,
@@ -14,7 +15,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { isDeliverablePath, isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
+import {
+  isDeliverablePath,
+  isBinarySourcePath,
+  isWasmSourcePath,
+  previewMediaType,
+  DELIVERY_RESERVED_SEGMENTS,
+} from '@gamedevpl/contract';
 import { withCheckoutWriter } from './workbench-lock.js';
 import { pathInside } from './checkout-sync.js';
 
@@ -44,8 +51,18 @@ export function codeFileAllowed(checkout: CodeCheckout, path: string): boolean {
   return own || kit;
 }
 
+export function codeAssetListed(relative: string): boolean {
+  const segments = relative.split('/');
+  if (segments.some((part) => !/^[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_. -]*$/u.test(part))) return false;
+  if (segments.some((part) => DELIVERY_RESERVED_SEGMENTS.some((reserved) => reserved === part))) return false;
+  return (
+    Boolean(previewMediaType(relative)) ||
+    /\.(?:bin|glb|gltf|fbx|obj|ktx2?|dds|ttf|woff2?|zip)$/i.test(relative) ||
+    /^(?:assets|audio|cast|fonts|images|media|models|scenes|video|wasm)\//i.test(relative)
+  );
+}
+
 function safePath(checkout: CodeCheckout, path: string): string {
-  if (!codeFileAllowed(checkout, path)) throw Error('File outside this project');
   const root = realpathSync(checkout.root);
   const storagePath = codeStoragePath(root, path);
   const absolute = pathInside(root, storagePath);
@@ -68,6 +85,7 @@ export function codeStoragePath(root: string, path: string): string {
 }
 
 export function readCodeFile(checkout: CodeCheckout, path: string): CodeFile {
+  if (!codeFileAllowed(checkout, path)) throw Error('File outside this project');
   const absolute = safePath(checkout, path);
   const fd = openSync(absolute, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
@@ -79,7 +97,9 @@ export function readCodeFile(checkout: CodeCheckout, path: string): CodeFile {
     const bytes = readFileSync(fd);
     const revision = codeFileRevision(stat);
     if (revision !== codeFileRevision(fstatSync(fd, { bigint: true }))) throw Error('File changed while reading');
-    const content = wasm ? bytes.toString('base64') : bytes.toString('utf8');
+    // Older checkouts may already contain the encoded module.
+    const legacyWasm = wasm && bytes.subarray(0, 6).toString('ascii') === 'AGFzbQ';
+    const content = wasm && !legacyWasm ? bytes.toString('base64') : bytes.toString('utf8');
     if (!wasm && (content.includes('\0') || !Buffer.from(content).equals(bytes)))
       throw Error('Only UTF-8 text is available');
     const version = digest(`${revision}:${digest(content)}`);
@@ -92,6 +112,25 @@ export function readCodeFile(checkout: CodeCheckout, path: string): CodeFile {
     };
   } finally {
     closeSync(fd);
+  }
+}
+
+export function openCodeAsset(checkout: CodeCheckout, path: string, revision: string) {
+  const prefix = gameSourcePath(checkout.root, checkout.slug) + '/';
+  const mime = previewMediaType(path);
+  if (!mime || !path.startsWith(prefix) || !codeAssetListed(path.slice(prefix.length)))
+    throw Error('File outside this project');
+  const absolute = safePath(checkout, path);
+  const fd = openSync(absolute, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd, { bigint: true });
+    if (!stat.isFile() || stat.nlink !== 1n || codeFileRevision(stat) !== revision)
+      throw Error('Asset changed or unavailable');
+    const size = Number(stat.size);
+    return { mime, size, stream: createReadStream(absolute, { fd, end: Math.max(0, size - 1) }) };
+  } catch (error) {
+    closeSync(fd);
+    throw error;
   }
 }
 
@@ -112,6 +151,7 @@ export async function saveCodeFile(
 ): Promise<{ status: 'saved'; file: CodeFile } | { status: 'conflict'; file?: CodeFile }> {
   return withCheckoutWriter(checkout.root, async () => {
     if (!isCurrent() || codeProjectId(checkout) !== request.projectId) return { status: 'conflict' };
+    if (!codeFileAllowed(checkout, request.path)) throw Error('File outside this project');
     const absolute = safePath(checkout, request.path);
     if (request.path.startsWith('shared/')) throw Error('Creator Kit is read-only');
     const wasm = isWasmCodePath(checkout, request.path);
