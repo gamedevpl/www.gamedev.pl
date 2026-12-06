@@ -342,6 +342,8 @@ export async function runGamesRepoContractCheck(options: ContractCheckOptions): 
     ['platformer', Date.parse('2026-08-29T00:00:00.000Z')],
     ['settings', Date.parse('2026-10-31T00:00:00.000Z')],
     ['gamepad', Date.parse('2026-10-30T00:00:00.000Z')],
+    // Paired games change: www.gamedev.pl-games#2770.
+    ['wasm', Date.parse('2026-12-13T00:00:00.000Z')],
   ]);
   const websiteExtras = localModules.filter((m) => !remoteModules.includes(m));
   const now = options.now?.() ?? Date.now();
