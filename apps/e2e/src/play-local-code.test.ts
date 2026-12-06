@@ -254,10 +254,11 @@ it.skipIf(!executablePath)('previews selected game assets without mounting a tex
     mkdirSync(dir);
     for (const name of ['intro.mp4', 'tone.mp3'])
       copyFileSync(new URL('../fixtures/asset-preview/' + name, import.meta.url), join(dir, name));
-    writeFileSync(
-      join(dir, 'flight.wasm'),
-      Buffer.from('0061736d010000000105016000017f030201000707010372756e00000a06010400412a0b', 'hex'),
-    );
+    const wasm = Buffer.from('0061736d010000000105016000017f030201000707010372756e00000a06010400412a0b', 'hex');
+    writeFileSync(join(dir, 'flight.wasm'), wasm);
+    const wasmDir = join(fixture.root, 'games/demo/wasm');
+    mkdirSync(wasmDir);
+    writeFileSync(join(wasmDir, 'flight.wasm'), wasm.toString('base64'));
     writeFileSync(join(dir, 'mesh.custom'), 'hidden payload');
     const page = await browser.newPage();
     const reads: string[] = [];
@@ -285,7 +286,16 @@ it.skipIf(!executablePath)('previews selected game assets without mounting a tex
       expect(await page.locator('#code-save').isDisabled()).toBe(true);
     }
     await selectCodeFile(page, 'assets/flight.wasm');
-    await page.locator('.source-asset-preview code', { hasText: 'run' }).waitFor();
+    await page.locator('.wasm-viewer-symbol code', { hasText: 'run' }).waitFor();
+    expect(await page.locator('.wasm-viewer input[type=file]').count()).toBe(0);
+    await selectCodeFile(page, 'wasm/flight.wasm');
+    await page.locator('.wasm-viewer-symbol code', { hasText: 'run' }).waitFor();
+    const replacement = Buffer.from('0061736d01000000', 'hex');
+    await page
+      .locator('.wasm-viewer input[type=file]')
+      .setInputFiles({ name: 'empty.wasm', mimeType: 'application/wasm', buffer: replacement });
+    await page.click('#code-save');
+    await expect.poll(() => readFileSync(join(wasmDir, 'flight.wasm'))).toEqual(replacement);
     await selectCodeFile(page, 'assets/mesh.custom');
     await page.getByText('No preview is available for this file type.').waitFor();
     expect(await page.locator('.source-asset-preview').innerText()).not.toContain('hidden payload');

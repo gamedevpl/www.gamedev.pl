@@ -1,11 +1,8 @@
 {
   "assetPreview": {
-    "more": "Show more",
     "loading": "Loading preview…",
     "unavailable": "This file could not be previewed.",
-    "unsupported": "No preview is available for this file type.",
-    "imports": "Imports",
-    "exports": "Exports"
+    "unsupported": "No preview is available for this file type."
   },
   "localActivity": {
     "interactive": "The interactive agent owns the terminal. Respond to permission prompts there.",
@@ -525,6 +522,22 @@
       "kitViewerTitle": "shared/game-kit.d.ts",
       "kitViewerClose": "Close GameKit declaration",
       "noFiles": "Nothing to show yet",
+      "wasm": {
+        "subtitle": "Compiled WebAssembly binary module",
+        "download": "Download .wasm",
+        "replace": "Replace .wasm",
+        "size": "Binary size",
+        "functions": "Functions",
+        "memory": "Linear memory",
+        "exports": "Exports",
+        "imports": "Imports",
+        "sections": "Binary sections",
+        "none": "None",
+        "invalidBanner": "Invalid WebAssembly binary",
+        "replaceTooLarge": "File exceeds the 4 MiB WebAssembly module cap.",
+        "replaceInvalid": "Selected file is not a valid WebAssembly v1 binary (\\0asm header missing).",
+        "pagesUnit": "pages"
+      },
       "showDiff": "Diff vs live",
       "showCode": "Show code",
       "colorPicker": "Choose color",

@@ -2,7 +2,15 @@ import { gameSourcePath } from './source-project.js';
 import type { IncomingMessage } from 'node:http';
 import * as z from 'zod';
 import { isJsonContentType } from './workbench-http.js';
-import { codeProjectId, openCodeAsset, readCodeFile, saveCodeFile, type CodeCheckout } from './workbench-code-files.js';
+import {
+  codeProjectId,
+  isWasmCodePath,
+  MAX_WASM_CODE_BASE64_CHARS,
+  openCodeAsset,
+  readCodeFile,
+  saveCodeFile,
+  type CodeCheckout,
+} from './workbench-code-files.js';
 import {
   codeCompletion,
   CODE_PROVIDERS,
@@ -98,8 +106,12 @@ export function codeRoutes(options: CodeOptions) {
     }
     if (req.url === '/code/save') {
       const request = projectRequest
-        .extend({ version: z.string().regex(/^[a-f0-9]{64}$/), content: z.string().max(1_000_000) })
+        .extend({ version: z.string().regex(/^[a-f0-9]{64}$/), content: z.string().max(MAX_WASM_CODE_BASE64_CHARS) })
         .strict()
+        .refine(
+          (v) => v.content.length <= (isWasmCodePath(checkout, v.path) ? MAX_WASM_CODE_BASE64_CHARS : 1_000_000),
+          'File exceeds size limit',
+        )
         .parse(await body(req, 6_100_000));
       if (request.projectId !== currentId) {
         reply(409, { status: 'conflict' });

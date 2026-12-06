@@ -1,6 +1,8 @@
 import { LocalAssetPreview } from './local-asset-preview.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirrorEditor from '../../web/src/surfaces/studio/CodeMirrorEditor.js';
+import { WasmModuleViewer } from '../../web/src/surfaces/studio/WasmModuleViewer.js';
+import { isWasmPath } from '../../web/src/surfaces/studio/wasmModuleInfo.js';
 import {
   createCodeSurfaceLanguageService,
   fromVfsPath,
@@ -379,9 +381,13 @@ export function CodePanel() {
           </button>
           <details>
             <summary>Compare disk version</summary>
-            <pre>
-              {diskFile?.content ?? 'File deleted on disk. Copy your draft before restoring the file externally.'}
-            </pre>
+            {diskFile && isWasmPath(diskFile.path) ? (
+              <WasmModuleViewer path={diskFile.path} base64={diskFile.content} />
+            ) : (
+              <pre>
+                {diskFile?.content ?? 'File deleted on disk. Copy your draft before restoring the file externally.'}
+              </pre>
+            )}
           </details>
           <button
             disabled={!diskFile}
@@ -411,32 +417,36 @@ export function CodePanel() {
       >
         {asset && open && project && <LocalAssetPreview asset={asset} projectId={project.projectId} />}
         {!asset && draft && file && (
-          <div className="code-editor">
-            <CodeMirrorEditor
-              reportCompletion={reportCodeCompletion}
-              key={`${project?.projectId}:${file.path}`}
-              value={draft.content}
-              language={languageFor(file.path)}
-              onChange={edit}
-              onSave={() => void save()}
-              diagnostics={[]}
-              readOnly={file.readOnly}
-              languageService={languageService}
-              onGotoDefinition={(path, from, to) => {
-                const target = fromVfsPath(path);
-                if (project?.files.some((entry) => entry.path === target)) {
-                  chooseFile(target);
-                  setSelection({ anchor: from, head: to });
-                }
-              }}
-              initialSelection={selection}
-              fetchGhostText={fetchGhostText}
-              initialEditorState={draft.editor}
-              onEditorStateChange={(state) => {
-                draft.editor = state;
-                persist();
-              }}
-            />
+          <div className={`code-editor${isWasmPath(file.path) ? ' is-wasm' : ''}`}>
+            {isWasmPath(file.path) ? (
+              <WasmModuleViewer path={file.path} base64={draft.content} editable={!file.readOnly} onReplace={edit} />
+            ) : (
+              <CodeMirrorEditor
+                reportCompletion={reportCodeCompletion}
+                key={`${project?.projectId}:${file.path}`}
+                value={draft.content}
+                language={languageFor(file.path)}
+                onChange={edit}
+                onSave={() => void save()}
+                diagnostics={[]}
+                readOnly={file.readOnly}
+                languageService={languageService}
+                onGotoDefinition={(path, from, to) => {
+                  const target = fromVfsPath(path);
+                  if (project?.files.some((entry) => entry.path === target)) {
+                    chooseFile(target);
+                    setSelection({ anchor: from, head: to });
+                  }
+                }}
+                initialSelection={selection}
+                fetchGhostText={fetchGhostText}
+                initialEditorState={draft.editor}
+                onEditorStateChange={(state) => {
+                  draft.editor = state;
+                  persist();
+                }}
+              />
+            )}
           </div>
         )}
       </CodeWorkspace>

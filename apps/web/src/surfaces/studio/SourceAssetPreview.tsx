@@ -1,45 +1,11 @@
 import { useEffect, useState } from 'react';
+import { WasmModuleViewer } from './WasmModuleViewer.js';
+import { encodeWasmBytes } from './wasmModuleInfo.js';
 import { previewMediaType } from '@gamedevpl/contract';
 
 type Label = keyof (typeof import('../../i18n/locales/en.json'))['assetPreview'];
 
-type Preview =
-  { url: string } | { imports: WebAssembly.ModuleImportDescriptor[]; exports: WebAssembly.ModuleExportDescriptor[] };
-
-function WasmSymbols({
-  title,
-  symbols,
-  more,
-}: {
-  title: string;
-  symbols: (WebAssembly.ModuleImportDescriptor | WebAssembly.ModuleExportDescriptor)[];
-  more: string;
-}) {
-  const [limit, setLimit] = useState(50);
-  return (
-    <details open={symbols.length > 0}>
-      <summary>
-        {title} ({symbols.length})
-      </summary>
-      <ul>
-        {symbols.slice(0, limit).map((symbol, index) => (
-          <li key={index}>
-            <code>
-              {'module' in symbol ? symbol.module + '.' : ''}
-              {symbol.name}
-            </code>{' '}
-            · {symbol.kind}
-          </li>
-        ))}
-      </ul>
-      {limit < symbols.length && (
-        <button type="button" onClick={() => setLimit(limit + 50)}>
-          {more}
-        </button>
-      )}
-    </details>
-  );
-}
+type Preview = { url: string } | { base64: string };
 
 function decodeSource(content: string, type: string) {
   const raw = atob(content);
@@ -84,9 +50,8 @@ export function SourceAssetPreview({
       if (controller.signal.aborted) return;
       setBytes(blob.size);
       if (mime === 'application/wasm') {
-        const module = await WebAssembly.compile(await blob.arrayBuffer());
-        if (!controller.signal.aborted)
-          setPreview({ imports: WebAssembly.Module.imports(module), exports: WebAssembly.Module.exports(module) });
+        const buffer = await blob.arrayBuffer();
+        if (!controller.signal.aborted) setPreview({ base64: encodeWasmBytes(new Uint8Array(buffer)) });
       } else {
         url = URL.createObjectURL(blob);
         setPreview({ url });
@@ -101,6 +66,13 @@ export function SourceAssetPreview({
     };
   }, [path, content, load, type]);
 
+  if (preview && 'base64' in preview)
+    return (
+      <div className="code-editor is-wasm">
+        <WasmModuleViewer path={path} base64={preview.base64} />
+      </div>
+    );
+
   const length = bytes ?? size;
   const formatSize = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'short' }).format(value);
@@ -112,12 +84,6 @@ export function SourceAssetPreview({
       {details && <small>{details}</small>}
       {!type || failed || !preview ? (
         <p role="status">{!type ? label('unsupported') : failed ? label('unavailable') : label('loading')}</p>
-      ) : 'imports' in preview ? (
-        <div>
-          <strong>WebAssembly</strong>
-          <WasmSymbols title={label('exports')} symbols={preview.exports} more={label('more')} />
-          <WasmSymbols title={label('imports')} symbols={preview.imports} more={label('more')} />
-        </div>
       ) : type.startsWith('audio/') ? (
         <audio controls preload="metadata" aria-label={path} src={preview.url} onError={() => setFailed(true)} />
       ) : type.startsWith('video/') ? (

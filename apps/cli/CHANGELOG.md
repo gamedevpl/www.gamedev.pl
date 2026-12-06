@@ -9,6 +9,7 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ### Added
 
+- Inspect, download, and replace `wasm/*.wasm` binary modules directly in the Play Code panel (sections, exports, imports, and linear memory).
 - Push, preview and restore MP3 clips declared in `GAME.json.audio.bank`, including sliced publishes.
 
 ### Fixed

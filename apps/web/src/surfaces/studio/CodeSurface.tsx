@@ -1,15 +1,4 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type ReactNode,
-} from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CodeActionsMenu,
@@ -52,6 +41,9 @@ import { useCodeSurfaceLanguageService } from './useCodeSurfaceLanguageService.j
 import { isSourceAsset } from './isSourceAsset.js';
 import { SourceAssetPreview } from './SourceAssetPreview.js';
 import { CodeSurfaceKitViewer } from './CodeSurfaceKitViewer.js';
+import { CodeMirrorBoundary } from './CodeMirrorBoundary.js';
+import { WasmModuleViewer } from './WasmModuleViewer.js';
+import { isWasmPath, wasmViewerLabels } from './wasmModuleInfo.js';
 import {
   AGENT_ACTIVITY_BANNER_MS,
   AUTOSAVE_MS,
@@ -94,21 +86,6 @@ function deliverRefusalKey(rejected: string): string {
 }
 
 const LazyCodeMirrorEditor = lazy(() => import('./CodeMirrorEditor.js'));
-
-/** Catches a lazy-chunk load failure and degrades to `fallback` — CE-14's own rule. */
-class CodeMirrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    // Advisory only — degrading to the plain textarea is the whole point; nothing
-    // else to do with the error, and it must never blank the panel.
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
 
 export type CodeSurfaceProps = {
   slug: string;
@@ -1069,11 +1046,11 @@ export function CodeSurface({
                         value={spec.default as string}
                         disabled={!editable}
                         aria-label={label}
-                        onChange={(event) => scrubParamDefault(key, event.target.value)}
+                        onChange={(e) => scrubParamDefault(key, e.target.value)}
                       >
-                        {spec.values.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
+                        {spec.values.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
                           </option>
                         ))}
                       </select>
@@ -1083,7 +1060,7 @@ export function CodeSurface({
                         checked={spec.default as boolean}
                         disabled={!editable}
                         aria-label={label}
-                        onChange={(event) => scrubParamDefault(key, event.target.checked)}
+                        onChange={(e) => scrubParamDefault(key, e.target.checked)}
                       />
                     ) : (
                       <input
@@ -1093,7 +1070,7 @@ export function CodeSurface({
                         disabled={!editable}
                         maxLength={spec.max}
                         aria-label={label}
-                        onChange={(event) => scrubParamDefault(key, event.target.value)}
+                        onChange={(e) => scrubParamDefault(key, e.target.value)}
                       />
                     )}
                   </div>
@@ -1103,6 +1080,14 @@ export function CodeSurface({
           ) : null}
           {!file ? (
             <p className="code-surface-empty">{t('studioPanel.code.noFiles')}</p>
+          ) : isWasmPath(file.path) ? (
+            <WasmModuleViewer
+              path={file.path}
+              base64={content}
+              editable={editable}
+              onReplace={onEdit}
+              labels={wasmViewerLabels(t)}
+            />
           ) : asset ? (
             <SourceAssetPreview
               key={file.path}

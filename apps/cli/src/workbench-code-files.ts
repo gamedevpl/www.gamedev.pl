@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import {
   isDeliverablePath,
   isBinarySourcePath,
+  isWasmSourcePath,
   previewMediaType,
   DELIVERY_RESERVED_SEGMENTS,
 } from '@gamedevpl/contract';
@@ -28,6 +29,13 @@ export type CodeCheckout = { root: string; slug: string };
 export type CodeFile = { path: string; content: string; version: string; revision: string; readOnly: boolean };
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const MAX_FILE_BYTES = 1_000_000;
+export const MAX_WASM_CODE_BYTES = 4 * 1024 * 1024;
+export const MAX_WASM_CODE_BASE64_CHARS = Math.ceil(MAX_WASM_CODE_BYTES / 3) * 4;
+
+export function isWasmCodePath(checkout: CodeCheckout, path: string): boolean {
+  const projectPrefix = `${gameSourcePath(checkout.root, checkout.slug)}/`;
+  return path.startsWith(projectPrefix) && isWasmSourcePath(path.slice(projectPrefix.length));
+}
 
 export function codeProjectId(checkout: CodeCheckout): string {
   return digest(`${realpathSync(checkout.root)}\0${checkout.slug}`);
@@ -36,10 +44,9 @@ export function codeProjectId(checkout: CodeCheckout): string {
 export function codeFileAllowed(checkout: CodeCheckout, path: string): boolean {
   if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(checkout.slug)) throw Error('Invalid project');
   const projectPrefix = `${gameSourcePath(checkout.root, checkout.slug)}/`;
+  const rel = path.slice(projectPrefix.length);
   const own =
-    path.startsWith(projectPrefix) &&
-    isDeliverablePath(path.slice(projectPrefix.length)) &&
-    !isBinarySourcePath(path.slice(projectPrefix.length));
+    path.startsWith(projectPrefix) && isDeliverablePath(rel) && (!isBinarySourcePath(rel) || isWasmSourcePath(rel));
   const kit = /^shared\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.ts$/.test(path);
   return own || kit;
 }
@@ -83,13 +90,18 @@ export function readCodeFile(checkout: CodeCheckout, path: string): CodeFile {
   const fd = openSync(absolute, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stat = fstatSync(fd, { bigint: true });
-    if (!stat.isFile() || stat.nlink !== 1n || stat.size > BigInt(MAX_FILE_BYTES))
+    const wasm = isWasmCodePath(checkout, path);
+    const maxBytes = wasm ? MAX_WASM_CODE_BYTES : MAX_FILE_BYTES;
+    if (!stat.isFile() || stat.nlink !== 1n || stat.size > BigInt(maxBytes))
       throw Error('File too large or unavailable');
     const bytes = readFileSync(fd);
     const revision = codeFileRevision(stat);
     if (revision !== codeFileRevision(fstatSync(fd, { bigint: true }))) throw Error('File changed while reading');
-    const content = bytes.toString('utf8');
-    if (content.includes('\0') || !Buffer.from(content).equals(bytes)) throw Error('Only UTF-8 text is available');
+    // Older checkouts may already contain the encoded module.
+    const legacyWasm = wasm && bytes.subarray(0, 6).toString('ascii') === 'AGFzbQ';
+    const content = wasm && !legacyWasm ? bytes.toString('base64') : bytes.toString('utf8');
+    if (!wasm && (content.includes('\0') || !Buffer.from(content).equals(bytes)))
+      throw Error('Only UTF-8 text is available');
     const version = digest(`${revision}:${digest(content)}`);
     return {
       path,
@@ -142,13 +154,36 @@ export async function saveCodeFile(
     if (!codeFileAllowed(checkout, request.path)) throw Error('File outside this project');
     const absolute = safePath(checkout, request.path);
     if (request.path.startsWith('shared/')) throw Error('Creator Kit is read-only');
-    if (Buffer.byteLength(request.content) > MAX_FILE_BYTES || request.content.includes('\0'))
+    const wasm = isWasmCodePath(checkout, request.path);
+    let payload: string | Buffer = request.content;
+    if (wasm) {
+      const compact = request.content.replace(/\s+/g, '');
+      const decoded = Buffer.from(compact, 'base64');
+      if (
+        !compact ||
+        decoded.toString('base64') !== compact ||
+        decoded.byteLength > MAX_WASM_CODE_BYTES ||
+        decoded.byteLength < 8 ||
+        decoded[0] !== 0x00 ||
+        decoded[1] !== 0x61 ||
+        decoded[2] !== 0x73 ||
+        decoded[3] !== 0x6d ||
+        decoded[4] !== 0x01 ||
+        decoded[5] !== 0x00 ||
+        decoded[6] !== 0x00 ||
+        decoded[7] !== 0x00
+      ) {
+        throw Error('Invalid WebAssembly binary');
+      }
+      payload = decoded;
+    } else if (Buffer.byteLength(request.content) > MAX_FILE_BYTES || request.content.includes('\0')) {
       throw Error('Invalid text');
+    }
     const current = readCodeFile(checkout, request.path);
     if (current.version !== request.version) return { status: 'conflict', file: current };
     const temp = `${absolute}.play-${randomUUID()}`;
     try {
-      writeFileSync(temp, request.content, { flag: 'wx', mode: lstatSync(absolute).mode & 0o777 });
+      writeFileSync(temp, payload, { flag: 'wx', mode: lstatSync(absolute).mode & 0o777 });
       const latest = readCodeFile(checkout, request.path);
       if (!isCurrent() || latest.version !== request.version) return { status: 'conflict', file: latest };
       renameSync(temp, absolute);

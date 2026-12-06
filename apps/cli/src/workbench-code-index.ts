@@ -9,6 +9,8 @@ import {
   codeFileRevision,
   codeProjectId,
   codeStoragePath,
+  isWasmCodePath,
+  MAX_WASM_CODE_BYTES,
   type CodeCheckout,
 } from './workbench-code-files.js';
 
@@ -43,8 +45,9 @@ export async function readCodeIndex(checkout: CodeCheckout) {
       const next = `${path}/${entry.name}`;
       if (entry.isDirectory()) await walk(next);
       else if (entry.isFile()) {
-        const text = codeFileAllowed(checkout, next);
-        if (!text && !(next.startsWith(gameRoot + '/') && codeAssetListed(next.slice(gameRoot.length + 1)))) continue;
+        const editableSource = codeFileAllowed(checkout, next);
+        if (!editableSource && !(next.startsWith(gameRoot + '/') && codeAssetListed(next.slice(gameRoot.length + 1))))
+          continue;
         let stat;
         try {
           stat = await lstat(await safe(next), { bigint: true });
@@ -52,11 +55,12 @@ export async function readCodeIndex(checkout: CodeCheckout) {
           continue;
         }
         if (!stat.isFile() || stat.nlink !== 1n) continue;
-        if (!text) {
+        const wasm = isWasmCodePath(checkout, next);
+        if (!editableSource || (wasm && stat.size > BigInt(MAX_WASM_CODE_BYTES))) {
           assets.push({ path: next, revision: codeFileRevision(stat), size: Number(stat.size) });
           continue;
         }
-        if (stat.size > 1_000_000n) continue;
+        if (!wasm && stat.size > 1_000_000n) continue;
         bytes += stat.size;
         if (files.length >= 2000 || bytes > 16_000_000n) throw Error('Project exceeds editor limits');
         files.push({ path: next, revision: codeFileRevision(stat), readOnly: next.startsWith('shared/') });
