@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { decodeRasterSourceContent, isRasterSourcePath } from '../platform/raster-source.js';
+import { decodeBinarySourceContent, isBinarySourcePath } from '../platform/raster-source.js';
 import { writeTarGz } from '../platform/tar.js';
 
 // A round's base sources as one download for shell agents.
@@ -18,8 +18,8 @@ export interface SourceManifestEntry {
 
 // Rasters are base64 in the channel; the archive holds real bytes.
 function fileBytes(file: SourceFile): Buffer {
-  return isRasterSourcePath(file.path)
-    ? decodeRasterSourceContent(file.path, file.content)
+  return isBinarySourcePath(file.path)
+    ? decodeBinarySourceContent(file.path, file.content)
     : Buffer.from(file.content, 'utf8');
 }
 
@@ -33,7 +33,7 @@ export function sourceManifest(files: readonly SourceFile[]): SourceManifestEntr
     return {
       path: file.path,
       bytes: bytes.length,
-      ...(isRasterSourcePath(file.path) ? {} : { lines: file.content.split('\n').length }),
+      ...(isBinarySourcePath(file.path) ? {} : { lines: file.content.split('\n').length }),
       sha256: sha256Hex(bytes),
     };
   });

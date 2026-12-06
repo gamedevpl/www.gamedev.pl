@@ -44,7 +44,8 @@ import {
 import { uploadRequest } from './upload-request.js';
 import type { BuildShot } from '../store/records/build-log.js';
 import { dreamClaimHolds } from '../store/slices/round-budget.js';
-import { isRasterSourcePath } from '../platform/raster-source.js';
+import { isBinarySourcePath } from '../platform/raster-source.js';
+import { STAGE_LIMITS } from '../platform/raster-contract.js';
 import { carriesPixels, imageSize, isPng, sameAspectRatio, type ImageSize } from '../platform/image-size.js';
 import { DREAM_FRAME_SHOT_LABEL, isDreamShotLabel, MAX_PROPOSAL_FRAME_BYTES } from '../platform/dream-shots.js';
 import { MAX_BUILD_PREVIEW_BYTES } from '../platform/build-preview-limits.js';
@@ -174,10 +175,9 @@ const BuildSourcesInputSchema = z
       .max(64),
     files: z
       .array(
-        z.object({
-          path: z.string().trim().min(1).max(120),
-          content: z.string().max(1_000_000),
-        }),
+        z
+          .object({ path: z.string().trim().min(1).max(120), content: z.string().max(STAGE_LIMITS.wasmMaxBase64Chars) })
+          .refine(STAGE_LIMITS.withinLimit, 'file content exceeds per-file limit'),
       )
       // Keep in lockstep with the delivery contract (MCP advertise the same).
       .max(DELIVERY_MAX_FILES, 'too many files')
@@ -235,16 +235,18 @@ const BuildSourcesInputSchema = z
     }
   });
 
-const StageSourceInputSchema = z.object({
-  path: z.string().trim().min(1).max(120),
-  content: z.string().max(1_000_000),
-  slug: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9][a-z0-9-]*$/, 'slug must be lowercase letters, digits and dashes')
-    .max(64)
-    .optional(),
-});
+const StageSourceInputSchema = z
+  .object({
+    path: z.string().trim().min(1).max(120),
+    content: z.string().max(STAGE_LIMITS.wasmMaxBase64Chars),
+    slug: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9][a-z0-9-]*$/, 'slug must be lowercase letters, digits and dashes')
+      .max(64)
+      .optional(),
+  })
+  .refine(STAGE_LIMITS.withinLimit, 'file content exceeds per-file limit');
 
 const DeleteSourceInputSchema = z.object({
   path: z.string().trim().min(1).max(120),
@@ -636,7 +638,13 @@ export async function registerAgentChannelRoutes(
     done(null, Buffer.from(body));
   };
   // Named types only — a '' parser would buffer every untyped request app-wide.
-  for (const type of ['application/octet-stream', 'image/png', 'text/plain', 'text/plain; charset=utf-8'] as const) {
+  for (const type of [
+    'application/octet-stream',
+    'application/wasm',
+    'image/png',
+    'text/plain',
+    'text/plain; charset=utf-8',
+  ] as const) {
     try {
       app.addContentTypeParser(type, { parseAs: 'buffer' }, parseRawBuffer);
     } catch {
@@ -1377,7 +1385,7 @@ export async function registerAgentChannelRoutes(
     AGENT_CHANNEL_ROUTES.SOURCES_STAGE,
     {
       config: { rateLimit: { max: DELIVERY_MAX_FILES * 2, timeWindow: '1 hour' } },
-      bodyLimit: 1_500_000,
+      bodyLimit: STAGE_LIMITS.stageBodyBytes,
     },
     async (request, reply) => {
       const resolved = await resolveBuild(request, reply);
@@ -1476,7 +1484,7 @@ export async function registerAgentChannelRoutes(
     AGENT_CHANNEL_ROUTES.SOURCES_STAGE_UPLOAD,
     {
       config: { rateLimit: { max: DELIVERY_MAX_FILES * 2, timeWindow: '1 hour' } },
-      bodyLimit: 1_000_000 + 1024,
+      bodyLimit: STAGE_LIMITS.wasmMaxBytes + 1024,
     },
     async (request, reply) => {
       const resolved = await resolveUploadBuild(request, reply, 'stage');
@@ -1493,27 +1501,23 @@ export async function registerAgentChannelRoutes(
 
       const queried = (request.query as { path?: unknown }).path;
       const path = stagePutPath(upload.path?.trim() ?? '', typeof queried === 'string' ? queried.trim() : '');
-      if (!path) {
+      if (!path)
         return reply.status(400).send({ error: 'path is required, and must be one this upload contract lists' });
-      }
 
       const body = request.body;
       const bytes = Buffer.isBuffer(body)
         ? body
-        : typeof body === 'string'
+        : typeof body === 'string' || body instanceof Uint8Array
           ? Buffer.from(body)
-          : body instanceof Uint8Array
-            ? Buffer.from(body)
-            : null;
-      if (!bytes) {
-        return reply.status(400).send({ error: 'file body is required' });
-      }
-      if (bytes.length > 1_000_000) {
+          : null;
+      if (!bytes) return reply.status(400).send({ error: 'file body is required' });
+      const maxFileBytes = STAGE_LIMITS.maxFileBytes(path);
+      if (bytes.length > maxFileBytes) {
         return reply
           .status(413)
-          .send({ error: `file too large: ${path} is ${bytes.length} bytes (max 1000000 per file)` });
+          .send({ error: `file too large: ${path} is ${bytes.length} bytes (max ${maxFileBytes} per file)` });
       }
-      const content = isRasterSourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
+      const content = isBinarySourcePath(path) ? bytes.toString('base64') : bytes.toString('utf8');
 
       const slug = record.slug;
       if (!slug) {
@@ -1945,7 +1949,7 @@ export async function registerAgentChannelRoutes(
    */
   app.post(
     AGENT_CHANNEL_ROUTES.SOURCES,
-    { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
+    { bodyLimit: STAGE_LIMITS.deliverBodyBytes, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const resolved = await resolveBuild(request, reply);
       if (!resolved) return reply;

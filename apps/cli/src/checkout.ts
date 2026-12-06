@@ -1,5 +1,5 @@
 import { bindSourceProject, sourceProject, gameSourcePath, gameSourceRoot } from './source-project.js';
-import { isDeliverablePath, isRasterSourcePath } from '@gamedevpl/contract';
+import { isDeliverablePath, isBinarySourcePath } from '@gamedevpl/contract';
 import { withCheckoutWriter } from './workbench-lock.js';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync, lstatSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -90,7 +90,7 @@ function coversTracked(path: string, tracked: Set<string>): boolean {
 }
 
 export function readGameContent(path: string, relativePath: string, binaryRasters: boolean): string {
-  return binaryRasters && isRasterSourcePath(relativePath)
+  return binaryRasters && isBinarySourcePath(relativePath)
     ? readFileSync(path).toString('base64')
     : readFileSync(path, 'utf8');
 }
@@ -263,7 +263,7 @@ export function writeGameFiles(
   const root = gameSourceRoot(dest, slug);
   const binaryRasters = options?.binaryRasters || gameSourcePath(dest, slug) === 'src';
   const contents = files.map((file) =>
-    binaryRasters && isRasterSourcePath(file.path) ? rasterBytes(file) : file.content,
+    binaryRasters && isBinarySourcePath(file.path) ? rasterBytes(file) : file.content,
   );
   for (const stale of localGameFiles(dest, slug)) {
     if (!keep.has(stale.path)) rmSync(pathInside(root, stale.path));

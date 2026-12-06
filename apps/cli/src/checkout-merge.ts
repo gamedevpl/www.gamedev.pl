@@ -1,4 +1,4 @@
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import type { ApiClient } from './api.js';
 import { hashContent, type BaseRecord, type TreeFile } from './checkout-sync.js';
 import { CliError, EXIT_REFUSED } from './exit-codes.js';
@@ -30,7 +30,7 @@ export async function mergeCheckout(input: {
   for (const [path, hash] of Object.entries(base.files)) {
     sourcePath(path);
     const bytes = historical.get(path),
-      text = bytes?.toString(isRasterSourcePath(path) ? 'base64' : 'utf8');
+      text = bytes?.toString(isBinarySourcePath(path) ? 'base64' : 'utf8');
     if (text === undefined || hashContent(text) !== hash)
       throw new CliError('Cannot merge conflicting sources: historical base hashes do not match.', EXIT_REFUSED);
     original.set(path, text);

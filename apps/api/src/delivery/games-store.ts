@@ -18,6 +18,7 @@ import type { GateProgress, GateProgressStage } from './gate-progress.js';
 import { applyGateVerdict, applyPreviewGateVerdict, applyHealthVerdict } from './version-verdict.js';
 import { hasPlayableHowToPlay, howToPlayShapeProblem } from '../platform/how-to-play.js';
 import { forbiddenIndexHtmlWriteReason } from '../platform/delivery-path-guard.js';
+import { maxStagedFileBytes } from '../platform/raster-contract.js';
 import {
   canonicalizeUploadedSource,
   measureUploadedSourceBytes,
@@ -902,8 +903,9 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
         throw new InvalidUploadError(error instanceof Error ? error.message : `invalid file: ${path}`);
       }
       const bytes = stored.byteLength;
-      if (bytes > 1_000_000) {
-        throw new InvalidUploadError(`file too large: ${path} is ${bytes} bytes (max 1000000 per file)`);
+      const maxFileBytes = maxStagedFileBytes(path);
+      if (bytes > maxFileBytes) {
+        throw new InvalidUploadError(`file too large: ${path} is ${bytes} bytes (max ${maxFileBytes} per file)`);
       }
 
       const prefix = stagingPrefix(input.slug, input.jobId, input.roundGeneration);

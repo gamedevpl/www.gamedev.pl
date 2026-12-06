@@ -1,6 +1,40 @@
+import { DELIVERY_EXTRA_WASM_PATTERN } from '@gamedevpl/contract';
+
 export const RASTER_ASSET_BUDGET_BYTES = 24 * 1024 * 1024;
 
 export const RASTER_ASSET_MAX_FILE_BYTES = 3 * 1024 * 1024;
+
+export const STAGE_TEXT_MAX_FILE_BYTES = 1_000_000;
+
+export const WASM_ASSET_MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+export const WASM_ASSET_MAX_BASE64_CHARS = Math.ceil(WASM_ASSET_MAX_FILE_BYTES / 3) * 4;
+
+export const STAGE_JSON_BODY_LIMIT_BYTES = WASM_ASSET_MAX_BASE64_CHARS + 64 * 1024;
+
+export const DELIVER_JSON_BODY_LIMIT_BYTES = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 64 * 1024;
+
+export function maxStagedFileBytes(path: string): number {
+  return DELIVERY_EXTRA_WASM_PATTERN.test(path) ? WASM_ASSET_MAX_FILE_BYTES : STAGE_TEXT_MAX_FILE_BYTES;
+}
+
+export function maxStagedContentChars(path: string): number {
+  return DELIVERY_EXTRA_WASM_PATTERN.test(path) ? WASM_ASSET_MAX_BASE64_CHARS : STAGE_TEXT_MAX_FILE_BYTES;
+}
+
+export function withinStagedContentLimit(file: { path: string; content: string }): boolean {
+  return file.content.length <= maxStagedContentChars(file.path);
+}
+
+export const STAGE_LIMITS = {
+  maxFileBytes: maxStagedFileBytes,
+  maxContentChars: maxStagedContentChars,
+  withinLimit: withinStagedContentLimit,
+  wasmMaxBytes: WASM_ASSET_MAX_FILE_BYTES,
+  wasmMaxBase64Chars: WASM_ASSET_MAX_BASE64_CHARS,
+  stageBodyBytes: STAGE_JSON_BODY_LIMIT_BYTES,
+  deliverBodyBytes: DELIVER_JSON_BODY_LIMIT_BYTES,
+} as const;
 
 export const IMAGES_CONTRACT = {
   manifestField: 'images',
@@ -9,4 +43,9 @@ export const IMAGES_CONTRACT = {
   windowProgressName: '__GAME_IMAGE_PROGRESS__',
 } as const;
 
-export { DELIVERY_EXTRA_ASSET_PATTERN } from '@gamedevpl/contract';
+export const WASM_CONTRACT = {
+  manifestField: 'wasm',
+  windowAssetsName: '__GAME_WASM_ASSETS__',
+} as const;
+
+export { DELIVERY_EXTRA_ASSET_PATTERN, DELIVERY_EXTRA_WASM_PATTERN } from '@gamedevpl/contract';

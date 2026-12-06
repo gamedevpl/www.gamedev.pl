@@ -34,7 +34,8 @@
     "voice",
     "editor",
     "settings",
-    "inspect"
+    "inspect",
+    "wasm"
   ],
   "authorBudgetBytes": 1437696,
   "platformCeilingBytes": 410000,
@@ -58,6 +59,12 @@
       "assets": "__GAME_IMAGE_ASSETS__",
       "elements": "__GAME_IMAGE_ELEMENTS__",
       "progress": "__GAME_IMAGE_PROGRESS__"
+    }
+  },
+  "wasm": {
+    "manifestField": "wasm",
+    "injectedGlobals": {
+      "assets": "__GAME_WASM_ASSETS__"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { gameSourcePath } from './source-project.js';
 import { kitPath } from './kit-install.js';
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import { withCheckoutWriter } from './workbench-lock.js';
 import {
   isRecoveryReady,
@@ -389,7 +389,7 @@ function mergeDeliveredFiles(dest: string, slug: string, snapshot: Record<string
     const now = stat ? hashContent(readGameContent(abs, file.path, binaryRasters)) : undefined;
     if (now !== snapshot[file.path]) continue;
     mkdirSync(dirname(abs), { recursive: true });
-    writeFileSync(abs, binaryRasters && isRasterSourcePath(file.path) ? rasterBytes(file) : file.content);
+    writeFileSync(abs, binaryRasters && isBinarySourcePath(file.path) ? rasterBytes(file) : file.content);
   }
 }
 

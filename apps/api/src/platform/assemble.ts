@@ -47,7 +47,7 @@ export interface AssembleOptions {
 // (the game's own code) and data: images (procedural sprites). No connect-src, so
 // fetch/XHR/WebSocket/beacon are all blocked.
 const RESTRICTIVE_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
   "img-src data:; font-src data:; media-src data:; base-uri 'none'; form-action 'none'";
 
 /**

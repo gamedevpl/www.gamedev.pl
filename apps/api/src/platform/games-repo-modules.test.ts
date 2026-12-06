@@ -36,5 +36,6 @@ it('lists GameKit modules in the post-draw-surface canonical order', () => {
     'editor',
     'settings',
     'inspect',
+    'wasm',
   ]);
 });

@@ -1,4 +1,4 @@
-import { isRasterSourcePath } from '@gamedevpl/contract';
+import { isBinarySourcePath } from '@gamedevpl/contract';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -96,7 +96,7 @@ export function mergeLocalTrees(baseFiles: TreeFile[], oursFiles: TreeFile[], th
     else if (before === undefined || left === undefined || right === undefined) {
       content = left;
       conflicts.push({ paths: [path], kind: 'add-delete', resolved: false });
-    } else if (isRasterSourcePath(path) || [before, left, right].some((text) => text.includes('\0'))) {
+    } else if (isBinarySourcePath(path) || [before, left, right].some((text) => text.includes('\0'))) {
       content = left;
       conflicts.push({ paths: [path], kind: 'binary', resolved: false });
     } else {

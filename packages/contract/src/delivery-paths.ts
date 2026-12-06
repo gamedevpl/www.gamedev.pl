@@ -46,6 +46,9 @@ export const DELIVERY_EXTRA_ASSET_PATTERN = new RegExp(
   'i',
 );
 
+// Game-owned WebAssembly modules under wasm/.
+export const DELIVERY_EXTRA_WASM_PATTERN = new RegExp('^wasm/[a-z0-9][a-z0-9/_-]{0,80}\\.wasm$', 'i');
+
 // Harness-looking first segments; a set, so order carries no meaning.
 export const DELIVERY_RESERVED_SEGMENTS = [
   'shared',
@@ -59,6 +62,14 @@ export const DELIVERY_RESERVED_SEGMENTS = [
 
 export function isRasterSourcePath(path: string): boolean {
   return DELIVERY_EXTRA_ASSET_PATTERN.test(path) && !path.includes('//');
+}
+
+export function isWasmSourcePath(path: string): boolean {
+  return DELIVERY_EXTRA_WASM_PATTERN.test(path) && !path.includes('//');
+}
+
+export function isBinarySourcePath(path: string): boolean {
+  return isRasterSourcePath(path) || isWasmSourcePath(path);
 }
 
 const FORBIDDEN_DELIVERY_BASENAME =
@@ -119,7 +130,8 @@ export function deliveryPathRefusal(rawPath: string): string | null {
   const allowed =
     (DELIVERY_FIXED_FILES as readonly string[]).includes(path) ||
     (DELIVERY_EXTRA_MODULE_PATTERN.test(path) && !path.includes('//')) ||
-    isRasterSourcePath(path);
+    isRasterSourcePath(path) ||
+    isWasmSourcePath(path);
   if (!allowed) {
     return (
       `path not deliverable: ${path}. Deliver only your own game's files ` +
