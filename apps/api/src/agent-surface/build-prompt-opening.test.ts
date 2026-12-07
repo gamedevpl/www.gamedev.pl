@@ -55,6 +55,7 @@ describe('openingSteps', () => {
     const lane = { workspace: true, mountedSources: true, inlined: { noFiles: true } };
     const fresh = openingSteps(BRIEF, lane).join('\n');
     expect(fresh).toMatch(/\n5\. Consult your advisor now, before you open any kit or game file/);
+    expect(fresh).toContain('the visual plan (`artDirection`');
     expect(fresh).toContain('is the only consultation of the round');
     expect(fresh).toContain('If no advisor answers, plan it yourself and go on');
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).not.toContain('advisor');

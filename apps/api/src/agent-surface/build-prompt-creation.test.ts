@@ -20,18 +20,20 @@ describe('buildPrompt for a new game on the shell lane', () => {
     for (const brief of [BRIEF, create]) {
       const shell = buildPrompt(brief, { shell: true });
       expect(shell).toContain(check);
-      expect(shell).toContain('two captures and one fix, no more');
+      expect(shell).toContain('compare frames against any reference image');
       expect(shell).toContain('GameKit.artDirection');
-      expect(shell).toContain('draw.sprite(kind, x, y, size, { seed, color })');
+      expect(shell).toContain('draw.sprite(kind, x, y, size, { seed, color, anim, t })');
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(' Then, before the first submit'));
-      expect(spriteAdvice).toContain('brief-word index in the draw-surface reference');
+      expect(spriteAdvice).toContain('docs/draw-surface.md');
+      expect(spriteAdvice).toContain('draw.terrain');
       expect(spriteAdvice).toContain('draw.light');
+      expect(spriteAdvice).toContain('draw.atmosphere');
       expect(shell.slice(shell.indexOf('- New game:'), shell.indexOf(check))).not.toMatch(
         /draw\.sprite\(["']|GameKit includes/,
       );
       expect(shell).toContain('GameKit.defineSprite(name, build)');
       expect(shell).not.toContain(rough);
-      expect(shell).toContain('`end` straight after the submit returns');
+      expect(shell).toContain('Emit zero text after `end`');
     }
   });
 

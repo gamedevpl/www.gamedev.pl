@@ -56,7 +56,12 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('A new game gets an art brief and one visual check before its first preview');
     expect(shell).toContain('GameKit.spriteDefaults(GameKit.artDirection(...))');
-    expect(shell).toContain('`draw.backdrop`, `draw.ground`, `draw.light`, `draw.atmosphere`, `draw.sprite`');
+    expect(shell).toContain('Read `docs/draw-surface.md` in the unpacked kit');
+    expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
+    expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
+    expect(shell).toContain('Draw at native canvas resolution');
+    expect(shell).not.toContain('no `.github/` directory');
+    expect(shell).toContain('stop immediately with zero assistant text');
     // 2026-11-28: one build captured 14 times, another fixed nothing.
     expect(shell).toContain('two captures and one fix, however the second frame looks');
     expect(shell).toContain('A check that names no defect and changes nothing is not done');
