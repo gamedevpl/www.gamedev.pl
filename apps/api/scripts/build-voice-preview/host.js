@@ -20,6 +20,7 @@ function cancel() {
   if (turn) {
     const old = turn;
     turn = undefined;
+    clearTimeout(old.listenTimer);
     old.abort.abort();
     old.recognition?.abort();
   }
@@ -111,13 +112,16 @@ speak.onclick = () => {
       const result = event.results[event.resultIndex];
       if (turn !== current || received || !result?.isFinal) return;
       received = true;
+      clearTimeout(current.listenTimer);
       recognition.stop();
       void interpret(current, result[0].transcript);
     };
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       if (turn === current && !received) {
         cancel();
-        status.textContent = 'Mikrofon niedostępny. Możesz wpisać polecenie.';
+        status.textContent = ['not-allowed', 'audio-capture'].includes(event.error)
+          ? 'Mikrofon niedostępny. Możesz wpisać polecenie.'
+          : 'Rozpoznawanie mowy niedostępne. Możesz wpisać polecenie.';
       }
     };
     recognition.onend = () => {
@@ -126,6 +130,11 @@ speak.onclick = () => {
         status.textContent = 'Nie rozpoznano polecenia.';
       }
     };
+    current.listenTimer = setTimeout(() => {
+      if (turn !== current || received) return;
+      cancel();
+      status.textContent = 'Czas na polecenie minął. Naciśnij „Mów”, żeby spróbować ponownie.';
+    }, 12000);
     recognition.start();
     status.textContent = 'Słucham…';
   } catch {
