@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { splashTikTokUrl, splashXUrl, splashYouTubeUrl } from './gameVideos.js';
+import { PROJECTS_URL } from './github.js';
 
-// Invite note, follow links (YouTube first), then terms and privacy.
 export function SplashFooter() {
   const { t } = useTranslation();
   return (
@@ -21,7 +21,10 @@ export function SplashFooter() {
           TikTok
         </a>
       </p>
-      <nav className="beta-splash__legal" aria-label={t('footer.legalNav')}>
+      <nav className="beta-splash__legal" aria-label={t('footer.links')}>
+        <a href={PROJECTS_URL} target="_blank" rel="noreferrer noopener">
+          {t('footer.projects')}
+        </a>
         <a href="/terms">{t('legal.terms')}</a>
         <a href="/privacy">{t('legal.privacy')}</a>
       </nav>

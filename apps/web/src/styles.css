@@ -6028,8 +6028,9 @@ button.builder-mode-selector:disabled {
 
 .beta-splash__legal {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 1.5rem;
+  gap: 0.4rem 1rem;
   margin-top: 1rem;
   font-size: 0.8rem;
 }

@@ -113,7 +113,7 @@ describe('ClosedBetaSplash', () => {
     expect(container.querySelector('.splash-game__stage')).not.toBeNull();
     expect(container.querySelector('#btn-join-waitlist')).not.toBeNull();
     expect(container.querySelector('.beta-splash__signin')).not.toBeNull();
-    expect(container.querySelector('.beta-splash__legal')).not.toBeNull();
+    expect(container.querySelector('.beta-splash__legal a[href="https://gamedevpl.github.io/"]')).not.toBeNull();
 
     await act(async () => root.unmount());
   });

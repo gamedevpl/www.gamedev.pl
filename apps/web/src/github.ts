@@ -1,6 +1,4 @@
 /**
- * Links from the product back to the repository.
- *
  * The platform is open source, and bug reports belong in its issue tracker rather than in
  * a mailbox only one person reads: a public issue can be found by the next person with the
  * same problem, and it is what makes the project look alive to someone deciding whether to
@@ -13,6 +11,7 @@
  */
 
 export const REPO_URL = 'https://github.com/gamedevpl/www.gamedev.pl';
+export const PROJECTS_URL = 'https://gamedevpl.github.io/';
 
 /** The public issue tracker — bug reports and project discussion, not general contact. */
 export const ISSUES_URL = `${REPO_URL}/issues`;
