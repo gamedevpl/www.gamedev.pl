@@ -9,6 +9,7 @@ import { NotificationBell } from './NotificationBell.js';
 import { PixelIcon } from './PixelIcon.js';
 import { fetchReviewStatus } from './surfaces/review/reviewApi.js';
 import { creatorPath } from './core/router.js';
+import { PROJECTS_URL } from './github.js';
 import { usePageScrolling } from './usePageScrolling.js';
 
 type NavHeaderProps = {
@@ -269,6 +270,16 @@ export function NavHeader({
               >
                 <PixelIcon name="code" size={14} /> {t('header.navConnect')}
               </button>
+
+              <a
+                className="nav-link"
+                href={PROJECTS_URL}
+                target="_blank"
+                rel="noreferrer noopener"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <PixelIcon name="globe" size={14} /> {t('footer.projects')}
+              </a>
 
               {isReviewer ? (
                 <button

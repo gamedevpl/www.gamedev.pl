@@ -1581,6 +1581,8 @@
     "poke": "Poke the gamedev.pl monster"
   },
   "footer": {
+    "links": "Footer links",
+    "projects": "gamedev.pl projects",
     "legalNav": "Legal information",
     "reportIllegal": "Report illegal content",
     "contact": "Contact",

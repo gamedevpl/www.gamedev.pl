@@ -181,6 +181,9 @@ describe('NavHeader menu', () => {
     // Sign out sits at the foot of the menu, not beside the avatar.
     expect(container.querySelector('.logout-btn')).toBeNull();
     expect(labels.some((text) => /Connect an agent/i.test(text))).toBe(true);
+    expect(container.querySelector('.dropdown-menu a[href="https://gamedevpl.github.io/"]')?.textContent?.trim()).toBe(
+      'gamedev.pl projects',
+    );
     expect(labels.some((text) => /Sign out/i.test(text))).toBe(true);
     expect(container.querySelector('.nav-link--sign-out')).not.toBeNull();
     const connect = Array.from(container.querySelectorAll('.nav-link')).find((el) =>

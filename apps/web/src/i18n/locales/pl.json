@@ -1595,6 +1595,8 @@
     "poke": "Szturchnij potwora gamedev.pl"
   },
   "footer": {
+    "links": "Linki w stopce",
+    "projects": "Projekty gamedev.pl",
     "legalNav": "Informacje prawne",
     "reportIllegal": "Zgłoś nielegalne treści",
     "contact": "Kontakt",
