@@ -60,6 +60,8 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
     expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
     expect(shell).toContain('Draw at native canvas resolution');
+    expect(shell).toContain('do not keep patching flat `draw.rect`/`draw.poly` primitives');
+    expect(shell).toContain('`read` every PNG it writes (not just one)');
     expect(shell).not.toContain('no `.github/` directory');
     expect(shell).toContain('stop immediately with zero assistant text');
     // 2026-11-28: one build captured 14 times, another fixed nothing.

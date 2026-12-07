@@ -44,6 +44,9 @@ describe('buildPrompt for a new game on the shell lane', () => {
       { ...BRIEF, undelivered: true, previewVersion: 'v1' },
     ];
     for (const brief of later) expect(buildPrompt(brief, { shell: true })).toContain(rough);
+    expect(buildPrompt({ ...BRIEF, feedback: 'Make it pixel art.' }, { shell: true })).toContain(
+      'upgrade the rendering layer (`render.ts`/`art.ts`)',
+    );
     expect(buildPrompt(BRIEF)).toContain(rough);
     expect(buildPrompt(BRIEF)).not.toContain(check);
   });
