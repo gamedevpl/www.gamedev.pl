@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Budujemy razem z tatą · podgląd sterowania</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #16251e;
+      color: #f4f0e2;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(100%, 1080px);
+      margin: auto;
+      padding: 12px;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: min(64vh, 640px);
+      border: 0;
+      background: #101914;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    input,
+    button {
+      padding: 9px;
+      font: inherit;
+      border: 1px solid #90ab91;
+      border-radius: 5px;
+    }
+    input[type='text'] {
+      min-width: min(100%, 18rem);
+      flex: 1;
+    }
+    label {
+      display: block;
+    }
+    button {
+      cursor: pointer;
+    }
+    h1 {
+      font-size: 1.2rem;
+    }
+    p {
+      margin: 0.5em 0;
+    }
+  </style>
+  <main>
+    <h1>Budujemy razem z tatą</h1>
+    <iframe title="Gra" sandbox="allow-scripts allow-pointer-lock"></iframe>
+    <p id="progress"></p>
+    <p>
+      Prywatna próba dla dorosłych. Używaj wymyślonych poleceń, np. „Tato, dołóż następny klocek”. Tekst polecenia trafi
+      do Google Vertex AI. Rozpoznawanie mowy obsługuje przeglądarka lub system i może wysłać dźwięk do swojego
+      dostawcy.
+    </p>
+    <label><input type="checkbox" id="opt" /> Włącz sterowanie głosowe</label>
+    <form>
+      <input aria-label="Polecenie" type="text" maxlength="200" placeholder="Tato, dołóż następny klocek" /><button>
+        Wyślij polecenie
+      </button>
+      <button type="button" id="speak" disabled>Mów</button>
+    </form>
+    <p role="status">Uruchom grę i wybierz projekt.</p>
+  </main>
+  <script type="module" src="/host.js"></script>
+</html>
