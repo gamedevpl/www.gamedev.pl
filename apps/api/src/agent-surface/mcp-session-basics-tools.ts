@@ -334,7 +334,8 @@ export function createSessionBasicsTools(deps: SessionBasicsToolsDeps): Record<s
         'Successful submit already unlocks creator handoff (agentEndedAt). ' +
         'Does not publish by itself. After a green publish verdict the key already retires — end is optional then. ' +
         'Put your closing word to the creator in `summary`: a creator following the round from Studio sees the ' +
-        'summary, not this conversation, so also answer the person you are talking to directly.',
+        'summary, not this conversation — in interactive chat also answer the person you are talking to; ' +
+        'in an unattended managed round emit no further text after `end`.',
       inputSchema: {
         type: 'object',
         properties: {
