@@ -136,7 +136,7 @@ export function extractGameKitModuleRequires(assembleSource: string): Record<str
 export const GAME_BUDGET_BYTES = 1404 * 1024;
 
 // Raw source ceilings cover bake/play/seed; comments and types assemble away.
-// 1593 → 2390 → 3585 → 5378 KiB: ink-and-fury, constantinople-siege, ink-and-fury.
+// 1593 → 2390 → 3585 → 5378 KiB: ink-and-fury, constantinople-siege.
 export const SOURCE_GRAPH_BUDGET_BYTES = 5378 * 1024;
 
 // Headroom for 300 delivered files plus shared simulation imports.
