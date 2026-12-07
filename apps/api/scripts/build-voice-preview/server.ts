@@ -1,7 +1,7 @@
 import { withGamePreviewCsp } from '@gamedevpl/contract';
 import Fastify from 'fastify';
 import { readFile } from 'node:fs/promises';
-import { interpretBuildCommand } from '../../src/platform/build-command.js';
+import { buildContext, interpretBuildCommand } from '../../src/platform/build-command.js';
 
 const gamePath = process.argv[2];
 if (!gamePath) throw new Error('Pass the built budujemy-razem-z-tata index.html');
@@ -14,7 +14,7 @@ const [game, bridge, host, client] = await Promise.all([
 ]);
 if (!/<\/body>/i.test(game)) throw new Error('Expected a standalone game document');
 const html = game.replace(/<\/body>/i, () => '<script>' + bridge + '</script></body>');
-const app = Fastify({ logger: false, bodyLimit: 1024 });
+const app = Fastify({ logger: false, bodyLimit: 4096 });
 const address = '127.0.0.1:4189';
 const origin = 'http://' + address;
 app.addHook('onRequest', async (request, reply) => {
@@ -34,11 +34,13 @@ app.post('/command', async (request, reply) => {
     return reply.code(403).send();
   const text = (request.body as { text?: unknown } | null)?.text;
   if (typeof text !== 'string' || !text.trim() || text.length > 200) return reply.code(400).send();
+  const objects = buildContext.safeParse((request.body as { objects?: unknown }).objects ?? []);
+  if (!objects.success) return reply.code(400).send();
   if (active || remaining <= 0) return reply.code(429).send();
   active = true;
   remaining--;
   try {
-    return await interpretBuildCommand(text.trim());
+    return await interpretBuildCommand(text.trim(), objects.data);
   } catch {
     return reply.code(503).send({ error: 'interpreter_unavailable' });
   } finally {

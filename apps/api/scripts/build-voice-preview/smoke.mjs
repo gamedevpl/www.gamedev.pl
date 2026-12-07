@@ -55,7 +55,11 @@ try {
   await page.getByText('Tata dołożył jeden klocek.', { exact: true }).waitFor();
   assert.equal(await left(), initial - 1);
   await send('Tato, nie dokładaj klocka', 'no_match');
-  await page.getByText('Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.').waitFor();
+  await page
+    .getByText(
+      'Możesz zbudować obiekt, przemalować lub usunąć klocki, wyczyścić teren albo zmienić pogodę i porę dnia.',
+    )
+    .waitFor();
   assert.equal(await left(), initial - 1);
   console.log('Typed commands, real interpreter and blueprint:', initial, '→', await left());
 
@@ -91,8 +95,50 @@ try {
       });
   const start = await counts();
   await send('Nie buduj mostu', 'no_match');
-  await page.getByText('Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.').waitFor();
+  await page
+    .getByText(
+      'Możesz zbudować obiekt, przemalować lub usunąć klocki, wyczyścić teren albo zmienić pogodę i porę dnia.',
+    )
+    .waitFor();
   assert.deepEqual(await counts(), start);
+  let release;
+  const delayed = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/command', async (route) => {
+    await delayed;
+    await route.fulfill({ json: { action: 'buildNextBlock' } }).catch(() => {});
+  });
+  await page.getByRole('textbox').fill('Postaw klocek');
+  const pending = page.waitForRequest((r) => r.url().endsWith('/command'));
+  await submit.click();
+  await pending;
+  await game.locator('canvas').first().focus();
+  await page.keyboard.press('t');
+  await page.getByText('Projekt się zmienił. Powtórz polecenie.').waitFor();
+  release();
+  await page.waitForTimeout(600);
+  assert.equal(await left(), initial - 3);
+  await page.unroute('**/command');
+  console.log('Microphone denial preserves typing; stale reply leaves manual edit intact');
+  const beforeClear = await counts();
+  await send('Nie czyść planszy', 'no_match');
+  await send('wyczysc plansze', 'clearBoard');
+  await page.getByRole('button', { name: 'Anuluj', exact: true }).click();
+  await page.getByText('Anulowano usuwanie.').waitFor();
+  assert.deepEqual(await counts(), beforeClear);
+  await send('wyczysc plansze', 'clearBoard');
+  await page.getByRole('button', { name: 'Potwierdź usunięcie' }).click();
+  await page.getByText('Plansza wyczyszczona. Możesz budować od nowa.').waitFor();
+  const cleared = await game
+    .locator('canvas')
+    .first()
+    .evaluate(() => {
+      const { flatMap, planTotal, props } = window.__GAME_HARNESS__.metadata;
+      return { flatMap, planTotal, props };
+    });
+  assert.deepEqual(cleared, { flatMap: true, planTotal: 0, props: 0 });
+  console.log('Clear board: negation and cancellation preserved state; confirmation flattened terrain');
   const geometries = [];
   for (const [name, words] of [
     ['most', 'Zbuduj most'],
@@ -120,25 +166,43 @@ try {
     console.log(name, blocks.length, 'placed blocks', [...new Set(blocks.map((b) => b[3]))]);
   }
   assert.notEqual(geometries[0], geometries[1]);
-  let release;
-  const delayed = new Promise((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/command', async (route) => {
-    await delayed;
-    await route.fulfill({ json: { action: 'buildNextBlock' } }).catch(() => {});
-  });
-  await page.getByRole('textbox').fill('Postaw klocek');
-  const pending = page.waitForRequest((r) => r.url().endsWith('/command'));
-  await submit.click();
-  await pending;
-  await game.locator('canvas').first().focus();
-  await page.keyboard.press('t');
-  await page.getByText('Projekt się zmienił. Powtórz polecenie.').waitFor();
-  release();
-  await page.waitForTimeout(600);
-  assert.equal(await left(), initial - 3);
-  console.log('Microphone denial preserves typing; stale reply leaves manual edit intact');
+  const inspect = () =>
+    game
+      .locator('canvas')
+      .first()
+      .evaluate(() => {
+        const { namedBuilds, night, props, planTotal, flatMap, buildAttempts } = window.__GAME_HARNESS__.metadata;
+        return { namedBuilds, night, props, planTotal, flatMap, buildAttempts };
+      });
+  const scene = await inspect();
+  assert.equal(scene.namedBuilds.length, 2);
+  const paint = await send('Przemaluj most na niebiesko', 'paintBlocks');
+  assert.equal(paint.target, String(scene.namedBuilds[0].id));
+  assert.equal(paint.value, 'blue');
+  await page.getByText('Zmieniono materiał wskazanych klocków.').waitFor();
+  await send('Usun latarnie', 'removeBlocks');
+  await page.getByText('Potwierdź usunięcie').click();
+  await page.getByText('Usunięto wskazane klocki.').waitFor();
+  assert.deepEqual((await inspect()).namedBuilds, scene.namedBuilds.slice(0, 1));
+  await send('Ustaw noc', 'setWorld');
+  await page.getByText('Zmieniono ustawienia świata.').waitFor();
+  assert.equal((await inspect()).night, true);
+  console.log('Recoloured the named bridge, removed only the lighthouse, set night');
+  const beforeSequence = await inspect();
+  await send('Wyczyść planszę, a potem ustaw dzień', 'sequence');
+  await page.getByRole('button', { name: 'Anuluj', exact: true }).click();
+  await page.getByText('Anulowano usuwanie.').waitFor();
+  assert.deepEqual(await inspect(), beforeSequence);
+  const sequence = await send('Ustaw dzień i zbuduj małą zieloną wieżę', 'sequence');
+  assert.deepEqual(
+    sequence.steps.map((s) => s.action),
+    ['setWorld', 'buildStructure'],
+  );
+  await page.getByText('Wykonano wszystkie kroki: 2.').waitFor();
+  const afterSequence = await inspect();
+  assert.equal(afterSequence.night, false);
+  assert.equal(afterSequence.namedBuilds.length, beforeSequence.namedBuilds.length + 1);
+  console.log('Cancelled sequence: no changes; accepted sequence: day and a new tower');
 } finally {
   await browser.close();
 }

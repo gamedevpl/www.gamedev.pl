@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { interpretBuildCommand, validateBuildPlan } from './build-command.js';
+import { interpretBuildCommand, validateBuildPlan, validateWorldSteps } from './build-command.js';
 
 const plank = { from: [0, 0, 0], to: [0, 0, 2], material: 'planks' };
 const build = (boxes: unknown[]) => validateBuildPlan({ action: 'buildStructure', boxes });
@@ -28,6 +28,42 @@ describe('voxel build plans', () => {
   )('rejects invalid geometry', ({ boxes }) => {
     expect(() => build(boxes)).toThrow();
   });
+  it('only edits a known object or an explicit source material', () => {
+    const objects = [{ id: 3, name: 'Most' }];
+    const paint = { action: 'paintBlocks', boxes: [], value: 'blue' };
+    expect(validateBuildPlan({ ...paint, target: '3' }, objects)).toEqual({
+      action: 'paintBlocks',
+      target: '3',
+      value: 'blue',
+    });
+    expect(validateBuildPlan({ ...paint, target: '7' }, objects)).toEqual({ action: 'no_match' });
+    expect(validateBuildPlan({ action: 'removeBlocks', target: 'all', boxes: [] }, objects)).toEqual({
+      action: 'no_match',
+    });
+    expect(validateBuildPlan({ ...paint, target: 'red' })).toEqual({
+      action: 'paintBlocks',
+      target: 'red',
+      value: 'blue',
+    });
+    expect(() => validateBuildPlan({ ...paint, target: '3', value: 'unsupported' }, objects)).toThrow();
+  });
+  it('validates every step before returning an ordered sequence', () => {
+    const clear = { action: 'clearBoard', boxes: [] };
+    const day = { action: 'setWorld', value: 'day', boxes: [] };
+    expect(validateWorldSteps({ steps: [day, clear] })).toEqual({
+      action: 'sequence',
+      steps: [{ action: 'setWorld', value: 'day' }, { action: 'clearBoard' }],
+    });
+    expect(validateWorldSteps({ steps: [clear, { action: 'removeBlocks', target: '404', boxes: [] }] })).toEqual({
+      action: 'no_match',
+    });
+    expect(() => validateWorldSteps({ steps: Array(5).fill(day) })).toThrow();
+  });
+  it('limits global actions to explicit known settings', () => {
+    expect(validateBuildPlan({ action: 'clearBoard', boxes: [] })).toEqual({ action: 'clearBoard' });
+    expect(() => validateBuildPlan({ action: 'clearBoard', boxes: [plank] })).toThrow();
+    expect(() => validateBuildPlan({ action: 'setWorld', value: 'unknown', boxes: [] })).toThrow();
+  });
   it('keeps negative and incremental decisions free of geometry', () => {
     for (const action of ['no_match', 'buildNextBlock']) {
       expect(validateBuildPlan({ action, boxes: [] })).toEqual({ action });
@@ -48,7 +84,7 @@ describe('Haiku interpreter', () => {
     const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({
         stop_reason: 'end_turn',
-        content: [{ type: 'text', text: JSON.stringify({ action: 'buildStructure', boxes: [plank] }) }],
+        content: [{ type: 'text', text: JSON.stringify({ steps: [{ action: 'buildStructure', boxes: [plank] }] }) }],
       }),
     );
     vi.stubGlobal('fetch', fetch);
@@ -62,6 +98,14 @@ describe('Haiku interpreter', () => {
       messages: [{ role: 'user', content: 'Zbuduj most' }],
       output_config: { format: { type: 'json_schema' } },
     });
+  });
+  it('keeps a directly negated command from changing the game', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    for (const text of ['Tato, nie dokładaj klocka', 'Nie buduj mostu', 'Prosze, nie czysc planszy']) {
+      await expect(interpretBuildCommand(text)).resolves.toEqual({ action: 'no_match' });
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
   it('propagates provider failure after one request', async () => {
     vi.stubEnv('CLAUDE_API_KEY', 'test-key');

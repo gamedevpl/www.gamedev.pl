@@ -62,16 +62,20 @@
     <p id="progress"></p>
     <p>
       Prywatna próba dla dorosłych. Używaj wymyślonych poleceń, np. „Zbuduj drewniany most” albo „Tato, dołóż następny
-      klocek”. Tekst polecenia trafi do Anthropic (Claude Haiku). Rozpoznawanie mowy obsługuje przeglądarka lub system i
-      może wysłać dźwięk do swojego dostawcy.
+      klocek”. Tekst polecenia i nazwy ostatnich budowli trafią do Anthropic (Claude Haiku). Rozpoznawanie mowy
+      obsługuje przeglądarka lub system i może wysłać dźwięk do swojego dostawcy.
     </p>
     <label><input type="checkbox" id="opt" /> Włącz sterowanie głosowe</label>
     <form>
-      <input aria-label="Polecenie" type="text" maxlength="200" placeholder="Co chcesz zbudować?" /><button>
+      <input aria-label="Polecenie" type="text" maxlength="200" placeholder="Co chcesz zrobić?" /><button>
         Wyślij polecenie
       </button>
       <button type="button" id="speak" disabled>Mów</button>
     </form>
+    <div id="confirm-edit" hidden>
+      <button type="button" id="accept-edit">Potwierdź usunięcie</button>
+      <button type="button" id="cancel-edit">Anuluj</button>
+    </div>
     <p role="status">Uruchom grę i wybierz projekt.</p>
   </main>
   <script type="module" src="/host.js"></script>

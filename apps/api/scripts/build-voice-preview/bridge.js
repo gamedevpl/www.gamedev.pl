@@ -30,6 +30,9 @@
       m?.placed,
       m?.dug,
       m?.planLeft,
+      m?.night,
+      m?.weather,
+      m?.flatMap,
       m?.buildAttempts,
       m?.buildsCompleted,
     ]);
@@ -45,6 +48,8 @@
           canAdd,
           placed: m?.placed,
           canBuildStructure,
+          editor: m?.worldEditor === true,
+          objects: m?.namedBuilds ?? [],
           completed: m?.buildsCompleted,
           attempts: m?.buildAttempts,
           left: m?.planLeft,
@@ -62,13 +67,19 @@
     if (event.source !== parent || event.origin !== origin) return;
     refresh();
     const action = event.data?.type;
-    if (!available || event.data.revision !== revision) return;
-    if (action === 'buildStructure' && canBuildStructure) {
+    if (!available || event.data?.revision !== revision) return;
+    const edit = ['clearBoard', 'removeBlocks', 'paintBlocks', 'setWorld'].includes(action);
+    if ((action === 'buildStructure' || (edit && window.__GAME_HARNESS__.metadata.worldEditor)) && canBuildStructure) {
       const m = window.__GAME_HARNESS__.metadata;
       pending = {
         revision,
         expires: performance.now() + 2000,
         request: {
+          action,
+          target: event.data.target,
+          value: event.data.value,
+          name: event.data.name,
+          confirmed: event.data.confirmed === true,
           blocks: event.data.blocks,
           town: m.town,
           map: m.map,

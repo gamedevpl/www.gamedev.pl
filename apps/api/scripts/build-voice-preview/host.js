@@ -10,6 +10,42 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let blueprint;
 let turn;
 let acknowledgement;
+const confirmBar = document.querySelector('#confirm-edit');
+const materialNames = {
+  stone: 'kamień',
+  planks: 'deski',
+  log: 'drewno',
+  leaves: 'liście',
+  glass: 'szkło',
+  brick: 'cegła',
+  red: 'czerwony',
+  yellow: 'żółty',
+  blue: 'niebieski',
+  pink: 'różowy',
+  white: 'biały',
+};
+
+function confirmRemoval(current, action, target) {
+  const name = blueprint.objects.find((o) => String(o.id) === target)?.name ?? materialNames[target];
+  status.textContent =
+    action === 'clearBoard'
+      ? 'Wyrównać teren i usunąć budowle, przedmioty i projekt z tej mapy? Postacie i pojazdy zostaną.'
+      : 'Usunąć z tej mapy: ' + name + '?';
+  confirmBar.hidden = false;
+  return new Promise((resolve) => {
+    const finish = (answer) => {
+      confirmBar.hidden = true;
+      document.querySelector('#accept-edit').onclick = null;
+      document.querySelector('#cancel-edit').onclick = null;
+      current.abort.signal.removeEventListener('abort', abort);
+      resolve(answer);
+    };
+    const abort = () => finish(false);
+    current.abort.signal.addEventListener('abort', abort, { once: true });
+    document.querySelector('#accept-edit').onclick = () => finish(true);
+    document.querySelector('#cancel-edit').onclick = abort;
+  });
+}
 
 function controls() {
   const ready = blueprint?.available && !turn && !acknowledgement;
@@ -24,6 +60,7 @@ function cancel() {
     old.abort.abort();
     old.recognition?.abort();
   }
+  acknowledgement?.resolve(false);
   clearTimeout(acknowledgement?.timer);
   acknowledgement = undefined;
   controls();
@@ -39,18 +76,30 @@ addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow || event.origin !== 'null' || next?.type !== 'blueprint') return;
   if (typeof next.revision !== 'string' || typeof next.available !== 'boolean') return;
   if (acknowledgement && next.revision !== blueprint?.revision) {
-    if (acknowledgement.action === 'buildStructure' && next.attempts === acknowledgement.attempts + 1) {
-      status.textContent =
-        next.completed === acknowledgement.completed + 1
-          ? 'Budowa gotowa! Liczba klocków: ' + (next.placed - acknowledgement.placed)
-          : 'Projekt nie zmieścił się w tym miejscu.';
-    } else {
-      status.textContent =
-        acknowledgement.action === 'buildNextBlock' && next.left === acknowledgement.left - 1
-          ? 'Tata dołożył jeden klocek.'
-          : 'Projekt się zmienił.';
-    }
-    cancel();
+    const ack = acknowledgement;
+    const oneBlock = ack.action === 'buildNextBlock' && next.left === ack.left - 1;
+    const processed = ack.action !== 'buildNextBlock' && next.attempts === ack.attempts + 1;
+    const applied = processed && next.completed === ack.completed + 1;
+    const result = {
+      clearBoard: 'Plansza wyczyszczona. Możesz budować od nowa.',
+      removeBlocks: 'Usunięto wskazane klocki.',
+      paintBlocks: 'Zmieniono materiał wskazanych klocków.',
+      setWorld: 'Zmieniono ustawienia świata.',
+      buildStructure: 'Budowa gotowa! Liczba klocków: ' + (next.placed - ack.placed),
+    };
+    status.textContent = oneBlock
+      ? 'Tata dołożył jeden klocek.'
+      : applied
+        ? result[ack.action]
+        : !processed
+          ? 'Projekt się zmienił.'
+          : ack.action === 'buildStructure'
+            ? 'Projekt nie zmieścił się w tym miejscu.'
+            : 'Nie udało się zastosować zmiany na tej mapie.';
+    clearTimeout(ack.timer);
+    acknowledgement = undefined;
+    if (turn) turn.revision = next.revision;
+    ack.resolve(applied || oneBlock);
   } else if (turn && next.revision !== turn.revision) {
     cancel();
     status.textContent = 'Projekt się zmienił. Powtórz polecenie.';
@@ -66,43 +115,85 @@ async function interpret(current, words) {
     const response = await fetch('/command', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: words }),
+      body: JSON.stringify({ text: words, objects: blueprint.objects }),
       signal: current.abort.signal,
     });
     if (!response.ok) throw Error();
-    const { action, blocks } = await response.json();
-    if (turn !== current || current.revision !== blueprint?.revision) return;
-    if (action !== 'buildNextBlock' && action !== 'buildStructure') {
-      status.textContent = 'Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.';
-      return;
+    const decision = await response.json();
+    const steps = decision.action === 'sequence' ? decision.steps : [decision];
+    let completed = 0;
+    for (const step of steps) {
+      if (!(await applyStep(current, step))) {
+        if (completed && turn === current)
+          status.textContent += ' Wykonane kroki: ' + completed + ' z ' + steps.length + '.';
+        return;
+      }
+      completed++;
     }
-    if (action === 'buildStructure' && !blueprint.canBuildStructure) {
-      status.textContent = 'Ta wersja gry obsługuje tylko dokładanie klocka.';
-      return;
-    }
-    if (action === 'buildNextBlock' && !blueprint.canAdd) {
-      status.textContent = 'Ten projekt jest już gotowy.';
-      return;
-    }
-    acknowledgement = {
-      action,
-      attempts: blueprint.attempts,
-      completed: blueprint.completed,
-      placed: blueprint.placed,
-      left: blueprint.left,
-      timer: setTimeout(() => {
-        acknowledgement = undefined;
-        status.textContent = 'Gra nie potwierdziła wykonania polecenia.';
-        controls();
-      }, 2500),
-    };
-    frame.contentWindow.postMessage({ type: action, blocks, revision: current.revision }, '*');
+    if (completed > 1) status.textContent = 'Wykonano wszystkie kroki: ' + completed + '.';
   } catch {
     if (turn === current) status.textContent = 'Nie udało się sprawdzić polecenia. Spróbuj ponownie.';
   } finally {
     if (turn === current) turn = undefined;
     controls();
   }
+}
+async function applyStep(current, { action, blocks, name, value, target }) {
+  if (turn !== current || current.revision !== blueprint?.revision) return false;
+  const edit = ['clearBoard', 'paintBlocks', 'removeBlocks', 'setWorld'].includes(action);
+  if (edit && !blueprint.editor) {
+    status.textContent = 'Ta wersja gry obsługuje tylko budowanie.';
+    return false;
+  }
+  if (!edit && action !== 'buildNextBlock' && action !== 'buildStructure') {
+    status.textContent =
+      'Możesz zbudować obiekt, przemalować lub usunąć klocki, wyczyścić teren albo zmienić pogodę i porę dnia.';
+    return false;
+  }
+  if (action === 'buildStructure' && !blueprint.canBuildStructure) {
+    status.textContent = 'Ta wersja gry obsługuje tylko dokładanie klocka.';
+    return false;
+  }
+  if (action === 'buildNextBlock' && !blueprint.canAdd) {
+    status.textContent = 'Ten projekt jest już gotowy.';
+    return false;
+  }
+  if (
+    (action === 'removeBlocks' || action === 'paintBlocks') &&
+    !Object.hasOwn(materialNames, target) &&
+    !blueprint.objects.some((o) => String(o.id) === target)
+  ) {
+    status.textContent = 'Tej budowli nie ma już na mapie.';
+    return false;
+  }
+  let confirmed = false;
+  if (action === 'clearBoard' || action === 'removeBlocks') {
+    confirmed = await confirmRemoval(current, action, target);
+    if (turn !== current || current.revision !== blueprint?.revision) return false;
+    if (!confirmed) {
+      status.textContent = 'Anulowano usuwanie.';
+      return false;
+    }
+  }
+  return new Promise((resolve) => {
+    acknowledgement = {
+      action,
+      attempts: blueprint.attempts,
+      completed: blueprint.completed,
+      placed: blueprint.placed,
+      left: blueprint.left,
+      resolve,
+      timer: setTimeout(() => {
+        acknowledgement = undefined;
+        status.textContent = 'Gra nie potwierdziła wykonania polecenia.';
+        resolve(false);
+      }, 2500),
+    };
+    frame.contentWindow.postMessage(
+      { type: action, blocks, name, target, value, confirmed, revision: current.revision },
+      '*',
+    );
+  });
 }
 form.onsubmit = (event) => {
   event.preventDefault();
