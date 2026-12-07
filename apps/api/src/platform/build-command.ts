@@ -23,6 +23,7 @@ const actions = [
   'clearBoard',
   'removeBlocks',
   'paintBlocks',
+  'growStructure',
   'setWorld',
   'no_match',
 ] as const;
@@ -43,12 +44,16 @@ type Decision =
   | { action: 'buildNextBlock' | 'no_match' | 'clearBoard' }
   | { action: 'buildStructure'; blocks: Block[]; name?: string }
   | { action: 'paintBlocks' | 'removeBlocks'; target: string; value?: string }
+  | { action: 'growStructure'; target: string }
   | { action: 'setWorld'; value: string };
 
 export function validateBuildPlan(raw: unknown, objects: Context = []): Decision {
   const { action, boxes, name, target, value } = plan.parse(raw);
   if (action !== 'buildStructure') {
     if (boxes.length) throw Error('Unexpected geometry');
+    if (action === 'growStructure') {
+      return target && objects.some((obj) => String(obj.id) === target) ? { action, target } : { action: 'no_match' };
+    }
     if (action === 'setWorld') return { action, value: z.enum(settings).parse(value) };
     if (action === 'paintBlocks' || action === 'removeBlocks') {
       if (!target || !(material.safeParse(target).success || objects.some((obj) => String(obj.id) === target)))
@@ -124,6 +129,9 @@ const system = [
   'Understand Polish including missing diacritics. For a build include name: short Polish noun phrase identifying the structure.',
   'For explicit requests to clear the entire current board, e.g. "wyczysc plansze", use clearBoard.',
   'To remove or recolour an existing structure use removeBlocks or paintBlocks. target is the numeric ID as a string from the supplied local object list (newest last).',
+  'For iterative size requests use growStructure with empty boxes and target ID of the matching existing object. Keep its identity. A comparative noun phrase is a request even without a verb.',
+  'For example "jeszcze większa forteca proszę" means enlarge the most recent matching fortress. "Jeszcze większa" alone refers to the latest build. Do not select an unrelated object.',
+  'If a noun names a structure absent from the list, a request for a larger one is a buildStructure request for a large new design. An explicit request for another separate build always creates a new design.',
   'For an explicit request to remove/recolour all blocks of one material, target is the source material. For paintBlocks value is the new material.',
   'For time of day or weather use setWorld, value day, night, sun, rain or snow.',
   'Return a steps array in the order requested, one action for a simple request, up to four for an explicit sequence. If any part cannot be expressed, return just no_match. Do not invent extra steps.',

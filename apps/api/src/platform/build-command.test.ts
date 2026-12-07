@@ -59,6 +59,14 @@ describe('voxel build plans', () => {
     });
     expect(() => validateWorldSteps({ steps: Array(5).fill(day) })).toThrow();
   });
+  it('only enlarges an explicitly identified local structure', () => {
+    const grow = { action: 'growStructure', target: '3', boxes: [] };
+    const objects = [{ id: 3, name: 'Forteca' }];
+    expect(validateBuildPlan(grow, objects)).toEqual({ action: 'growStructure', target: '3' });
+    expect(validateBuildPlan(grow)).toEqual({ action: 'no_match' });
+    expect(validateBuildPlan({ ...grow, target: 'stone' }, objects)).toEqual({ action: 'no_match' });
+    expect(() => validateBuildPlan({ ...grow, boxes: [plank] }, objects)).toThrow();
+  });
   it('limits global actions to explicit known settings', () => {
     expect(validateBuildPlan({ action: 'clearBoard', boxes: [] })).toEqual({ action: 'clearBoard' });
     expect(() => validateBuildPlan({ action: 'clearBoard', boxes: [plank] })).toThrow();

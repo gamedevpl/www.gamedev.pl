@@ -203,6 +203,29 @@ try {
   assert.equal(afterSequence.night, false);
   assert.equal(afterSequence.namedBuilds.length, beforeSequence.namedBuilds.length + 1);
   console.log('Cancelled sequence: no changes; accepted sequence: day and a new tower');
+  await send('Wyczyść planszę', 'clearBoard');
+  await page.getByRole('button', { name: 'Potwierdź usunięcie' }).click();
+  await page.getByText('Plansza wyczyszczona. Możesz budować od nowa.').waitFor();
+  await send('Zbuduj małą kamienną fortecę z dziedzińcem', 'buildStructure');
+  await page.getByText(/^Budowa gotowa!/).waitFor();
+  const forts = (await inspect()).namedBuilds;
+  const fortCapture = async (label) => {
+    if (process.argv[3]) await game.locator('canvas').first().screenshot({ path: process.argv[3] + '/fort-' + label + '.png' });
+  };
+  await fortCapture('before');
+  for (const words of ['jeszcze większa forteca proszę', 'jeszcze większa']) {
+    const before = await counts();
+    const grow = await send(words, 'growStructure');
+    assert.equal(grow.target, String(forts[0].id));
+    await page.getByText(/^Powiększono budowlę/).waitFor();
+    assert.deepEqual((await inspect()).namedBuilds, forts);
+    assert.ok((await counts()).placed > before.placed);
+    const size = await game.locator('canvas').first().evaluate(() => window.__GAME_HARNESS__.metadata.lastGrowth);
+    assert.equal(size.id, forts[0].id);
+    assert.ok(size.after[0] > size.before[0] && size.after[2] > size.before[2]);
+    await fortCapture(size.after.join('x'));
+    console.log(words, size.before, '→', size.after);
+  }
 } finally {
   await browser.close();
 }

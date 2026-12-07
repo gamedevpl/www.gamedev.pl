@@ -48,6 +48,8 @@
           canAdd,
           placed: m?.placed,
           canBuildStructure,
+          canGrow: m?.canGrow === true,
+          growth: m?.lastGrowth,
           editor: m?.worldEditor === true,
           objects: m?.namedBuilds ?? [],
           completed: m?.buildsCompleted,
@@ -68,7 +70,7 @@
     refresh();
     const action = event.data?.type;
     if (!available || event.data?.revision !== revision) return;
-    const edit = ['clearBoard', 'removeBlocks', 'paintBlocks', 'setWorld'].includes(action);
+    const edit = ['clearBoard', 'removeBlocks', 'paintBlocks', 'setWorld', 'growStructure'].includes(action);
     if ((action === 'buildStructure' || (edit && window.__GAME_HARNESS__.metadata.worldEditor)) && canBuildStructure) {
       const m = window.__GAME_HARNESS__.metadata;
       pending = {

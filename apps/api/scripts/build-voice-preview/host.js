@@ -81,6 +81,13 @@ addEventListener('message', (event) => {
     const processed = ack.action !== 'buildNextBlock' && next.attempts === ack.attempts + 1;
     const applied = processed && next.completed === ack.completed + 1;
     const result = {
+      growStructure:
+        next.growth &&
+        'Powiększono budowlę z ' +
+          next.growth.before.join(' × ') +
+          ' do ' +
+          next.growth.after.join(' × ') +
+          ' klocków.',
       clearBoard: 'Plansza wyczyszczona. Możesz budować od nowa.',
       removeBlocks: 'Usunięto wskazane klocki.',
       paintBlocks: 'Zmieniono materiał wskazanych klocków.',
@@ -93,9 +100,11 @@ addEventListener('message', (event) => {
         ? result[ack.action]
         : !processed
           ? 'Projekt się zmienił.'
-          : ack.action === 'buildStructure'
-            ? 'Projekt nie zmieścił się w tym miejscu.'
-            : 'Nie udało się zastosować zmiany na tej mapie.';
+          : ack.action === 'growStructure'
+            ? 'Za mało miejsca na powiększenie tej budowli. Została w poprzednim rozmiarze.'
+            : ack.action === 'buildStructure'
+              ? 'Projekt nie zmieścił się w tym miejscu.'
+              : 'Nie udało się zastosować zmiany na tej mapie.';
     clearTimeout(ack.timer);
     acknowledgement = undefined;
     if (turn) turn.revision = next.revision;
@@ -140,7 +149,11 @@ async function interpret(current, words) {
 }
 async function applyStep(current, { action, blocks, name, value, target }) {
   if (turn !== current || current.revision !== blueprint?.revision) return false;
-  const edit = ['clearBoard', 'paintBlocks', 'removeBlocks', 'setWorld'].includes(action);
+  const edit = ['clearBoard', 'paintBlocks', 'removeBlocks', 'setWorld', 'growStructure'].includes(action);
+  if (action === 'growStructure' && (!blueprint.canGrow || !blueprint.objects.some((o) => String(o.id) === target))) {
+    status.textContent = 'Tej budowli nie można powiększyć w bieżącym podglądzie.';
+    return false;
+  }
   if (edit && !blueprint.editor) {
     status.textContent = 'Ta wersja gry obsługuje tylko budowanie.';
     return false;
