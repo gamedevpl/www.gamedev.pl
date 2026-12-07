@@ -210,7 +210,11 @@ try {
   await page.getByText(/^Budowa gotowa!/).waitFor();
   const forts = (await inspect()).namedBuilds;
   const fortCapture = async (label) => {
-    if (process.argv[3]) await game.locator('canvas').first().screenshot({ path: process.argv[3] + '/fort-' + label + '.png' });
+    if (process.argv[3])
+      await game
+        .locator('canvas')
+        .first()
+        .screenshot({ path: process.argv[3] + '/fort-' + label + '.png' });
   };
   await fortCapture('before');
   for (const words of ['jeszcze większa forteca proszę', 'jeszcze większa']) {
@@ -218,14 +222,66 @@ try {
     const grow = await send(words, 'growStructure');
     assert.equal(grow.target, String(forts[0].id));
     await page.getByText(/^Powiększono budowlę/).waitFor();
-    assert.deepEqual((await inspect()).namedBuilds, forts);
+    assert.deepEqual(
+      (await inspect()).namedBuilds.map((b) => b.id),
+      forts.map((b) => b.id),
+    );
     assert.ok((await counts()).placed > before.placed);
-    const size = await game.locator('canvas').first().evaluate(() => window.__GAME_HARNESS__.metadata.lastGrowth);
+    const size = await game
+      .locator('canvas')
+      .first()
+      .evaluate(() => window.__GAME_HARNESS__.metadata.lastGrowth);
     assert.equal(size.id, forts[0].id);
     assert.ok(size.after[0] > size.before[0] && size.after[2] > size.before[2]);
     await fortCapture(size.after.join('x'));
     console.log(words, size.before, '→', size.after);
   }
+  const originalRoof = (await inspect()).namedBuilds[0].roof;
+  const edited = await send('dodaj 4 wieżyczki i daj brame i fosę, i przesuń ją na środek', 'editStructure');
+  assert.equal(edited.target, String(forts[0].id));
+  assert.equal(edited.value, 'center');
+  for (const material of ['air', 'water']) assert.ok(edited.blocks.some((b) => b[3] === material));
+  const w = originalRoof[0].length,
+    d = originalRoof.length;
+  const water = edited.blocks.filter((b) => b[3] === 'water');
+  const wx = water.map((b) => b[0]),
+    wz = water.map((b) => b[2]);
+  const perimeter = new Set(water.map((b) => [b[0], b[2]].join(',')));
+  const moatLeft = Math.min(...wx),
+    right = Math.max(...wx),
+    front = Math.min(...wz),
+    back = Math.max(...wz);
+  for (let x = moatLeft; x <= right; x++)
+    for (const z of [front, back]) assert.ok(perimeter.has([x, z].join(',')), 'continuous moat');
+  for (let z = front; z <= back; z++)
+    for (const x of [moatLeft, right]) assert.ok(perimeter.has([x, z].join(',')), 'continuous moat');
+  for (const [cx, cz] of [
+    [0, 0],
+    [w - 1, 0],
+    [0, d - 1],
+    [w - 1, d - 1],
+  ]) {
+    assert.ok(
+      edited.blocks.some(([x, y, z, m]) => Math.abs(x - cx) <= 2 && Math.abs(z - cz) <= 2 && y >= 5 && m !== 'air'),
+      'four corner towers',
+    );
+  }
+  assert.ok(
+    edited.blocks.some(([x, y, z, m]) => Math.abs(x - (w - 1) / 2) <= 2 && z === d - 1 && y === 0 && m === 'air'),
+    'opening at ground level',
+  );
+  await page.getByRole('button', { name: 'Zastosuj przebudowę' }).click();
+  await page.getByText('Przebudowa gotowa.').waitFor();
+  const result = await game
+    .locator('canvas')
+    .first()
+    .evaluate(() => window.__GAME_HARNESS__.metadata.lastEdit);
+  assert.equal(result.id, forts[0].id);
+  assert.ok(result.water > 0);
+  assert.ok(Math.abs((result.left + result.right) / 2 - 19.5) <= 0.5);
+  assert.ok(Math.abs((result.front + result.back) / 2 - 19.5) <= 0.5);
+  await fortCapture('remodel');
+  console.log('Remodelled fortress', result);
 } finally {
   await browser.close();
 }

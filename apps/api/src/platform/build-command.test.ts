@@ -67,6 +67,52 @@ describe('voxel build plans', () => {
     expect(validateBuildPlan({ ...grow, target: 'stone' }, objects)).toEqual({ action: 'no_match' });
     expect(() => validateBuildPlan({ ...grow, boxes: [plank] }, objects)).toThrow();
   });
+  it('validates a local patch and restricts excavation to the surface layer', () => {
+    const obj = [{ id: 8, name: 'Forteca', roof: ['333', '303', '333'] }];
+    const patch = {
+      action: 'editStructure',
+      target: '8',
+      value: 'center',
+      boxes: [{ from: [-1, -1, 0], to: [-1, -1, 1], material: 'water' }],
+    };
+    expect(validateBuildPlan(patch, obj)).toEqual({
+      action: 'editStructure',
+      target: '8',
+      value: 'center',
+      blocks: [
+        [-1, -1, 0, 'water'],
+        [-1, -1, 1, 'water'],
+      ],
+    });
+    expect(validateBuildPlan(patch, [])).toEqual({ action: 'no_match' });
+    expect(() => validateBuildPlan({ ...patch, boxes: [{ ...patch.boxes[0], material: 'air' }] }, obj)).toThrow();
+    expect(() => validateBuildPlan({ ...patch, value: 'outside' }, obj)).toThrow();
+    expect(() =>
+      validateBuildPlan({ ...patch, boxes: [{ from: [0, 0, 0], to: [39, 11, 39], material: 'stone' }] }, obj),
+    ).toThrow();
+  });
+  it('mirrors four corners, joins every side of a moat and centres a front opening', () => {
+    const obj = [{ id: 1, name: 'Forteca', roof: ['33333', '30003', '33333'] }];
+    const sample = (anchor: string, from: number[], to: number[], material: string) => {
+      const result = validateBuildPlan(
+        { action: 'editStructure', target: '1', boxes: [{ anchor, from, to, material }] },
+        obj,
+      );
+      if (result.action !== 'editStructure') throw Error('Missing edit');
+      return result.blocks;
+    };
+    expect(sample('corners', [-1, 0, -1], [-1, 0, -1], 'stone')).toEqual([
+      [-1, 0, -1, 'stone'],
+      [-1, 0, 3, 'stone'],
+      [5, 0, -1, 'stone'],
+      [5, 0, 3, 'stone'],
+    ]);
+    expect(sample('border', [1, -1, 0], [1, -1, 0], 'water')).toHaveLength(20);
+    expect(sample('front', [0, 0, 0], [0, 0, 1], 'air')).toEqual([
+      [2, 0, 2, 'air'],
+      [2, 0, 1, 'air'],
+    ]);
+  });
   it('limits global actions to explicit known settings', () => {
     expect(validateBuildPlan({ action: 'clearBoard', boxes: [] })).toEqual({ action: 'clearBoard' });
     expect(() => validateBuildPlan({ action: 'clearBoard', boxes: [plank] })).toThrow();
@@ -114,6 +160,23 @@ describe('Haiku interpreter', () => {
       await expect(interpretBuildCommand(text)).resolves.toEqual({ action: 'no_match' });
     }
     expect(fetch).not.toHaveBeenCalled();
+  });
+  it('allows one correction to invalid geometry before returning it to the game', async () => {
+    vi.stubEnv('CLAUDE_API_KEY', 'test-key');
+    const reply = (to: number[]) =>
+      Response.json({
+        stop_reason: 'end_turn',
+        content: [
+          { type: 'text', text: JSON.stringify({ steps: [{ action: 'buildStructure', boxes: [{ ...plank, to }] }] }) },
+        ],
+      });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(reply([0, 10, 2]))
+      .mockResolvedValueOnce(reply([0, 0, 2]));
+    vi.stubGlobal('fetch', fetch);
+    await expect(interpretBuildCommand('Zbuduj most')).resolves.toEqual(build([plank]));
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('propagates provider failure after one request', async () => {
     vi.stubEnv('CLAUDE_API_KEY', 'test-key');

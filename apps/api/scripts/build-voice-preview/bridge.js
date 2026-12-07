@@ -70,7 +70,9 @@
     refresh();
     const action = event.data?.type;
     if (!available || event.data?.revision !== revision) return;
-    const edit = ['clearBoard', 'removeBlocks', 'paintBlocks', 'setWorld', 'growStructure'].includes(action);
+    const edit = ['clearBoard', 'removeBlocks', 'paintBlocks', 'setWorld', 'growStructure', 'editStructure'].includes(
+      action,
+    );
     if ((action === 'buildStructure' || (edit && window.__GAME_HARNESS__.metadata.worldEditor)) && canBuildStructure) {
       const m = window.__GAME_HARNESS__.metadata;
       pending = {

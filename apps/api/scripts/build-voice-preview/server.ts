@@ -14,7 +14,7 @@ const [game, bridge, host, client] = await Promise.all([
 ]);
 if (!/<\/body>/i.test(game)) throw new Error('Expected a standalone game document');
 const html = game.replace(/<\/body>/i, () => '<script>' + bridge + '</script></body>');
-const app = Fastify({ logger: false, bodyLimit: 4096 });
+const app = Fastify({ logger: false, bodyLimit: 32768 });
 const address = '127.0.0.1:4189';
 const origin = 'http://' + address;
 app.addHook('onRequest', async (request, reply) => {

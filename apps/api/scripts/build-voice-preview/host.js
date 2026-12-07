@@ -31,6 +31,9 @@ function confirmRemoval(current, action, target) {
     action === 'clearBoard'
       ? 'Wyrównać teren i usunąć budowle, przedmioty i projekt z tej mapy? Postacie i pojazdy zostaną.'
       : 'Usunąć z tej mapy: ' + name + '?';
+  const editing = action === 'editStructure';
+  if (editing) status.textContent = 'Zastosować przebudowę obiektu „' + name + '” zgodnie z poleceniem?';
+  document.querySelector('#accept-edit').textContent = editing ? 'Zastosuj przebudowę' : 'Potwierdź usunięcie';
   confirmBar.hidden = false;
   return new Promise((resolve) => {
     const finish = (answer) => {
@@ -81,6 +84,7 @@ addEventListener('message', (event) => {
     const processed = ack.action !== 'buildNextBlock' && next.attempts === ack.attempts + 1;
     const applied = processed && next.completed === ack.completed + 1;
     const result = {
+      editStructure: 'Przebudowa gotowa.',
       growStructure:
         next.growth &&
         'Powiększono budowlę z ' +
@@ -100,11 +104,13 @@ addEventListener('message', (event) => {
         ? result[ack.action]
         : !processed
           ? 'Projekt się zmienił.'
-          : ack.action === 'growStructure'
-            ? 'Za mało miejsca na powiększenie tej budowli. Została w poprzednim rozmiarze.'
-            : ack.action === 'buildStructure'
-              ? 'Projekt nie zmieścił się w tym miejscu.'
-              : 'Nie udało się zastosować zmiany na tej mapie.';
+          : ack.action === 'editStructure'
+            ? 'Przebudowa nie mieści się na wolnym terenie. Budowla pozostała na miejscu.'
+            : ack.action === 'growStructure'
+              ? 'Za mało miejsca na powiększenie tej budowli. Została w poprzednim rozmiarze.'
+              : ack.action === 'buildStructure'
+                ? 'Projekt nie zmieścił się w tym miejscu.'
+                : 'Nie udało się zastosować zmiany na tej mapie.';
     clearTimeout(ack.timer);
     acknowledgement = undefined;
     if (turn) turn.revision = next.revision;
@@ -149,7 +155,9 @@ async function interpret(current, words) {
 }
 async function applyStep(current, { action, blocks, name, value, target }) {
   if (turn !== current || current.revision !== blueprint?.revision) return false;
-  const edit = ['clearBoard', 'paintBlocks', 'removeBlocks', 'setWorld', 'growStructure'].includes(action);
+  const edit = ['clearBoard', 'paintBlocks', 'removeBlocks', 'setWorld', 'growStructure', 'editStructure'].includes(
+    action,
+  );
   if (action === 'growStructure' && (!blueprint.canGrow || !blueprint.objects.some((o) => String(o.id) === target))) {
     status.textContent = 'Tej budowli nie można powiększyć w bieżącym podglądzie.';
     return false;
@@ -180,11 +188,11 @@ async function applyStep(current, { action, blocks, name, value, target }) {
     return false;
   }
   let confirmed = false;
-  if (action === 'clearBoard' || action === 'removeBlocks') {
+  if (action === 'clearBoard' || action === 'removeBlocks' || action === 'editStructure') {
     confirmed = await confirmRemoval(current, action, target);
     if (turn !== current || current.revision !== blueprint?.revision) return false;
     if (!confirmed) {
-      status.textContent = 'Anulowano usuwanie.';
+      status.textContent = action === 'editStructure' ? 'Anulowano przebudowę.' : 'Anulowano usuwanie.';
       return false;
     }
   }
