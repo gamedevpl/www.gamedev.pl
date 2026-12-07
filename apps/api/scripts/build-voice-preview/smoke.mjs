@@ -44,7 +44,7 @@ try {
   await page.getByText('Tata dołożył jeden klocek.', { exact: true }).waitFor();
   assert.equal(await left(), initial - 1);
   await send('Tato, nie dokładaj klocka', 'no_match');
-  await page.getByText('Polecenie nie pasuje do dołożenia klocka.').waitFor();
+  await page.getByText('Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.').waitFor();
   assert.equal(await left(), initial - 1);
   console.log('Typed commands, real interpreter and blueprint:', initial, '→', await left());
 
@@ -70,6 +70,27 @@ try {
   assert.match(await status.innerText(), /Mikrofon niedostępny/);
   assert.equal(await submit.isEnabled(), true);
 
+  const counts = () =>
+    game
+      .locator('canvas')
+      .first()
+      .evaluate(() => {
+        const { castlesBuilt, castleAttempts, placed, planLeft } = window.__GAME_HARNESS__.metadata;
+        return { castlesBuilt, castleAttempts, placed, planLeft };
+      });
+  const before = await counts();
+  await send('Nie buduj zamku', 'no_match');
+  await page.getByText('Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.').waitFor();
+  assert.deepEqual(await counts(), before);
+  await send('Zbuduj zamek z klocków', 'buildCastle');
+  await page.getByText('Zamek gotowy!', { exact: true }).waitFor();
+  const after = await counts();
+  assert.equal(after.castlesBuilt, before.castlesBuilt + 1);
+  assert.equal(after.castleAttempts, before.castleAttempts + 1);
+  assert.equal(after.planLeft, before.planLeft);
+  assert.equal(after.placed - before.placed, 147);
+  if (process.argv[3]) await game.locator('canvas').first().screenshot({ path: process.argv[3] });
+  console.log('Castle built:', after.placed - before.placed, 'blocks; active blueprint preserved');
   let release;
   const delayed = new Promise((resolve) => {
     release = resolve;

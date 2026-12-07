@@ -39,7 +39,15 @@ addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow || event.origin !== 'null' || next?.type !== 'blueprint') return;
   if (typeof next.revision !== 'string' || typeof next.available !== 'boolean') return;
   if (acknowledgement && next.revision !== blueprint?.revision) {
-    status.textContent = next.left === acknowledgement.left - 1 ? 'Tata dołożył jeden klocek.' : 'Projekt się zmienił.';
+    if (acknowledgement.action === 'buildCastle' && next.attempts === acknowledgement.attempts + 1) {
+      status.textContent =
+        next.castles === acknowledgement.castles + 1 ? 'Zamek gotowy!' : 'Brakuje wolnego miejsca na zamek.';
+    } else {
+      status.textContent =
+        acknowledgement.action === 'buildNextBlock' && next.left === acknowledgement.left - 1
+          ? 'Tata dołożył jeden klocek.'
+          : 'Projekt się zmienił.';
+    }
     cancel();
   } else if (turn && next.revision !== turn.revision) {
     cancel();
@@ -62,19 +70,30 @@ async function interpret(current, words) {
     if (!response.ok) throw Error();
     const { action } = await response.json();
     if (turn !== current || current.revision !== blueprint?.revision) return;
-    if (action !== 'buildNextBlock') {
-      status.textContent = 'Polecenie nie pasuje do dołożenia klocka.';
+    if (action !== 'buildNextBlock' && action !== 'buildCastle') {
+      status.textContent = 'Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.';
+      return;
+    }
+    if (action === 'buildCastle' && !blueprint.canBuildCastle) {
+      status.textContent = 'Ta wersja gry obsługuje tylko dokładanie klocka.';
+      return;
+    }
+    if (action === 'buildNextBlock' && !blueprint.canAdd) {
+      status.textContent = 'Ten projekt jest już gotowy.';
       return;
     }
     acknowledgement = {
+      action,
+      attempts: blueprint.attempts,
+      castles: blueprint.castles,
       left: blueprint.left,
       timer: setTimeout(() => {
         acknowledgement = undefined;
-        status.textContent = 'Gra nie potwierdziła dołożenia klocka.';
+        status.textContent = 'Gra nie potwierdziła wykonania polecenia.';
         controls();
       }, 2500),
     };
-    frame.contentWindow.postMessage({ type: 'buildNextBlock', revision: current.revision }, '*');
+    frame.contentWindow.postMessage({ type: action, revision: current.revision }, '*');
   } catch {
     if (turn === current) status.textContent = 'Nie udało się sprawdzić polecenia. Spróbuj ponownie.';
   } finally {
