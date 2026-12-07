@@ -38,7 +38,7 @@ app.post('/command', async (request, reply) => {
   active = true;
   remaining--;
   try {
-    return { action: await interpretBuildCommand(text.trim()) };
+    return await interpretBuildCommand(text.trim());
   } catch {
     return reply.code(503).send({ error: 'interpreter_unavailable' });
   } finally {

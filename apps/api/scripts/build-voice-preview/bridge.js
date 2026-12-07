@@ -5,21 +5,33 @@
   let revision;
   let available = false;
   let canAdd = false;
-  let canBuildCastle = false;
+  let canBuildStructure = false;
+  let pending;
+  globalThis.gamedevBuildInput = {
+    take() {
+      const current = pending;
+      pending = undefined;
+      if (!current || performance.now() > current.expires || document.hidden) return;
+      refresh();
+      if (current.revision === revision) return current.request;
+    },
+  };
   function refresh() {
     const m = window.__GAME_HARNESS__?.metadata;
     const playing = m?.state === 'playing' && !m.picker && !m.replay;
     canAdd = playing && !m.houseDone && m.planLeft > 0;
-    canBuildCastle = playing && Number.isInteger(m.castleAttempts);
-    const valid = canAdd || canBuildCastle;
+    canBuildStructure = playing && Number.isInteger(m.buildAttempts);
+    const valid = canAdd || canBuildStructure;
     const key = JSON.stringify([
       !!valid,
       m?.town,
       m?.map,
       m?.planTotal,
+      m?.placed,
+      m?.dug,
       m?.planLeft,
-      m?.castleAttempts,
-      m?.castlesBuilt,
+      m?.buildAttempts,
+      m?.buildsCompleted,
     ]);
     if (key !== previous) {
       previous = key;
@@ -31,9 +43,10 @@
           revision,
           available,
           canAdd,
-          canBuildCastle,
-          castles: m?.castlesBuilt,
-          attempts: m?.castleAttempts,
+          placed: m?.placed,
+          canBuildStructure,
+          completed: m?.buildsCompleted,
+          attempts: m?.buildAttempts,
           left: m?.planLeft,
         },
         origin,
@@ -49,9 +62,27 @@
     if (event.source !== parent || event.origin !== origin) return;
     refresh();
     const action = event.data?.type;
-    const key = action === 'buildCastle' && canBuildCastle ? 'c' : action === 'buildNextBlock' && canAdd ? 't' : null;
-    if (!key || !available || event.data.revision !== revision) return;
+    if (!available || event.data.revision !== revision) return;
+    if (action === 'buildStructure' && canBuildStructure) {
+      const m = window.__GAME_HARNESS__.metadata;
+      pending = {
+        revision,
+        expires: performance.now() + 2000,
+        request: {
+          blocks: event.data.blocks,
+          town: m.town,
+          map: m.map,
+          left: m.planLeft,
+          placed: m.placed,
+          dug: m.dug,
+        },
+      };
+      available = false;
+      return;
+    }
+    if (action !== 'buildNextBlock' || !canAdd) return;
     available = false;
+    const key = 't';
     for (const type of ['keydown', 'keyup']) {
       window.dispatchEvent(new KeyboardEvent(type, { key, code: 'Key' + key.toUpperCase(), bubbles: true }));
     }

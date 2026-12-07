@@ -39,9 +39,11 @@ addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow || event.origin !== 'null' || next?.type !== 'blueprint') return;
   if (typeof next.revision !== 'string' || typeof next.available !== 'boolean') return;
   if (acknowledgement && next.revision !== blueprint?.revision) {
-    if (acknowledgement.action === 'buildCastle' && next.attempts === acknowledgement.attempts + 1) {
+    if (acknowledgement.action === 'buildStructure' && next.attempts === acknowledgement.attempts + 1) {
       status.textContent =
-        next.castles === acknowledgement.castles + 1 ? 'Zamek gotowy!' : 'Brakuje wolnego miejsca na zamek.';
+        next.completed === acknowledgement.completed + 1
+          ? 'Budowa gotowa! Liczba klocków: ' + (next.placed - acknowledgement.placed)
+          : 'Projekt nie zmieścił się w tym miejscu.';
     } else {
       status.textContent =
         acknowledgement.action === 'buildNextBlock' && next.left === acknowledgement.left - 1
@@ -59,7 +61,7 @@ addEventListener('message', (event) => {
 });
 async function interpret(current, words) {
   if (turn !== current) return;
-  status.textContent = 'Sprawdzam polecenie…';
+  status.textContent = 'Przygotowuję plan…';
   try {
     const response = await fetch('/command', {
       method: 'POST',
@@ -68,13 +70,13 @@ async function interpret(current, words) {
       signal: current.abort.signal,
     });
     if (!response.ok) throw Error();
-    const { action } = await response.json();
+    const { action, blocks } = await response.json();
     if (turn !== current || current.revision !== blueprint?.revision) return;
-    if (action !== 'buildNextBlock' && action !== 'buildCastle') {
-      status.textContent = 'Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.';
+    if (action !== 'buildNextBlock' && action !== 'buildStructure') {
+      status.textContent = 'Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.';
       return;
     }
-    if (action === 'buildCastle' && !blueprint.canBuildCastle) {
+    if (action === 'buildStructure' && !blueprint.canBuildStructure) {
       status.textContent = 'Ta wersja gry obsługuje tylko dokładanie klocka.';
       return;
     }
@@ -85,7 +87,8 @@ async function interpret(current, words) {
     acknowledgement = {
       action,
       attempts: blueprint.attempts,
-      castles: blueprint.castles,
+      completed: blueprint.completed,
+      placed: blueprint.placed,
       left: blueprint.left,
       timer: setTimeout(() => {
         acknowledgement = undefined;
@@ -93,7 +96,7 @@ async function interpret(current, words) {
         controls();
       }, 2500),
     };
-    frame.contentWindow.postMessage({ type: action, revision: current.revision }, '*');
+    frame.contentWindow.postMessage({ type: action, blocks, revision: current.revision }, '*');
   } catch {
     if (turn === current) status.textContent = 'Nie udało się sprawdzić polecenia. Spróbuj ponownie.';
   } finally {

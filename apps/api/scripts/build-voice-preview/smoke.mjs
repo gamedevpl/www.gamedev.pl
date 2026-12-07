@@ -8,8 +8,14 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 720, height: 640 } });
-  page.setDefaultTimeout(25000);
+  page.setDefaultTimeout(55000);
   await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const response = await fetch(...args);
+      if (args[0] === '/command') window.testDecision = await response.clone().json();
+      return response;
+    };
     window.SpeechRecognition = class {
       start() {
         window.testRecognition = this;
@@ -36,15 +42,20 @@ try {
   const initial = await left();
   async function send(text, action) {
     await page.getByRole('textbox').fill(text);
-    const response = page.waitForResponse((r) => r.url().endsWith('/command'));
+    await page.evaluate(() => {
+      window.testDecision = undefined;
+    });
     await submit.click();
-    assert.deepEqual(await (await response).json(), { action });
+    await page.waitForFunction(() => window.testDecision !== undefined);
+    const decision = await page.evaluate(() => window.testDecision);
+    assert.equal(decision.action, action, JSON.stringify(decision).slice(0, 180));
+    return decision;
   }
   await send('Tato, dołóż następny klocek', 'buildNextBlock');
   await page.getByText('Tata dołożył jeden klocek.', { exact: true }).waitFor();
   assert.equal(await left(), initial - 1);
   await send('Tato, nie dokładaj klocka', 'no_match');
-  await page.getByText('Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.').waitFor();
+  await page.getByText('Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.').waitFor();
   assert.equal(await left(), initial - 1);
   console.log('Typed commands, real interpreter and blueprint:', initial, '→', await left());
 
@@ -75,22 +86,40 @@ try {
       .locator('canvas')
       .first()
       .evaluate(() => {
-        const { castlesBuilt, castleAttempts, placed, planLeft } = window.__GAME_HARNESS__.metadata;
-        return { castlesBuilt, castleAttempts, placed, planLeft };
+        const { buildsCompleted, buildAttempts, placed, planLeft } = window.__GAME_HARNESS__.metadata;
+        return { buildsCompleted, buildAttempts, placed, planLeft };
       });
-  const before = await counts();
-  await send('Nie buduj zamku', 'no_match');
-  await page.getByText('Spróbuj „Zbuduj zamek” albo „Dołóż klocek”.').waitFor();
-  assert.deepEqual(await counts(), before);
-  await send('Zbuduj zamek z klocków', 'buildCastle');
-  await page.getByText('Zamek gotowy!', { exact: true }).waitFor();
-  const after = await counts();
-  assert.equal(after.castlesBuilt, before.castlesBuilt + 1);
-  assert.equal(after.castleAttempts, before.castleAttempts + 1);
-  assert.equal(after.planLeft, before.planLeft);
-  assert.equal(after.placed - before.placed, 147);
-  if (process.argv[3]) await game.locator('canvas').first().screenshot({ path: process.argv[3] });
-  console.log('Castle built:', after.placed - before.placed, 'blocks; active blueprint preserved');
+  const start = await counts();
+  await send('Nie buduj mostu', 'no_match');
+  await page.getByText('Powiedz, co chcesz zbudować, albo poproś o dołożenie klocka.').waitFor();
+  assert.deepEqual(await counts(), start);
+  const geometries = [];
+  for (const [name, words] of [
+    ['most', 'Zbuduj most'],
+    ['latarnia', 'Zbuduj wysoką czerwono-białą latarnię morską z żółtym światłem'],
+  ]) {
+    const before = await counts();
+    const { blocks } = await send(words, 'buildStructure');
+    await page.getByText('Budowa gotowa! Liczba klocków: ' + blocks.length, { exact: true }).waitFor();
+    const after = await counts();
+    assert.equal(after.buildsCompleted, before.buildsCompleted + 1);
+    assert.equal(after.buildAttempts, before.buildAttempts + 1);
+    assert.equal(after.planLeft, before.planLeft);
+    assert.equal(after.placed - before.placed, blocks.length);
+    geometries.push(
+      blocks
+        .map((b) => b.slice(0, 3).join(','))
+        .sort()
+        .join(';'),
+    );
+    if (process.argv[3])
+      await game
+        .locator('canvas')
+        .first()
+        .screenshot({ path: process.argv[3] + '/' + name + '.png' });
+    console.log(name, blocks.length, 'placed blocks', [...new Set(blocks.map((b) => b[3]))]);
+  }
+  assert.notEqual(geometries[0], geometries[1]);
   let release;
   const delayed = new Promise((resolve) => {
     release = resolve;
