@@ -3,6 +3,7 @@ import {
   CATALOG_TOUCH_VALUES,
   type CatalogOrientation,
   type CatalogTouch,
+  type GamePublisherIdentity,
 } from '@gamedevpl/contract';
 
 /** The orientation a game was designed for; 'any' unless its spec says otherwise. */
@@ -72,6 +73,8 @@ export interface PublishedGame {
   title: string;
   html: string;
   orientation?: CatalogOrientation;
+  // The legal publisher a game declares in GAME.json.
+  publisher?: GamePublisherIdentity;
 }
 
 // The catalog and published games are served by our own API (which reads the —

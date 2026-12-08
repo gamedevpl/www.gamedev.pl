@@ -86,6 +86,32 @@ describe('renderShareMeta', () => {
     expect(meta.tags).toContain('content="Flight combat · play in your browser"');
   });
 
+  it('names a declared publisher for crawlers, escaped inside the script', () => {
+    const meta = renderShareMeta({
+      entry: entry({ title: 'Neon </script><b>' }),
+      origin: 'https://www.gamedev.pl',
+      publisher: {
+        legalName: 'TANCZYK Grzegorz Tańczyk',
+        legalNameEn: 'TANCZYK Grzegorz Tanczyk',
+        registrationNumber: '5361755484',
+        registeredAddress: 'ul. Zawodzie 20, 80-726 Gdańsk',
+      },
+    });
+    expect(meta.tags).toContain('<meta name="author" content="TANCZYK Grzegorz Tanczyk" />');
+    const ld = meta.tags.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    expect(ld).toBeDefined();
+    expect(ld).not.toContain('</script>');
+    const data = JSON.parse(ld!) as { name: string; publisher: Record<string, string> };
+    expect(data.name).toBe('Neon </script><b>');
+    expect(data.publisher).toMatchObject({ legalName: 'TANCZYK Grzegorz Tańczyk', taxID: '5361755484' });
+  });
+
+  it('adds no publisher markup without a declaration', () => {
+    const meta = renderShareMeta({ entry: entry(), origin: 'https://www.gamedev.pl' });
+    expect(meta.tags).not.toContain('application/ld+json');
+    expect(meta.tags).not.toContain('name="author"');
+  });
+
   it('falls back to a small card when there is no screenshot', () => {
     const meta = renderShareMeta({
       entry: entry({ media: null }),
@@ -302,6 +328,35 @@ describe('createSharePreviewShell', () => {
       } as never,
     });
     expect(await shell({ url: '/play/sky-duel' })).toContain('<title>Sky Duel — gamedev.pl</title>');
+  });
+
+  it("names a store-lane game's declared publisher", async () => {
+    const spec = '---\ntitle: Sky Duel\nslug: sky-duel\ngenre: flight\ncontrols: keys\nstatus: published\n---\n';
+    const gameJson = JSON.stringify({
+      publisher: {
+        legalName: 'Firma Sp. z o.o.',
+        legalNameEn: 'Firma LLC',
+        registrationNumber: '1234567890',
+        registeredAddress: 'ul. Długa 1, 00-001 Warszawa',
+      },
+    });
+    const shell = createSharePreviewShell({
+      readIndexHtml: async () => SHELL,
+      getCatalogEntry: async () => null,
+      isShareable: async () => true,
+      store: {
+        getPublication: async () => ({ slug: 'sky-duel', state: 'published', currentVersion: 'v1' }),
+        getCatalogEnrichment: async () => null,
+      } as never,
+      gamesStore: {
+        getSourceFile: async (_slug: string, _version: string, path: string) =>
+          path === 'GAME.json' ? gameJson : spec,
+        getDerivedArtifact: async () => null,
+      } as never,
+    });
+    const html = await shell({ url: '/play/sky-duel' });
+    expect(html).toContain('<meta name="author" content="Firma LLC" />');
+    expect(html).toContain('"taxID":"1234567890"');
   });
 
   it('shares one render between concurrent requests for a slug', async () => {

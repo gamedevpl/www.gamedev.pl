@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CatalogLinks } from '@gamedevpl/contract';
+import type { CatalogLinks, GamePublisherIdentity } from '@gamedevpl/contract';
 import {
   gamePageHandle,
   isPlatformAuthor,
@@ -14,6 +14,7 @@ import { useAgentBridge } from './useAgentBridge.js';
 import { GameFrame } from './GameFrame.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { HowToPlayPanel } from './HowToPlayPanel.js';
+import { PublisherPanel } from './PublisherPanel.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
 import { resolveControlRows } from './howToPlay.js';
@@ -100,6 +101,11 @@ type GameTheaterProps = {
   submittedBy?: string | null;
   /** When set, the byline links to `/:handle`. */
   creatorHandle?: string | null;
+  /**
+   * The legal publisher a game declares. When set it replaces the byline
+   * and opens the Publisher card, so the page names the business behind the game.
+   */
+  publisher?: GamePublisherIdentity | null;
   // Catalog links when known; otherwise read from the public game page.
   links?: CatalogLinks | null;
   /**
@@ -136,6 +142,7 @@ export function GameTheater({
   reportSlug,
   submittedBy = null,
   creatorHandle = null,
+  publisher: publisherProp = null,
   links,
   controls,
   touch = null,
@@ -148,6 +155,7 @@ export function GameTheater({
   const moreRef = useRef<HTMLDivElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
+  const [publisherOpen, setPublisherOpen] = useState(false);
   // Agent mode; see docs/agent-play-mode.md.
   const agentModeKey = reportSlug ?? 'draft';
 
@@ -174,6 +182,9 @@ export function GameTheater({
   useScreenWakeLock(true);
 
   const [loadedOrientation, setLoadedOrientation] = useState<CatalogOrientation | null>(null);
+  // A slug-sourced theater learns the publisher only once the game document loads.
+  const [loadedPublisher, setLoadedPublisher] = useState<GamePublisherIdentity | null>(null);
+  const publisher = publisherProp ?? loadedPublisher;
   const effectiveOrientation: CatalogOrientation = orientation !== 'any' ? orientation : (loadedOrientation ?? 'any');
   const rotateHint = useOrientationMismatch(effectiveOrientation);
 
@@ -200,6 +211,8 @@ export function GameTheater({
   // stable identity and the listener below does not need re-binding on every toggle.
   const howToOpenRef = useRef(howToOpen);
   howToOpenRef.current = howToOpen;
+  const publisherOpenRef = useRef(publisherOpen);
+  publisherOpenRef.current = publisherOpen;
   const moreOpenRef = useRef(moreOpen);
   moreOpenRef.current = moreOpen;
 
@@ -236,13 +249,22 @@ export function GameTheater({
     frameRef.current?.contentWindow?.focus();
   }, []);
 
+  const closePublisher = useCallback(() => {
+    setPublisherOpen(false);
+    frameRef.current?.contentWindow?.focus();
+  }, []);
+
   const escapeOrExit = useCallback(() => {
     if (howToOpenRef.current) {
       closeHowTo();
       return;
     }
+    if (publisherOpenRef.current) {
+      closePublisher();
+      return;
+    }
     requestExit();
-  }, [requestExit, closeHowTo]);
+  }, [requestExit, closeHowTo, closePublisher]);
 
   // Fullscreen buys back the browser chrome — on a phone that's a third of the
   // screen. Unsupported on iPhone Safari, where `fullscreenEnabled` is false and
@@ -352,6 +374,7 @@ export function GameTheater({
     // A card left open there cannot be reopened from anywhere, and reappears unbidden
     // when fullscreen ends.
     setHowToOpen(false);
+    setPublisherOpen(false);
     setChromeIdle(true);
   }, [fullscreen]);
 
@@ -400,6 +423,10 @@ export function GameTheater({
           closeHowTo();
           return;
         }
+        if (publisherOpenRef.current) {
+          closePublisher();
+          return;
+        }
         if (moreOpenRef.current) {
           setMoreOpen(false);
           return;
@@ -409,7 +436,7 @@ export function GameTheater({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [requestExit, closeHowTo, notePlayerActivity]);
+  }, [requestExit, closeHowTo, closePublisher, notePlayerActivity]);
 
   // Close the overflow menu on an outside tap — phones have no hover to dismiss it.
   // Same-document chrome uses pointerdown here. Taps on the sandboxed game are
@@ -594,7 +621,24 @@ export function GameTheater({
             <h2 className="theater-title">
               <span className="theater-title-text">{displayTitle}</span>
               <span className="theater-author">
-                {authorLink ? (
+                {publisher ? (
+                  <>
+                    {t('player.byAuthorPrefix')}
+                    <button
+                      type="button"
+                      className="theater-author-button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setPublisherOpen(true);
+                      }}
+                      aria-haspopup="dialog"
+                      aria-expanded={publisherOpen}
+                      title={t('player.publisher.open')}
+                    >
+                      {publisher.legalNameEn}
+                    </button>
+                  </>
+                ) : authorLink ? (
                   <>
                     {t('player.byAuthorPrefix')}
                     <a className="theater-author-link" href={authorLink}>
@@ -690,6 +734,21 @@ export function GameTheater({
                     </>
                   )}
                   {howToPlayControl('theater-menu-item howto-menu', 'more')}
+                  {publisher ? (
+                    <button
+                      type="button"
+                      className="theater-menu-item"
+                      role="menuitem"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setPublisherOpen(true);
+                      }}
+                    >
+                      <PixelIcon name="folder" size={13} />
+                      <span className="btn-label">{t('player.publisher.menu')}</span>
+                    </button>
+                  ) : null}
                   {agentAvailable ? (
                     <button
                       type="button"
@@ -805,6 +864,7 @@ export function GameTheater({
             agentBridge={agentBridge ?? null}
             agentBridgePending={agentBridge === undefined}
             onOrientation={setLoadedOrientation}
+            onPublisher={setLoadedPublisher}
           />
         ) : agentBridge === undefined ? (
           <GameLoadScreen onExit={onExit} />
@@ -862,6 +922,9 @@ export function GameTheater({
         padButtons={player.controls?.padButtons ?? []}
         onClose={closeHowTo}
       />
+      {publisher ? (
+        <PublisherPanel open={publisherOpen} publisher={publisher} gameTitle={displayTitle} onClose={closePublisher} />
+      ) : null}
     </section>
   );
 }

@@ -1,7 +1,9 @@
 // Link previews for shared game links: unfurlers never run the SPA.
 
 import { attachCatalogEnrichment } from '../catalog/catalog-enricher.js';
+import type { GamePublisherIdentity } from '@gamedevpl/contract';
 import { catalogEntryFromSpec, type CatalogGameEntry } from '../catalog/github-client.js';
+import { parseGamePublisher } from '../catalog/game-publisher.js';
 import type { GamesStore } from '../delivery/games-store.js';
 import { PLATFORM_HANDLE, RESERVED_HANDLES } from './creator-profile.js';
 import { canonicalAppBaseUrl } from './canonical-app-url.js';
@@ -70,10 +72,36 @@ export interface ShareMetaInput {
   entry: Pick<CatalogGameEntry, 'slug' | 'title' | 'genre' | 'tagline' | 'media'>;
   // `https://host`, no trailing slash.
   origin: string;
+  // The game's declared legal publisher, when it declares one.
+  publisher?: GamePublisherIdentity | null;
+}
+
+// JSON inside <script>: `<` would let a value close the element.
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+}
+
+// schema.org markup naming the legal publisher, for crawlers that verify ownership.
+function publisherJsonLd(entry: ShareMetaInput['entry'], url: string, publisher: GamePublisherIdentity): string {
+  return `<script type="application/ld+json">${scriptJson({
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: entry.title,
+    url,
+    author: { '@type': 'Organization', name: publisher.legalNameEn },
+    publisher: {
+      '@type': 'Organization',
+      name: publisher.legalNameEn,
+      legalName: publisher.legalName,
+      alternateName: publisher.legalNameEn,
+      taxID: publisher.registrationNumber,
+      address: publisher.registeredAddress,
+    },
+  })}</script>`;
 }
 
 // Title and meta tags for one game, every value escaped.
-export function renderShareMeta({ entry, origin }: ShareMetaInput): { title: string; tags: string } {
+export function renderShareMeta({ entry, origin, publisher = null }: ShareMetaInput): { title: string; tags: string } {
   // Title and tagline are agent-authored: escape, never trust.
   const title = clip(`${entry.title} — ${SITE_NAME}`, 120);
   const description = clip(
@@ -85,13 +113,14 @@ export function renderShareMeta({ entry, origin }: ShareMetaInput): { title: str
     ? `${origin}/api/games/${encodeURIComponent(entry.slug)}/media/${encodeURIComponent(screenshot)}`
     : null;
 
+  const url = `${origin}/play/${encodeURIComponent(entry.slug)}`;
   const tags: Array<[attr: 'property' | 'name', key: string, value: string]> = [
     ['property', 'og:type', 'website'],
     ['property', 'og:site_name', SITE_NAME],
     ['property', 'og:title', entry.title],
     ['property', 'og:description', description],
     // Page-URL handles are unverified; /play/<slug> never goes stale.
-    ['property', 'og:url', `${origin}/play/${encodeURIComponent(entry.slug)}`],
+    ['property', 'og:url', url],
     ['name', 'description', description],
     ['name', 'twitter:card', image ? 'summary_large_image' : 'summary'],
     ['name', 'twitter:title', entry.title],
@@ -101,11 +130,11 @@ export function renderShareMeta({ entry, origin }: ShareMetaInput): { title: str
     tags.push(['property', 'og:image', image], ['property', 'og:image:alt', `${entry.title} gameplay`]);
     tags.push(['name', 'twitter:image', image]);
   }
+  if (publisher) tags.push(['name', 'author', publisher.legalNameEn]);
 
-  return {
-    title,
-    tags: tags.map(([attr, key, value]) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`).join('\n    '),
-  };
+  const metaTags = tags.map(([attr, key, value]) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`);
+  if (publisher) metaTags.push(publisherJsonLd(entry, url, publisher));
+  return { title, tags: metaTags.join('\n    ') };
 }
 
 // Replaces the shell title with the game's, then adds tags.
@@ -134,22 +163,31 @@ export interface SharePreviewShellOptions {
   now?: () => number;
 }
 
-// A store-lane game's entry from its published SPEC and media.
-async function storePublishedEntry(
+// What a preview renders: the catalog entry, plus a store-lane game's publisher.
+interface PreviewGame {
+  entry: CatalogGameEntry;
+  publisher: GamePublisherIdentity | null;
+}
+
+// A store-lane game's entry from its published SPEC and media, and its declared publisher.
+async function storePublishedGame(
   { store, gamesStore }: Pick<SharePreviewShellOptions, 'store' | 'gamesStore'>,
   slug: string,
-): Promise<CatalogGameEntry | typeof GAME_NOT_FOUND | null> {
+): Promise<PreviewGame | typeof GAME_NOT_FOUND | null> {
   if (!store || !gamesStore) return null;
   const publication = await store.getPublication(slug);
   if (!isPublished(publication)) return GAME_NOT_FOUND;
-  const [spec, media] = await Promise.all([
+  const [spec, media, gameJson] = await Promise.all([
     gamesStore.getSourceFile(slug, publication.currentVersion, 'SPEC.md'),
     gamesStore.getDerivedArtifact(slug, publication.currentVersion, 'media/metadata.json'),
+    // A failed read drops the publisher markup, never the preview.
+    gamesStore.getSourceFile(slug, publication.currentVersion, 'GAME.json').catch(() => null),
   ]);
   if (!spec) return null;
-  return catalogEntryFromSpec(slug, spec, (name) =>
+  const entry = catalogEntryFromSpec(slug, spec, (name) =>
     name === 'media/metadata.json' && media ? media.toString('utf8') : null,
   );
+  return entry ? { entry, publisher: parseGamePublisher(gameJson) } : null;
 }
 
 export type SharePreview = string | typeof GAME_NOT_FOUND | typeof GAME_WALLED | null;
@@ -181,17 +219,17 @@ export function createSharePreviewShell(options: SharePreviewShellOptions) {
     return true;
   }
 
-  async function lookup(slug: string): Promise<CatalogGameEntry | typeof GAME_NOT_FOUND | null | undefined> {
+  async function lookup(slug: string): Promise<PreviewGame | typeof GAME_NOT_FOUND | null | undefined> {
     // Repo first, as the catalog, game page and media route resolve it.
     let repoFailed = false;
     const repo = await options.getCatalogEntry(slug).catch(() => {
       repoFailed = true;
       return null;
     });
-    if (repo) return repo;
+    if (repo) return { entry: repo, publisher: null };
     // Undefined means over budget: answered plainly, never cached.
     if (!spendMiss()) return undefined;
-    const stored = await storePublishedEntry(options, slug);
+    const stored = await storePublishedGame(options, slug);
     // A failed repo read is not a "no".
     return stored === GAME_NOT_FOUND && repoFailed ? null : stored;
   }
@@ -199,13 +237,14 @@ export function createSharePreviewShell(options: SharePreviewShellOptions) {
   async function render(slug: string): Promise<SharePreview | undefined> {
     const raw = await lookup(slug);
     if (!raw || raw === GAME_NOT_FOUND) return raw;
+    const { publisher } = raw;
     // One game's tagline: one document, not the whole collection.
-    const entry = await attachCatalogEnrichment(raw, options.store);
+    const entry = await attachCatalogEnrichment(raw.entry, options.store);
     shell ??= options.readIndexHtml().catch((error: unknown) => {
       shell = null;
       throw error;
     });
-    return injectShareMeta(await shell, renderShareMeta({ entry, origin }));
+    return injectShareMeta(await shell, renderShareMeta({ entry, origin, publisher }));
   }
 
   async function preview(slug: string): Promise<SharePreview> {

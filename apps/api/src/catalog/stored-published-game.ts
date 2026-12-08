@@ -4,6 +4,7 @@ import type { Store } from '../platform/store.js';
 import type { GamesStore } from '../delivery/games-store.js';
 import { catalogEntryFromSpec } from './github-client.js';
 import { withGameOrientation, type CachedAssembledGame } from './assembled-game-cache.js';
+import { parseGamePublisher } from './game-publisher.js';
 
 export async function readStoredPublishedGame(options: {
   slug: string;
@@ -20,7 +21,14 @@ export async function readStoredPublishedGame(options: {
     log.error({ slug, version: publication.currentVersion }, 'published game has no stored bundle');
     return null;
   }
-  const spec = await gamesStore.getSourceFile(slug, publication.currentVersion, 'SPEC.md');
+  const [spec, gameJson] = await Promise.all([
+    gamesStore.getSourceFile(slug, publication.currentVersion, 'SPEC.md'),
+    gamesStore.getSourceFile(slug, publication.currentVersion, 'GAME.json'),
+  ]);
   const entry = spec ? catalogEntryFromSpec(slug, spec, () => null) : null;
-  return withGameOrientation({ slug, title: entry?.title || slug, html: bundle.toString('utf8') }, entry?.orientation);
+  const publisher = parseGamePublisher(gameJson);
+  return withGameOrientation(
+    { slug, title: entry?.title || slug, html: bundle.toString('utf8'), ...(publisher ? { publisher } : {}) },
+    entry?.orientation,
+  );
 }

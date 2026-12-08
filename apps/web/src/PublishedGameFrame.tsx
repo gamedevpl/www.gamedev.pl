@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GameFrame } from './GameFrame.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import type { CatalogOrientation, PublishedGame } from './catalog.js';
+import type { GamePublisherIdentity } from '@gamedevpl/contract';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
 import { PixelIcon } from './PixelIcon.js';
 import { useGameTelemetry } from './gamePlayer.js';
@@ -30,6 +31,8 @@ type PublishedGameFrameProps = {
   active?: boolean;
   agentMode?: boolean;
   onOrientation?: (orientation: CatalogOrientation | null) => void;
+  // The legal publisher the loaded game declares, or null.
+  onPublisher?: (publisher: GamePublisherIdentity | null) => void;
 };
 
 /**
@@ -51,6 +54,7 @@ export function PublishedGameFrame({
   agentBridge,
   agentBridgePending,
   onOrientation,
+  onPublisher,
 }: PublishedGameFrameProps) {
   const { t } = useTranslation();
   const [gameTitle, setGameTitle] = useState<string>(title);
@@ -91,7 +95,8 @@ export function PublishedGameFrame({
   useEffect(() => {
     if (game?.title) setGameTitle(game.title);
     onOrientation?.(game?.orientation ?? null);
-  }, [game, onOrientation]);
+    onPublisher?.(game?.publisher ?? null);
+  }, [game, onOrientation, onPublisher]);
 
   if (error) {
     return (

@@ -283,6 +283,17 @@
       "policyLabel": "Polityka agenta",
       "runPolicy": "Uruchom politykę",
       "policyRunning": "Działa…"
+    },
+    "publisher": {
+      "title": "Wydawca",
+      "lead": "Wydawcą gry {{game}} jest:",
+      "legalName": "Pełna nazwa firmy (w języku lokalnym)",
+      "legalNameEn": "Pełna nazwa firmy (po angielsku)",
+      "registrationNumber": "Numer rejestrowy firmy",
+      "registeredAddress": "Adres siedziby firmy",
+      "menu": "Wydawca",
+      "open": "Dane wydawcy",
+      "close": "Zamknij dane wydawcy gry {{game}}"
     }
   },
   "catalog": {

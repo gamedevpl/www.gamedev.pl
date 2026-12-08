@@ -283,6 +283,17 @@
       "policyLabel": "Agent policy",
       "runPolicy": "Run policy",
       "policyRunning": "Running…"
+    },
+    "publisher": {
+      "title": "Publisher",
+      "lead": "{{game}} is published by:",
+      "legalName": "Legal business name (local language)",
+      "legalNameEn": "Legal business name (English)",
+      "registrationNumber": "Business registration number",
+      "registeredAddress": "Registered business address",
+      "menu": "Publisher",
+      "open": "Publisher details",
+      "close": "Close publisher details for {{game}}"
     }
   },
   "catalog": {

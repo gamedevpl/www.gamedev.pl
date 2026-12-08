@@ -9344,3 +9344,50 @@ button.builder-mode-selector:disabled {
   font-size: 0.76rem;
   color: var(--muted);
 }
+
+/* PUBLISHER
+   The legal publisher card (PublisherPanel). Reuses the How-to-play card; the values
+   are long (an address), so each label sits above its value, and they stay selectable
+   so a reviewer can copy a registration number. */
+.publisher-lead {
+  margin-top: 8px;
+}
+
+.publisher-rows {
+  margin: 12px 0 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.publisher-row + .publisher-row {
+  margin-top: 10px;
+}
+
+.publisher-rows dt {
+  color: var(--turquoise);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.publisher-rows dd {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.theater-author-button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -44,6 +44,7 @@ export { DELIVERY_MODES, type DeliveryMode } from './delivery-mode.js';
 export * from './delivery-paths.js';
 export { DISMISS_REASONS, type DismissReason } from './dismiss-reason.js';
 export * from './game-health.js';
+export type { GamePublisherIdentity } from './game-publisher.js';
 export type { GameProject } from './game-project.js';
 export {
   MAX_AGENT_SHOT_BYTES,

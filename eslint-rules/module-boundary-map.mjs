@@ -633,6 +633,7 @@ const FILE_BUCKET = {
   'game-play-route': 'catalog',
   'assembled-game-cache': 'catalog',
   'stored-published-game': 'catalog',
+  'game-publisher': 'catalog',
   'slug-resolver': 'catalog',
   'catalog-enricher': 'catalog',
   'catalog-tagline': 'catalog',
