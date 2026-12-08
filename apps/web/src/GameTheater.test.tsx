@@ -43,6 +43,7 @@ vi.mock('./useScreenWakeLock', () => ({
   useScreenWakeLock: () => undefined,
 }));
 
+import type { GamePublisherIdentity } from '@gamedevpl/contract';
 import { GameTheater, PLAYER_CHROME_IDLE_MS } from './GameTheater.js';
 import { resetProposeEligibilityCache } from './proposeEligibility.js';
 import { setVisitSessionForTesting, VisitSession, type WireVisitEvent } from './visitTelemetry.js';
@@ -76,6 +77,7 @@ async function draw(
   props: {
     controls?: string;
     onExit?: () => void;
+    publisher?: GamePublisherIdentity | null;
   } = {},
 ) {
   root = createRoot(container);
@@ -88,6 +90,7 @@ async function draw(
         reportSlug="brick-storm"
         onExit={props.onExit ?? (() => undefined)}
         controls={props.controls}
+        publisher={props.publisher ?? null}
       />,
     );
   });
@@ -847,5 +850,34 @@ describe('GameTheater how-to-play visit telemetry', () => {
     await click(container.querySelector('.howto-btn'));
     session.flush();
     expect(batches.flatMap((batch) => batch.events)).toEqual([]);
+  });
+});
+
+describe('GameTheater publisher', () => {
+  const publisher: GamePublisherIdentity = {
+    legalName: 'TANCZYK Grzegorz Tańczyk',
+    legalNameEn: 'TANCZYK Grzegorz Tanczyk',
+    registrationNumber: '5361755484',
+    registeredAddress: 'ul. Zawodzie 20, 80-726 Gdańsk',
+  };
+
+  it('names the declared publisher in the byline and opens its card', async () => {
+    await draw({ publisher });
+    const byline = container.querySelector('.theater-author-button') as HTMLButtonElement;
+    expect(byline.textContent).toBe('TANCZYK Grzegorz Tanczyk');
+    expect(container.querySelector('.theater-author')?.textContent).not.toContain('gamedev.pl');
+    await click(byline);
+    const card = document.body.querySelector('.publisher-card');
+    expect(card?.textContent).toContain('TANCZYK Grzegorz Tańczyk');
+    expect(card?.textContent).toContain('5361755484');
+    expect(card?.textContent).toContain('ul. Zawodzie 20, 80-726 Gdańsk');
+    await pressEscape();
+    expect(document.body.querySelector('.publisher-card')).toBeNull();
+  });
+
+  it('keeps the platform byline when no publisher is declared', async () => {
+    await draw();
+    expect(container.querySelector('.theater-author-button')).toBeNull();
+    expect(container.querySelector('.theater-author')?.textContent).toContain('gamedev.pl');
   });
 });

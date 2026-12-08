@@ -50,6 +50,7 @@ export function PublicPlayView({
       title={game.title}
       source={{ slug, loadedGame: game }}
       orientation={game.orientation}
+      publisher={game.publisher ?? null}
       reportSlug={slug}
       onExit={onExit}
     />

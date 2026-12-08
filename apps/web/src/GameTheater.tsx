@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CatalogLinks } from '@gamedevpl/contract';
+import type { CatalogLinks, GamePublisherIdentity } from '@gamedevpl/contract';
 import {
   gamePageHandle,
   isPlatformAuthor,
@@ -14,6 +14,8 @@ import { useAgentBridge } from './useAgentBridge.js';
 import { GameFrame } from './GameFrame.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { HowToPlayPanel } from './HowToPlayPanel.js';
+import { PublisherByline, PublisherMenuItem, PublisherPanel } from './PublisherPanel.js';
+import { usePublisherCard } from './usePublisherCard.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
 import { resolveControlRows } from './howToPlay.js';
@@ -100,6 +102,8 @@ type GameTheaterProps = {
   submittedBy?: string | null;
   /** When set, the byline links to `/:handle`. */
   creatorHandle?: string | null;
+  // A declared legal publisher replaces the byline and opens its card.
+  publisher?: GamePublisherIdentity | null;
   // Catalog links when known; otherwise read from the public game page.
   links?: CatalogLinks | null;
   /**
@@ -136,6 +140,7 @@ export function GameTheater({
   reportSlug,
   submittedBy = null,
   creatorHandle = null,
+  publisher = null,
   links,
   controls,
   touch = null,
@@ -198,6 +203,8 @@ export function GameTheater({
   // Escape while the How-to-play card is up must close the card, not throw the player
   // out of the game. Overlay state is read through refs so these callbacks keep a
   // stable identity and the listener below does not need re-binding on every toggle.
+  const publisherCard = usePublisherCard(publisher, frameRef, dismissMore);
+  const { closeIfOpen: closePublisherIfOpen } = publisherCard;
   const howToOpenRef = useRef(howToOpen);
   howToOpenRef.current = howToOpen;
   const moreOpenRef = useRef(moreOpen);
@@ -241,8 +248,9 @@ export function GameTheater({
       closeHowTo();
       return;
     }
+    if (closePublisherIfOpen()) return;
     requestExit();
-  }, [requestExit, closeHowTo]);
+  }, [requestExit, closeHowTo, closePublisherIfOpen]);
 
   // Fullscreen buys back the browser chrome — on a phone that's a third of the
   // screen. Unsupported on iPhone Safari, where `fullscreenEnabled` is false and
@@ -400,6 +408,7 @@ export function GameTheater({
           closeHowTo();
           return;
         }
+        if (closePublisherIfOpen()) return;
         if (moreOpenRef.current) {
           setMoreOpen(false);
           return;
@@ -409,7 +418,7 @@ export function GameTheater({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [requestExit, closeHowTo, notePlayerActivity]);
+  }, [requestExit, closeHowTo, closePublisherIfOpen, notePlayerActivity]);
 
   // Close the overflow menu on an outside tap — phones have no hover to dismiss it.
   // Same-document chrome uses pointerdown here. Taps on the sandboxed game are
@@ -594,7 +603,9 @@ export function GameTheater({
             <h2 className="theater-title">
               <span className="theater-title-text">{displayTitle}</span>
               <span className="theater-author">
-                {authorLink ? (
+                {publisherCard.publisher ? (
+                  <PublisherByline card={publisherCard} />
+                ) : authorLink ? (
                   <>
                     {t('player.byAuthorPrefix')}
                     <a className="theater-author-link" href={authorLink}>
@@ -690,6 +701,7 @@ export function GameTheater({
                     </>
                   )}
                   {howToPlayControl('theater-menu-item howto-menu', 'more')}
+                  <PublisherMenuItem card={publisherCard} />
                   {agentAvailable ? (
                     <button
                       type="button"
@@ -805,6 +817,7 @@ export function GameTheater({
             agentBridge={agentBridge ?? null}
             agentBridgePending={agentBridge === undefined}
             onOrientation={setLoadedOrientation}
+            onPublisher={publisherCard.setLoaded}
           />
         ) : agentBridge === undefined ? (
           <GameLoadScreen onExit={onExit} />
@@ -862,6 +875,7 @@ export function GameTheater({
         padButtons={player.controls?.padButtons ?? []}
         onClose={closeHowTo}
       />
+      <PublisherPanel card={publisherCard} gameTitle={displayTitle} />
     </section>
   );
 }

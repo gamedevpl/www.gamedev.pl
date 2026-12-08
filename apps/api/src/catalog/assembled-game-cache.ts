@@ -1,6 +1,13 @@
-import type { CatalogOrientation } from '@gamedevpl/contract';
+import type { CatalogOrientation, GamePublisherIdentity } from '@gamedevpl/contract';
 
-export type CachedAssembledGame = { slug: string; title: string; html: string; orientation?: CatalogOrientation };
+export type CachedAssembledGame = {
+  slug: string;
+  title: string;
+  html: string;
+  orientation?: CatalogOrientation;
+  // Declared in GAME.json; see game-publisher.ts.
+  publisher?: GamePublisherIdentity;
+};
 
 export function withGameOrientation(
   game: CachedAssembledGame,
