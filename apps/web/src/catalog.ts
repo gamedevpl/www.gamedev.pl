@@ -73,7 +73,6 @@ export interface PublishedGame {
   title: string;
   html: string;
   orientation?: CatalogOrientation;
-  // The legal publisher a game declares in GAME.json.
   publisher?: GamePublisherIdentity;
 }
 

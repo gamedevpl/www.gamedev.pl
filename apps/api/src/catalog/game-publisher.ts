@@ -8,12 +8,7 @@ function field(value: unknown): string | null {
   return flat.length > 0 && flat.length <= FIELD_MAX ? flat : null;
 }
 
-/**
- * The legal publisher a game declares in GAME.json (`publisher`), when the declaration
- * is complete. Nothing verifies it: the owner reviews it with the rest of a release
- * before approving the publish. Any malformed or partial declaration reads as none rather than failing
- * the game: the identity is an addition to the page, never a condition of playing.
- */
+// GAME.json `publisher`, unverified; partial or malformed reads as none.
 export function parseGamePublisher(gameJson: string | null | undefined): GamePublisherIdentity | null {
   if (!gameJson) return null;
   let raw: unknown;

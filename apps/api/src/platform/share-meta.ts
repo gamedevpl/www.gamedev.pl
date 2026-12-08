@@ -163,13 +163,13 @@ export interface SharePreviewShellOptions {
   now?: () => number;
 }
 
-// What a preview renders: the catalog entry, plus a store-lane game's publisher.
+// A preview's entry, plus a store-lane game's publisher.
 interface PreviewGame {
   entry: CatalogGameEntry;
   publisher: GamePublisherIdentity | null;
 }
 
-// A store-lane game's entry from its published SPEC and media, and its declared publisher.
+// A store-lane game's entry and declared publisher.
 async function storePublishedGame(
   { store, gamesStore }: Pick<SharePreviewShellOptions, 'store' | 'gamesStore'>,
   slug: string,
