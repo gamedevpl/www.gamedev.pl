@@ -60,7 +60,7 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('Do not use `GameKit.createHeroScene(...)`');
     expect(shell).toContain('bespoke `.menu({ scene(draw, view) })`');
     expect(shell).toContain('diegetic floating plaques');
-    expect(shell).toContain('--menu --out /tmp/shots-art');
+    expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
     expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
     expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
     expect(shell).toContain('Draw at native canvas resolution');
