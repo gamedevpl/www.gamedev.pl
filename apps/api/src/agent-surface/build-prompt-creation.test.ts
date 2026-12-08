@@ -25,7 +25,11 @@ describe('buildPrompt for a new game on the shell lane', () => {
       expect(shell).toContain('draw.sprite(kind, x, y, size, { seed, color, anim, t })');
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(' Then, before the first submit'));
       expect(spriteAdvice).toContain('docs/draw-surface.md');
+      expect(spriteAdvice).toContain('docs/shell-scenes.md');
+      expect(spriteAdvice).toContain('bespoke `.menu({ scene(draw, view) })` (never `GameKit.createHeroScene`)');
+      expect(spriteAdvice).toContain('bespoke diegetic HUD/action bar');
       expect(spriteAdvice).toContain('draw.terrain');
+      expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
       expect(spriteAdvice).toContain('draw.light');
       expect(spriteAdvice).toContain('draw.atmosphere');
       expect(shell.slice(shell.indexOf('- New game:'), shell.indexOf(check))).not.toMatch(

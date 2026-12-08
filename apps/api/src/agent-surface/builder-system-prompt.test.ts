@@ -56,7 +56,11 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('A new game gets an art brief and one visual check before its first preview');
     expect(shell).toContain('GameKit.spriteDefaults(GameKit.artDirection(...))');
-    expect(shell).toContain('Read `docs/draw-surface.md` in the unpacked kit');
+    expect(shell).toContain('Read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit');
+    expect(shell).toContain('Do not use `GameKit.createHeroScene(...)`');
+    expect(shell).toContain('bespoke `.menu({ scene(draw, view) })`');
+    expect(shell).toContain('diegetic floating plaques');
+    expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
     expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
     expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
     expect(shell).toContain('Draw at native canvas resolution');
