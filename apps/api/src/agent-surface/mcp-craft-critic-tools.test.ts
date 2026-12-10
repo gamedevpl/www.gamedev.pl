@@ -23,7 +23,7 @@ async function setup(overrides: Partial<CraftCriticToolsDeps> = {}) {
   await store.appendBuildShot(JOB, { data: REF_IMG, mediaType: 'image/png', label: 'creator-reference' }, 1);
   const review = vi.fn(async () => ({
     verdict: 'revise' as const,
-    scores: { controls: 4, animation: 5, readability: 6, referenceMatch: 6, uiCraft: 7 },
+    scores: { gameplay: 4, controls: 4, animation: 5, readability: 6, referenceMatch: 6, uiCraft: 7 },
     blockers: ['Taxi uses 4-way rails instead of smooth arcade steering'],
     fixes: ['Use GameKit.driveArcadeVehicle with vehicles/urban modules'],
   }));
@@ -96,9 +96,9 @@ describe('review_craft MCP tool', () => {
   it('enforces revise verdict when any score < 7 and respects env kill switch', () => {
     const normalized = normalizeCraftReview({
       verdict: 'pass',
-      scores: { controls: 6, animation: 8, readability: 8, referenceMatch: 8, uiCraft: 8 },
+      scores: { gameplay: 5, controls: 8, animation: 8, readability: 8, referenceMatch: 8, uiCraft: 8 },
       blockers: [],
-      fixes: ['Add coyote time'],
+      fixes: ['Wire crystals into bomb cooldowns and add 3-act pacing'],
     });
     expect(normalized.verdict).toBe('revise');
     expect(createCraftCriticFromEnv({ MANAGED_CRAFT_CRITIC: 'false', K_SERVICE: 'gamedev-app' })).toBeNull();

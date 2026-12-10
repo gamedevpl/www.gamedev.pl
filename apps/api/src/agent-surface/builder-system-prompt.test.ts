@@ -58,6 +58,10 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('GameKit.driveArcadeVehicle');
     expect(shell).toContain('GameKit.stepPlatformerBody');
     expect(shell).toContain('GameKit.moveWithAvoidance');
+    expect(shell).toContain('GameKit.stepGuardAlert');
+    expect(shell).toContain('GameKit.createPacingDirector');
+    expect(shell).toContain('GameKit.generateReachablePlatforms');
+    expect(shell).toContain('draw.telegraph');
     expect(shell).toContain('GameKit.createSmoothCamera');
     expect(shell).toContain('npm run --silent filmstrip');
     expect(shell).toContain('review_craft');
