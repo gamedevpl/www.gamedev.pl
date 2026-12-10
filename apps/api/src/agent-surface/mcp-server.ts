@@ -32,9 +32,8 @@ import { createRoundCardTools } from './mcp-round-card-tools.js';
 import { createShareDraftTools } from './mcp-share-draft-tools.js';
 import { createGateMediaTools } from './mcp-gate-media-tools.js';
 import { createConceptTools } from './mcp-concept-tools.js';
-import { createVisualTargetTools, type VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
-import { createCraftCriticTools } from './mcp-craft-critic-tools.js';
-import type { CraftCritic } from './craft-critic.js';
+import type { VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
+import { createOptionalManagedTools, type CraftCritic } from './mcp-craft-critic-tools.js';
 import { createManagedContextTools } from './mcp-managed-context-tools.js';
 import { MCP_HIDDEN_FROM_MANAGED } from './managed-tool-filter.js';
 import { createProposalTools, type ProposalDomain } from './mcp-proposal-tools.js';
@@ -210,9 +209,7 @@ export interface McpServerOptions {
    * mitigation). Absent Origin is allowed — coding agents are not browsers.
    */
   allowedOrigins?: string[];
-  // Image frames for managed builders' visual_target; unset refuses it.
   visualTarget?: Pick<VisualTargetToolsDeps, 'frames' | 'availability'> | null;
-  // Independent low-cost Vision Art & Feel Critic for review_craft; unset omits the tool.
   craftCritic?: CraftCritic | null;
   // Green-gate share rule, injected so Studio and share_draft agree.
   refuseShare?: (record: SubmissionRecord) => Promise<{ error: string; message: string } | null>;
@@ -1364,28 +1361,16 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
       store,
       now,
     }),
-    // Absent unless configured, so no session is offered a dead tool.
-    ...(options.visualTarget
-      ? createVisualTargetTools({
-          resolveAuth,
-          managedOpener: (ctx) => managedOpenerClaims(ctx.bearerToken),
-          store,
-          gamesStore: options.gamesStore,
-          frames: options.visualTarget.frames,
-          availability: options.visualTarget.availability,
-          agentTokenSecret,
-          now,
-        })
-      : {}),
-    ...(options.craftCritic
-      ? createCraftCriticTools({
-          resolveAuth,
-          managedOpener: (ctx) => managedOpenerClaims(ctx.bearerToken),
-          store,
-          critic: options.craftCritic,
-          now,
-        })
-      : {}),
+    ...createOptionalManagedTools({
+      resolveAuth,
+      managedOpener: (ctx) => managedOpenerClaims(ctx.bearerToken),
+      store,
+      gamesStore: options.gamesStore,
+      agentTokenSecret,
+      visualTarget: options.visualTarget,
+      craftCritic: options.craftCritic,
+      now,
+    }),
 
     ...createInboxTools({ resolveAuth, injectChannel, writePiggyback }),
     ...createProposalRoundTools({ resolveAuth, store, gamesStore: options.gamesStore, proposals: options.proposals }),

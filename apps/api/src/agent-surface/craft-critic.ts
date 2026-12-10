@@ -1,8 +1,8 @@
-// Independent low-cost Vision Art & Feel Critic (gemini-3.8-flash) for managed builds.
+// Vision Art & Feel Critic (gemini-3.8-flash) for managed builds.
 
 import { image, user, type GenAIClient } from 'genaicode';
 import { z } from 'zod';
-// eslint-disable-next-line gamedev/metered-call -- capped at 1 call per round by mcp-craft-critic-tools
+// eslint-disable-next-line gamedev/metered-call -- capped per round by review_craft
 import { createVertexClient, type VertexGenerationConfig } from '../platform/genai.js';
 
 export const CRAFT_CRITIC_DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -71,7 +71,7 @@ export interface CraftCritic {
   review(request: CraftReviewRequest): Promise<CraftReviewResult>;
 }
 
-/** Enforce strict pass bar: every axis >= 7 and zero blockers. */
+// Enforce pass bar: every axis >= 7 and zero blockers.
 export function normalizeCraftReview(raw: CraftReviewResult): CraftReviewResult {
   const s = raw.scores;
   const minScore = Math.min(s.controls, s.animation, s.readability, s.referenceMatch, s.uiCraft);

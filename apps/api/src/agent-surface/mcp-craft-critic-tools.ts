@@ -1,9 +1,12 @@
-// review_craft: independent low-cost Vision Art & Feel Critic MCP tool for managed shell builders.
+// review_craft: Vision Art & Feel Critic MCP tool for shell builders.
 
 import { carriesPixels, isJpeg, isPng } from '../platform/image-size.js';
+import type { GamesStore } from '../delivery/games-store.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
-import type { CraftCritic, CraftCriticImage } from './craft-critic.js';
+import { createCraftCriticFromEnv, type CraftCritic, type CraftCriticImage } from './craft-critic.js';
 import { opensManagedRound, type ManagedOpener } from './mcp-managed-round.js';
+import { createVisualTargetTools, type VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
+export type { CraftCritic };
 import {
   SESSION_KEY_PROP,
   toolOk,
@@ -13,7 +16,7 @@ import {
   type ToolResult,
 } from './mcp-tool-support.js';
 
-// Cost guardrail: at most 1 independent vision critic call per round (~$0.003 on gemini-3.8-flash).
+// Cap at 1 vision critic call per round (~$0.003).
 export const CRAFT_REVIEWS_PER_ROUND = 1;
 const MAX_FILMSTRIP_BYTES = 1_800 * 1024;
 const MAX_FEEL_REPORT_CHARS = 2500;
@@ -90,7 +93,7 @@ export function createCraftCriticTools(deps: CraftCriticToolsDeps): Record<strin
     }
     roundCounts.set(roundKey, used + 1);
 
-    // Attach up to 2 creator reference images from the store so the critic checks visual fidelity directly.
+    // Attach up to 2 creator reference images from the store.
     const referenceImages: CraftCriticImage[] = [];
     if (deps.store) {
       const refSummaries = await deps.store
@@ -129,7 +132,7 @@ export function createCraftCriticTools(deps: CraftCriticToolsDeps): Record<strin
         referenceImagesChecked: referenceImages.length,
       });
     } catch {
-      // Never block delivery on a transient critic model error; release the round slot.
+      // Never block delivery on critic errors; release the round slot.
       roundCounts.set(roundKey, used);
       return toolOk({
         verdict: 'pass',
@@ -202,5 +205,41 @@ export function createCraftCriticTools(deps: CraftCriticToolsDeps): Record<strin
       },
       handler,
     },
+  };
+}
+
+export function createOptionalManagedTools(deps: {
+  resolveAuth: CraftCriticToolsDeps['resolveAuth'];
+  managedOpener: CraftCriticToolsDeps['managedOpener'];
+  store: Store | undefined;
+  gamesStore: GamesStore | null | undefined;
+  agentTokenSecret: string | undefined;
+  visualTarget?: Pick<VisualTargetToolsDeps, 'frames' | 'availability'> | null;
+  craftCritic?: CraftCritic | null;
+  now?: () => number;
+}) {
+  const critic = deps.craftCritic === undefined ? createCraftCriticFromEnv() : deps.craftCritic;
+  return {
+    ...(deps.visualTarget
+      ? createVisualTargetTools({
+          resolveAuth: deps.resolveAuth,
+          managedOpener: deps.managedOpener,
+          store: deps.store,
+          gamesStore: deps.gamesStore,
+          frames: deps.visualTarget.frames,
+          availability: deps.visualTarget.availability,
+          agentTokenSecret: deps.agentTokenSecret,
+          now: deps.now,
+        })
+      : {}),
+    ...(critic
+      ? createCraftCriticTools({
+          resolveAuth: deps.resolveAuth,
+          managedOpener: deps.managedOpener,
+          store: deps.store,
+          critic,
+          now: deps.now,
+        })
+      : {}),
   };
 }

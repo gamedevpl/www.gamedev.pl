@@ -128,7 +128,6 @@ import { InMemoryStore, type Store } from './store.js';
 import { registerAgentChannelRoutes, type AgentChannelOptions } from '../agent-surface/agent-channel.js';
 import { registerMcpServerRoutes } from '../agent-surface/mcp-server.js';
 import { createVisualTargetFromEnv } from '../creation/dream-job-env.js';
-import { createCraftCriticFromEnv } from '../agent-surface/craft-critic.js';
 import { registerSubmissionRoutes, type SubmissionRoutesOptions } from '../submissions.js';
 import { mintToken } from './submission-token.js';
 import { loadReviewCandidate } from '../community/review-candidate.js';
@@ -569,7 +568,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     },
     assertDeliverableSourcePath,
     visualTarget: createVisualTargetFromEnv({ store, log: app.log }),
-    craftCritic: createCraftCriticFromEnv(),
   });
 
   await app.register(fastifyWebsocket, { options: { maxPayload: 4 * 1024 } });
