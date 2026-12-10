@@ -54,45 +54,27 @@ describe('builderSystemPrompt', () => {
   // 2026-11-27: no builder ever sent a second preview.
   it('gives a new game one visual check before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('A new game gets an art & feel brief and a dedicated Art & Feel Director polish phase');
-    expect(shell).toContain('GameKit.driveArcadeVehicle');
-    expect(shell).toContain('GameKit.stepPlatformerBody');
-    expect(shell).toContain('GameKit.moveWithAvoidance');
-    expect(shell).toContain('GameKit.stepGuardAlert');
-    expect(shell).toContain('GameKit.createPacingDirector');
-    expect(shell).toContain('GameKit.generateReachablePlatforms');
-    expect(shell).toContain('draw.telegraph');
-    expect(shell).toContain('GameKit.createSmoothCamera');
-    expect(shell).toContain('npm run --silent filmstrip');
-    expect(shell).toContain('review_craft');
-    expect(shell).toContain('GameKit.spriteDefaults(GameKit.artDirection(...))');
+    expect(shell).toContain('A new game gets one quick visual check before its first preview');
     expect(shell).toContain('Read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit');
-    expect(shell).toContain('Do not use `GameKit.createHeroScene(...)`');
-    expect(shell).toContain('bespoke `.menu({ scene(draw, view) })`');
-    expect(shell).toContain(
-      'Put ALL HUD counters and tool/action bars inside `.hud(...)`, NEVER inside `.render(...)`',
-    );
-    expect(shell).toContain('draw.plaque(x, y, w, h,');
-    expect(shell).toContain('use dark ink `#1a0e06` on bright `primary: true` buttons');
-    expect(shell).toContain('never let an old note like "capture once" override the visual polish phase');
-    expect(shell).toContain('mandatory after any menu or tagline edit');
-    expect(shell).toContain('draw.liquid(x, y, w, h,');
+    expect(shell).toContain('GameKit’s genre physics, AI, camera, and pacing helpers');
+    expect(shell).toContain('GameKit.artDirection(...)');
+    expect(shell).toContain('GameKit.spriteDefaults(...)');
+    expect(shell).toContain('bespoke `.menu({ scene(draw, view) })` (never `GameKit.createHeroScene(...)`)');
+    expect(shell).toContain('put ALL HUD and tool/action bars inside `.hud(...)` (never inside `.render(...)`)');
+    expect(shell).toContain('draw.plaque');
+    expect(shell).toContain('draw.icon');
     expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
-    expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
-    expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
     expect(shell).toContain('Draw at native canvas resolution');
-    expect(shell).toContain('do not keep patching flat `draw.rect`/`draw.poly` primitives');
+    expect(shell).toContain('rather than patching flat `draw.rect`/`draw.poly` primitives');
     expect(shell).toContain('`read` every PNG it writes (not just one)');
     expect(shell).not.toContain('no `.github/` directory');
     expect(shell).toContain('stop immediately with zero assistant text');
-    // 2026-11-28: one build captured 14 times, another fixed nothing.
-    expect(shell).toContain('never exceed three captures and two polish passes');
-    expect(shell).toContain('A check that names no defect and changes nothing is not done');
-    expect(shell).toContain('is in the language of the brief');
+    expect(shell).toContain('max two captures total');
+    expect(shell).toContain('never let extra checks block shipping a playable build');
+    expect(shell).toContain('the language of the brief');
     expect(shell).toContain('never placeholder text');
     expect(shell).toContain('every kind of object the brief names on screen');
-    expect(shell).toContain('objects enter the play area below that band');
-    expect(shell).toContain('before you stage that first preview');
+    expect(shell).toContain('objects enter below it');
     expect(shell).toContain('staging the same `CAPTURE.json` you just ran');
     expect(shell).toContain('capture only for a visual request or a new game’s first preview');
     expect(shell).not.toContain('second preview');
@@ -125,7 +107,7 @@ describe('builderSystemPrompt', () => {
       'the kickoff numbers one consultation among its opening steps, and it is required like the others',
     );
     expect(shell).toContain(
-      'right after your opening `report_progress`, before you open any kit or game file. Ask it for a plan',
+      'right after your opening `report_progress`, before you open any kit or game file. Ask it for a concise plan',
     );
     expect(shell).toContain('Do not consult it again in the round, and not at all on a revision or a gate repair');
     expect(builderSystemPrompt({ shell: false })).not.toContain('advisor');
