@@ -138,7 +138,7 @@ export function createCraftCriticTools(deps: CraftCriticToolsDeps): Record<strin
         verdict: 'pass',
         skipped: true,
         reason: 'critic_unavailable',
-        scores: { controls: 7, animation: 7, readability: 7, referenceMatch: 7, uiCraft: 7 },
+        scores: { gameplay: 7, controls: 7, animation: 7, readability: 7, referenceMatch: 7, uiCraft: 7 },
         blockers: [],
         fixes: [],
         remaining: Math.max(0, maxPerRound - used),
@@ -165,6 +165,7 @@ export function createCraftCriticTools(deps: CraftCriticToolsDeps): Record<strin
           scores: {
             type: 'object',
             properties: {
+              gameplay: { type: 'number' },
               controls: { type: 'number' },
               animation: { type: 'number' },
               readability: { type: 'number' },
