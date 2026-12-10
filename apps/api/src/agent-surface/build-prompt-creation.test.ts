@@ -54,6 +54,9 @@ describe('buildPrompt for a new game on the shell lane', () => {
     expect(buildPrompt({ ...BRIEF, feedback: 'Make it pixel art.' }, { shell: true })).toContain(
       'upgrade the rendering layer (`render.ts`/`art.ts`)',
     );
+    expect(buildPrompt({ ...BRIEF, gateRepair: { version: 'v1', report: 'smoke failed' } }, { shell: true })).toContain(
+      'without stripping or downgrading the creator’s requested artDirection',
+    );
     expect(buildPrompt(BRIEF)).toContain(rough);
     expect(buildPrompt(BRIEF)).not.toContain(check);
   });

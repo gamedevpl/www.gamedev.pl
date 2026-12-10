@@ -63,6 +63,9 @@ describe('builderSystemPrompt', () => {
       'Put ALL HUD counters and tool/action bars inside `.hud(...)`, NEVER inside `.render(...)`',
     );
     expect(shell).toContain('draw.plaque(x, y, w, h,');
+    expect(shell).toContain('use dark ink `#1a0e06` on bright `primary: true` buttons');
+    expect(shell).toContain('never let an old note like "capture once" override the visual polish phase');
+    expect(shell).toContain('mandatory after any menu or tagline edit');
     expect(shell).toContain('draw.liquid(x, y, w, h,');
     expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
     expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
