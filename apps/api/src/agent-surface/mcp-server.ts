@@ -33,6 +33,8 @@ import { createShareDraftTools } from './mcp-share-draft-tools.js';
 import { createGateMediaTools } from './mcp-gate-media-tools.js';
 import { createConceptTools } from './mcp-concept-tools.js';
 import { createVisualTargetTools, type VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
+import { createCraftCriticTools } from './mcp-craft-critic-tools.js';
+import type { CraftCritic } from './craft-critic.js';
 import { createManagedContextTools } from './mcp-managed-context-tools.js';
 import { MCP_HIDDEN_FROM_MANAGED } from './managed-tool-filter.js';
 import { createProposalTools, type ProposalDomain } from './mcp-proposal-tools.js';
@@ -210,6 +212,8 @@ export interface McpServerOptions {
   allowedOrigins?: string[];
   // Image frames for managed builders' visual_target; unset refuses it.
   visualTarget?: Pick<VisualTargetToolsDeps, 'frames' | 'availability'> | null;
+  // Independent low-cost Vision Art & Feel Critic for review_craft; unset omits the tool.
+  craftCritic?: CraftCritic | null;
   // Green-gate share rule, injected so Studio and share_draft agree.
   refuseShare?: (record: SubmissionRecord) => Promise<{ error: string; message: string } | null>;
   startImprovementRound?: (input: {
@@ -1370,6 +1374,15 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
           frames: options.visualTarget.frames,
           availability: options.visualTarget.availability,
           agentTokenSecret,
+          now,
+        })
+      : {}),
+    ...(options.craftCritic
+      ? createCraftCriticTools({
+          resolveAuth,
+          managedOpener: (ctx) => managedOpenerClaims(ctx.bearerToken),
+          store,
+          critic: options.craftCritic,
           now,
         })
       : {}),

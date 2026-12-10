@@ -54,7 +54,13 @@ describe('builderSystemPrompt', () => {
   // 2026-11-27: no builder ever sent a second preview.
   it('gives a new game one visual check before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('A new game gets an art brief and a dedicated Art & UI Director polish phase');
+    expect(shell).toContain('A new game gets an art & feel brief and a dedicated Art & Feel Director polish phase');
+    expect(shell).toContain('GameKit.driveArcadeVehicle');
+    expect(shell).toContain('GameKit.stepPlatformerBody');
+    expect(shell).toContain('GameKit.moveWithAvoidance');
+    expect(shell).toContain('GameKit.createCamera2D');
+    expect(shell).toContain('npm run --silent filmstrip');
+    expect(shell).toContain('review_craft');
     expect(shell).toContain('GameKit.spriteDefaults(GameKit.artDirection(...))');
     expect(shell).toContain('Read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit');
     expect(shell).toContain('Do not use `GameKit.createHeroScene(...)`');
