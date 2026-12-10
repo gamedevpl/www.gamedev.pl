@@ -87,17 +87,17 @@ export const KIT_ENGINE_REF_PROP = {
     'Creator Kit engineRef from get_kit. Pass on every browse/read call so a mid-round registry bump cannot mix kit revisions.',
 };
 
-// Listed and callable only under a managed-session opener bearer.
 export const MCP_MANAGED_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'visual_target',
+  'review_craft',
   'creator_notes',
   'read_play_journal',
 ]);
-// Managed-only tools whose result is a URL: shell sessions only.
-export const MCP_SHELL_ONLY_TOOLS: ReadonlySet<string> = new Set(['visual_target']);
+export const MCP_SHELL_ONLY_TOOLS: ReadonlySet<string> = new Set(['visual_target', 'review_craft']);
 
 export const MCP_VISIBLE_TOOLS = new Set([
   'visual_target',
+  'review_craft',
   'creator_notes',
   'read_play_journal',
   'create_game',

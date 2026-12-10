@@ -513,6 +513,8 @@ const FILE_BUCKET = {
   'managed-session-retention': 'agent-surface',
   'managed-session-retention-routes': 'agent-surface',
   'mcp-visual-target-tools': 'agent-surface',
+  'mcp-craft-critic-tools': 'agent-surface',
+  'craft-critic': 'agent-surface',
   'mcp-creator-notes-tools': 'agent-surface',
   'mcp-managed-round': 'agent-surface',
   'delivery-refusal-reply': 'agent-surface',

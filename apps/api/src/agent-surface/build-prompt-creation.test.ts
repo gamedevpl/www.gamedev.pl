@@ -11,7 +11,7 @@ const BRIEF: BuildBrief = {
 };
 
 describe('buildPrompt for a new game on the shell lane', () => {
-  const check = 'before the first submit, do the Art & UI Director visual check';
+  const check = 'before the first submit, do the Art & Feel Director check';
   const rough = 'even if you can see things you would rather improve';
 
   // 2026-11-27: builders end after one submit.
@@ -22,7 +22,9 @@ describe('buildPrompt for a new game on the shell lane', () => {
       expect(shell).toContain(check);
       expect(shell).toContain('compare frames against any reference image');
       expect(shell).toContain('GameKit.artDirection');
-      expect(shell).toContain('draw.sprite(kind, x, y, size, { seed, color, anim, t })');
+      expect(shell).toContain('draw.sprite(kind, x, y, size, { seed, color, facing, heading, role, anim, t })');
+      expect(shell).toContain('filmstrip');
+      expect(shell).toContain('review_craft');
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(' Then, before the first submit'));
       expect(spriteAdvice).toContain('docs/draw-surface.md');
       expect(spriteAdvice).toContain('docs/shell-scenes.md');
