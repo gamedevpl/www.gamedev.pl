@@ -11,7 +11,7 @@ const BRIEF: BuildBrief = {
 };
 
 describe('buildPrompt for a new game on the shell lane', () => {
-  const check = 'before the first submit, do the one visual check';
+  const check = 'before the first submit, do the Art & UI Director visual check';
   const rough = 'even if you can see things you would rather improve';
 
   // 2026-11-27: builders end after one submit.
@@ -27,7 +27,10 @@ describe('buildPrompt for a new game on the shell lane', () => {
       expect(spriteAdvice).toContain('docs/draw-surface.md');
       expect(spriteAdvice).toContain('docs/shell-scenes.md');
       expect(spriteAdvice).toContain('bespoke `.menu({ scene(draw, view) })` (never `GameKit.createHeroScene`)');
-      expect(spriteAdvice).toContain('bespoke diegetic HUD/action bar');
+      expect(spriteAdvice).toContain('ALL HUD/tool bars in `.hud(...)`');
+      expect(spriteAdvice).toContain('draw.plaque');
+      expect(spriteAdvice).toContain('draw.icon');
+      expect(spriteAdvice).toContain('draw.liquid');
       expect(spriteAdvice).toContain('draw.terrain');
       expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
       expect(spriteAdvice).toContain('draw.light');

@@ -54,12 +54,16 @@ describe('builderSystemPrompt', () => {
   // 2026-11-27: no builder ever sent a second preview.
   it('gives a new game one visual check before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('A new game gets an art brief and one visual check before its first preview');
+    expect(shell).toContain('A new game gets an art brief and a dedicated Art & UI Director polish phase');
     expect(shell).toContain('GameKit.spriteDefaults(GameKit.artDirection(...))');
     expect(shell).toContain('Read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit');
     expect(shell).toContain('Do not use `GameKit.createHeroScene(...)`');
     expect(shell).toContain('bespoke `.menu({ scene(draw, view) })`');
-    expect(shell).toContain('diegetic floating plaques');
+    expect(shell).toContain(
+      'Put ALL HUD counters and tool/action bars inside `.hud(...)`, NEVER inside `.render(...)`',
+    );
+    expect(shell).toContain('draw.plaque(x, y, w, h,');
+    expect(shell).toContain('draw.liquid(x, y, w, h,');
     expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
     expect(shell).toContain('draw.terrain(solidAt, x, y, w, h, { theme, version })');
     expect(shell).toContain('draw.atmosphere({ warmth, vignette, keyColor, shadowColor })');
@@ -69,13 +73,13 @@ describe('builderSystemPrompt', () => {
     expect(shell).not.toContain('no `.github/` directory');
     expect(shell).toContain('stop immediately with zero assistant text');
     // 2026-11-28: one build captured 14 times, another fixed nothing.
-    expect(shell).toContain('two captures and one fix, however the second frame looks');
+    expect(shell).toContain('never exceed three captures and two polish passes');
     expect(shell).toContain('A check that names no defect and changes nothing is not done');
     expect(shell).toContain('is in the language of the brief');
     expect(shell).toContain('never placeholder text');
     expect(shell).toContain('every kind of object the brief names on screen');
     expect(shell).toContain('objects enter the play area below that band');
-    expect(shell).toContain('Before you stage that first preview');
+    expect(shell).toContain('before you stage that first preview');
     expect(shell).toContain('staging the same `CAPTURE.json` you just ran');
     expect(shell).toContain('capture only for a visual request or a new game’s first preview');
     expect(shell).not.toContain('second preview');
