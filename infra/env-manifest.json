@@ -130,6 +130,8 @@
     "VERTEX_MODEL",
     "VERTEX_REGION",
     "WEB_ORIGIN",
+    "SPECTATOR_ARTIFACT",
+    "SPECTATOR_PUBLISHER_UID",
     "ZONE_HOST_URL"
   ],
   "secrets": {

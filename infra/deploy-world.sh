@@ -93,6 +93,7 @@ gcloud run deploy "$SERVICE" \
   --allow-unauthenticated \
   --min-instances 0 \
   --max-instances 1 \
+  --concurrency 180 \
   --cpu 2 \
   --cpu-boost \
   --memory 512Mi \

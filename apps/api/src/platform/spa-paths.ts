@@ -67,7 +67,7 @@ export function looksLikeStaticAsset(urlOrPath: string): boolean {
  * Everything else that still wants the shell boots with HTTP 404 (proper 404,
  * not a soft 200).
  */
-export function isKnownSpaShellPath(urlOrPath: string): boolean {
+export function isKnownSpaShellPath(urlOrPath: string, spectatorRoutes = false): boolean {
   const pathname = normalizePathname(urlOrPath);
 
   if (pathname === '/') return true;
@@ -113,7 +113,7 @@ export function isKnownSpaShellPath(urlOrPath: string): boolean {
     }
   }
 
-  // Fragment is not on the request line; `/join/ABC123` alone must still 200.
+  if (spectatorRoutes && /^\/watch\/knights\/[a-f0-9-]{36}$/.test(pathname)) return true;
   if (JOIN_PATTERN.test(pathname)) return true;
   if (INVITE_PATTERN.test(pathname)) return true;
 

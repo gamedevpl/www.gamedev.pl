@@ -5,7 +5,10 @@ import { isPrivateWorkspacePath } from './spa-path-kinds.js';
 import { isKnownSpaShellPath, looksLikeStaticAsset } from './spa-paths.js';
 
 // Deep links boot with 200; unknown paths, missing games and creators, 404.
-export function registerSpaShellFallback(app: FastifyInstance, options: SharePreviewShellOptions): void {
+export function registerSpaShellFallback(
+  app: FastifyInstance,
+  options: SharePreviewShellOptions & { spectatorRoutes?: boolean },
+): void {
   const previewShell = createSharePreviewShell(options);
   const { store } = options;
   const creatorStatus = store ? createCreatorShellStatus(store) : async () => null;
@@ -16,7 +19,7 @@ export function registerSpaShellFallback(app: FastifyInstance, options: SharePre
     if (looksLikeStaticAsset(request.url)) {
       return reply.status(404).send({ error: 'not found' });
     }
-    if (!isKnownSpaShellPath(request.url)) {
+    if (!isKnownSpaShellPath(request.url, options.spectatorRoutes)) {
       return reply.status(404).type('text/html').sendFile('index.html');
     }
     if (isPrivateWorkspacePath(request.url)) {

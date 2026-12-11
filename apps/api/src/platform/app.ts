@@ -89,6 +89,12 @@ import { registerGameSaveRoutes, type GameSaveRoutesOptions } from '../realtime/
 import { registerPresenceRoutes, type PresenceRoutesOptions } from '../realtime/presence.js';
 import { registerWorldRoutes, type WorldRoutesOptions } from '../realtime/worlds.js';
 import { createWorldSchemaSourceFromEnv } from '../realtime/world-source.js';
+import {
+  isSpectatorRead,
+  configuredSpectators,
+  registerSpectatorRoutes,
+  type SpectatorConfig,
+} from '../realtime/spectators.js';
 import { registerZoneRoutes, type ZoneRoutesOptions } from '../realtime/zones.js';
 import { createZoneSchemaSourceFromEnv } from '../realtime/zone-source.js';
 import { createGamesRepoClientFromEnv } from '../catalog/games-repo-client.js';
@@ -190,6 +196,7 @@ export interface BuildAppOptions {
   /** Seams for ambient presence. Note the absence of a store: it keeps nothing durable. */
   presenceRoutes?: Partial<PresenceRoutesOptions>;
   zoneRoutes?: Partial<ZoneRoutesOptions>;
+  spectators?: SpectatorConfig;
   /** Seams for written player feedback; defaults to a live catalog-backed slug gate. */
   playerFeedbackRoutes?: Omit<PlayerFeedbackRoutesOptions, 'store' | 'contentChecker'>;
   /** Seams for the nightly scorecard sweep; defaults to OIDC-or-deny-all from env. */
@@ -688,6 +695,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // separate gamedev-world host (docs/p3-zone-host-infra.md), which never sees a
   // session. With ZONE_HOST_URL unset there is no host, so the route 404s and every
   // game plays on exactly as it did — the same posture push takes without its keys.
+  const spectators = options.spectators ?? configuredSpectators();
+  registerSpectatorRoutes(app, adminUids, spectators);
   await registerZoneRoutes(app, {
     zones: createZoneSchemaSourceFromEnv(envPublishedSlugs, manifestGamesRepoClient),
     ...options.zoneRoutes,
@@ -1123,10 +1132,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // Remote MCP (BY-05): same posture as the build channel — URL-only install,
     // no site session. Auth is the round key / sessionKey verified per tool call.
     if (request.url === '/api/mcp' || request.url.startsWith('/api/mcp?')) return;
-    // The controller websocket is the one door anonymous guests may reach: a phone
-    // that scanned a QR has no session and never will. It is useless without a
-    // room token (verified in the first frame, not here), and the room it opens
-    // was created by an allowlisted host. Everything else stays walled.
+    if (spectators && !closedByRung && isSpectatorRead(request.method, request.url)) return;
     if (request.url.startsWith('/api/mp/ws')) return;
     // Pre-login arrivals stay public; role flags contain no account identifiers.
     if (request.url.startsWith('/api/telemetry/visit')) return;
@@ -1171,6 +1177,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       },
     });
     registerSpaShellFallback(app, {
+      spectatorRoutes: !!spectators,
       readIndexHtml: () => readFile(path.join(webDistDir, 'index.html'), 'utf8'),
       getCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,
       store,

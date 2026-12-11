@@ -10,6 +10,7 @@ import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
 import { isPlayVia, type PlayVia } from './visitTelemetry.js';
+import { LiveLink } from './Spectator.js';
 import { VoteWidget } from './VoteWidget.js';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
@@ -189,6 +190,7 @@ export function GamePage({
           <button type="button" className="primary-btn" onClick={play}>
             <PixelIcon name="play" size={13} /> {t('gamePage.play')}
           </button>
+          {import.meta.env.MODE === 'spectator' && slug === 'knights' && <LiveLink />}
           {entry.multiplayer ? (
             <button type="button" className="secondary-btn party-btn" onClick={playTogether}>
               <PixelIcon name="phone" size={13} /> {t('party.playTogether')}
