@@ -99,10 +99,10 @@ describe('private beta gate', () => {
     await app.close();
   });
 
-  it('the public game landing page remains walled during private beta', async () => {
+  it('only a promotional game landing page passes the wall', async () => {
     const app = await buildApp({ betaAllowedUids: ownerUid, publicPlaySlugs: 'promo-game' });
-    const res = await app.inject({ method: 'GET', url: '/api/games/promo-game/page' });
-    expect(res.statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/games/promo-game/page' })).statusCode).not.toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/games/other-game/page' })).statusCode).toBe(401);
     await app.close();
   });
 

@@ -17,7 +17,8 @@ import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import { isPublished } from '../platform/publication-state.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
-import { isPublishedEntry } from '@gamedevpl/contract';
+import { isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
+import { parseGamePublisher } from './game-publisher.js';
 
 export { extractManifestDescription, extractSpecDescription, type LocalizedGameDescription };
 
@@ -43,6 +44,8 @@ export interface GamePageResponse {
   /** First prose paragraph from SPEC.md, flattened for compact player-facing copy. */
   description: string | null;
   localizedDescription?: LocalizedGameDescription;
+  /** Legal publisher declared in GAME.json, as on the play page. */
+  publisher?: GamePublisherIdentity;
 }
 
 export interface GamePageRoutesOptions {
@@ -142,6 +145,7 @@ export async function registerGamePageRoutes(
       ? PLATFORM_HANDLE
       : (creator?.handle ?? entry.creatorHandle ?? PLATFORM_HANDLE);
     const platformAuthored = resolvedHandle === PLATFORM_HANDLE;
+    const publisher = parseGamePublisher(gameJson);
 
     return {
       entry: {
@@ -153,6 +157,7 @@ export async function registerGamePageRoutes(
       creator,
       platformAuthored,
       ...resolveGamePageDescriptions(specMd, gameJson),
+      ...(publisher ? { publisher } : {}),
     };
   }
 

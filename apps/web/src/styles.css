@@ -8402,6 +8402,23 @@ button.builder-mode-selector:disabled {
   line-height: 1.45;
 }
 
+.game-page-publisher {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.game-page-publisher dt {
+  color: var(--muted);
+}
+
+.game-page-publisher dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .game-page-state {
   max-width: 720px;
   margin: 4rem auto;

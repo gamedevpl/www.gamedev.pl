@@ -45,7 +45,7 @@ export function GamePage({
   onPlayTogether?: (game: CatalogEntry, via?: PlayVia) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { user, privateBeta } = useAuth();
+  const { user, privateBeta, publicPlaySlugs } = useAuth();
   // Only the image link needs this; buttons don't navigate away.
   const [arrivalVia] = useState(() => {
     const raw = new URLSearchParams(window.location.search).get('via');
@@ -57,6 +57,8 @@ export function GamePage({
   const [selectedScreenshotFile, setSelectedScreenshotFile] = useState<string | null>(null);
 
   const playGated = privateBeta && !user;
+  // Promotional games play anonymously via the public permalink.
+  const promotional = playGated && publicPlaySlugs.includes(slug);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,7 +112,7 @@ export function GamePage({
     return <p className="game-page-state game-page-error">{t('gamePage.error')}</p>;
   }
 
-  const { entry, creator, platformAuthored } = page;
+  const { entry, creator, platformAuthored, publisher } = page;
   const screenshots = entry.media?.screenshots ?? [];
   const primaryScreenshot = previewScreenshot(entry);
   const screenshot = screenshots.find((candidate) => candidate.file === selectedScreenshotFile) ?? primaryScreenshot;
@@ -126,6 +128,10 @@ export function GamePage({
   const description = pickGamePageDescription(page, i18n.resolvedLanguage ?? i18n.language);
 
   const play = () => {
+    if (promotional) {
+      onNavigate(playPath(slug));
+      return;
+    }
     if (playGated) {
       setAuthOpen(true);
       return;
@@ -259,6 +265,22 @@ export function GamePage({
         <section className="game-page-controls" aria-labelledby="game-page-controls-title">
           <h2 id="game-page-controls-title">{t('player.howToPlay')}</h2>
           <p>{entry.controls}</p>
+        </section>
+      ) : null}
+
+      {publisher ? (
+        <section className="game-page-controls" aria-labelledby="game-page-publisher-title">
+          <h2 id="game-page-publisher-title">{t('player.publisher.title')}</h2>
+          <dl className="game-page-publisher">
+            <dt>{t('player.publisher.legalName')}</dt>
+            <dd>{publisher.legalName}</dd>
+            <dt>{t('player.publisher.legalNameEn')}</dt>
+            <dd>{publisher.legalNameEn}</dd>
+            <dt>{t('player.publisher.registrationNumber')}</dt>
+            <dd>{publisher.registrationNumber}</dd>
+            <dt>{t('player.publisher.registeredAddress')}</dt>
+            <dd>{publisher.registeredAddress}</dd>
+          </dl>
         </section>
       ) : null}
 
