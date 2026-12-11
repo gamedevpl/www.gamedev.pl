@@ -6,7 +6,7 @@ import {
   type SimCage,
   type ZoneSchema,
 } from '@gamedevpl/zone-core';
-import { firestoreLedger, memoryLedger } from './spectator-budget.js';
+import { configuredSpectatorHost } from './spectator-budget.js';
 import { buildWorldApp } from './app.js';
 import { createGithubFiles, createGithubSimSource } from './sim-source.js';
 import { createFirestoreZoneStore, createMemoryZoneStore } from './snapshot-store.js';
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
         return null;
       }
     }),
-    spectators: { ledger: process.env.ZONE_STORE === 'memory' ? memoryLedger() : firestoreLedger() },
+    spectators: configuredSpectatorHost(),
     logger: true,
   });
 

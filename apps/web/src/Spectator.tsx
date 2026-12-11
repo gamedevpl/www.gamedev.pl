@@ -90,7 +90,7 @@ export default function Spectator({ id }: { id: string }) {
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]),
         });
         if (stopped) return;
-        // A new host waits up to 30s for the old lease, then discovery may cache a miss for 1.5s.
+        // Allow 30s for lease expiry plus 1.5s for discovery caching.
         if (response.status === 404 && (!ever || attempt > 13)) return finish('ended');
         if (response.status === 409) return finish('full');
         if (!response.ok) return retry();

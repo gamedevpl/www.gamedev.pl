@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { createNodeVmCage, mintZoneTicket } from '@gamedevpl/zone-core';
 import WebSocket from 'ws';
-import { Allowance, GRACE, memoryLedger } from './spectator-budget.js';
-import { buildWorldApp, type WorldApp } from './app.js';
+import { Allowance, configuredSpectatorHost, GRACE, memoryLedger } from './spectator-budget.js';
+import { buildWorldApp, type WorldApp, type WorldAppOptions } from './app.js';
 
 describe('prepaid viewer traffic', () => {
   const now = Date.parse('2026-01-01T23:59:00Z');
@@ -46,15 +46,25 @@ describe('spectator socket', () => {
   let server: WorldApp, url: string;
   const ticket = (player: string, scope = zone) =>
     mintZoneTicket({ slug: 'knights', zone: scope, player, expiresAt: Date.now() + 60000 }, secret);
-  async function start(limit = 10000) {
+  async function host(spectators: WorldAppOptions['spectators']) {
     server = await buildWorldApp({
       secret,
       cage: createNodeVmCage(),
       source: { load: async () => null },
       schemas: { getSchema: async () => null },
       store: { load: async () => null, save: async () => {} },
-      spectators: { ledger: memoryLedger(true), limit },
+      spectators,
     });
+  }
+  it('omits both routes until the host opts in', async () => {
+    await host(configuredSpectatorHost({}));
+    expect(server.app.hasRoute({ method: 'GET', url: '/spectators/ws' })).toBe(false);
+    expect(server.app.hasRoute({ method: 'POST', url: '/spectators/control' })).toBe(false);
+    expect(configuredSpectatorHost({ ZONE_SPECTATORS: '0' })).toBeUndefined();
+    expect(configuredSpectatorHost({ ZONE_SPECTATORS: '1', ZONE_STORE: 'memory' })).toBeDefined();
+  });
+  async function start(limit = 10000) {
+    await host({ ledger: memoryLedger(true), limit });
     url = (await server.app.listen({ host: '127.0.0.1', port: 0 })).replace('http', 'ws') + '/spectators/ws';
     const publisher = await connect('publish');
     await once(publisher, 'message');

@@ -13,6 +13,11 @@ type RecordState = {
 export type Update = (state: RecordState) => void;
 export type Ledger = (change: Update) => Promise<RecordState>;
 
+export function configuredSpectatorHost(env: NodeJS.ProcessEnv = process.env) {
+  if (env.ZONE_SPECTATORS !== '1') return;
+  return { ledger: env.ZONE_STORE === 'memory' ? memoryLedger() : firestoreLedger() };
+}
+
 export function memoryLedger(enabled = false): Ledger {
   let state: RecordState = { enabled, day: '', daily: 0 };
   return async (change) => {

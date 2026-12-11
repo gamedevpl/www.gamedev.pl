@@ -89,12 +89,7 @@ import { registerGameSaveRoutes, type GameSaveRoutesOptions } from '../realtime/
 import { registerPresenceRoutes, type PresenceRoutesOptions } from '../realtime/presence.js';
 import { registerWorldRoutes, type WorldRoutesOptions } from '../realtime/worlds.js';
 import { createWorldSchemaSourceFromEnv } from '../realtime/world-source.js';
-import {
-  isSpectatorRead,
-  configuredSpectators,
-  registerSpectatorRoutes,
-  type SpectatorConfig,
-} from '../realtime/spectators.js';
+import * as live from '../realtime/spectators.js';
 import { registerZoneRoutes, type ZoneRoutesOptions } from '../realtime/zones.js';
 import { createZoneSchemaSourceFromEnv } from '../realtime/zone-source.js';
 import { createGamesRepoClientFromEnv } from '../catalog/games-repo-client.js';
@@ -196,7 +191,7 @@ export interface BuildAppOptions {
   /** Seams for ambient presence. Note the absence of a store: it keeps nothing durable. */
   presenceRoutes?: Partial<PresenceRoutesOptions>;
   zoneRoutes?: Partial<ZoneRoutesOptions>;
-  spectators?: SpectatorConfig;
+  spectators?: live.SpectatorConfig;
   /** Seams for written player feedback; defaults to a live catalog-backed slug gate. */
   playerFeedbackRoutes?: Omit<PlayerFeedbackRoutesOptions, 'store' | 'contentChecker'>;
   /** Seams for the nightly scorecard sweep; defaults to OIDC-or-deny-all from env. */
@@ -690,13 +685,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     ...options.presenceRoutes,
   });
 
-  // Admission to authoritative zones (docs/persistent-world-plan.md P3). This service
-  // mints tickets and says where to take them; the simulation itself runs in the
-  // separate gamedev-world host (docs/p3-zone-host-infra.md), which never sees a
-  // session. With ZONE_HOST_URL unset there is no host, so the route 404s and every
-  // game plays on exactly as it did — the same posture push takes without its keys.
-  const spectators = options.spectators ?? configuredSpectators();
-  registerSpectatorRoutes(app, adminUids, spectators);
+  // gamedev-world receives tickets only (docs/p3-zone-host-infra.md).
+  const spectators = options.spectators ?? live.configuredSpectators();
+  live.registerSpectatorRoutes(app, adminUids, spectators);
   await registerZoneRoutes(app, {
     zones: createZoneSchemaSourceFromEnv(envPublishedSlugs, manifestGamesRepoClient),
     ...options.zoneRoutes,
@@ -1132,7 +1123,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // Remote MCP (BY-05): same posture as the build channel — URL-only install,
     // no site session. Auth is the round key / sessionKey verified per tool call.
     if (request.url === '/api/mcp' || request.url.startsWith('/api/mcp?')) return;
-    if (spectators && !closedByRung && isSpectatorRead(request.method, request.url)) return;
+    if (spectators && !closedByRung && live.isSpectatorRead(request.method, request.url)) return;
+    // Guest controllers prove their room token in the first frame.
     if (request.url.startsWith('/api/mp/ws')) return;
     // Pre-login arrivals stay public; role flags contain no account identifiers.
     if (request.url.startsWith('/api/telemetry/visit')) return;
