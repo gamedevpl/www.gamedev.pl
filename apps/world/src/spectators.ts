@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import rateLimit from 'fastify-rate-limit';
 import type WebSocket from 'ws';
 import { randomUUID } from 'node:crypto';
 import { verifyZoneTicket } from '@gamedevpl/zone-core';
@@ -17,7 +18,12 @@ const reasons = ['budget', 'disabled', 'expired', 'busy', 'ended', 'slow', 'prot
 function close(socket: WebSocket, reason: string) {
   socket.close(4000, reasons.includes(reason) ? reason : 'unavailable');
 }
-export function registerSpectators(app: FastifyInstance, secret: string, options: SpectatorOptions, maxPerIp: number) {
+export async function registerSpectators(
+  app: FastifyInstance,
+  secret: string,
+  options: SpectatorOptions,
+  maxPerIp: number,
+) {
   const viewers = new Set<WebSocket>();
   const outstanding = new WeakMap<WebSocket, number[]>();
   const admission = createFrameLimiter(120);
@@ -63,7 +69,9 @@ export function registerSpectators(app: FastifyInstance, secret: string, options
       until: budget?.until,
     };
   }
-  app.post('/spectators/control', async (req, reply) => {
+  await app.register(rateLimit, { global: false });
+  const controlLimits = { bodyLimit: 4096, config: { rateLimit: { max: 120, timeWindow: 60_000 } } };
+  app.post('/spectators/control', controlLimits, async (req, reply) => {
     const { ticket, enabled } = (req.body as { ticket: string; enabled?: boolean }) ?? {};
     let claims;
     try {

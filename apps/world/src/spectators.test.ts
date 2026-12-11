@@ -120,6 +120,20 @@ describe('spectator socket', () => {
     publisher.send(Buffer.concat([Buffer.of(1), full]));
     expect((await once(viewer, 'message'))[0]).toEqual(full);
   });
+  it('limits spectator control per IP without affecting health or other callers', async () => {
+    await host({ ledger: memoryLedger(true) });
+    const status = (remoteAddress: string) =>
+      server.app.inject({
+        method: 'POST',
+        url: '/spectators/control',
+        remoteAddress,
+        payload: { ticket: ticket('status', 'live-control') },
+      });
+    for (let i = 0; i < 120; i++) expect((await status('192.0.2.1')).statusCode).toBe(200);
+    expect((await status('192.0.2.1')).statusCode).toBe(429);
+    expect((await status('192.0.2.2')).statusCode).toBe(200);
+    expect((await server.app.inject({ url: '/health', remoteAddress: '192.0.2.1' })).statusCode).toBe(200);
+  });
   it('allows only the operator to stop the pilot', async () => {
     const publisher = await start();
     const control = (role: string) =>

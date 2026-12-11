@@ -98,7 +98,7 @@ export async function buildWorldApp(options: WorldAppOptions): Promise<WorldApp>
 
   await app.register(fastifyWebsocket, { options: { maxPayload: MAX_FRAME_BYTES } });
 
-  if (options.spectators) registerSpectators(app, secret, options.spectators, maxSocketsPerIp);
+  if (options.spectators) await registerSpectators(app, secret, options.spectators, maxSocketsPerIp);
   app.get('/health', async () => ({
     ok: true,
     zones: host.liveZoneCount,
