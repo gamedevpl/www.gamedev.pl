@@ -1,3 +1,4 @@
+import { registerSpectators, type SpectatorOptions } from './spectators.js';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -56,6 +57,7 @@ export interface WorldAppOptions extends Omit<ZoneHostOptions, 'secret' | 'prevS
   prevSecret?: string;
   logger?: boolean;
   maxSocketsPerIp?: number;
+  spectators?: SpectatorOptions;
 }
 
 export interface WorldApp {
@@ -96,6 +98,7 @@ export async function buildWorldApp(options: WorldAppOptions): Promise<WorldApp>
 
   await app.register(fastifyWebsocket, { options: { maxPayload: MAX_FRAME_BYTES } });
 
+  if (options.spectators) await registerSpectators(app, secret, options.spectators, maxSocketsPerIp);
   app.get('/health', async () => ({
     ok: true,
     zones: host.liveZoneCount,

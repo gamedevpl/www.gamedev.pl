@@ -316,6 +316,8 @@ jobs:
           # default pool, as before; set both only after the egress check build passes.
           GATE_WORKER_POOL: ${{ vars.GATE_WORKER_POOL }}
           GATE_EGRESS_PROXY: ${{ vars.GATE_EGRESS_PROXY }}
+          SPECTATOR_ARTIFACT: ${{ vars.SPECTATOR_ARTIFACT }}
+          SPECTATOR_PUBLISHER_UID: ${{ vars.SPECTATOR_PUBLISHER_UID }}
           ZONE_HOST_URL: ${{ vars.ZONE_HOST_URL }}
         run: |
           SECRET_MAPPINGS=()
@@ -474,6 +476,9 @@ jobs:
               ENV_VARS="${ENV_VARS}|${DREAM_VAR}=${DREAM_VAL}"
             fi
           done
+          if [ -n "$SPECTATOR_ARTIFACT" ] && [ -n "$SPECTATOR_PUBLISHER_UID" ]; then
+            ENV_VARS="${ENV_VARS}|SPECTATOR_ARTIFACT=${SPECTATOR_ARTIFACT}|SPECTATOR_PUBLISHER_UID=${SPECTATOR_PUBLISHER_UID}"
+          fi
           ZONE_HOST_URL_VAL="${ZONE_HOST_URL}"
           if [ -n "$ZONE_HOST_URL_VAL" ]; then
             ENV_VARS="${ENV_VARS}|ZONE_HOST_URL=${ZONE_HOST_URL_VAL}"

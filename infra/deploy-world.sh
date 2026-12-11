@@ -55,6 +55,11 @@ if [ -n "${ZONE_TICKET_PREV_SECRET:-}" ]; then
 fi
 joined=$(IFS=,; echo "${SECRET_MAPPINGS[*]}")
 
+WORLD_ARGS=(--set-env-vars "GAMES_REPO=${GAMES_REPO}")
+if [ "${ZONE_SPECTATORS:-}" = 1 ]; then
+  WORLD_ARGS=(--set-env-vars "GAMES_REPO=${GAMES_REPO},ZONE_SPECTATORS=1" --concurrency 180)
+fi
+
 echo "==> Deploying to Cloud Run (scale-to-zero)"
 # --min-instances 0 is the whole cost model, and it is honest only because a zone with
 # nobody in it hibernates: the last player leaving snapshots the world, drops the sim and
@@ -99,7 +104,7 @@ gcloud run deploy "$SERVICE" \
   --timeout 3600 \
   --port 8081 \
   --service-account "$RUNTIME_SA" \
-  --set-env-vars "GAMES_REPO=${GAMES_REPO}" \
+  "${WORLD_ARGS[@]}" \
   --set-secrets "$joined"
 
 echo "==> Done. The zone host is live at:"

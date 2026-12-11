@@ -6,6 +6,7 @@ import {
   type SimCage,
   type ZoneSchema,
 } from '@gamedevpl/zone-core';
+import { configuredSpectatorHost } from './spectator-budget.js';
 import { buildWorldApp } from './app.js';
 import { createGithubFiles, createGithubSimSource } from './sim-source.js';
 import { createFirestoreZoneStore, createMemoryZoneStore } from './snapshot-store.js';
@@ -24,9 +25,7 @@ const PORT = Number(process.env.PORT ?? 8081);
 const HOST = process.env.HOST ?? '0.0.0.0';
 
 async function chooseCage(): Promise<SimCage> {
-  // Production always gets the isolate, and a missing one is a refusal to start rather
-  // than a quiet downgrade — see assertProductionCage for why that matters more than
-  // staying up.
+  // Production requires isolation even if the native module is missing.
   if (process.env.NODE_ENV === 'production' || process.env.ZONE_CAGE === 'isolated-vm') {
     return createIsolatedVmCage();
   }
@@ -81,6 +80,7 @@ async function main(): Promise<void> {
         return null;
       }
     }),
+    spectators: configuredSpectatorHost(),
     logger: true,
   });
 

@@ -116,6 +116,48 @@ async function renderPage(props: Partial<Parameters<typeof GamePage>[0]> = {}) {
 }
 
 describe('GamePage', () => {
+  it('keeps the KNIGHTS preview unchanged in a standard production build', async () => {
+    const data = pageData();
+    data.entry.slug = 'knights';
+    privateBeta = true;
+    fetchGamePage.mockResolvedValue(data);
+    vi.stubEnv('MODE', 'production');
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    try {
+      await renderPage({ slug: 'knights' });
+      expect(container.querySelector('.game-page-preview')).not.toBeNull();
+      expect(container.querySelector('a[href^="/watch/"], iframe')).toBeNull();
+      expect(request).not.toHaveBeenCalled();
+      expect(playAction).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([true, false])('offers anonymous KNIGHTS spectating only during an active session (%s)', async (live) => {
+    const data = pageData();
+    data.entry.slug = 'knights';
+    privateBeta = true;
+    fetchGamePage.mockResolvedValue(data);
+    vi.stubEnv('MODE', 'spectator');
+    const id = '00000000-0000-4000-8000-000000000001';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ id: live ? id : null })),
+    );
+    try {
+      await renderPage({ slug: 'knights' });
+      const watch = container.querySelector('a[href="/watch/knights/' + id + '"]');
+      expect(Boolean(watch)).toBe(live);
+      expect(playAction).not.toHaveBeenCalled();
+      expect(container.querySelector('iframe')).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
   it('renders a compact preview page without the game, SPEC, or legacy tabs', async () => {
     await renderPage();
 
