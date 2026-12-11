@@ -30,7 +30,7 @@ export function publicPlayRequestSlug(request: FastifyRequest): string | null {
   }
 
   if (request.method !== 'GET') return null;
-  const match = path.match(/^\/api\/games\/([^/]+)(?:\/(votes|world|presence))?\/?$/);
+  const match = path.match(/^\/api\/games\/([^/]+)(?:\/(votes|world|presence|page))?\/?$/);
   if (!match?.[1]) return null;
 
   try {

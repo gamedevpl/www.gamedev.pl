@@ -372,8 +372,8 @@ export function App() {
     );
   }
 
-  // Game pages require beta access; the play permalink is the promotional exception.
-  if (route.view === 'game' && !authLoading && (!privateBeta || user)) {
+  // Game pages require beta access; promotional games stay public here too.
+  if (route.view === 'game' && !authLoading && (!privateBeta || user || publicPlaySlugs.includes(route.slug))) {
     return (
       <div className="app app--game">
         <NavHeader {...navHeader} />

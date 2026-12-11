@@ -1,6 +1,6 @@
 // Public game page client — uncredentialed aggregate read behind `/:handle/:slug`.
 
-import { normalizeCatalogEntry, type CatalogEntry } from './catalog.js';
+import { normalizeCatalogEntry, type CatalogEntry, type PublishedGame } from './catalog.js';
 import type { PublicCreatorProfile } from './creatorProfileApi.js';
 import { normalizeLocalizedDescription, type LocalizedGameDescription } from './gamePageDescription.js';
 
@@ -12,6 +12,7 @@ export interface GamePage {
   platformAuthored: boolean;
   description: string | null;
   localizedDescription?: LocalizedGameDescription;
+  publisher?: PublishedGame['publisher'];
 }
 
 export async function fetchGamePage(slug: string): Promise<GamePage> {
@@ -28,5 +29,6 @@ export async function fetchGamePage(slug: string): Promise<GamePage> {
     platformAuthored: body.platformAuthored === true,
     description: typeof body.description === 'string' ? body.description : null,
     ...(localizedDescription ? { localizedDescription } : {}),
+    ...(body.publisher ? { publisher: body.publisher } : {}),
   };
 }

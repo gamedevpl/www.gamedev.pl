@@ -11,13 +11,14 @@ import type { PlayVia } from './visitTelemetry.js';
 const fetchGamePage = vi.fn();
 let authUser: { uid: string; handle?: string } | null = null;
 let privateBeta = false;
+let publicPlaySlugs: string[] = [];
 
 vi.mock('./gamePageApi.js', () => ({
   fetchGamePage: (...args: unknown[]) => fetchGamePage(...args),
 }));
 
 vi.mock('./AuthContext.js', () => ({
-  useAuth: () => ({ user: authUser, privateBeta, refreshUser: vi.fn(), logout: vi.fn() }),
+  useAuth: () => ({ user: authUser, privateBeta, publicPlaySlugs, refreshUser: vi.fn(), logout: vi.fn() }),
 }));
 
 vi.mock('./VoteWidget.js', () => ({
@@ -78,6 +79,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
   authUser = null;
   privateBeta = false;
+  publicPlaySlugs = [];
   fetchGamePage.mockReset();
   fetchGamePage.mockResolvedValue(pageData());
   playAction = vi.fn();
@@ -215,6 +217,37 @@ describe('GamePage', () => {
 
     expect(playAction).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="auth-modal"]')).not.toBeNull();
+  });
+
+  it('sends anonymous Play on a promotional game to the public permalink', async () => {
+    privateBeta = true;
+    publicPlaySlugs = ['neon-courier'];
+    const onNavigate = vi.fn();
+    await renderPage({ onNavigate });
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('.game-page-actions .primary-btn')!.click();
+    });
+
+    expect(onNavigate).toHaveBeenCalledWith('/play/neon-courier');
+    expect(container.querySelector('[data-testid="auth-modal"]')).toBeNull();
+  });
+
+  it('shows the declared publisher', async () => {
+    fetchGamePage.mockResolvedValue(
+      pageData({
+        publisher: {
+          legalName: 'Studio Nocne',
+          legalNameEn: 'Night Studio',
+          registrationNumber: '1234567890',
+          registeredAddress: 'Main St 1, Warsaw',
+        },
+      }),
+    );
+    await renderPage();
+
+    expect(container.querySelector('.game-page-publisher')?.textContent).toContain('Night Studio');
+    expect(container.textContent).toContain('1234567890');
   });
 
   it('replaces the URL when the handle is not the owning creator', async () => {

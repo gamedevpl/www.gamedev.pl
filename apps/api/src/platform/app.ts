@@ -1110,7 +1110,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // Public creator profiles — same posture as contact/legal. Availability checks
     // stay authed (they are under /api/creators/:handle/availability and need a session).
     if (/^\/api\/creators\/[^/]+\/?(\?|$)/.test(request.url)) return;
-    // Preview media and follow counts remain public; game pages stay behind beta access.
+    // Preview media and follow counts remain public; game pages only for promotional slugs.
     // Not under the rung, though: media is the bandwidth it was pulled to stop.
     if (!closedByRung && /^\/api\/games\/[^/]+\/(follow|media)(\/[^?]*)?(\?|$)/.test(request.url)) return;
     // Internal endpoints (the Cloud Scheduler notification sweep) authenticate via
