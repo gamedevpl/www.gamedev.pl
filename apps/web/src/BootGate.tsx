@@ -7,7 +7,7 @@ import { ClosedBetaSplash } from './ClosedBetaSplash.js';
 import { APP_CHUNK_TIMEOUT_MS, withChunkTimeout } from './chunkTimeout.js';
 
 // App pulls in every surface; a walled visitor needs none.
-const Watch = lazy(() => import('./Spectator.js'));
+const Watch = import.meta.env.MODE === 'spectator' ? lazy(() => import('./Spectator.js')) : null;
 const App = lazy(() =>
   withChunkTimeout(import('./App.js'), APP_CHUNK_TIMEOUT_MS).then((module) => ({ default: module.App })),
 );
@@ -35,8 +35,7 @@ export function BootGate() {
     };
   }, []);
 
-  const watch =
-    import.meta.env.MODE === 'spectator' && /^\/watch\/knights\/([a-f0-9-]{36})\/?$/.exec(window.location.pathname);
+  const watch = Watch && /^\/watch\/knights\/([a-f0-9-]{36})\/?$/.exec(window.location.pathname);
   if (!watch && needsSession(route.view)) {
     if (loading) return <AppLoadingScreen />;
     if (privateBeta && !user) {
@@ -62,7 +61,9 @@ export function BootGate() {
         </div>
       }
     >
-      <Suspense fallback={<AppLoadingScreen />}>{watch ? <Watch key={watch[1]} id={watch[1]} /> : <App />}</Suspense>
+      <Suspense fallback={<AppLoadingScreen />}>
+        {Watch && watch ? <Watch key={watch[1]} id={watch[1]} /> : <App />}
+      </Suspense>
     </RouteChunkBoundary>
   );
 }

@@ -10,7 +10,7 @@ import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
 import { isPlayVia, type PlayVia } from './visitTelemetry.js';
-import { LiveLink } from './Spectator.js';
+import { LiveLink } from './SpectatorLink.js';
 import { VoteWidget } from './VoteWidget.js';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';

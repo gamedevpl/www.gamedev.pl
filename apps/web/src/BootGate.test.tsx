@@ -36,6 +36,12 @@ beforeEach(() => {
 });
 
 describe('BootGate', () => {
+  it('leaves spectator URLs to ordinary routing outside the rehearsal build', async () => {
+    const { text, root } = await renderAt('/watch/knights/00000000-0000-4000-8000-000000000001');
+    expect(text).toBe('app');
+    root.unmount();
+  });
+
   it('answers a walled visitor on the home page without loading the app', async () => {
     const { text, root } = await renderAt('/');
     expect(text).toBe('splash:');
