@@ -99,20 +99,12 @@ Replies carry round state as data, and each piece is worth resolving before carr
 - `stop: true` means this session can no longer change the round; what is left is wrapping
   up with the creator.
 
-## With a Creator Kit checkout
+## Checks happen on the server
 
-With a shell, the kit from `get_kit`'s `kitUrl` (checked against its `sha256`) ships scripts
-that help between deliveries:
-
-- `npm run typecheck -- <slug>` is the only local check worth running while iterating. The
-  server verifies every `mode=preview` delivery, which needs no browser, `npm ci`, capture
-  or playtest.
-- `npm run check:game -- <slug> --preview` (typecheck → smoke → build) is optional near
-  delivery when a browser is available.
-- `npm run play -- <slug> --text` is a stepped NDJSON session over stdin — a cheap way to
-  see whether an input did anything before spending a preview.
-- `npm run trace -- <slug> --accept` records `TRACE.json` for a `mode=publish` seal; the
-  full gate is only worth running right before that seal.
+Nothing needs to be downloaded or installed to build. The server verifies every
+`mode=preview` delivery itself (typecheck, smoke test, build), with no browser, package
+install, capture or playtest on your side, and `get_kit_api` and `knowledge_query` answer
+Creator Kit questions without fetching the kit.
 
 Game sources may not write `window` or `__GAME_HARNESS__` (gate check 17): register
 Agent-mode surfaces through `defineGame().ui()` / `.observation()` / `.agentApi()`, and reach
