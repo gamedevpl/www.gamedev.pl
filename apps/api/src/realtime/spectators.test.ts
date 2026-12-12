@@ -13,8 +13,7 @@ const id = randomUUID(),
 const fieldVersion = '1'.repeat(64);
 const format = 'knights-field-v1';
 const cookie = (user: string) => ({ cookie: SESSION_COOKIE_NAME + '=' + mintSessionToken(user, secret) });
-async function pilot() {
-  const store = new InMemoryStore();
+async function pilot(store = new InMemoryStore()) {
   await store.upsertUser({ uid });
   await store.upsertUser({ uid: 'g:viewer' });
   const app = await buildApp({
@@ -23,6 +22,7 @@ async function pilot() {
     betaAllowedUids: uid,
     adminUids: uid,
     opsConsole: { verifier: opsTestVerifier },
+    spendBrakeRoutes: { internalAuthVerifier: { verify: async (value) => value === 'test-push' } },
     spectators: {
       secret,
       hostUrl: 'https://world.example',
@@ -79,6 +79,48 @@ describe('KNIGHTS guest access', () => {
       await app.close();
     }
   });
+  it('routes verified spectator incidents to the host without changing platform limits', async () => {
+    const store = new InMemoryStore();
+    const app = await pilot(store);
+    const before = await store.getCreationLimits();
+    const post = (state: string, authorization = 'test-push') =>
+      app.inject({
+        method: 'POST',
+        url: '/api/internal/spend-brake',
+        headers: { authorization },
+        payload: {
+          message: {
+            data: Buffer.from(
+              JSON.stringify({
+                incident: {
+                  incident_id: 'new.1',
+                  policy_user_labels: { lanes: 'spectators' },
+                  state,
+                },
+              }),
+            ).toString('base64'),
+          },
+        },
+      });
+    try {
+      expect((await post('OPEN', 'unverified')).statusCode).toBe(401);
+      expect((await post('CLOSED')).json().paused).toEqual([]);
+      expect(fetch).not.toHaveBeenCalled();
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+      expect((await post('OPEN')).statusCode).toBe(503);
+      expect((await post('OPEN')).statusCode).toBe(503);
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ enabled: false, duplicate: false }));
+      expect((await post('OPEN')).json().paused).toEqual(['spectators']);
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ enabled: true, duplicate: true }));
+      expect((await post('OPEN')).json()).toEqual({ paused: [], reason: 'already_handled' });
+      const request = JSON.parse(String(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.body));
+      expect(verifyZoneTicket(request.ticket, secret).player).toMatch(/^brake-[a-f0-9]{64}$/);
+      expect(await store.getCreationLimits()).toEqual(before);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('separates publishing and the private operator switch', async () => {
     const app = await pilot();
     try {

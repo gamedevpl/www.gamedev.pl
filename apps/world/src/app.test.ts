@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
+import { source } from '../test/sim-source.js';
+import { memoryLedger } from './spectator-budget.js';
 import {
   createNodeVmCage,
   mintZoneTicket,
   parseZoneSchema,
   ZONE_TICKET_TTL_MS,
-  type SimSource,
   type ZoneSchema,
   type ZoneSnapshot,
   type ZoneSnapshotStore,
@@ -32,41 +33,6 @@ const SCHEMA = parseZoneSchema({
   ],
 }) as ZoneSchema;
 
-const SIM = `var __SIM_BUNDLE__ = (function () {
-  function init(seed, rng) { return { t: 0, seed: seed, r: rng(), players: [], acts: 0 }; }
-  function tick(state, events, rng) {
-    state.t++;
-    for (var i = 0; i < events.length; i++) {
-      if (events[i].k === 'join') state.players.push(events[i].slot);
-      else if (events[i].k !== 'leave') state.acts++;
-    }
-    state.r = rng();
-    return state;
-  }
-  function wake(state) { return state; }
-  return { init: init, tick: tick, wake: wake };
-})();`;
-
-/**
- * Stands in for the games repo's `shared/sim-math.ts`.
- *
- * Copied property by property rather than with `Object.assign({}, Math)`, which looks
- * equivalent and produces an empty object: every property of `Math` is non-enumerable,
- * so the spread copies nothing. The realm would then have a `Math` with no `imul`, and
- * the first thing to fail would be the seeded generator in the bootstrap — a long way
- * from the line that caused it.
- */
-const SIM_MATH = `globalThis.__SIM_MATH__ = (function () {
-  var shim = {};
-  Object.getOwnPropertyNames(Math).forEach(function (name) { shim[name] = Math[name]; });
-  shim.random = function () { throw new Error('use the rng passed into tick'); };
-  return shim;
-})();`;
-
-const source: SimSource = {
-  load: async (slug) => (slug === 'ember-watch' ? { bundleJs: SIM, simMathJs: SIM_MATH } : null),
-};
-
 function memoryStore(): ZoneSnapshotStore {
   const saved = new Map<string, ZoneSnapshot>();
   return {
@@ -89,7 +55,7 @@ afterEach(async () => {
   running = null;
 });
 
-async function startHost(options: { schemas?: Record<string, ZoneSchema> } = {}) {
+async function startHost(options: { schemas?: Record<string, ZoneSchema>; viewers?: boolean } = {}) {
   const schemas = options.schemas ?? { 'ember-watch': SCHEMA };
   const built = await buildWorldApp({
     cage: createNodeVmCage(),
@@ -97,6 +63,7 @@ async function startHost(options: { schemas?: Record<string, ZoneSchema> } = {})
     store: memoryStore(),
     schemas: { getSchema: async (slug) => schemas[slug] ?? null },
     secret: SECRET,
+    spectators: options.viewers ? { ledger: memoryLedger(true) } : undefined,
   });
   running = built;
   await built.app.listen({ port: 0, host: '127.0.0.1' });
@@ -140,6 +107,31 @@ describe('the world service', () => {
     const response = await app.inject({ method: 'GET', url: '/health' });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ ok: true, zones: 0 });
+  });
+
+  it('continues the same ordinary game after stopping spectator traffic', async () => {
+    const { app, url } = await startHost({ viewers: true });
+    const client = connect(url);
+    await client.open;
+    client.send({ t: 'hello', zone: 'ember-watch', ticket: ticketFor('player-a') });
+    await waitFor(() => client.frames.find((f) => f.t === 'welcome'));
+    await waitFor(() => client.frames.find((f) => f.t === 'delta' && JSON.stringify(f.ev).includes('"join"')));
+    const ticket = mintZoneTicket(
+      {
+        slug: 'knights',
+        zone: 'live-control',
+        player: 'brake-' + 'a'.repeat(64),
+        expiresAt: Date.now() + 60000,
+      },
+      SECRET,
+    );
+    const stopped = await app.inject({ method: 'POST', url: '/spectators/control', payload: { ticket } });
+    expect(stopped.json()).toMatchObject({ enabled: false, brake: { source: 'cloud' } });
+    client.send({ t: 'input', k: 'move', d: 'n' });
+    const move = await waitFor(() =>
+      client.frames.find((f) => f.t === 'delta' && JSON.stringify(f.ev).includes('"move"')),
+    );
+    expect(move.ev).toEqual([{ slot: 0, k: 'move', v: 'n' }]);
   });
 
   it('seats a player holding a valid ticket and hands them the world', async () => {

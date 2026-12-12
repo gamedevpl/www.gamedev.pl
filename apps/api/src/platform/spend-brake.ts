@@ -162,6 +162,7 @@ export interface SpendBrakeRoutesOptions {
   // Both default from env; unset means deny-all and no revoker.
   internalAuthVerifier?: InternalAuthVerifier;
   revokeRemoteCapture?: RemoteCaptureRevoker;
+  stopSpectators?: (incident: string) => Promise<boolean>;
 }
 
 export async function registerSpendBrakeRoutes(app: FastifyInstance, options: SpendBrakeRoutesOptions): Promise<void> {
@@ -180,6 +181,16 @@ export async function registerSpendBrakeRoutes(app: FastifyInstance, options: Sp
 
       const payload = decodePushEnvelope(request.body);
       const { lanes, incidentId, policyName, state, rawLanes, reason, quiet } = lanesFromNotification(payload);
+      // Dedicated incidents never write creation limits or pause another lane.
+      if (rawLanes === 'spectators' && state?.toLowerCase() === 'open' && incidentId) {
+        if (!options.stopSpectators) return reply.send({ paused: [], reason: 'spectators_off' });
+        try {
+          if (!(await options.stopSpectators(incidentId))) return reply.send({ paused: [], reason: 'already_handled' });
+          return reply.send({ paused: ['spectators'] });
+        } catch {
+          return reply.status(503).send({ error: 'spectator brake unavailable; retry' });
+        }
+      }
       if (lanes.length === 0) {
         // Acknowledged, not retried: a redelivery pauses nothing either.
         const message = quiet
