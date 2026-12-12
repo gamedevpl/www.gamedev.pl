@@ -62,18 +62,19 @@ export function registerSpectatorRoutes(app: FastifyInstance, adminUids: Set<str
   function ticket(zone: string, player: string, ttl = 60_000) {
     return mintZoneTicket({ zone, player, slug: 'knights', expiresAt: Date.now() + ttl }, secret);
   }
-  async function control(admin = false, enabled?: boolean) {
+  async function control(role = 'status', enabled?: boolean) {
     const res = await fetch(new URL('/spectators/control', hostUrl), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(5000),
-      body: JSON.stringify({ ticket: ticket('live-control', admin ? 'admin' : 'status'), enabled }),
+      body: JSON.stringify({ ticket: ticket('live-control', role), enabled }),
     });
     if (!res.ok) throw Error('spectator host unavailable');
     return (await res.json()) as {
       id?: string;
       ready: boolean;
       enabled?: boolean;
+      duplicate?: boolean;
       maxViewers: number;
       viewers: number;
     };
@@ -90,14 +91,15 @@ export function registerSpectatorRoutes(app: FastifyInstance, adminUids: Set<str
   }
   app.get('/api/admin/spectators', limits, async (req, reply) => {
     if (!isAdminSession(req, adminUids)) return reply.code(404).send();
-    return control(true);
+    return control('admin');
   });
   app.post('/api/admin/spectators', limits, async (req, reply) => {
     if (!isAdminSession(req, adminUids)) return reply.code(404).send();
     const enabled = (req.body as { enabled?: boolean })?.enabled;
     if (typeof enabled !== 'boolean') return reply.code(400).send();
+    const result = await control('admin', enabled);
     expires = 0;
-    return control(true, enabled);
+    return result;
   });
   app.post(
     '/api/live/knights/publish',
@@ -137,6 +139,14 @@ export function registerSpectatorRoutes(app: FastifyInstance, adminUids: Set<str
     reply.header('Cache-Control', 'private, max-age=3600');
     return viewer();
   });
+  return async (incident: string) => {
+    const hash = createHash('sha256').update(incident).digest('hex');
+    const result = await control('brake-' + hash);
+    if (result.duplicate) return false;
+    if (result.enabled !== false) throw Error('spectator brake not confirmed');
+    expires = 0;
+    return true;
+  };
 }
 
 export function isSpectatorRead(method: string, url: string) {

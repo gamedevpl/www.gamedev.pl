@@ -4,17 +4,19 @@ import type WebSocket from 'ws';
 import { randomUUID } from 'node:crypto';
 import { verifyZoneTicket } from '@gamedevpl/zone-core';
 import { createFrameLimiter } from '@gamedevpl/contract';
-import { Allowance, GRACE, type Ledger } from './spectator-budget.js';
+import { SpectatorMeter, type SpectatorTrip } from './spectator-brake.js';
+import { Allowance, GRACE, UNCHANGED, type Ledger } from './spectator-budget.js';
 
 export interface SpectatorOptions {
   ledger: Ledger;
   limit?: number;
   dailyLimit?: number;
   maxViewers?: number;
+  minuteLimit?: number;
 }
 const MAX_BATCH = 64 * 1024;
 const MAX_BACKLOG = 512 * 1024;
-const reasons = ['budget', 'disabled', 'expired', 'busy', 'ended', 'slow', 'protocol', 'full', 'offline'];
+const reasons = ['brake', 'budget', 'disabled', 'expired', 'busy', 'ended', 'slow', 'protocol', 'full', 'offline'];
 function close(socket: WebSocket, reason: string) {
   socket.close(4000, reasons.includes(reason) ? reason : 'unavailable');
 }
@@ -29,6 +31,9 @@ export async function registerSpectators(
   const admission = createFrameLimiter(120);
   const byIp = new Map<string, number>();
   const owner = randomUUID();
+  const meter = new SpectatorMeter(options.minuteLimit);
+  let minuteBytes = 0;
+  let tripped: SpectatorTrip | undefined;
   const maxViewers = Math.min(100, options.maxViewers ?? 100);
   let publisher: WebSocket | undefined;
   let budget: Allowance | undefined;
@@ -47,7 +52,7 @@ export async function registerSpectators(
   function finish(reason: string) {
     const active = budget;
     budget = undefined;
-    if (active && reason !== 'shutdown' && reason !== 'busy')
+    if (active && reason !== 'brake' && reason !== 'shutdown' && reason !== 'busy')
       void active.end().catch(() => app.log.warn('spectator close failed'));
     for (const socket of viewers) close(socket, reason);
     viewers.clear();
@@ -56,12 +61,23 @@ export async function registerSpectators(
     history = [];
     historyBytes = seq = 0;
   }
+  async function trip(event: SpectatorTrip) {
+    tripped = event;
+    finish('brake');
+    await options.ledger((row) => {
+      row.enabled = false;
+      row.brake = event;
+      if (row.session) row.session.ended = true;
+    });
+  }
   function state() {
     return {
       id: budget?.id,
       ready: !!publisher && !!history.length,
       viewers: viewers.size,
       maxViewers,
+      minuteBytes: budget ? minuteBytes : meter.sample(),
+      minuteLimit: meter.limit,
       used: budget?.used,
       limit: budget?.limit,
       daily: budget?.daily,
@@ -81,17 +97,41 @@ export async function registerSpectators(
     }
     if (claims.slug !== 'knights' || claims.zone !== 'live-control') return reply.code(403).send();
     if (claims.player === 'status') return state();
-    if (claims.player !== 'admin') return reply.code(403).send();
-    const row = await options.ledger((s) => {
-      if (typeof enabled === 'boolean') {
-        s.enabled = enabled;
-        if (!enabled && s.session) s.session.ended = true;
-      }
-    });
-    if (!row.enabled) finish('disabled');
+    const alarm = /^brake-[a-f0-9]{64}$/.test(claims.player);
+    if (!alarm && claims.player !== 'admin') return reply.code(403).send();
+    let duplicate = false;
+    const row = await options.ledger(
+      alarm || typeof enabled === 'boolean'
+        ? (s) => {
+            if (alarm) {
+              duplicate = s.incidents?.includes(claims.player) ?? false;
+              if (duplicate) return UNCHANGED;
+              s.incidents = [...(s.incidents ?? []).slice(-19), claims.player];
+              s.enabled = false;
+              s.brake = { source: 'cloud', at: Date.now() };
+              if (s.session) s.session.ended = true;
+            } else if (typeof enabled === 'boolean') {
+              if (enabled && !s.enabled) delete s.brake;
+              s.enabled = enabled;
+              if (!enabled && s.session) s.session.ended = true;
+            }
+          }
+        : undefined,
+    );
+    if (!alarm && enabled === true && tripped) {
+      meter.reset();
+      minuteBytes = 0;
+      tripped = undefined;
+    }
+    if (!row.enabled) {
+      tripped ??= row.brake;
+      finish(tripped ? 'brake' : 'disabled');
+    }
     return {
       ...state(),
-      enabled: row.enabled,
+      enabled: row.enabled && !tripped,
+      ...(alarm ? { duplicate } : {}),
+      brake: tripped ?? row.brake,
       daily: budget?.daily ?? (row.day === new Date().toISOString().slice(0, 10) ? row.daily : 0),
     };
   });
@@ -181,6 +221,7 @@ export async function registerSpectators(
         serial(async () => {
           if (socket.readyState !== 1) return;
           if (claims.player === 'publish') {
+            if (tripped) return close(socket, 'brake');
             if (publisher || (budget && budget.id !== id)) return close(socket, 'busy');
             const credit =
               budget ?? new Allowance(options.ledger, id, claims.expiresAt, owner, options.limit, options.dailyLimit);
@@ -190,6 +231,7 @@ export async function registerSpectators(
               return close(socket, e instanceof Error ? e.message : 'unavailable');
             }
             if (socket.readyState !== 1) return;
+            if (tripped) return close(socket, 'brake');
             budget = credit;
             publisher = socket;
             for (const viewer of viewers) outstanding.set(viewer, []);
@@ -210,6 +252,7 @@ export async function registerSpectators(
             }
             if (socket.readyState !== 1 || current !== budget) return;
             viewers.add(socket);
+            socket.once('close', meter.watch(req.raw.socket));
             outstanding.set(socket, [seq]);
             role = 'viewer';
             for (const packet of history) socket.send(packet);
@@ -253,7 +296,10 @@ export async function registerSpectators(
     if (Date.now() - last > GRACE) return finish('offline');
     if (publisher?.readyState === 1) publisher.send(JSON.stringify({ type: 'status', ...state() }));
     serial(async () => {
-      await budget?.take(0);
+      if (!budget) return;
+      minuteBytes = meter.sample();
+      if (minuteBytes >= meter.limit) return trip({ at: Date.now(), source: 'sockets', bytes: minuteBytes });
+      await budget.take(0);
     });
   }, 1000);
   timer.unref();

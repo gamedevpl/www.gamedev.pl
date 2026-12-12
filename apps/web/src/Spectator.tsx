@@ -17,6 +17,7 @@ export default function Spectator({ id }: { id: string }) {
         paused: 'Przerwa w połączeniu. Wznawiam…',
         ended: 'Oglądanie tej bitwy dobiegło końca.',
         full: 'Wszystkie miejsca są zajęte.',
+        brake: 'Transmisja dla widzów zatrzymana z powodu dużego transferu.',
         budget: 'Wyczerpano limit transferu dla widzów.',
         error: 'Nie udało się połączyć z bitwą.',
       }
@@ -25,6 +26,7 @@ export default function Spectator({ id }: { id: string }) {
         paused: 'Connection interrupted. Reconnecting…',
         ended: 'This session has ended.',
         full: 'All seats are taken.',
+        brake: 'Spectating stopped due to high traffic.',
         budget: 'Spectator transfer limit reached.',
         error: 'Could not connect to this battle.',
       };
@@ -121,7 +123,7 @@ export default function Spectator({ id }: { id: string }) {
         ws.onclose = (e) => {
           if (stopped || ws !== socket) return;
           socket = undefined;
-          if (['budget', 'full'].includes(e.reason)) return finish(e.reason);
+          if (['budget', 'brake', 'full'].includes(e.reason)) return finish(e.reason);
           if (['ended', 'expired', 'disabled'].includes(e.reason)) return finish('ended');
           retry();
         };

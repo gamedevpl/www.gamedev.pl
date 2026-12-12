@@ -687,7 +687,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   // gamedev-world receives tickets only (docs/p3-zone-host-infra.md).
   const spectators = options.spectators ?? live.configuredSpectators();
-  live.registerSpectatorRoutes(app, adminUids, spectators);
+  const stopSpectators = live.registerSpectatorRoutes(app, adminUids, spectators);
   await registerZoneRoutes(app, {
     zones: createZoneSchemaSourceFromEnv(envPublishedSlugs, manifestGamesRepoClient),
     ...options.zoneRoutes,
@@ -1047,7 +1047,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     eraseMemoryStore: options.accountDeletionRoutes?.eraseMemoryStore ?? createCreatorMemoryEraserFromEnv(process.env),
   });
   // An alert can pause a lane itself.
-  await registerSpendBrakeRoutes(app, { store, ...options.spendBrakeRoutes });
+  await registerSpendBrakeRoutes(app, { store, stopSpectators, ...options.spendBrakeRoutes });
 
   app.get('/api/version', async () => ({ name: 'gamedev-pl', version: '0.0.0' }));
   // RFC 9728 protected-resource metadata for the MCP endpoint (BY-18a). Public,

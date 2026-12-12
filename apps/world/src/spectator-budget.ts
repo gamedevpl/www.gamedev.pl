@@ -1,3 +1,4 @@
+import type { SpectatorTrip } from './spectator-brake.js';
 import { Firestore } from '@google-cloud/firestore';
 
 export const SESSION_BYTES = 8 * 1024 ** 3;
@@ -6,12 +7,15 @@ export const GRACE = 30_000;
 
 type RecordState = {
   enabled: boolean;
+  brake?: SpectatorTrip;
+  incidents?: string[];
   day: string;
   daily: number;
   session?: { id: string; owner: string; until: number; lease: number; used: number; ended: boolean };
 };
-export type Update = (state: RecordState) => void;
-export type Ledger = (change: Update) => Promise<RecordState>;
+export const UNCHANGED = Symbol('unchanged');
+export type Update = (state: RecordState) => void | typeof UNCHANGED;
+export type Ledger = (change?: Update) => Promise<RecordState>;
 
 export function configuredSpectatorHost(env: NodeJS.ProcessEnv = process.env) {
   if (env.ZONE_SPECTATORS !== '1') return;
@@ -22,8 +26,7 @@ export function memoryLedger(enabled = false): Ledger {
   let state: RecordState = { enabled, day: '', daily: 0 };
   return async (change) => {
     const draft = structuredClone(state);
-    change(draft);
-    state = draft;
+    if (change && change(draft) !== UNCHANGED) state = draft;
     return structuredClone(state);
   };
 }
@@ -34,8 +37,7 @@ export function firestoreLedger(firestore = new Firestore()): Ledger {
     firestore.runTransaction(async (tx) => {
       const snapshot = await tx.get(doc);
       const state = (snapshot.data() as RecordState | undefined) ?? { enabled: false, day: '', daily: 0 };
-      change(state);
-      tx.set(doc, state);
+      if (change && change(state) !== UNCHANGED) tx.set(doc, state);
       return state;
     });
 }
