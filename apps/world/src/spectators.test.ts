@@ -227,6 +227,71 @@ describe('spectator socket', () => {
     expect(String((await once(expired, 'close'))[1])).toBe('expired');
   });
 
+  it('blocks delivery while retrying a trip and reports the brake on first reconnect after restart', async () => {
+    const store = memoryLedger(true);
+    const ledger = vi.fn(store);
+    const publisher = await start(10000, ledger, 1);
+    const viewer = await connect('view');
+    await once(viewer, 'message');
+    const onData = vi.fn();
+    viewer.on('message', onData);
+    const stopped = Promise.all([viewer, publisher].map((s) => once(s, 'close')));
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const retry = vi.fn(async (change: Parameters<typeof store>[0]) => {
+      await wait;
+      return store(change);
+    });
+    ledger.mockRejectedValueOnce(Error('temporarily unavailable')).mockImplementationOnce(retry);
+    try {
+      await expect.poll(() => retry.mock.calls.length, { timeout: 3000 }).toBe(1);
+      expect(publisher.readyState).toBe(WebSocket.OPEN);
+      expect(viewer.readyState).toBe(WebSocket.OPEN);
+      publisher.send(Buffer.concat([Buffer.of(1), delta]));
+      expect((await control('status')).json().ready).toBe(false);
+    } finally {
+      release();
+    }
+    expect((await stopped).map((r) => String(r[1]))).toEqual(['brake', 'brake']);
+    expect(onData).not.toHaveBeenCalled();
+    const row = await store();
+    expect(row).toMatchObject({ enabled: false, brake: { source: 'sockets' }, session: { ended: true } });
+    await server.app.close();
+    await host({ ledger });
+    url = (await server.app.listen({ host: '127.0.0.1', port: 0 })).replace('http', 'ws') + '/spectators/ws';
+    const blocked = await connect('publish');
+    expect(String((await once(blocked, 'close'))[1])).toBe('brake');
+    expect((await control('admin', true)).json().enabled).toBe(true);
+    expect((await store()).daily).toBe(row.daily);
+    const expired = await connect('publish');
+    expect(String((await once(expired, 'close'))[1])).toBe('expired');
+  });
+
+  it('keeps a failed trip latched and flushes it before operator reset', async () => {
+    const store = memoryLedger(true);
+    const ledger = vi.fn(store);
+    const publisher = await start(10000, ledger, 1);
+    const viewer = await connect('view');
+    await once(viewer, 'message');
+    const failed = vi.spyOn(server.app.log, 'error');
+    const stopped = once(publisher, 'close');
+    const writes = ledger.mock.calls.length;
+    ledger.mockRejectedValue(Error('unavailable'));
+    expect(String((await stopped)[1])).toBe('brake');
+    expect(ledger.mock.calls).toHaveLength(writes + 3);
+    expect(failed).toHaveBeenCalledWith('spectator brake active locally, ledger write failed');
+    failed.mockRestore();
+    const blocked = await connect('publish');
+    expect(String((await once(blocked, 'close'))[1])).toBe('brake');
+    expect((await control('admin', true)).statusCode).toBe(500);
+    ledger.mockImplementation(store);
+    expect((await control('admin')).json()).toMatchObject({ enabled: false, brake: { source: 'sockets' } });
+    expect((await store()).session?.ended).toBe(true);
+    expect((await control('admin', true)).json().enabled).toBe(true);
+  });
+
   it('honours a cloud trip once across host restarts without resetting spent credit', async () => {
     const ledger = memoryLedger(true);
     const publisher = await start(10000, ledger);

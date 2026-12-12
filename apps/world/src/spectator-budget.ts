@@ -66,7 +66,7 @@ export class Allowance {
       const need = bytes - this.remaining;
       let reserved = 0;
       const next = await this.ledger((state) => {
-        if (!state.enabled) throw Error('disabled');
+        if (!state.enabled) throw Error(state.brake ? 'brake' : 'disabled');
         if (state.day !== day) {
           state.day = day;
           state.daily = 0;
