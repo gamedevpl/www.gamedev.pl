@@ -18,6 +18,7 @@ async function flushEffects() {
 describe('ClosedBetaSplash', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    window.history.pushState(null, '', '/');
     vi.restoreAllMocks();
     vi.useRealTimers();
     delete (globalThis as { google?: unknown }).google;
@@ -426,6 +427,151 @@ describe('ClosedBetaSplash', () => {
 
     expect(container.querySelector('#btn-join-waitlist')).toBeNull();
     expect(container.querySelector('.beta-splash__waitlist-confirm')).not.toBeNull();
+
+    await act(async () => root.unmount());
+  });
+
+  it('stays on SplashMascotGame without fetching the live game when ?splashGame is absent', async () => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.history.pushState(null, '', '/');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/me')) return new Response(JSON.stringify({}), { status: 401 });
+      if (url.endsWith('/api/health')) {
+        return new Response(
+          JSON.stringify({ status: 'ok', provider: 'mock', privateBeta: true, splashGameSlug: 'bawidev' }),
+        );
+      }
+      throw new Error(`unexpected fetch without ?splashGame: ${url}`);
+    });
+
+    await i18n.changeLanguage('en');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(createElement(AuthProvider, null, createElement(ClosedBetaSplash)));
+      await flushEffects();
+      await flushEffects();
+    });
+
+    expect(container.querySelector('.beta-splash__backdrop')).toBeNull();
+    expect(container.querySelector('.beta-splash__play-btn')).toBeNull();
+    expect(container.querySelector('.splash-game')).not.toBeNull();
+
+    await act(async () => root.unmount());
+  });
+
+  it('mounts the live splash game behind the card when ?splashGame=1, toggles play, and defers telemetry', async () => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.history.pushState(null, '', '/?splashGame=1');
+    const sent: unknown[] = [];
+    const session = new VisitSession('66666666-6666-4666-8666-666666666666', 0, (body) => sent.push(body));
+    setVisitSessionForTesting(session);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/me')) return new Response(JSON.stringify({}), { status: 401 });
+      if (url.endsWith('/api/health')) {
+        return new Response(
+          JSON.stringify({ status: 'ok', provider: 'mock', privateBeta: true, splashGameSlug: 'bawidev' }),
+        );
+      }
+      if (url.endsWith('/api/games/bawidev')) {
+        return new Response(
+          JSON.stringify({
+            slug: 'bawidev',
+            title: 'Bawidev',
+            html: '<!doctype html><html><body><canvas></canvas></body></html>',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 202 });
+    });
+
+    await i18n.changeLanguage('en');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(createElement(AuthProvider, null, createElement(ClosedBetaSplash)));
+      await flushEffects();
+      await flushEffects();
+    });
+
+    const iframe = container.querySelector<HTMLIFrameElement>('.beta-splash__backdrop iframe.game-frame');
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts allow-pointer-lock');
+    expect(container.querySelector('.beta-splash--live')).not.toBeNull();
+
+    // Passive background load must not open a play session yet.
+    session.flush();
+    const passiveEvents = sent.flatMap((body) => (body as { events: Array<{ type: string }> }).events);
+    expect(passiveEvents.filter((event) => event.type === 'play_started')).toHaveLength(0);
+
+    const playBtn = container.querySelector<HTMLButtonElement>('.beta-splash__play-btn');
+    expect(playBtn?.textContent).toContain('Bawidev');
+
+    await act(async () => {
+      playBtn?.click();
+      await flushEffects();
+    });
+
+    expect(container.querySelector('.beta-splash--playing')).not.toBeNull();
+    const returnBtn = container.querySelector<HTMLButtonElement>('.beta-splash__return-btn');
+    expect(returnBtn).not.toBeNull();
+
+    // Once the visitor enters interactive play, play_started(via: 'splash') fires.
+    session.flush();
+    const activeEvents = sent.flatMap((body) => (body as { events: Array<{ type: string; via?: string }> }).events);
+    expect(activeEvents).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: 'play_started', via: 'splash' })]),
+    );
+
+    await act(async () => {
+      returnBtn?.click();
+      await flushEffects();
+    });
+    expect(container.querySelector('.beta-splash--playing')).toBeNull();
+
+    await act(async () => root.unmount());
+  });
+
+  it('falls back silently to SplashMascotGame when the live splash game returns 401', async () => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.history.pushState(null, '', '/?splashGame=1');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/me')) return new Response(JSON.stringify({}), { status: 401 });
+      if (url.endsWith('/api/health')) {
+        return new Response(
+          JSON.stringify({ status: 'ok', provider: 'mock', privateBeta: true, splashGameSlug: 'bawidev' }),
+        );
+      }
+      if (url.endsWith('/api/games/bawidev')) {
+        return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+
+    await i18n.changeLanguage('en');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(createElement(AuthProvider, null, createElement(ClosedBetaSplash)));
+      await flushEffects();
+      await flushEffects();
+    });
+
+    expect(container.querySelector('.beta-splash__backdrop')).toBeNull();
+    expect(container.querySelector('.beta-splash__play-btn')).toBeNull();
+    expect(container.querySelector('.splash-game')).not.toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
 
     await act(async () => root.unmount());
   });

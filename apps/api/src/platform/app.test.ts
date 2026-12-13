@@ -65,12 +65,21 @@ describe('private beta gate', () => {
   it('health reports privateBeta so the web client can decide whether to show the splash', async () => {
     const closedApp = await buildApp({ betaAllowedUids: ownerUid, publicPlaySlugs: 'airtime,not-a-valid-slug!' });
     const closedRes = await closedApp.inject({ method: 'GET', url: '/api/health' });
-    expect(closedRes.json()).toMatchObject({ privateBeta: true, publicPlaySlugs: ['airtime'] });
+    expect(closedRes.json()).toMatchObject({
+      privateBeta: true,
+      publicPlaySlugs: ['airtime'],
+      splashGameSlug: 'bawidev',
+    });
     await closedApp.close();
+
+    const disabledSplashApp = await buildApp({ betaAllowedUids: ownerUid, splashGameSlug: 'off' });
+    const disabledSplashRes = await disabledSplashApp.inject({ method: 'GET', url: '/api/health' });
+    expect(disabledSplashRes.json()).toMatchObject({ splashGameSlug: null });
+    await disabledSplashApp.close();
 
     const openApp = await buildApp({ store: new InMemoryStore() });
     const openRes = await openApp.inject({ method: 'GET', url: '/api/health' });
-    expect(openRes.json()).toMatchObject({ privateBeta: false });
+    expect(openRes.json()).toMatchObject({ privateBeta: false, splashGameSlug: 'bawidev' });
     await openApp.close();
   });
 

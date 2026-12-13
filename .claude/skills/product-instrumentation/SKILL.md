@@ -419,6 +419,14 @@ adjacent flow, close the gap in the same change or flag it explicitly in the PR.
     `admitted` was lost. Count the numerator only inside the denominator's set; a session
     missing its `admitted` is one more "no evidence", and the residual bias then
     understates success rather than inventing it.
+- **Dedicated `/embed/:slug` player and closed-beta splash live game (written, ops rollup pending)**:
+  `embed_step` (`shown` → `play_started` / `fullscreen` / `open_on_site`, plus `copy_code` from
+  `EmbedCodeButton`) lives in `EMBED_STEPS` (`packages/contract/src/visit-vocab.ts`) and never
+  carries a game `slug` so the visit and play streams stay unjoinable. `play_started` also accepts
+  `via: 'embed' | 'splash'`, and the closed-beta splash defers `PublishedGameFrame` play telemetry
+  until the visitor actively enters play mode so passive sign-in visits never inflate play counts.
+  **Open read-side gap:** the operator console in the private ops repo still needs a rollup block
+  for `embed_step` and `via: 'embed' | 'splash'`.
 - **A game with no rounds cannot report a score** — `score` is emitted only from the
   transition into a terminal snapshot state (games-repo `shared/modules/core.ts`), so
   ember-watch reports none since it became a continuous world (games-repo #163), and

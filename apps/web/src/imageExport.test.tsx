@@ -329,6 +329,8 @@ describe('image export prompt', () => {
     const read = (file: string) => fs.readFileSync(path.join(__dirname, file), 'utf8');
     expect(read('PublishedGameFrame.tsx')).toContain('<GameFrame');
     expect(read('GameTheater.tsx')).toMatch(/<(Published)?GameFrame/);
+    expect(read('EmbeddedPlayView.tsx')).toContain('<PublishedGameFrame');
+    expect(read('SplashLiveGame.tsx')).toContain('<PublishedGameFrame');
     expect(read('surfaces/studio/StudioStage.tsx')).toContain('<GameFrame');
     expect(read('surfaces/party/PartyPlaying.tsx')).toContain('<PublishedGameFrame');
   });

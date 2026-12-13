@@ -8,6 +8,7 @@ import { InMemoryStore } from './store.js';
 import {
   APP_CSP_REPORT_ONLY,
   CSP_REPORT_PATH,
+  isEmbedPermalinkPath,
   isPlayPermalinkPath,
   PERMISSIONS_POLICY,
   REFERRER_POLICY,
@@ -56,13 +57,26 @@ describe('security headers', () => {
     expect(res.headers['x-frame-options']).toBe(X_FRAME_OPTIONS);
   });
 
-  it.each(['/play/unicorn-snap', '/play/unicorn-snap?ref=js13k', '/ay/rainbow-surfer', '/play/unicorn%2Dsnap'])(
-    'lets any parent frame the play permalink at %s',
+  it.each([
+    '/play/unicorn-snap',
+    '/play/unicorn-snap?ref=js13k',
+    '/ay/rainbow-surfer',
+    '/play/unicorn%2Dsnap',
+    '/embed/bawidev',
+    '/embed/bawidev?cover=1',
+  ])('lets any parent frame the play or embed permalink at %s', async (url) => {
+    const res = await app.inject({ method: 'GET', url });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-security-policy']).toBe(SHELL_CSP_PLAY);
+    expect(res.headers['x-frame-options']).toBeUndefined();
+  });
+
+  it.each(['/embed/', '/embed/bawidev/', '/embed/-bad'])(
+    'does not let a parent frame an invalid embed path at %s',
     async (url) => {
       const res = await app.inject({ method: 'GET', url });
-      expect(res.statusCode).toBe(200);
-      expect(res.headers['content-security-policy']).toBe(SHELL_CSP_PLAY);
-      expect(res.headers['x-frame-options']).toBeUndefined();
+      expect(res.headers['content-security-policy']).toBe(SHELL_CSP);
+      expect(res.headers['x-frame-options']).toBe(X_FRAME_OPTIONS);
     },
   );
 
@@ -176,6 +190,23 @@ describe('isPlayPermalinkPath', () => {
     expect(isPlayPermalinkPath('/play/-bad')).toBe(false);
     expect(isPlayPermalinkPath('/admin')).toBe(false);
     expect(isPlayPermalinkPath('/draft/unicorn-snap')).toBe(false);
+  });
+});
+
+describe('isEmbedPermalinkPath', () => {
+  it('accepts /embed/<slug> routes with optional query strings', () => {
+    expect(isEmbedPermalinkPath('/embed/bawidev')).toBe(true);
+    expect(isEmbedPermalinkPath('/embed/bawidev?cover=1')).toBe(true);
+    expect(isEmbedPermalinkPath('/embed/unicorn%2Dsnap')).toBe(true);
+  });
+
+  it('rejects malformed or nested embed paths', () => {
+    expect(isEmbedPermalinkPath('/embed')).toBe(false);
+    expect(isEmbedPermalinkPath('/embed/')).toBe(false);
+    expect(isEmbedPermalinkPath('/embed/bawidev/')).toBe(false);
+    expect(isEmbedPermalinkPath('/embed/-bad')).toBe(false);
+    expect(isEmbedPermalinkPath('/embed/%E0')).toBe(false);
+    expect(isEmbedPermalinkPath('/play/bawidev')).toBe(false);
   });
 });
 

@@ -23,12 +23,16 @@ type PublishedGameFrameProps = {
   agentBridgePending?: boolean;
   frameRef?: MutableRefObject<HTMLIFrameElement | null>;
   embed?: boolean;
+  // False: never steal focus or enter tab order (e.g. live splash backdrop).
+  autoFocus?: boolean;
   /** Connected controller slots, when this game was opened as a party session. */
   slots?: number;
   // Which home page surface launched this play, if it did.
   via?: PlayVia;
   // Hidden mounted frames must not accrue play time.
   active?: boolean;
+  // False: defer session open / recent-play writes until a user interacts (e.g. splash backdrop).
+  telemetryEnabled?: boolean;
   agentMode?: boolean;
   onOrientation?: (orientation: CatalogOrientation | null) => void;
   // The legal publisher the loaded game declares, or null.
@@ -47,9 +51,11 @@ export function PublishedGameFrame({
   title,
   frameRef,
   embed,
+  autoFocus,
   slots,
   via,
   active = true,
+  telemetryEnabled = true,
   agentMode = false,
   agentBridge,
   agentBridgePending,
@@ -69,8 +75,17 @@ export function PublishedGameFrame({
   const localFrameRef = useRef<HTMLIFrameElement | null>(null);
   const activeFrameRef = frameRef ?? localFrameRef;
 
-  // Open only when a published document is available.
-  useGameTelemetry(slug, activeFrameRef, html !== null, slots, active, via, game?.artifactVersion, agentMode);
+  // Open only when a published document is available and telemetry is enabled.
+  useGameTelemetry(
+    slug,
+    activeFrameRef,
+    html !== null && telemetryEnabled,
+    slots,
+    active,
+    via,
+    game?.artifactVersion,
+    agentMode,
+  );
   // Operator-enabled accounts only; a review candidate is not published play.
   const { user } = useAuth();
   const journalSince = (user as { discoveryJournalSince?: string | null } | null)?.discoveryJournalSince;
@@ -83,10 +98,10 @@ export function PublishedGameFrame({
   );
 
   useEffect(() => {
-    if (html === null || reviewVersion !== undefined) return;
+    if (html === null || reviewVersion !== undefined || !telemetryEnabled) return;
     rememberRecentPlay(slug);
     recordGamePlayed(slug);
-  }, [slug, html, reviewVersion]);
+  }, [slug, html, reviewVersion, telemetryEnabled]);
 
   useEffect(() => {
     setGameTitle(title);
@@ -112,5 +127,14 @@ export function PublishedGameFrame({
   if (html === null || agentBridgePending) {
     return <GameLoadScreen progress={progress} />;
   }
-  return <GameFrame title={gameTitle} html={html} frameRef={activeFrameRef} embed={embed} agentBridge={agentBridge} />;
+  return (
+    <GameFrame
+      title={gameTitle}
+      html={html}
+      frameRef={activeFrameRef}
+      embed={embed}
+      autoFocus={autoFocus}
+      agentBridge={agentBridge}
+    />
+  );
 }

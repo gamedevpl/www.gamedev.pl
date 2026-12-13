@@ -28,6 +28,7 @@ import { GamePage } from './GamePage.js';
 import { GameDetailPage } from './GameDetailPage.js';
 import { NotFoundPage } from './NotFoundPage.js';
 import { FramedPlayInterstitial } from './FramedPlayInterstitial.js';
+import { EmbeddedPlayView } from './EmbeddedPlayView.js';
 import { PublicPlayView } from './PublicPlayView.js';
 import { AppUpdateBanner } from './AppUpdateBanner.js';
 import { InstallPrompt } from './InstallPrompt.js';
@@ -127,7 +128,10 @@ export function App() {
   });
   // Builds actually in flight, from the server — the header badge's source of truth.
   // Paused while a game is on screen because the player covers the header.
-  const activeBuildCount = useActiveBuildCount(myGamesRefreshKey, !stageContent && !framedPlay);
+  const activeBuildCount = useActiveBuildCount(
+    myGamesRefreshKey,
+    !stageContent && !framedPlay && route.view !== 'embed',
+  );
 
   const {
     submissionStatus,
@@ -157,7 +161,7 @@ export function App() {
     },
   });
 
-  // Unpublished `/play/<slug>` title, reported once the document loads.
+  // Unpublished `/play/<slug>` or `/embed/<slug>` title, reported once the document loads.
   const [unpublishedPlayTitle, setUnpublishedPlayTitle] = useState<string | null>(null);
   /** Display name for `/:handle` once the public profile loads. */
   const [creatorName, setCreatorName] = useState<string | null>(null);
@@ -172,7 +176,9 @@ export function App() {
         ? (catalogEntries.find((game) => game.slug === route.slug)?.title ??
           unpublishedPlayTitle ??
           (stageContent?.type === 'catalog' && stageContent.game.slug === route.slug ? stageContent.game.title : null))
-        : null;
+        : route.view === 'embed'
+          ? unpublishedPlayTitle
+          : null;
     // Matched on either address the URL can carry: a slug now, a capability token on
     // links minted before games had one.
     const studioTitle =
@@ -307,6 +313,13 @@ export function App() {
   // useless without a valid room token, which only an allowlisted host can mint.
   if (route.view === 'join') {
     return <ControllerView code={route.code} token={route.token} />;
+  }
+
+  // Dedicated external-embed route: account-free by construction (zero login UI,
+  // zero nav chrome), framed via CSP `frame-ancestors *`. The API still decides
+  // which slugs are publicly playable vs 401 behind closed beta.
+  if (route.view === 'embed') {
+    return <EmbeddedPlayView slug={route.slug} onTitle={setUnpublishedPlayTitle} />;
   }
 
   if (route.view === 'play' && framedPlay) {

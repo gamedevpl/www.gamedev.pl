@@ -649,4 +649,32 @@ describe('POST /api/telemetry/visit under private beta', () => {
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual({ accepted: 1 });
   });
+
+  it('accepts embed_step and embed/splash play_started vias without storing game slugs', async () => {
+    const visitStore = new InMemoryStore();
+    const app = await buildApp({ store: visitStore, sessionSecret });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/telemetry/visit',
+      payload: {
+        visitId,
+        flushMsSinceStart: 400,
+        events: [
+          { type: 'visit_started', entry: 'embed', msSinceStart: 0 },
+          { type: 'embed_step', step: 'shown', slug: 'bawidev', msSinceStart: 10 },
+          { type: 'embed_step', step: 'play_started', msSinceStart: 100 },
+          { type: 'play_started', via: 'embed', msSinceStart: 110 },
+          { type: 'play_started', via: 'splash', msSinceStart: 200 },
+          { type: 'embed_step', step: 'copy_code', msSinceStart: 300 },
+        ],
+      },
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ accepted: 6 });
+    const events = await visitStore.listVisitEvents(today(), { visitId });
+    expect(events).toHaveLength(6);
+    expect(JSON.stringify(events)).not.toContain('bawidev');
+    await app.close();
+  });
 });

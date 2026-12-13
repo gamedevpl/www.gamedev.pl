@@ -8,6 +8,7 @@ import {
   CODE_STEPS,
   CREATE_STEPS,
   EDITOR_STEPS,
+  EMBED_STEPS,
   FRAMED_PLAY_STEPS,
   IMAGE_EXPORT_STEPS,
   VIDEO_EXPORT_STEPS,
@@ -51,6 +52,7 @@ const CreateStepSchema = z.enum(CREATE_STEPS);
 const WaitlistStepSchema = z.enum(WAITLIST_STEPS);
 const ShareStepSchema = z.enum(SHARE_STEPS);
 const FramedPlayStepSchema = z.enum(FRAMED_PLAY_STEPS);
+const EmbedStepSchema = z.enum(EMBED_STEPS);
 const InviteStepSchema = z.enum(INVITE_STEPS);
 const PartyStepSchema = z.enum(PARTY_STEPS);
 const TransferStepSchema = z.enum(TRANSFER_STEPS);
@@ -110,6 +112,7 @@ const EventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('waitlist_step'), step: WaitlistStepSchema, ...offsetField }),
   z.object({ type: z.literal('share_step'), step: ShareStepSchema, ...offsetField }),
   z.object({ type: z.literal('framed_play_step'), step: FramedPlayStepSchema, ...offsetField }),
+  z.object({ type: z.literal('embed_step'), step: EmbedStepSchema, ...offsetField }),
   z.object({ type: z.literal('image_export_step'), step: z.enum(IMAGE_EXPORT_STEPS), ...offsetField }),
   z.object({ type: z.literal('video_export_step'), step: z.enum(VIDEO_EXPORT_STEPS), ...offsetField }),
   z.object({ type: z.literal('invite_step'), step: InviteStepSchema, ...offsetField }),
@@ -263,6 +266,7 @@ export async function registerVisitTelemetryRoutes(
         case 'share_step':
           return { ...base, type: event.type, step: event.step };
         case 'framed_play_step':
+        case 'embed_step':
         case 'image_export_step':
         case 'video_export_step':
           return { ...base, type: event.type, step: event.step };

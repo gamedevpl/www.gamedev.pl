@@ -6,6 +6,7 @@ import { catalogMediaUrl, gamePageHandle, type CatalogEntry } from './catalog.js
 import { fetchGamePage, type GamePage as GamePageData } from './gamePageApi.js';
 import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
+import { EmbedCodeButton } from './EmbedCodeButton.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
@@ -207,6 +208,7 @@ export function GamePage({
             </a>
           ) : null}
           <ShareGameButton slug={slug} title={entry.title} path={gamePath(shareHandle, slug)} />
+          <EmbedCodeButton slug={slug} title={entry.title} />
         </div>
       </header>
 

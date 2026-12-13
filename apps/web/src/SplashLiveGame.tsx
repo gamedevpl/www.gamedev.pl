@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PixelIcon } from './PixelIcon.js';
+import { PublishedGameFrame } from './PublishedGameFrame.js';
+import { useGamePlayer } from './gamePlayer.js';
+import { useGameSaveBridge } from './gameSave.js';
+import { usePublishedGameFetch } from './usePublishedGameFetch.js';
+import './SplashLiveGame.css';
+
+type SplashLiveGameProps = {
+  slug: string;
+  interactive: boolean;
+  onReady: (title: string) => void;
+  onUnavailable: () => void;
+  onEnterPlay: () => void;
+  onExitPlay: () => void;
+};
+
+// Live published game mounted full-bleed behind the closed-beta splash card.
+export function SplashLiveGame({
+  slug,
+  interactive,
+  onReady,
+  onUnavailable,
+  onEnterPlay,
+  onExitPlay,
+}: SplashLiveGameProps) {
+  const { t } = useTranslation();
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const [hasPlayed, setHasPlayed] = useState(false);
+  const { game, error } = usePublishedGameFetch(slug);
+
+  useEffect(() => {
+    if (interactive) setHasPlayed(true);
+  }, [interactive]);
+
+  useEffect(() => {
+    if (game) onReady(game.title);
+  }, [game, onReady]);
+
+  useEffect(() => {
+    if (error) onUnavailable();
+  }, [error, onUnavailable]);
+
+  useEffect(() => {
+    if (!interactive) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onExitPlay();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [interactive, onExitPlay]);
+
+  useEffect(() => {
+    if (!interactive) return;
+    document.body.classList.add('player-open');
+    return () => document.body.classList.remove('player-open');
+  }, [interactive]);
+
+  useGameSaveBridge(frameRef, game ? slug : undefined);
+  const { muted, toggleSound } = useGamePlayer(frameRef, game !== null, interactive ? onExitPlay : undefined);
+
+  if (error || !game) return null;
+
+  return (
+    <>
+      <div className="beta-splash__backdrop" aria-hidden={!interactive}>
+        <PublishedGameFrame
+          slug={slug}
+          loadedGame={game}
+          title={game.title}
+          frameRef={frameRef}
+          embed
+          autoFocus={interactive}
+          via="splash"
+          active={interactive}
+          telemetryEnabled={hasPlayed}
+        />
+      </div>
+
+      {!interactive && (
+        <button
+          type="button"
+          className="beta-splash__backdrop-scrim"
+          onClick={onEnterPlay}
+          aria-label={t('betaSplash.playLive')}
+          title={t('betaSplash.playLiveHint')}
+        />
+      )}
+
+      {interactive && (
+        <div className="beta-splash__return-bar" role="toolbar" aria-label={game.title}>
+          <button
+            type="button"
+            className="beta-splash__return-icon"
+            onClick={toggleSound}
+            aria-label={muted ? t('embed.unmute') : t('embed.mute')}
+            title={muted ? t('embed.unmute') : t('embed.mute')}
+            aria-pressed={muted}
+          >
+            <PixelIcon name={muted ? 'mute' : 'sound'} size={14} />
+          </button>
+          <button type="button" className="beta-splash__return-btn" onClick={onExitPlay}>
+            <PixelIcon name="user" size={13} />
+            <span>{t('betaSplash.backToSignIn')}</span>
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

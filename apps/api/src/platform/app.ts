@@ -225,6 +225,8 @@ export interface BuildAppOptions {
   betaAllowedEmails?: string;
   // Promotional published game slugs that remain playable without a session
   publicPlaySlugs?: string;
+  /** Published slug rendered live on the closed-beta splash; null/off disables it. */
+  splashGameSlug?: string | null;
   /** Cache lifetime for the operator-managed promotional allowlist. */
   publicPlayTtlMs?: number;
   // Uids (comma-separated) allowed to read the operator telemetry view
@@ -384,6 +386,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return app;
   }
 
+  const rawSplashSlug =
+    options.splashGameSlug === undefined ? (process.env.SPLASH_GAME_SLUG ?? 'bawidev') : options.splashGameSlug;
+  const trimmedSplashSlug = typeof rawSplashSlug === 'string' ? rawSplashSlug.trim().toLowerCase() : '';
+  const splashGameSlug =
+    trimmedSplashSlug &&
+    trimmedSplashSlug !== 'none' &&
+    trimmedSplashSlug !== 'off' &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSplashSlug)
+      ? trimmedSplashSlug
+      : null;
+
   app.get('/api/health', async () => ({
     status: 'ok',
     buildSha: BUILD_SHA,
@@ -391,6 +404,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     privateBeta: !(await openToVisitors()),
     appleSignIn: Boolean(options.appleAuthVerifier) || parseAppleClientIds(process.env.APPLE_CLIENT_IDS).length > 0,
     publicPlaySlugs: (await loadShed.refusesAnonymous()) ? [] : [...(await getPublicPlaySlugs())],
+    splashGameSlug: (await loadShed.refusesAnonymous()) ? null : splashGameSlug,
   }));
 
   // Resolve delivery storage and verification once for all route registrations.

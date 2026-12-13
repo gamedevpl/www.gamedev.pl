@@ -15,6 +15,7 @@ export const SHELL_CSP = `${FRAME_ANCESTORS_NONE}; ${SHELL_FRAME_SRC}`;
 export const SHELL_CSP_PLAY = `${FRAME_ANCESTORS_PLAY}; ${SHELL_FRAME_SRC}`;
 // Match route syntax before decoding its slug.
 const PLAY_PERMALINK = /^\/(?:play|ay|ai)\/([^/]+)$/;
+const EMBED_PERMALINK = /^\/embed\/([^/]+)$/;
 const PLAY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Never name mic/camera/motion: the game frame delegates them.
 export const PERMISSIONS_POLICY = 'geolocation=(), payment=(), usb=(), display-capture=()';
@@ -66,6 +67,19 @@ export function isPlayPermalinkPath(url: string): boolean {
   // Trailing slash is not a play route; the SPA 404s it.
   const pathname = url.split('?')[0] ?? url;
   const match = PLAY_PERMALINK.exec(pathname);
+  if (!match?.[1]) return false;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(match[1]);
+  } catch {
+    return false;
+  }
+  return PLAY_SLUG.test(slug);
+}
+
+export function isEmbedPermalinkPath(url: string): boolean {
+  const pathname = url.split('?')[0] ?? url;
+  const match = EMBED_PERMALINK.exec(pathname);
   if (!match?.[1]) return false;
   let slug: string;
   try {
@@ -136,7 +150,7 @@ export function registerSecurityHeaders(app: FastifyInstance, options: SecurityH
     if (!isHtmlDocument(reply)) return payload;
     // A route that wrote its own CSP owns its embedding story.
     if (!reply.hasHeader('content-security-policy')) {
-      if (isPlayPermalinkPath(request.url)) {
+      if (isPlayPermalinkPath(request.url) || isEmbedPermalinkPath(request.url)) {
         reply.header('content-security-policy', SHELL_CSP_PLAY);
       } else {
         reply.header('content-security-policy', SHELL_CSP);

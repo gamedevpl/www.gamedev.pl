@@ -4,6 +4,7 @@ import type { VisitRouteKind } from '@gamedevpl/contract';
 export function routeKind(view: string): VisitRouteKind {
   switch (view) {
     case 'play':
+    case 'embed':
     case 'join':
     case 'invite':
     case 'legal':

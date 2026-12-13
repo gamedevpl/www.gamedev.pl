@@ -3,6 +3,7 @@ import {
   canonicalPath,
   canonicalPlayPath,
   creatorPath,
+  embedPath,
   gamePath,
   joinPath,
   legalAnchor,
@@ -440,5 +441,17 @@ describe('reserved product segments', () => {
     // `proposals` is also in the API's RESERVED_HANDLES, so no profile can claim it —
     // this is the client half of that contract, and the ordering is defense in depth.
     expect(parsePathRoute('/proposals')).toEqual({ view: 'proposals' });
+  });
+
+  it('parses /embed/<slug>, reserves /embed against handles, and hides Up navigation', () => {
+    expect(parsePathRoute('/embed/bawidev')).toEqual({ view: 'embed', slug: 'bawidev' });
+    expect(embedPath('bawidev')).toBe('/embed/bawidev');
+    expect(canonicalPath('/embed/bawidev')).toBeNull();
+    expect(navUpTarget({ view: 'embed', slug: 'bawidev' })).toBeNull();
+    expect(parsePathRoute('/embed')).toEqual({ view: 'notFound' });
+    expect(parsePathRoute('/embed/')).toEqual({ view: 'notFound' });
+    expect(parsePathRoute('/embed/-bad')).toEqual({ view: 'notFound' });
+    expect(parsePathRoute('/embed/%E0')).toEqual({ view: 'notFound' });
+    expect(parsePathRoute('/embed/bawidev/extra')).toEqual({ view: 'notFound' });
   });
 });
