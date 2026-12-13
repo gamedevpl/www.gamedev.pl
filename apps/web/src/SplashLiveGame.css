@@ -3,7 +3,18 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: #0b0e14;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease-out;
+}
+
+.beta-splash__backdrop--visible {
+  opacity: 1;
+}
+
+.beta-splash__backdrop--interactive {
+  pointer-events: auto;
 }
 
 .beta-splash__backdrop .game-frame {
@@ -19,60 +30,29 @@
   z-index: 1;
   border: 0;
   padding: 0;
-  background: radial-gradient(circle at center, rgba(11, 14, 20, 0.2) 0%, rgba(11, 14, 20, 0.52) 100%);
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(11, 14, 20, 0.16) 0%, rgba(11, 14, 20, 0.48) 100%);
   cursor: pointer;
+  transition: opacity 0.45s ease-out;
+}
+
+.beta-splash__backdrop-scrim--visible {
+  opacity: 1;
 }
 
 .beta-splash--live .beta-splash__card {
   z-index: 2;
-  background: rgba(16, 20, 30, 0.86);
+  background: rgba(16, 20, 30, 0.84);
   backdrop-filter: blur(10px);
+  transition:
+    opacity 0.22s ease,
+    background-color 0.35s ease;
 }
 
 .beta-splash--playing .beta-splash__card {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.beta-splash__live-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.beta-splash__play-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(116, 232, 168, 0.45);
-  background: rgba(42, 157, 98, 0.22);
-  color: #e9fff2;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.16s ease,
-    border-color 0.16s ease,
-    transform 0.12s ease;
-}
-
-.beta-splash__play-btn:hover,
-.beta-splash__play-btn:focus-visible {
-  background: rgba(42, 157, 98, 0.36);
-  border-color: rgba(116, 232, 168, 0.78);
-  transform: translateY(-1px);
-}
-
-.beta-splash__live-hint {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--muted);
 }
 
 /* Anchored top-right, clear of bottom .install-prompt/.app-update (z-index 900) and game docks. */
@@ -129,19 +109,4 @@
 .beta-splash__return-btn:hover,
 .beta-splash__return-btn:focus-visible {
   filter: brightness(1.08);
-}
-
-@media (max-height: 720px) {
-  .beta-splash__live-cta {
-    margin-bottom: 10px;
-  }
-
-  .beta-splash__play-btn {
-    padding: 7px 14px;
-    font-size: 0.84rem;
-  }
-
-  .beta-splash__live-hint {
-    display: none;
-  }
 }
