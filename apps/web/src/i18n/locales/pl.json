@@ -1533,6 +1533,12 @@
       "again": "Jeszcze raz"
     }
   },
+  "bawidevBreach": {
+    "aria": "Pikselowe rozdarcie do Bawidev — otwórz grę ({{whisper}})",
+    "whisperSignal": "Bawidev · wciąż żyją",
+    "whisperPeek": "Bawidev · zajrzyj",
+    "whisperHere": "Bawidev · wejdź"
+  },
   "framedPlay": {
     "headline": "Otwórz tę grę w nowym oknie",
     "sub": "Ta strona została otwarta wewnątrz innej witryny. Zagraj na gamedev.pl — ta sama gra, na pełnym ekranie.",

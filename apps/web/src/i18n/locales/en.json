@@ -1519,6 +1519,12 @@
       "again": "Again"
     }
   },
+  "bawidevBreach": {
+    "aria": "Pixel breach to Bawidev — open the game ({{whisper}})",
+    "whisperSignal": "Bawidev · still running",
+    "whisperPeek": "Bawidev · peek in",
+    "whisperHere": "Bawidev · step inside"
+  },
   "framedPlay": {
     "headline": "Open this game in a new window",
     "sub": "This page was opened inside another site. Play it on gamedev.pl instead — same game, full screen.",
