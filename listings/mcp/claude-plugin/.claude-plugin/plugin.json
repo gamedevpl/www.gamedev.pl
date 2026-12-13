@@ -1,13 +1,17 @@
 {
   "name": "gamedev-pl",
+  "displayName": "gamedev.pl",
   "description": "Build browser games on gamedev.pl from your coding agent.",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "author": {
     "name": "gamedev.pl",
     "url": "https://www.gamedev.pl"
   },
   "homepage": "https://www.gamedev.pl",
+  "documentationUrl": "https://www.gamedev.pl/mcp",
+  "supportUrl": "https://www.gamedev.pl/contact",
   "privacyPolicyUrl": "https://www.gamedev.pl/privacy",
+  "termsOfServiceUrl": "https://www.gamedev.pl/terms",
   "license": "GPL-3.0-only",
   "icon": "./.claude-plugin/icon.png",
   "keywords": ["games", "game-development", "browser-games", "mcp", "gamedev"],
