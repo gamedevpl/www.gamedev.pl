@@ -1519,11 +1519,6 @@
       "again": "Again"
     }
   },
-  "homeSplashBanner": {
-    "title": "Bawidev",
-    "sub": "Our mascots have their own living valley — drop in, feed them, play, or see what they build.",
-    "cta": "Visit the valley"
-  },
   "framedPlay": {
     "headline": "Open this game in a new window",
     "sub": "This page was opened inside another site. Play it on gamedev.pl instead — same game, full screen.",
