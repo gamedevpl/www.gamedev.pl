@@ -1533,6 +1533,12 @@
       "again": "Jeszcze raz"
     }
   },
+  "bawidevRoamer": {
+    "aria": "Złap maskotkę — otwórz Bawidev ({{whisper}})",
+    "whisperPeek": "Bawidev · zajrzyj",
+    "whisperPssst": "Bawidev · pssst",
+    "whisperHere": "Bawidev · tutaj!"
+  },
   "framedPlay": {
     "headline": "Otwórz tę grę w nowym oknie",
     "sub": "Ta strona została otwarta wewnątrz innej witryny. Zagraj na gamedev.pl — ta sama gra, na pełnym ekranie.",

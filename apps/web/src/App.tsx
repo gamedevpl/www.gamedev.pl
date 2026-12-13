@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCatalogData } from './useCatalogData.js';
 import { NavHeader } from './NavHeader.js';
 import { HeroPromptSection } from './HeroPromptSection.js';
+import { BawidevRoamer } from './BawidevRoamer.js';
 import { ArcadeCatalog } from './surfaces/catalog/ArcadeCatalog.js';
 import { UnpublishedPlayView } from './UnpublishedPlayView.js';
 import { CreatorQA } from './CreatorQA.js';
@@ -36,7 +37,6 @@ import { PullToRefresh } from './PullToRefresh.js';
 import { SiteFooter } from './SiteFooter.js';
 import { resolveDocumentTitle } from './pageTitle.js';
 import { useDocumentTitle } from './useDocumentTitle.js';
-
 import { useActiveBuildCount } from './activeBuilds.js';
 import { getSavedSpecs, type SavedSpec } from './mySpecs.js';
 import { useAuth } from './AuthContext.js';
@@ -574,8 +574,8 @@ export function App() {
                   />
                 ) : (
                   <div id="hero-prompt">
+                    <BawidevRoamer onOpen={navigate} paused={Boolean(stageContent || pendingSpec || isAuthModalOpen)} />
                     <HeroPromptSection
-                      // Remount when a retry loads a new idea, so the prompt box picks it up.
                       key={retryPrompt ?? 'blank'}
                       initialPrompt={retryPrompt ?? ''}
                       catalogEntries={catalogEntries}

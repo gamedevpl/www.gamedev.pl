@@ -1519,6 +1519,12 @@
       "again": "Again"
     }
   },
+  "bawidevRoamer": {
+    "aria": "Catch the mascot — open Bawidev ({{whisper}})",
+    "whisperPeek": "Bawidev · peek in",
+    "whisperPssst": "Bawidev · pssst",
+    "whisperHere": "Bawidev · over here"
+  },
   "framedPlay": {
     "headline": "Open this game in a new window",
     "sub": "This page was opened inside another site. Play it on gamedev.pl instead — same game, full screen.",
