@@ -10,7 +10,7 @@ import './SplashLiveGame.css';
 type SplashLiveGameProps = {
   slug: string;
   interactive: boolean;
-  onReady: (title: string) => void;
+  onReady: () => void;
   onUnavailable: () => void;
   onEnterPlay: () => void;
   onExitPlay: () => void;
@@ -28,14 +28,27 @@ export function SplashLiveGame({
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [hasPlayed, setHasPlayed] = useState(false);
+  const [frameVisible, setFrameVisible] = useState(false);
   const { game, error } = usePublishedGameFetch(slug);
 
   useEffect(() => {
-    if (interactive) setHasPlayed(true);
+    setFrameVisible(false);
+  }, [slug]);
+
+  useEffect(() => {
+    if (interactive) {
+      setHasPlayed(true);
+      setFrameVisible(true);
+      const frame = frameRef.current;
+      frame?.focus();
+      frame?.contentWindow?.focus();
+      return;
+    }
+    frameRef.current?.blur();
   }, [interactive]);
 
   useEffect(() => {
-    if (game) onReady(game.title);
+    if (game) onReady();
   }, [game, onReady]);
 
   useEffect(() => {
@@ -58,13 +71,45 @@ export function SplashLiveGame({
   }, [interactive]);
 
   useGameSaveBridge(frameRef, game ? slug : undefined);
-  const { muted, toggleSound } = useGamePlayer(frameRef, game !== null, interactive ? onExitPlay : undefined);
+  const exitHandler = interactive ? onExitPlay : undefined;
+  const { meta, muted, toggleSound } = useGamePlayer(
+    frameRef,
+    game !== null,
+    exitHandler,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    exitHandler,
+  );
+
+  // Reveal the iframe after first bridge handshake so no empty canvas flashes.
+  useEffect(() => {
+    if (!game || frameVisible) return;
+    if (meta) {
+      const id = window.requestAnimationFrame(() => setFrameVisible(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const fallback = window.setTimeout(() => setFrameVisible(true), 900);
+    return () => window.clearTimeout(fallback);
+  }, [game, meta, frameVisible]);
 
   if (error || !game) return null;
 
+  const backdropClasses = [
+    'beta-splash__backdrop',
+    frameVisible ? 'beta-splash__backdrop--visible' : '',
+    interactive ? 'beta-splash__backdrop--interactive' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const scrimClasses = ['beta-splash__backdrop-scrim', frameVisible ? 'beta-splash__backdrop-scrim--visible' : '']
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <>
-      <div className="beta-splash__backdrop" aria-hidden={!interactive}>
+      <div className={backdropClasses} aria-hidden={!interactive}>
         <PublishedGameFrame
           slug={slug}
           loadedGame={game}
@@ -81,7 +126,7 @@ export function SplashLiveGame({
       {!interactive && (
         <button
           type="button"
-          className="beta-splash__backdrop-scrim"
+          className={scrimClasses}
           onClick={onEnterPlay}
           aria-label={t('betaSplash.playLive')}
           title={t('betaSplash.playLiveHint')}

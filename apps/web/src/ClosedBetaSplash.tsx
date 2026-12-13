@@ -4,7 +4,6 @@ import { AppleSignInButton } from './AppleSignInButton.js';
 import { useAuth } from './AuthContext.js';
 import { GoogleSignInButton } from './GoogleSignInButton.js';
 import { InteractiveMascot } from './Mascot.js';
-import { PixelIcon } from './PixelIcon.js';
 import { SplashFooter } from './SplashFooter.js';
 import { SplashLiveGame } from './SplashLiveGame.js';
 import { resolveSplashGameFromSearch } from './splashGameParam.js';
@@ -26,7 +25,6 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
   const [waitlistState, setWaitlistState] = useState<WaitlistState>('idle');
   const [liveReady, setLiveReady] = useState(false);
   const [liveUnavailable, setLiveUnavailable] = useState(false);
-  const [liveTitle, setLiveTitle] = useState<string | null>(null);
   const [playingLive, setPlayingLive] = useState(false);
   const isInvite = inviteCode !== undefined;
   // Clicked Join before signing in — after a rejected sign-in we auto-join with that token
@@ -39,12 +37,10 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
   useEffect(() => {
     setLiveReady(false);
     setLiveUnavailable(false);
-    setLiveTitle(null);
     setPlayingLive(false);
   }, [activeSplashGameSlug]);
 
-  const handleLiveReady = useCallback((title: string) => {
-    setLiveTitle(title);
+  const handleLiveReady = useCallback(() => {
     setLiveReady(true);
   }, []);
 
@@ -131,7 +127,7 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
         />
       )}
       <div className="beta-splash__card" aria-hidden={playingLive || undefined}>
-        {isInvite || liveReady ? (
+        {isInvite || mountLiveGame ? (
           <InteractiveMascot
             className="beta-splash__mascot"
             idleEmotion="wave"
@@ -152,16 +148,6 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
         <p className="beta-splash__sub">{isInvite ? t('betaInvite.sub') : t('betaSplash.sub')}</p>
 
         <div className="beta-splash__badge">{t('betaSplash.badge')}</div>
-
-        {liveReady && (
-          <div className="beta-splash__live-cta">
-            <button type="button" className="beta-splash__play-btn" onClick={handleEnterPlay}>
-              <PixelIcon name="play" size={13} />
-              <span>{liveTitle ? t('embed.playNow', { title: liveTitle }) : t('betaSplash.playLive')}</span>
-            </button>
-            <p className="beta-splash__live-hint">{t('betaSplash.playLiveHint')}</p>
-          </div>
-        )}
 
         <div className="beta-splash__waitlist">
           {showStatus ? (

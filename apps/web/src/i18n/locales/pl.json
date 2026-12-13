@@ -1533,6 +1533,11 @@
       "again": "Jeszcze raz"
     }
   },
+  "homeSplashBanner": {
+    "title": "Bawidev",
+    "sub": "Nasze maskotki mają własną dolinę — zajrzyj, nakarm je, pobaw się albo sprawdź, co zbudują.",
+    "cta": "Wejdź do doliny"
+  },
   "framedPlay": {
     "headline": "Otwórz tę grę w nowym oknie",
     "sub": "Ta strona została otwarta wewnątrz innej witryny. Zagraj na gamedev.pl — ta sama gra, na pełnym ekranie.",
