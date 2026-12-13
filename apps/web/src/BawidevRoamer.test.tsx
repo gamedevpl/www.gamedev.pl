@@ -91,10 +91,14 @@ describe('BawidevRoamer', () => {
     expect(container.querySelector('.bawidev-roamer--bottom-left')).toBeNull();
 
     const trigger = container.querySelector<HTMLAnchorElement>('.bawidev-roamer__trigger');
+    const sprite = container.querySelector<HTMLImageElement>('.bawidev-roamer__sprite');
+    expect(sprite?.getAttribute('src')).toBeTruthy();
+    const idleSrc = sprite?.getAttribute('src');
     await act(async () => {
       trigger?.focus();
     });
     expect(container.querySelector('.bawidev-roamer--engaged')).not.toBeNull();
+    expect(sprite?.getAttribute('src')).not.toBe(idleSrc);
 
     // Even past max hide duration, hovered/focused visitor waits patiently.
     await act(async () => {

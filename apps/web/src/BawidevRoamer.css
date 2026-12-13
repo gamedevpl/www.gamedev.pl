@@ -17,7 +17,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 2px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -40,15 +40,23 @@
 }
 
 .bawidev-roamer__trigger:focus-visible .bawidev-roamer__body {
-  filter: drop-shadow(0 0 8px rgba(0, 228, 172, 0.85));
+  filter: drop-shadow(0 0 10px rgba(0, 228, 172, 0.85));
 }
 
 .bawidev-roamer__body {
   display: inline-flex;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
   transition:
     transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
     filter 0.2s ease;
+}
+
+.bawidev-roamer__sprite {
+  display: block;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  user-select: none;
 }
 
 .bawidev-roamer--visible .bawidev-roamer__body {
@@ -58,7 +66,7 @@
 .bawidev-roamer--engaged .bawidev-roamer__body {
   animation: none;
   transform: scale(1.08);
-  filter: drop-shadow(0 8px 18px rgba(0, 228, 172, 0.35));
+  filter: drop-shadow(0 8px 18px rgba(0, 228, 172, 0.42));
 }
 
 /* Crisp 1994 Bawidev pixel speech bubble matching the in-game egg/mascot bubbles. */
@@ -110,31 +118,33 @@
 /* Perch 1: Peeking over the top-right shoulder of the hero prompt composer bar. */
 .bawidev-roamer--prompt-rim {
   position: absolute;
-  top: -36px;
-  right: calc(max(0px, (100% - 760px) / 2) + 34px);
+  top: -38px;
+  right: calc(max(0px, (100% - 760px) / 2) + 32px);
   z-index: 0;
 }
 
 .bawidev-roamer--prompt-rim .bawidev-roamer__trigger {
-  transform: translateY(42px);
+  transform: translateY(48px);
 }
 
 .bawidev-roamer--prompt-rim.bawidev-roamer--visible .bawidev-roamer__trigger {
-  transform: translateY(10px);
+  transform: translateY(14px);
 }
 
 .bawidev-roamer--prompt-rim.bawidev-roamer--engaged .bawidev-roamer__trigger {
-  transform: translateY(-2px);
+  transform: translateY(6px);
 }
 
+/* Keep the bubble beside the mascot's head so it never touches the sticky header. */
 .bawidev-roamer--prompt-rim .bawidev-roamer__bubble {
-  bottom: calc(100% - 2px);
-  right: 6px;
+  right: calc(100% - 4px);
+  top: 10px;
 }
 
 .bawidev-roamer--prompt-rim .bawidev-roamer__bubble::after {
-  bottom: -5px;
-  right: 12px;
+  right: -5px;
+  top: 9px;
+  transform: rotate(-45deg);
 }
 
 /* Perch 2 & 5: Leaning out around the left viewport edge. */
@@ -155,29 +165,29 @@
 
 .bawidev-roamer--edge-left .bawidev-roamer__trigger,
 .bawidev-roamer--edge-left-low .bawidev-roamer__trigger {
-  transform: translateX(-64px) rotate(24deg);
+  transform: translateX(-78px) rotate(22deg);
 }
 
 .bawidev-roamer--edge-left.bawidev-roamer--visible .bawidev-roamer__trigger,
 .bawidev-roamer--edge-left-low.bawidev-roamer--visible .bawidev-roamer__trigger {
-  transform: translateX(-14px) rotate(20deg);
+  transform: translateX(-16px) rotate(18deg);
 }
 
 .bawidev-roamer--edge-left.bawidev-roamer--engaged .bawidev-roamer__trigger,
 .bawidev-roamer--edge-left-low.bawidev-roamer--engaged .bawidev-roamer__trigger {
-  transform: translateX(-2px) rotate(10deg);
+  transform: translateX(-2px) rotate(8deg);
 }
 
 .bawidev-roamer--edge-left .bawidev-roamer__bubble,
 .bawidev-roamer--edge-left-low .bawidev-roamer__bubble {
-  left: calc(100% - 4px);
-  top: -8px;
-  transform: rotate(-20deg);
+  left: calc(100% - 8px);
+  top: 2px;
+  transform: rotate(-18deg);
 }
 
 .bawidev-roamer--edge-left.bawidev-roamer--engaged .bawidev-roamer__bubble,
 .bawidev-roamer--edge-left-low.bawidev-roamer--engaged .bawidev-roamer__bubble {
-  transform: rotate(-10deg);
+  transform: rotate(-8deg);
 }
 
 .bawidev-roamer--edge-left .bawidev-roamer__bubble::after,
@@ -196,25 +206,25 @@
 }
 
 .bawidev-roamer--edge-right .bawidev-roamer__trigger {
-  transform: translateX(64px) rotate(-24deg);
+  transform: translateX(78px) rotate(-22deg);
 }
 
 .bawidev-roamer--edge-right.bawidev-roamer--visible .bawidev-roamer__trigger {
-  transform: translateX(14px) rotate(-20deg);
+  transform: translateX(16px) rotate(-18deg);
 }
 
 .bawidev-roamer--edge-right.bawidev-roamer--engaged .bawidev-roamer__trigger {
-  transform: translateX(2px) rotate(-10deg);
+  transform: translateX(2px) rotate(-8deg);
 }
 
 .bawidev-roamer--edge-right .bawidev-roamer__bubble {
-  right: calc(100% - 4px);
-  top: -8px;
-  transform: rotate(20deg);
+  right: calc(100% - 8px);
+  top: 2px;
+  transform: rotate(18deg);
 }
 
 .bawidev-roamer--edge-right.bawidev-roamer--engaged .bawidev-roamer__bubble {
-  transform: rotate(10deg);
+  transform: rotate(8deg);
 }
 
 .bawidev-roamer--edge-right .bawidev-roamer__bubble::after {
@@ -232,11 +242,11 @@
 }
 
 .bawidev-roamer--bottom-left .bawidev-roamer__trigger {
-  transform: translateY(58px);
+  transform: translateY(74px);
 }
 
 .bawidev-roamer--bottom-left.bawidev-roamer--visible .bawidev-roamer__trigger {
-  transform: translateY(14px);
+  transform: translateY(16px);
 }
 
 .bawidev-roamer--bottom-left.bawidev-roamer--engaged .bawidev-roamer__trigger {
@@ -244,8 +254,8 @@
 }
 
 .bawidev-roamer--bottom-left .bawidev-roamer__bubble {
-  bottom: calc(100% - 2px);
-  left: 6px;
+  bottom: calc(100% - 8px);
+  left: 8px;
 }
 
 .bawidev-roamer--bottom-left .bawidev-roamer__bubble::after {
@@ -271,18 +281,18 @@
 }
 
 @media (max-width: 640px) {
-  .bawidev-roamer__body .mascot {
-    width: 38px;
-    height: 38px;
+  .bawidev-roamer__sprite {
+    width: 52px;
+    height: 52px;
   }
 
   .bawidev-roamer--prompt-rim {
-    top: -28px;
+    top: -38px;
     right: 22px;
   }
 
   .bawidev-roamer--bottom-left {
-    left: 14px;
+    left: 12px;
   }
 }
 

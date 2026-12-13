@@ -2,13 +2,38 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { playPath } from './core/router.js';
-import { Mascot, type MascotEmotion } from './Mascot.js';
+import builderHop from './assets/bawidev/builder-hop.png';
+import builderIdle from './assets/bawidev/builder-idle.png';
+import eggPeek from './assets/bawidev/egg-peek.png';
+import eggWobble from './assets/bawidev/egg-wobble.png';
+import elderHop from './assets/bawidev/elder-hop.png';
+import elderIdle from './assets/bawidev/elder-idle.png';
+import founderHop from './assets/bawidev/founder-hop.png';
+import founderIdle from './assets/bawidev/founder-idle.png';
+import gathererHop from './assets/bawidev/gatherer-hop.png';
+import gathererIdle from './assets/bawidev/gatherer-idle.png';
+import mysticHop from './assets/bawidev/mystic-hop.png';
+import mysticIdle from './assets/bawidev/mystic-idle.png';
 import './BawidevRoamer.css';
 
 export type RoamerPerch = 'prompt-rim' | 'edge-left' | 'edge-right' | 'bottom-left' | 'edge-left-low';
+export type RoamerCharacterId = 'founder' | 'gatherer' | 'builder' | 'elder' | 'mystic' | 'egg';
+
+type CharacterSprite = {
+  readonly id: RoamerCharacterId;
+  readonly idle: string;
+  readonly active: string;
+};
 
 const ALL_PERCHES: readonly RoamerPerch[] = ['prompt-rim', 'edge-left', 'edge-right', 'bottom-left', 'edge-left-low'];
-const IDLE_EMOTIONS: readonly MascotEmotion[] = ['curious', 'wave', 'happy', 'excited'];
+const CHARACTERS: readonly CharacterSprite[] = [
+  { id: 'founder', idle: founderIdle, active: founderHop },
+  { id: 'builder', idle: builderIdle, active: builderHop },
+  { id: 'gatherer', idle: gathererIdle, active: gathererHop },
+  { id: 'elder', idle: elderIdle, active: elderHop },
+  { id: 'mystic', idle: mysticIdle, active: mysticHop },
+  { id: 'egg', idle: eggPeek, active: eggWobble },
+];
 const WHISPER_KEYS = ['bawidevRoamer.whisperPeek', 'bawidevRoamer.whisperPssst', 'bawidevRoamer.whisperHere'] as const;
 const BOTTOM_BARS_SELECTOR = '.install-prompt, .app-update';
 
@@ -38,11 +63,20 @@ function pickNextPerch(previous: RoamerPerch | null, preferred?: RoamerPerch): R
   return list[Math.floor(Math.random() * list.length)] ?? 'prompt-rim';
 }
 
+function pickNextCharacter(previous: RoamerCharacterId | null, perch: RoamerPerch): CharacterSprite {
+  // Cracked egg sits upright best on horizontal ledges.
+  const uprightOnly = perch === 'prompt-rim' || perch === 'bottom-left';
+  const eligible = uprightOnly ? CHARACTERS : CHARACTERS.filter((c) => c.id !== 'egg');
+  const pool = previous ? eligible.filter((c) => c.id !== previous) : eligible;
+  const list = pool.length > 0 ? pool : eligible;
+  return list[Math.floor(Math.random() * list.length)] ?? CHARACTERS[0]!;
+}
+
 function randomBetween(min: number, max: number): number {
   return Math.round(min + Math.random() * (max - min));
 }
 
-// Peeking mascot visitor on home inviting players to Bawidev.
+// Peeking 3D-pixel Bawidev visitor on home inviting players to the valley.
 export function BawidevRoamer({
   slug,
   paused = false,
@@ -55,6 +89,7 @@ export function BawidevRoamer({
   const activeSlug = slug ?? splashGameSlug;
 
   const [perch, setPerch] = useState<RoamerPerch>(() => initialPerch ?? 'prompt-rim');
+  const [character, setCharacter] = useState<CharacterSprite>(() => CHARACTERS[0]!);
   const [visible, setVisible] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [typingBusy, setTypingBusy] = useState(false);
@@ -64,6 +99,7 @@ export function BawidevRoamer({
   const [visitIndex, setVisitIndex] = useState(0);
 
   const lastPerchRef = useRef<RoamerPerch | null>(null);
+  const lastCharRef = useRef<RoamerCharacterId | null>(null);
   const hasShownOnceRef = useRef(false);
   const suppressed = paused || typingBusy || tabHidden;
 
@@ -118,10 +154,13 @@ export function BawidevRoamer({
     if (!visible) {
       const delay = hasShownOnceRef.current ? randomBetween(13000, 22000) : initialDelayMs;
       const timer = window.setTimeout(() => {
-        const next = pickNextPerch(lastPerchRef.current, hasShownOnceRef.current ? undefined : initialPerch);
-        lastPerchRef.current = next;
+        const nextPerch = pickNextPerch(lastPerchRef.current, hasShownOnceRef.current ? undefined : initialPerch);
+        const nextChar = pickNextCharacter(lastCharRef.current, nextPerch);
+        lastPerchRef.current = nextPerch;
+        lastCharRef.current = nextChar.id;
         hasShownOnceRef.current = true;
-        setPerch(next);
+        setPerch(nextPerch);
+        setCharacter(nextChar);
         setVisitIndex((n) => n + 1);
         setVisible(true);
       }, delay);
@@ -138,8 +177,6 @@ export function BawidevRoamer({
   if (!activeSlug) return null;
 
   const href = playPath(activeSlug);
-  const idleEmotion = IDLE_EMOTIONS[visitIndex % IDLE_EMOTIONS.length] ?? 'curious';
-  const emotion: MascotEmotion = engaged ? 'wave' : idleEmotion;
   const whisperKey = WHISPER_KEYS[visitIndex % WHISPER_KEYS.length] ?? WHISPER_KEYS[0];
   const whisperText = t(whisperKey);
 
@@ -153,6 +190,7 @@ export function BawidevRoamer({
   const classes = [
     'bawidev-roamer',
     `bawidev-roamer--${perch}`,
+    `bawidev-roamer--char-${character.id}`,
     visible ? 'bawidev-roamer--visible' : '',
     engaged ? 'bawidev-roamer--engaged' : '',
   ]
@@ -177,7 +215,14 @@ export function BawidevRoamer({
           <span className="bawidev-roamer__whisper">{whisperText}</span>
         </span>
         <span className="bawidev-roamer__body" aria-hidden="true">
-          <Mascot emotion={emotion} size={46} />
+          <img
+            className="bawidev-roamer__sprite"
+            src={engaged ? character.active : character.idle}
+            width={64}
+            height={64}
+            alt=""
+            draggable={false}
+          />
         </span>
       </a>
     </div>
