@@ -13,6 +13,7 @@ import { PLATFORM_HANDLE, RESERVED_HANDLES } from './creator-profile.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PLAY_PREFIX_PATTERN = /^\/(play|ay|ai)\/([^/]+)$/;
+const EMBED_PATTERN = /^\/embed\/([^/]+)$/;
 const DRAFT_PATTERN = /^\/draft\/([^/]+)$/;
 export const STATUS_PATTERN = /^\/status\/([^/]+)$/;
 const JOIN_PATTERN = /^\/join\/([A-Z0-9]{6})$/;
@@ -99,6 +100,15 @@ export function isKnownSpaShellPath(urlOrPath: string, spectatorRoutes = false):
   if (playMatch?.[2]) {
     try {
       return SLUG_PATTERN.test(decodeURIComponent(playMatch[2]));
+    } catch {
+      return false;
+    }
+  }
+
+  const embedMatch = pathname.match(EMBED_PATTERN);
+  if (embedMatch?.[1]) {
+    try {
+      return SLUG_PATTERN.test(decodeURIComponent(embedMatch[1]));
     } catch {
       return false;
     }

@@ -1505,6 +1505,9 @@
     "waitlistError": "Couldn't join the waitlist right now. Please try again.",
     "footer": "Access is invite-only during the closed beta.",
     "follow": "New games and clips:",
+    "playLive": "Play Bawidev",
+    "playLiveHint": "Play in the background while you wait",
+    "backToSignIn": "Sign in / Waitlist",
     "game": {
       "hint": "Slide to catch the snacks",
       "region": "Snack catch with the mascot",
@@ -1521,6 +1524,22 @@
     "sub": "This page was opened inside another site. Play it on gamedev.pl instead — same game, full screen.",
     "openNew": "Open in a new window",
     "openHere": "Open here"
+  },
+  "embed": {
+    "button": "Embed",
+    "dialogTitle": "Embed {{title}}",
+    "dialogHint": "Paste this iframe snippet on any website or blog.",
+    "copyCode": "Copy embed code",
+    "copied": "Embed code copied!",
+    "preview": "Open embed preview",
+    "close": "Close",
+    "playNow": "Play {{title}}",
+    "playOnSite": "Play on gamedev.pl",
+    "unavailable": "This game cannot be embedded right now.",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound"
   },
   "betaInvite": {
     "headline": "You've been invited to the closed beta.",

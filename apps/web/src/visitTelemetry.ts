@@ -14,6 +14,7 @@ import {
   type CodeStep,
   type CreateStep,
   type EditorStep,
+  type EmbedStep,
   type FramedPlayStep,
   type HowToPlayVia,
   type ImageExportStep,
@@ -48,6 +49,7 @@ export type {
   CodeStep,
   CreateStep,
   EditorStep,
+  EmbedStep,
   FramedPlayStep,
   HowToPlayVia,
   InviteStep,
@@ -117,6 +119,7 @@ export type VisitEvent =
   | { type: 'share_step'; step: ShareStep }
   // Framed /play/ interstitial: shown, then which exit they took.
   | { type: 'framed_play_step'; step: FramedPlayStep }
+  | { type: 'embed_step'; step: EmbedStep }
   | { type: 'image_export_step'; step: ImageExportStep }
   | { type: 'video_export_step'; step: VideoExportStep }
   | { type: 'invite_step'; step: InviteStep }
@@ -424,6 +427,15 @@ export function recordFramedPlayStep(step: FramedPlayStep): void {
   if (step !== 'shown') currentSession.flush();
 }
 
+let recordedEmbedSteps = new Set<EmbedStep>();
+
+export function recordEmbedStep(step: EmbedStep): void {
+  if (!currentSession || recordedEmbedSteps.has(step)) return;
+  recordedEmbedSteps.add(step);
+  currentSession.record({ type: 'embed_step', step });
+  if (step === 'open_on_site') currentSession.flush();
+}
+
 let recordedImageExportSteps = new Set<ImageExportStep>();
 
 // Game photo prompt outcomes; never the filename or image.
@@ -632,6 +644,7 @@ export function setVisitSessionForTesting(session: VisitSession | null): void {
   recordedWaitlistSteps = new Set();
   recordedShareSteps = new Set();
   recordedFramedPlaySteps = new Set();
+  recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
   recordedImageExportSteps = new Set();
@@ -681,6 +694,7 @@ export function startVisitTracking(options: StartVisitTrackingOptions = {}): () 
   recordedWaitlistSteps = new Set();
   recordedShareSteps = new Set();
   recordedFramedPlaySteps = new Set();
+  recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
   recordedImageExportSteps = new Set();

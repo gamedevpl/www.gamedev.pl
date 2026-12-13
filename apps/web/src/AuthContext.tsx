@@ -42,6 +42,8 @@ interface AuthContextType {
   privateBeta: boolean;
   // Published slugs that remain playable from external links during closed beta.
   publicPlaySlugs: string[];
+  // Published slug mounted live behind the closed-beta splash.
+  splashGameSlug: string | null;
   /**
    * Whether the API can verify an Apple ID token. Learned from /api/health rather than
    * assumed, so a build carrying a Services ID never shows the button in front of a
@@ -74,6 +76,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   privateBeta: false,
   publicPlaySlugs: [],
+  splashGameSlug: null,
   appleSignIn: false,
   waitlistStatus: 'unknown',
   showBetaWelcome: false,
@@ -93,6 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [privateBeta, setPrivateBeta] = useState(false);
   const [publicPlaySlugs, setPublicPlaySlugs] = useState<string[]>([]);
+  const [splashGameSlug, setSplashGameSlug] = useState<string | null>(null);
   const [appleSignIn, setAppleSignIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus>('unknown');
@@ -121,6 +125,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           privateBeta?: boolean;
           appleSignIn?: boolean;
           publicPlaySlugs?: unknown;
+          splashGameSlug?: unknown;
         };
         setPrivateBeta(health.privateBeta === true);
         setAppleSignIn(health.appleSignIn === true);
@@ -128,6 +133,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           Array.isArray(health.publicPlaySlugs)
             ? health.publicPlaySlugs.filter((slug): slug is string => typeof slug === 'string')
             : [],
+        );
+        setSplashGameSlug(
+          typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
         );
       }
     } catch {
@@ -278,6 +286,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         privateBeta,
         publicPlaySlugs,
+        splashGameSlug,
         appleSignIn,
         waitlistStatus,
         showBetaWelcome,

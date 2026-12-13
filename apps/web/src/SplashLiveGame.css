@@ -1,0 +1,147 @@
+/* Live background mini-game behind the closed-beta splash */
+.beta-splash__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #0b0e14;
+}
+
+.beta-splash__backdrop .game-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.beta-splash__backdrop-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  background: radial-gradient(circle at center, rgba(11, 14, 20, 0.2) 0%, rgba(11, 14, 20, 0.52) 100%);
+  cursor: pointer;
+}
+
+.beta-splash--live .beta-splash__card {
+  z-index: 2;
+  background: rgba(16, 20, 30, 0.86);
+  backdrop-filter: blur(10px);
+}
+
+.beta-splash--playing .beta-splash__card {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.beta-splash__live-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.beta-splash__play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 232, 168, 0.45);
+  background: rgba(42, 157, 98, 0.22);
+  color: #e9fff2;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
+}
+
+.beta-splash__play-btn:hover,
+.beta-splash__play-btn:focus-visible {
+  background: rgba(42, 157, 98, 0.36);
+  border-color: rgba(116, 232, 168, 0.78);
+  transform: translateY(-1px);
+}
+
+.beta-splash__live-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Anchored top-right, clear of bottom .install-prompt/.app-update (z-index 900) and game docks. */
+.beta-splash__return-bar {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgba(11, 14, 20, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.beta-splash__return-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f3f6fb;
+  cursor: pointer;
+}
+
+.beta-splash__return-icon:hover,
+.beta-splash__return-icon:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.beta-splash__return-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--turquoise);
+  color: #0f1418;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.beta-splash__return-btn:hover,
+.beta-splash__return-btn:focus-visible {
+  filter: brightness(1.08);
+}
+
+@media (max-height: 720px) {
+  .beta-splash__live-cta {
+    margin-bottom: 10px;
+  }
+
+  .beta-splash__play-btn {
+    padding: 7px 14px;
+    font-size: 0.84rem;
+  }
+
+  .beta-splash__live-hint {
+    display: none;
+  }
+}

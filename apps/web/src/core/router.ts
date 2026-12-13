@@ -54,6 +54,8 @@ export type AppRoute =
   // catalog. Only published games are permalinkable — generated/party stages are
   // ephemeral and stay off the route.
   | { view: 'play'; slug: string }
+  // Dedicated minimal player surface for external iframe embedding (`/embed/:slug`).
+  | { view: 'embed'; slug: string }
   // A phone that scanned a lobby QR. The room code is a path segment; the join
   // token rides in the fragment so it never hits access logs or Referer
   // (see docs/path-routing-plan.md § Join, docs/multiplayer-plan.md §4.3).
@@ -142,6 +144,7 @@ const RESERVED_HANDLE_SEGMENTS = new Set([
   'dev',
   'device',
   'draft',
+  'embed',
   'gamedev',
   'gamedevpl',
   'health',
@@ -180,6 +183,7 @@ function isAddressableGameHandle(handle: string): boolean {
 // Canonical play prefix is `/play`. `/ay` and `/ai` are accepted aliases (same view);
 // the app rewrites them to `/play/<slug>` so shared URLs stay consistent.
 const PLAY_PREFIX_PATTERN = /^\/(play|ay|ai)\/([^/]+)$/;
+const EMBED_PREFIX_PATTERN = /^\/embed\/([^/]+)$/;
 
 /**
  * Parse the SPA route from pathname (+ optional hash for the join credential).
@@ -251,6 +255,14 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
     const slug = decodeSegment(playMatch[2]);
     if (slug && SLUG_PATTERN.test(slug)) {
       return { view: 'play', slug };
+    }
+  }
+
+  const embedMatch = normalizedPath.match(EMBED_PREFIX_PATTERN);
+  if (embedMatch?.[1]) {
+    const slug = decodeSegment(embedMatch[1]);
+    if (slug && SLUG_PATTERN.test(slug)) {
+      return { view: 'embed', slug };
     }
   }
 
@@ -376,6 +388,11 @@ export function playPath(slug: string): string {
   return `/play/${encodeURIComponent(slug)}`;
 }
 
+/** Canonical external-embed player URL for iframe integration. */
+export function embedPath(slug: string): string {
+  return `/embed/${encodeURIComponent(slug)}`;
+}
+
 /**
  * The current address for a path that has more than one, or null when the path given is
  * already it.
@@ -399,6 +416,8 @@ export function canonicalPath(pathname: string): string | null {
         return '/';
       case 'play':
         return playPath(route.slug);
+      case 'embed':
+        return embedPath(route.slug);
       // Only the addressed form. `/studio` itself is canonical, and a tab is added by
       // the view once it knows which game it is showing rather than here. Rewriting a
       // token to its slug also happens there, for the same reason: it takes the shelf.
@@ -482,6 +501,7 @@ export function navUpTarget(route: AppRoute): NavUpTarget | null {
     case 'home':
     case 'join':
     case 'invite':
+    case 'embed':
       return null;
     // `/play/:slug` auto-opens; Close replaces onto the canonical game page.
     case 'play':

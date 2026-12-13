@@ -68,6 +68,7 @@ export function resolveDocumentTitle(route: AppRoute, ctx: DocumentTitleContext)
     case 'home':
       return ctx.stageTitle ? brandedNamedTitle(ctx.copy.playNamed, ctx.stageTitle) : ctx.copy.home;
     case 'play':
+    case 'embed':
       return brandedNamedTitle(ctx.copy.playNamed, ctx.playTitle?.trim() || humanizeSlug(route.slug));
     case 'join':
       return brandedPageTitle(ctx.copy.join);

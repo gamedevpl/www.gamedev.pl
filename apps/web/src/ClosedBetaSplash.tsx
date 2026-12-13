@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppleSignInButton } from './AppleSignInButton.js';
 import { useAuth } from './AuthContext.js';
 import { GoogleSignInButton } from './GoogleSignInButton.js';
 import { InteractiveMascot } from './Mascot.js';
+import { PixelIcon } from './PixelIcon.js';
 import { SplashFooter } from './SplashFooter.js';
+import { SplashLiveGame } from './SplashLiveGame.js';
+import { resolveSplashGameFromSearch } from './splashGameParam.js';
 import { SplashMascotGame } from './SplashMascotGame.js';
 import { recordBetaInviteStep, recordWaitlistStep } from './visitTelemetry.js';
 
@@ -12,7 +15,7 @@ type WaitlistState = 'idle' | 'joining' | 'joined' | 'error';
 
 export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
   const { t, i18n } = useTranslation();
-  const { joinWaitlist, waitlistStatus } = useAuth();
+  const { joinWaitlist, waitlistStatus, splashGameSlug } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [appleLinkRequired, setAppleLinkRequired] = useState(false);
   const [idToken, setIdToken] = useState<string | null>(null);
@@ -21,12 +24,43 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
   // verifier would reject the very person the waitlist exists to catch.
   const [idTokenProvider, setIdTokenProvider] = useState<'google' | 'apple'>('google');
   const [waitlistState, setWaitlistState] = useState<WaitlistState>('idle');
+  const [liveReady, setLiveReady] = useState(false);
+  const [liveUnavailable, setLiveUnavailable] = useState(false);
+  const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const [playingLive, setPlayingLive] = useState(false);
   const isInvite = inviteCode !== undefined;
   // Clicked Join before signing in — after a rejected sign-in we auto-join with that token
   // so the visitor is not asked to press Join a second time.
   const [awaitingSignIn, setAwaitingSignIn] = useState(false);
   const joinIntentRef = useRef(false);
   const isBlocked = error != null;
+  const activeSplashGameSlug = isInvite ? null : resolveSplashGameFromSearch(window.location.search, splashGameSlug);
+
+  useEffect(() => {
+    setLiveReady(false);
+    setLiveUnavailable(false);
+    setLiveTitle(null);
+    setPlayingLive(false);
+  }, [activeSplashGameSlug]);
+
+  const handleLiveReady = useCallback((title: string) => {
+    setLiveTitle(title);
+    setLiveReady(true);
+  }, []);
+
+  const handleLiveUnavailable = useCallback(() => {
+    setLiveUnavailable(true);
+    setLiveReady(false);
+    setPlayingLive(false);
+  }, []);
+
+  const handleEnterPlay = useCallback(() => {
+    setPlayingLive(true);
+  }, []);
+
+  const handleExitPlay = useCallback(() => {
+    setPlayingLive(false);
+  }, []);
 
   useEffect(() => {
     if (isInvite) recordBetaInviteStep('opened');
@@ -79,11 +113,25 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
   // Determine if we should show a known waitlist status (from the API 403 or a previous join)
   const hasKnownStatus = waitlistStatus === 'pending' || waitlistStatus === 'approved' || waitlistStatus === 'rejected';
   const showStatus = !isInvite && (waitlistState === 'joined' || (hasKnownStatus && waitlistState !== 'error'));
+  const mountLiveGame = Boolean(activeSplashGameSlug) && !liveUnavailable;
+  const splashClasses = ['beta-splash', liveReady ? 'beta-splash--live' : '', playingLive ? 'beta-splash--playing' : '']
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div className="beta-splash">
-      <div className="beta-splash__card">
-        {isInvite ? (
+    <div className={splashClasses}>
+      {mountLiveGame && activeSplashGameSlug && (
+        <SplashLiveGame
+          slug={activeSplashGameSlug}
+          interactive={playingLive}
+          onReady={handleLiveReady}
+          onUnavailable={handleLiveUnavailable}
+          onEnterPlay={handleEnterPlay}
+          onExitPlay={handleExitPlay}
+        />
+      )}
+      <div className="beta-splash__card" aria-hidden={playingLive || undefined}>
+        {isInvite || liveReady ? (
           <InteractiveMascot
             className="beta-splash__mascot"
             idleEmotion="wave"
@@ -104,6 +152,16 @@ export function ClosedBetaSplash({ inviteCode }: { inviteCode?: string }) {
         <p className="beta-splash__sub">{isInvite ? t('betaInvite.sub') : t('betaSplash.sub')}</p>
 
         <div className="beta-splash__badge">{t('betaSplash.badge')}</div>
+
+        {liveReady && (
+          <div className="beta-splash__live-cta">
+            <button type="button" className="beta-splash__play-btn" onClick={handleEnterPlay}>
+              <PixelIcon name="play" size={13} />
+              <span>{liveTitle ? t('embed.playNow', { title: liveTitle }) : t('betaSplash.playLive')}</span>
+            </button>
+            <p className="beta-splash__live-hint">{t('betaSplash.playLiveHint')}</p>
+          </div>
+        )}
 
         <div className="beta-splash__waitlist">
           {showStatus ? (

@@ -13,6 +13,7 @@ import {
   CODE_STEPS,
   CREATE_STEPS,
   EDITOR_STEPS,
+  EMBED_STEPS,
   HOW_TO_PLAY_VIAS,
   INVITE_STEPS,
   PLAY_VIAS,
@@ -29,6 +30,7 @@ describe('visit vocab', () => {
     expect(VISIT_ROUTE_KINDS).toEqual([
       'home',
       'play',
+      'embed',
       'draft',
       'status',
       'join',
@@ -57,6 +59,8 @@ describe('visit vocab', () => {
       'shelf',
       'featured_similar',
       'party_page',
+      'embed',
+      'splash',
     ]);
   });
 
@@ -84,6 +88,10 @@ describe('visit vocab', () => {
 
   it('lists framed-play interstitial steps in order', () => {
     expect(FRAMED_PLAY_STEPS).toEqual(['shown', 'open_new', 'open_here']);
+  });
+
+  it('lists embed steps in order', () => {
+    expect(EMBED_STEPS).toEqual(['shown', 'play_started', 'open_on_site', 'fullscreen', 'copy_code']);
   });
 
   it('lists invite steps', () => {

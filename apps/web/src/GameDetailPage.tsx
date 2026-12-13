@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AppLoadingScreen } from './AppLoadingScreen.js';
 import { useAuth } from './AuthContext.js';
 import { catalogMediaUrl, isPlatformAuthor, type CatalogEntry } from './catalog.js';
+import { EmbedCodeButton } from './EmbedCodeButton.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { VoteWidget } from './VoteWidget.js';
@@ -93,6 +94,7 @@ export function GameDetailPage({ game, state, onPlay, onPlayTogether, onRetry }:
             </a>
           ) : null}
           <ShareGameButton slug={game.slug} title={game.title} />
+          <EmbedCodeButton slug={game.slug} title={game.title} />
         </div>
       </header>
 

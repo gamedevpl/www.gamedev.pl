@@ -108,6 +108,7 @@ export interface VisitEvent {
     | 'waitlist_step'
     | 'share_step'
     | 'framed_play_step'
+    | 'embed_step'
     | 'image_export_step'
     | 'video_export_step'
     | 'invite_step'

@@ -25,6 +25,7 @@ export {
   WAITLIST_STEPS,
   SHARE_STEPS,
   FRAMED_PLAY_STEPS,
+  EMBED_STEPS,
   type AppleLinkStep,
   type AssistStep,
   type BetaWelcomeStep,
@@ -52,6 +53,7 @@ export {
   type WaitlistStep,
   type ShareStep,
   type FramedPlayStep,
+  type EmbedStep,
 } from './visit-vocab.js';
 export {
   IMAGE_EXPORT_STEPS,

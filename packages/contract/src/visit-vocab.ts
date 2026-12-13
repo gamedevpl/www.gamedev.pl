@@ -3,6 +3,7 @@
 export const VISIT_ROUTE_KINDS = [
   'home',
   'play',
+  'embed',
   'draft',
   'status',
   'join',
@@ -30,6 +31,8 @@ export const PLAY_VIAS = [
   'shelf',
   'featured_similar',
   'party_page',
+  'embed',
+  'splash',
 ] as const;
 export type PlayVia = (typeof PLAY_VIAS)[number];
 
@@ -56,6 +59,10 @@ export type ShareStep = (typeof SHARE_STEPS)[number];
 // Framed /play/ interstitial: shown, then which exit they took.
 export const FRAMED_PLAY_STEPS = ['shown', 'open_new', 'open_here'] as const;
 export type FramedPlayStep = (typeof FRAMED_PLAY_STEPS)[number];
+
+// Platform /embed/:slug player and snippet sharing; never carries a slug.
+export const EMBED_STEPS = ['shown', 'play_started', 'open_on_site', 'fullscreen', 'copy_code'] as const;
+export type EmbedStep = (typeof EMBED_STEPS)[number];
 
 export const INVITE_STEPS = ['opened', 'accepted', 'unavailable'] as const;
 export type InviteStep = (typeof INVITE_STEPS)[number];

@@ -1515,6 +1515,9 @@
     "waitlistError": "Nie udało się dołączyć do listy. Spróbuj ponownie.",
     "footer": "W trakcie zamkniętej bety dostęp jest tylko na zaproszenie.",
     "follow": "Nowe gry i klipy:",
+    "playLive": "Zagraj w Bawidev",
+    "playLiveHint": "Pobaw się w tle, czekając na dostęp",
+    "backToSignIn": "Logowanie / Kolejka",
     "game": {
       "hint": "Przesuwaj, żeby łapać przekąski",
       "region": "Łapanie przekąsek z maskotką",
@@ -1535,6 +1538,22 @@
     "sub": "Ta strona została otwarta wewnątrz innej witryny. Zagraj na gamedev.pl — ta sama gra, na pełnym ekranie.",
     "openNew": "Otwórz w nowym oknie",
     "openHere": "Otwórz tutaj"
+  },
+  "embed": {
+    "button": "Osadź",
+    "dialogTitle": "Osadź {{title}}",
+    "dialogHint": "Wklej ten kod iframe na dowolną stronę lub bloga.",
+    "copyCode": "Kopiuj kod osadzenia",
+    "copied": "Skopiowano kod!",
+    "preview": "Podgląd osadzenia",
+    "close": "Zamknij",
+    "playNow": "Zagraj w {{title}}",
+    "playOnSite": "Zagraj na gamedev.pl",
+    "unavailable": "Tej gry nie można teraz osadzić.",
+    "fullscreen": "Pełny ekran",
+    "exitFullscreen": "Wyjdź z pełnego ekranu",
+    "mute": "Wycisz dźwięk",
+    "unmute": "Włącz dźwięk"
   },
   "betaInvite": {
     "headline": "Otrzymujesz zaproszenie do zamkniętej bety.",
