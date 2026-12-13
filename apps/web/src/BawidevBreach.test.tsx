@@ -3,17 +3,17 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BawidevRoamer } from './BawidevRoamer.js';
+import { BawidevBreach } from './BawidevBreach.js';
 import i18n from './i18n/index.js';
 
-describe('BawidevRoamer', () => {
+describe('BawidevBreach', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('peeks out after delay, opens /play/<slug> on click, and hides while typing', async () => {
+  it('tears open after delay, opens /play/<slug> on click, and seals while typing', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     await i18n.changeLanguage('pl');
@@ -27,23 +27,26 @@ describe('BawidevRoamer', () => {
 
     await act(async () => {
       root.render(
-        createElement(BawidevRoamer, {
+        createElement(BawidevBreach, {
           slug: 'bawidev',
           onOpen,
           initialDelayMs: 1000,
-          initialPerch: 'prompt-rim',
+          initialSpot: 'hero-left',
         }),
       );
     });
 
-    expect(container.querySelector('.bawidev-roamer--visible')).toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible')).toBeNull();
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
-    expect(container.querySelector('.bawidev-roamer--visible.bawidev-roamer--prompt-rim')).not.toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible.bawidev-breach--hero-left')).not.toBeNull();
 
-    const trigger = container.querySelector<HTMLAnchorElement>('.bawidev-roamer__trigger');
+    const scene = container.querySelector<HTMLImageElement>('.bawidev-breach__scene');
+    expect(scene?.getAttribute('src')).toBeTruthy();
+
+    const trigger = container.querySelector<HTMLAnchorElement>('.bawidev-breach__trigger');
     expect(trigger?.getAttribute('href')).toBe('/play/bawidev');
 
     await act(async () => {
@@ -51,16 +54,16 @@ describe('BawidevRoamer', () => {
     });
     expect(onOpen).toHaveBeenCalledWith('/play/bawidev');
 
-    // Typing into an input makes the mascot duck away immediately.
+    // Typing into an input seals the breach immediately.
     await act(async () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(container.querySelector('.bawidev-roamer--visible')).toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible')).toBeNull();
 
     await act(async () => root.unmount());
   });
 
-  it('never retreats while hovered or focused and avoids bottom-left when an install prompt is mounted', async () => {
+  it('stays open while hovered or focused, swaps sprite, and avoids bottom-left when an install prompt is mounted', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     await i18n.changeLanguage('en');
@@ -75,11 +78,11 @@ describe('BawidevRoamer', () => {
 
     await act(async () => {
       root.render(
-        createElement(BawidevRoamer, {
+        createElement(BawidevBreach, {
           slug: 'bawidev',
           onOpen: vi.fn(),
           initialDelayMs: 500,
-          initialPerch: 'bottom-left',
+          initialSpot: 'bottom-left',
         }),
       );
     });
@@ -87,29 +90,30 @@ describe('BawidevRoamer', () => {
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
-    expect(container.querySelector('.bawidev-roamer--visible')).not.toBeNull();
-    expect(container.querySelector('.bawidev-roamer--bottom-left')).toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible')).not.toBeNull();
+    expect(container.querySelector('.bawidev-breach--bottom-left')).toBeNull();
 
-    const trigger = container.querySelector<HTMLAnchorElement>('.bawidev-roamer__trigger');
-    const sprite = container.querySelector<HTMLImageElement>('.bawidev-roamer__sprite');
+    const trigger = container.querySelector<HTMLAnchorElement>('.bawidev-breach__trigger');
+    const sprite = container.querySelector<HTMLImageElement>('.bawidev-breach__sprite');
     expect(sprite?.getAttribute('src')).toBeTruthy();
     const idleSrc = sprite?.getAttribute('src');
+
     await act(async () => {
       trigger?.focus();
     });
-    expect(container.querySelector('.bawidev-roamer--engaged')).not.toBeNull();
+    expect(container.querySelector('.bawidev-breach--engaged')).not.toBeNull();
     expect(sprite?.getAttribute('src')).not.toBe(idleSrc);
 
-    // Even past max hide duration, hovered/focused visitor waits patiently.
+    // Even past max hide duration, hovered/focused breach waits patiently.
     await act(async () => {
       vi.advanceTimersByTime(30000);
     });
-    expect(container.querySelector('.bawidev-roamer--visible')).not.toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible')).not.toBeNull();
 
     await act(async () => root.unmount());
   });
 
-  it('stays hidden when paused (e.g. theater or modal open)', async () => {
+  it('stays sealed when paused (e.g. theater or modal open)', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     const container = document.createElement('div');
@@ -118,11 +122,11 @@ describe('BawidevRoamer', () => {
 
     await act(async () => {
       root.render(
-        createElement(BawidevRoamer, { slug: 'bawidev', paused: true, onOpen: vi.fn(), initialDelayMs: 500 }),
+        createElement(BawidevBreach, { slug: 'bawidev', paused: true, onOpen: vi.fn(), initialDelayMs: 500 }),
       );
       vi.advanceTimersByTime(5000);
     });
-    expect(container.querySelector('.bawidev-roamer--visible')).toBeNull();
+    expect(container.querySelector('.bawidev-breach--visible')).toBeNull();
 
     await act(async () => root.unmount());
   });

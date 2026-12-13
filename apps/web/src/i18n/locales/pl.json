@@ -1533,11 +1533,11 @@
       "again": "Jeszcze raz"
     }
   },
-  "bawidevRoamer": {
-    "aria": "Złap maskotkę — otwórz Bawidev ({{whisper}})",
+  "bawidevBreach": {
+    "aria": "Pikselowe rozdarcie do Bawidev — otwórz grę ({{whisper}})",
+    "whisperSignal": "Bawidev · wciąż żyją",
     "whisperPeek": "Bawidev · zajrzyj",
-    "whisperPssst": "Bawidev · pssst",
-    "whisperHere": "Bawidev · tutaj!"
+    "whisperHere": "Bawidev · wejdź"
   },
   "framedPlay": {
     "headline": "Otwórz tę grę w nowym oknie",

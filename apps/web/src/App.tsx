@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCatalogData } from './useCatalogData.js';
 import { NavHeader } from './NavHeader.js';
 import { HeroPromptSection } from './HeroPromptSection.js';
-import { BawidevRoamer } from './BawidevRoamer.js';
+import { BawidevBreach } from './BawidevBreach.js';
 import { ArcadeCatalog } from './surfaces/catalog/ArcadeCatalog.js';
 import { UnpublishedPlayView } from './UnpublishedPlayView.js';
 import { CreatorQA } from './CreatorQA.js';
@@ -574,7 +574,7 @@ export function App() {
                   />
                 ) : (
                   <div id="hero-prompt">
-                    <BawidevRoamer onOpen={navigate} paused={Boolean(stageContent || pendingSpec || isAuthModalOpen)} />
+                    <BawidevBreach onOpen={navigate} paused={Boolean(stageContent || pendingSpec || isAuthModalOpen)} />
                     <HeroPromptSection
                       key={retryPrompt ?? 'blank'}
                       initialPrompt={retryPrompt ?? ''}

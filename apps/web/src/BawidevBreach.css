@@ -1,0 +1,446 @@
+#hero-prompt:has(.bawidev-breach) {
+  position: relative;
+}
+
+#hero-prompt:has(.bawidev-breach) .hero-prompt-section {
+  position: relative;
+  z-index: 1;
+}
+
+.bawidev-breach {
+  z-index: 32;
+  pointer-events: none;
+}
+
+.bawidev-breach__trigger {
+  --breach-px: 0;
+  --breach-py: 0;
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92, 0.14);
+  transition:
+    opacity 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bawidev-breach--visible .bawidev-breach__trigger {
+  pointer-events: auto;
+  opacity: 1;
+  transform: scale(1, 1);
+  animation: bawidev-breach-rip 0.34s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.bawidev-breach--engaged .bawidev-breach__trigger {
+  transform: scale(1.06);
+}
+
+.bawidev-breach__trigger:active {
+  transform: scale(1.13);
+}
+
+.bawidev-breach__trigger:focus-visible {
+  outline: none;
+}
+
+.bawidev-breach__trigger:focus-visible .bawidev-breach__portal {
+  filter: drop-shadow(0 0 14px rgba(0, 228, 172, 0.85));
+}
+
+.bawidev-breach__portal {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 0 12px rgba(0, 228, 172, 0.26)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+  transition: filter 0.22s ease;
+}
+
+.bawidev-breach--engaged .bawidev-breach__portal {
+  filter: drop-shadow(0 0 18px rgba(0, 228, 172, 0.52)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+}
+
+.bawidev-breach__window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #469c38;
+}
+
+.bawidev-breach__scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 122%;
+  height: 122%;
+  max-width: none;
+  object-fit: cover;
+  image-rendering: pixelated;
+  user-select: none;
+  transform: translate(calc(-50% + var(--breach-px) * -7px), calc(-50% + var(--breach-py) * -5px));
+  transition: transform 0.16s ease-out;
+}
+
+.bawidev-breach__actor {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(calc(-50% + var(--breach-px) * -3px), calc(-50% + var(--breach-py) * -2px));
+  transition: transform 0.16s ease-out;
+}
+
+.bawidev-breach__ground-shadow {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 30px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(14, 34, 18, 0.42);
+  transform: translateX(-50%);
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.bawidev-breach--engaged .bawidev-breach__ground-shadow {
+  transform: translateX(-50%) scale(0.76);
+  opacity: 0.26;
+}
+
+.bawidev-breach__sprite {
+  position: relative;
+  display: block;
+  width: 58px;
+  height: 58px;
+  image-rendering: pixelated;
+  user-select: none;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bawidev-breach--visible .bawidev-breach__sprite {
+  animation: bawidev-breach-bob 2.4s ease-in-out infinite;
+}
+
+.bawidev-breach--engaged .bawidev-breach__sprite {
+  animation: none;
+  transform: translateY(-6px) scale(1.08);
+}
+
+/* Subtle 1994 CRT scanlines + sunlit drifting pixel motes inside the rift. */
+.bawidev-breach__scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(6, 14, 18, 0) 0px,
+    rgba(6, 14, 18, 0) 2px,
+    rgba(6, 14, 18, 0.16) 2px,
+    rgba(6, 14, 18, 0.16) 4px
+  );
+}
+
+.bawidev-breach__mote {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #e9ffe8;
+  box-shadow: 0 0 4px rgba(202, 255, 224, 0.9);
+  pointer-events: none;
+}
+
+.bawidev-breach__mote--a {
+  left: 28%;
+  top: 32%;
+  animation: bawidev-breach-mote 3.2s steps(6, end) infinite;
+}
+
+.bawidev-breach__mote--b {
+  right: 26%;
+  bottom: 28%;
+  animation: bawidev-breach-mote 4.1s steps(6, end) 1.1s infinite;
+}
+
+.bawidev-breach__frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bawidev-breach__debris--p1 {
+  animation: bawidev-breach-flicker 2.4s steps(2, end) infinite;
+}
+
+.bawidev-breach__debris--p2 {
+  animation: bawidev-breach-flicker 3.1s steps(2, end) 0.7s infinite;
+}
+
+.bawidev-breach__debris--p3 {
+  animation: bawidev-breach-flicker 2.7s steps(2, end) 1.4s infinite;
+}
+
+.bawidev-breach--engaged .bawidev-breach__fracture {
+  fill: #a8ffe5;
+}
+
+/* Crisp 1994 Bawidev pixel callout tag anchored to the torn lip. */
+.bawidev-breach__tag {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: #f5fbf8;
+  border: 2px solid #16242c;
+  color: #132028;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 rgba(8, 14, 18, 0.75);
+  z-index: 2;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bawidev-breach__bang {
+  color: #009973;
+  font-weight: 900;
+}
+
+.bawidev-breach__whisper {
+  display: none;
+}
+
+.bawidev-breach--engaged .bawidev-breach__whisper {
+  display: inline;
+}
+
+/* Spot 1 & 2: Pure dark void flanking the hero prompt composer on wide desktops. */
+.bawidev-breach--hero-left,
+.bawidev-breach--hero-right {
+  position: absolute;
+  top: -10px;
+}
+
+.bawidev-breach--hero-left {
+  left: max(4px, calc((100% - 760px) / 4 - 84px));
+}
+
+.bawidev-breach--hero-right {
+  right: max(4px, calc((100% - 760px) / 4 - 84px));
+}
+
+.bawidev-breach--hero-left .bawidev-breach__tag,
+.bawidev-breach--hero-right .bawidev-breach__tag {
+  top: calc(100% - 10px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Spot 3: Bottom-left corner tear ripping upward from the viewport border. */
+.bawidev-breach--bottom-left {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+}
+
+.bawidev-breach--bottom-left .bawidev-breach__trigger {
+  transform-origin: bottom left;
+}
+
+.bawidev-breach--bottom-left .bawidev-breach__actor {
+  left: 38%;
+  top: 63%;
+}
+
+.bawidev-breach--bottom-left .bawidev-breach__tag {
+  bottom: calc(100% - 14px);
+  left: 10px;
+}
+
+/* Never overlap bottom-anchored install/update banners even if they mount mid-visit. */
+body:has(.install-prompt, .app-update) .bawidev-breach--bottom-left {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Spot 4 & 5: Side viewport edge tears (primary on narrow/mobile screens). */
+.bawidev-breach--edge-left,
+.bawidev-breach--edge-right {
+  position: fixed;
+}
+
+.bawidev-breach--edge-left {
+  left: 0;
+  top: 56vh;
+}
+
+.bawidev-breach--edge-left .bawidev-breach__trigger {
+  transform-origin: center left;
+}
+
+.bawidev-breach--edge-left .bawidev-breach__actor {
+  left: 42%;
+  top: 54%;
+}
+
+.bawidev-breach--edge-left .bawidev-breach__tag {
+  left: calc(100% - 14px);
+  top: 16px;
+}
+
+.bawidev-breach--edge-right {
+  right: 0;
+  top: 24vh;
+}
+
+.bawidev-breach--edge-right .bawidev-breach__trigger {
+  transform-origin: center right;
+}
+
+.bawidev-breach--edge-right .bawidev-breach__actor {
+  left: 58%;
+  top: 54%;
+}
+
+.bawidev-breach--edge-right .bawidev-breach__tag {
+  right: calc(100% - 14px);
+  top: 16px;
+}
+
+@keyframes bawidev-breach-rip {
+  0% {
+    opacity: 0;
+    transform: scale(0.92, 0.08);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.03, 0.62) translateX(-3px);
+  }
+  68% {
+    transform: scale(0.99, 1.04) translateX(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1) translateX(0);
+  }
+}
+
+@keyframes bawidev-breach-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes bawidev-breach-mote {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+  40% {
+    opacity: 0.9;
+    transform: translate(4px, -2px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -10px);
+  }
+}
+
+@keyframes bawidev-breach-flicker {
+  0%,
+  72% {
+    opacity: 0.92;
+  }
+  73%,
+  86% {
+    opacity: 0.25;
+  }
+  87%,
+  100% {
+    opacity: 0.92;
+  }
+}
+
+/* Touch devices have no hover: reveal the compact label directly. */
+@media (hover: none) {
+  .bawidev-breach__whisper {
+    display: inline;
+  }
+}
+
+/* If a wide desktop window resizes narrower while a hero breach is open, tuck it out cleanly. */
+@media (max-width: 1159px) {
+  .bawidev-breach--hero-left,
+  .bawidev-breach--hero-right {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bawidev-breach--bottom-left .bawidev-breach__portal,
+  .bawidev-breach--edge-left .bawidev-breach__portal,
+  .bawidev-breach--edge-right .bawidev-breach__portal {
+    transform: scale(0.84);
+  }
+
+  .bawidev-breach--bottom-left .bawidev-breach__portal {
+    transform-origin: bottom left;
+  }
+
+  .bawidev-breach--bottom-left .bawidev-breach__tag {
+    bottom: calc(100% - 28px);
+    left: 8px;
+  }
+
+  .bawidev-breach--edge-left .bawidev-breach__portal {
+    transform-origin: center left;
+  }
+
+  .bawidev-breach--edge-left .bawidev-breach__tag {
+    left: calc(100% - 28px);
+    top: 24px;
+  }
+
+  .bawidev-breach--edge-right {
+    top: 44vh;
+  }
+
+  .bawidev-breach--edge-right .bawidev-breach__portal {
+    transform-origin: center right;
+  }
+
+  .bawidev-breach--edge-right .bawidev-breach__tag {
+    right: calc(100% - 28px);
+    top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bawidev-breach__trigger,
+  .bawidev-breach__sprite,
+  .bawidev-breach__scene,
+  .bawidev-breach__actor,
+  .bawidev-breach__mote,
+  .bawidev-breach__debris {
+    transition: none;
+    animation: none;
+  }
+}

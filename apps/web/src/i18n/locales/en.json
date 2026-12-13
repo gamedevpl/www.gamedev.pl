@@ -1519,11 +1519,11 @@
       "again": "Again"
     }
   },
-  "bawidevRoamer": {
-    "aria": "Catch the mascot — open Bawidev ({{whisper}})",
+  "bawidevBreach": {
+    "aria": "Pixel breach to Bawidev — open the game ({{whisper}})",
+    "whisperSignal": "Bawidev · still running",
     "whisperPeek": "Bawidev · peek in",
-    "whisperPssst": "Bawidev · pssst",
-    "whisperHere": "Bawidev · over here"
+    "whisperHere": "Bawidev · step inside"
   },
   "framedPlay": {
     "headline": "Open this game in a new window",
