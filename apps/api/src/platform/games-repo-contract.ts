@@ -94,6 +94,8 @@ export const GAME_KIT_MODULES = [
   'inspect',
   // Offline base64 WebAssembly loader for GAME.json `wasm` modules.
   'wasm',
+  // Shell-owned Google/Apple sign-in bridge; local fallback when absent.
+  'auth',
 ] as const;
 
 export type GameKitModuleName = (typeof GAME_KIT_MODULES)[number];

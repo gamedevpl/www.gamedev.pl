@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from './AuthContext.js';
+import { AuthModal } from './AuthModal.js';
 import { PixelIcon } from './PixelIcon.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
+import { useGameAuthBridge } from './gameAuth.js';
 import { useGamePlayer } from './gamePlayer.js';
 import { useGameSaveBridge } from './gameSave.js';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
@@ -26,6 +29,7 @@ export function SplashLiveGame({
   onExitPlay,
 }: SplashLiveGameProps) {
   const { t } = useTranslation();
+  const { privateBeta } = useAuth();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [frameVisible, setFrameVisible] = useState(false);
@@ -55,14 +59,27 @@ export function SplashLiveGame({
     if (error) onUnavailable();
   }, [error, onUnavailable]);
 
+  const handleAuthRequest = useCallback(() => {
+    if (!privateBeta) return false;
+    onExitPlay();
+    return true;
+  }, [privateBeta, onExitPlay]);
+  const gameAuth = useGameAuthBridge(frameRef, {
+    interactive,
+    onRequestSignIn: handleAuthRequest,
+  });
+  const { modalOpen: gameAuthOpen, closeModal: closeGameAuth } = gameAuth;
+
   useEffect(() => {
     if (!interactive) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onExitPlay();
+      if (event.key !== 'Escape') return;
+      if (gameAuthOpen) closeGameAuth();
+      else onExitPlay();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [interactive, onExitPlay]);
+  }, [interactive, onExitPlay, gameAuthOpen, closeGameAuth]);
 
   useEffect(() => {
     if (!interactive) return;
@@ -151,6 +168,13 @@ export function SplashLiveGame({
           </button>
         </div>
       )}
+
+      <AuthModal
+        isOpen={gameAuth.modalOpen}
+        onClose={gameAuth.closeModal}
+        title={t('auth.gameSignInTitle')}
+        subtitle={t('auth.gameSignInSubtitle', { game: game.title })}
+      />
     </>
   );
 }

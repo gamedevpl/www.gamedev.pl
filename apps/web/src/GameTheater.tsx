@@ -11,6 +11,7 @@ import {
 import { AgentPlayPanel } from './AgentPlayPanel.js';
 import { agentModeRequested, isAgentModeEnabled, setAgentModeEnabled } from './agentPlay.js';
 import { useAgentBridge } from './useAgentBridge.js';
+import { AuthModal } from './AuthModal.js';
 import { GameFrame } from './GameFrame.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { HowToPlayPanel } from './HowToPlayPanel.js';
@@ -29,6 +30,7 @@ import { gameSocialLinks } from './gameVideos.js';
 import { useGameLinks } from './useGameLinks.js';
 import { useGamepadSpike } from './gamepadSpike.js';
 import { recordVisitEvent, type PlayVia } from './visitTelemetry.js';
+import { useGameAuthBridge } from './gameAuth.js';
 import { useGameSaveBridge } from './gameSave.js';
 import { usePresenceBridge } from './presence.js';
 import { useSensingBridge, type BackdropFacing } from './sensing.js';
@@ -205,6 +207,10 @@ export function GameTheater({
   // stable identity and the listener below does not need re-binding on every toggle.
   const publisherCard = usePublisherCard(publisher, frameRef, dismissMore);
   const { closeIfOpen: closePublisherIfOpen } = publisherCard;
+  const gameAuth = useGameAuthBridge(frameRef);
+  const { closeModal: closeGameAuth } = gameAuth;
+  const gameAuthOpenRef = useRef(gameAuth.modalOpen);
+  gameAuthOpenRef.current = gameAuth.modalOpen;
   const howToOpenRef = useRef(howToOpen);
   howToOpenRef.current = howToOpen;
   const moreOpenRef = useRef(moreOpen);
@@ -244,13 +250,17 @@ export function GameTheater({
   }, []);
 
   const escapeOrExit = useCallback(() => {
+    if (gameAuthOpenRef.current) {
+      closeGameAuth();
+      return;
+    }
     if (howToOpenRef.current) {
       closeHowTo();
       return;
     }
     if (closePublisherIfOpen()) return;
     requestExit();
-  }, [requestExit, closeHowTo, closePublisherIfOpen]);
+  }, [requestExit, closeHowTo, closePublisherIfOpen, closeGameAuth]);
 
   // Fullscreen buys back the browser chrome — on a phone that's a third of the
   // screen. Unsupported on iPhone Safari, where `fullscreenEnabled` is false and
@@ -273,6 +283,10 @@ export function GameTheater({
     exitFullscreenAndUnlock();
     onExitRef.current();
   }, [exitFullscreenAndUnlock]);
+
+  useEffect(() => {
+    if (gameAuth.modalOpen && fullscreen) exitFullscreenAndUnlock();
+  }, [gameAuth.modalOpen, fullscreen, exitFullscreenAndUnlock]);
 
   // Escape is handled twice on purpose: the window listener below covers the app's
   // own chrome, and this covers the game iframe, which holds focus while playing
@@ -403,7 +417,11 @@ export function GameTheater({
           (target as HTMLElement).blur();
           return;
         }
-        // Innermost surface first: the card, then the menu, then leaving the game.
+        // Innermost surface first: auth modal, card, menu, then leaving.
+        if (gameAuthOpenRef.current) {
+          closeGameAuth();
+          return;
+        }
         if (howToOpenRef.current) {
           closeHowTo();
           return;
@@ -418,7 +436,7 @@ export function GameTheater({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [requestExit, closeHowTo, closePublisherIfOpen, notePlayerActivity]);
+  }, [requestExit, closeHowTo, closePublisherIfOpen, notePlayerActivity, closeGameAuth]);
 
   // Close the overflow menu on an outside tap — phones have no hover to dismiss it.
   // Same-document chrome uses pointerdown here. Taps on the sandboxed game are
@@ -876,6 +894,12 @@ export function GameTheater({
         onClose={closeHowTo}
       />
       <PublisherPanel card={publisherCard} gameTitle={displayTitle} />
+      <AuthModal
+        isOpen={gameAuth.modalOpen}
+        onClose={gameAuth.closeModal}
+        title={t('auth.gameSignInTitle')}
+        subtitle={t('auth.gameSignInSubtitle', { game: displayTitle })}
+      />
     </section>
   );
 }
