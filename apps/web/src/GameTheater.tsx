@@ -284,6 +284,10 @@ export function GameTheater({
     onExitRef.current();
   }, [exitFullscreenAndUnlock]);
 
+  useEffect(() => {
+    if (gameAuth.modalOpen && fullscreen) exitFullscreenAndUnlock();
+  }, [gameAuth.modalOpen, fullscreen, exitFullscreenAndUnlock]);
+
   // Escape is handled twice on purpose: the window listener below covers the app's
   // own chrome, and this covers the game iframe, which holds focus while playing
   // and swallows its own key events.

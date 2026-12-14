@@ -3,6 +3,7 @@ import { documentMessage } from './test-utils/frameMessage.js';
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthModal } from './AuthModal.js';
 import type { User } from './AuthContext.js';
 import { BRIDGE_NAMESPACE, PROTOCOL_VERSION } from './mp/protocol.js';
 import {
@@ -230,5 +231,21 @@ describe('useGameAuthBridge', () => {
     });
     expect(latest?.modalOpen).toBe(false);
     expect(toGame[toGame.length - 1]).toMatchObject({ t: 'auth:state', signedIn: false, pending: false });
+  });
+
+  it('portals AuthModal into the active fullscreenElement when native fullscreen is open', () => {
+    const stage = document.createElement('section');
+    document.body.appendChild(stage);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: stage });
+    root = createRoot(container);
+    try {
+      act(() => {
+        root!.render(<AuthModal isOpen onClose={() => undefined} title="Sign in" subtitle="Join queue" />);
+      });
+      expect(stage.querySelector('.auth-modal-card')).not.toBeNull();
+    } finally {
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+      stage.remove();
+    }
   });
 });

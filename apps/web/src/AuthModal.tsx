@@ -48,6 +48,6 @@ export function AuthModal({ isOpen, onClose, title, subtitle }: AuthModalProps) 
         </div>
       </div>
     </div>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }
