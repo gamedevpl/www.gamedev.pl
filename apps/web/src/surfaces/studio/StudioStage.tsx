@@ -3,7 +3,9 @@ import { useStudioJournalRecorder, useJournalAttachment } from './studioPlayJour
 import { JournalAttachmentControl } from './StudioPlayJournal.js';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AuthModal } from '../../AuthModal.js';
 import { GameFrame } from '../../GameFrame.js';
+import { useGameAuthBridge } from '../../gameAuth.js';
 import {
   useCreatorPlaytest,
   useGamePlayer,
@@ -394,6 +396,8 @@ export function StudioStage({
     if (!held) lastInputAtRef.current = Date.now();
   }, []);
   useGamePlayer(frameRef, active, requestWatch, undefined, onGameActivity, undefined, onPointerHeldChange);
+  const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered });
+  const { modalOpen: studioAuthOpen, closeModal: closeStudioAuth } = studioAuth;
   const editorBridgeActive = Boolean(shownHtml) && Boolean(editable) && (posture === 'play' || covered);
   const editorBridge = useEditorDraftBridge(frameRef, editorBridgeActive, slug, Boolean(editable), shownHtml);
   useEffect(() => {
@@ -414,11 +418,13 @@ export function StudioStage({
   useEffect(() => {
     if (posture !== 'play' || covered) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') requestWatch();
+      if (event.key !== 'Escape') return;
+      if (studioAuthOpen) closeStudioAuth();
+      else requestWatch();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [posture, covered, requestWatch]);
+  }, [posture, covered, requestWatch, studioAuthOpen, closeStudioAuth]);
 
   const { noteText, setNoteText, sendState, setSendState, sendError, promptOpen, attachedPng, trimmedNote, sendNote } =
     useStageFeedback({
@@ -550,6 +556,12 @@ export function StudioStage({
         onPause={pause}
         onResume={resume}
         onRequestWatch={requestWatch}
+      />
+      <AuthModal
+        isOpen={studioAuth.modalOpen}
+        onClose={studioAuth.closeModal}
+        title={t('auth.gameSignInTitle')}
+        subtitle={t('auth.gameSignInSubtitle', { game: title })}
       />
     </div>
   );

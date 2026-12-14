@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { notifyFrameDocument } from './frameLifecycle.js';
 import { documentMessage } from './test-utils/frameMessage.js';
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -15,6 +16,7 @@ import {
 
 const authState = vi.hoisted(() => ({
   user: null as User | null,
+  loading: false,
   appleSignIn: false,
 }));
 
@@ -87,6 +89,7 @@ describe('useGameAuthBridge', () => {
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     authState.user = null;
+    authState.loading = false;
     authState.appleSignIn = false;
     toGame = [];
     latest = null;
@@ -128,7 +131,7 @@ describe('useGameAuthBridge', () => {
         window.dispatchEvent(documentMessage('message', { origin: 'null', data: frame(payload), source: gameWindow }));
       });
     };
-    return { fromGame, rerender: render };
+    return { fromGame, rerender: render, iframe };
   }
 
   it('stays quiet until auth:hello and then reports signed-out state', () => {
@@ -247,5 +250,34 @@ describe('useGameAuthBridge', () => {
       Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
       stage.remove();
     }
+  });
+
+  it('waits for AuthContext loading and preserves handshake across initial frameDocument notification', () => {
+    authState.loading = true;
+    const { fromGame, rerender, iframe } = mount();
+
+    fromGame({ t: 'auth:hello' });
+    expect(toGame).toHaveLength(0);
+
+    // Simulate GameFrame layout notification arriving right after auth:hello.
+    act(() => {
+      notifyFrameDocument(iframe, true);
+    });
+
+    authState.loading = false;
+    authState.user = { uid: 'g:99', handle: 'grzegorz', tier: 'trusted' };
+    rerender();
+
+    expect(toGame).toHaveLength(1);
+    expect(toGame[0]).toEqual(
+      frame({
+        t: 'auth:state',
+        available: true,
+        signedIn: true,
+        handle: 'grzegorz',
+        appleSignIn: false,
+        pending: false,
+      }),
+    );
   });
 });

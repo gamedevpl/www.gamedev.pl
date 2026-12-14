@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useAuth, type User } from './AuthContext.js';
 import { useFrameDocument } from './frameLifecycle.js';
-import { isFromGameFrame, isGameFrameNavigatedAway, postToGameFrame } from './frameMessage.js';
+import { bindGameFrameReply, isFromGameFrame, isGameFrameNavigatedAway } from './frameMessage.js';
 import { BRIDGE_NAMESPACE, PROTOCOL_VERSION } from './mp/protocol.js';
 
 export type GameAuthProvider = 'google' | 'apple';
@@ -55,6 +55,7 @@ export function useGameAuthBridge(
 ) {
   const auth = useAuth();
   const user = auth?.user ?? null;
+  const loading = Boolean(auth?.loading);
   const appleEnabled = appleButtonConfigured(Boolean(auth?.appleSignIn));
   const frameDocument = useFrameDocument(frameRef);
   const interactive = options?.interactive ?? true;
@@ -62,10 +63,13 @@ export function useGameAuthBridge(
   const [modalOpen, setModalOpen] = useState(false);
   const [requestedProvider, setRequestedProvider] = useState<GameAuthProvider | null>(null);
 
-  const engagedRef = useRef(false);
+  const replyRef = useRef<((payload: unknown) => void) | null>(null);
+  const engagedNonceRef = useRef<unknown>(null);
   const lastRequestAtRef = useRef(-Infinity);
   const userRef = useRef<User | null>(user);
   userRef.current = user;
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
   const appleEnabledRef = useRef(appleEnabled);
   appleEnabledRef.current = appleEnabled;
   const modalOpenRef = useRef(modalOpen);
@@ -75,24 +79,24 @@ export function useGameAuthBridge(
   const onRequestRef = useRef(options?.onRequestSignIn);
   onRequestRef.current = options?.onRequestSignIn;
 
-  const publishState = useCallback(
-    (overridePending?: boolean) => {
-      if (!engagedRef.current) return;
-      const currentUser = userRef.current;
-      const pending = overridePending ?? (modalOpenRef.current && !currentUser);
-      postToGameFrame(frameRef.current, {
-        ns: BRIDGE_NAMESPACE,
-        v: PROTOCOL_VERSION,
-        t: 'auth:state',
-        available: true,
-        signedIn: Boolean(currentUser),
-        handle: publicGameAuthHandle(currentUser),
-        appleSignIn: appleEnabledRef.current,
-        pending,
-      });
-    },
-    [frameRef],
-  );
+  const publishState = useCallback((overridePending?: boolean) => {
+    const reply = replyRef.current;
+    if (!reply) return;
+    const currentUser = userRef.current;
+    // Wait for /api/auth/me before reporting signed-out on initial load.
+    if (loadingRef.current && !currentUser) return;
+    const pending = overridePending ?? (modalOpenRef.current && !currentUser);
+    reply({
+      ns: BRIDGE_NAMESPACE,
+      v: PROTOCOL_VERSION,
+      t: 'auth:state',
+      available: true,
+      signedIn: Boolean(currentUser),
+      handle: publicGameAuthHandle(currentUser),
+      appleSignIn: appleEnabledRef.current,
+      pending,
+    });
+  }, []);
 
   const closeModal = useCallback(() => {
     modalOpenRef.current = false;
@@ -110,11 +114,24 @@ export function useGameAuthBridge(
       frameRef.current?.contentWindow?.focus();
     }
     publishState();
-  }, [user, appleEnabled, modalOpen, publishState, frameRef]);
+  }, [user, loading, appleEnabled, modalOpen, publishState, frameRef]);
+
+  useEffect(() => {
+    if (frameDocument > 1 || isGameFrameNavigatedAway(frameRef.current)) {
+      if (isGameFrameNavigatedAway(frameRef.current)) {
+        replyRef.current = null;
+        engagedNonceRef.current = null;
+      }
+      if (modalOpenRef.current) {
+        modalOpenRef.current = false;
+        setModalOpen(false);
+        setRequestedProvider(null);
+      }
+    }
+  }, [frameDocument, frameRef]);
 
   useEffect(() => {
     let cancelled = false;
-    engagedRef.current = false;
 
     function onMessage(event: MessageEvent) {
       if (cancelled) return;
@@ -123,13 +140,17 @@ export function useGameAuthBridge(
       if (!message) return;
 
       if (message.t === 'auth:hello') {
-        engagedRef.current = true;
+        replyRef.current = bindGameFrameReply(frameRef.current);
+        engagedNonceRef.current = (event.data as { documentNonce?: unknown } | null)?.documentNonce ?? null;
         publishState();
         return;
       }
 
-      if (!engagedRef.current) return;
+      const nonce = (event.data as { documentNonce?: unknown } | null)?.documentNonce ?? null;
+      if (!replyRef.current || nonce !== engagedNonceRef.current) return;
       if (isGameFrameNavigatedAway(frameRef.current)) return;
+
+      if (loadingRef.current && !userRef.current) return;
 
       if (userRef.current) {
         publishState(false);
@@ -155,10 +176,11 @@ export function useGameAuthBridge(
     window.addEventListener('message', onMessage);
     return () => {
       cancelled = true;
-      engagedRef.current = false;
+      replyRef.current = null;
+      engagedNonceRef.current = null;
       window.removeEventListener('message', onMessage);
     };
-  }, [frameRef, frameDocument, publishState]);
+  }, [frameRef, publishState]);
 
   return {
     modalOpen,
