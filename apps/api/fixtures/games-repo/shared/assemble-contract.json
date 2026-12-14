@@ -35,7 +35,8 @@
     "editor",
     "settings",
     "inspect",
-    "wasm"
+    "wasm",
+    "auth"
   ],
   "authorBudgetBytes": 1437696,
   "platformCeilingBytes": 410000,

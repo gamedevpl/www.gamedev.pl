@@ -1496,6 +1496,8 @@
     "signOut": "Wyloguj się",
     "authWallTitle": "Zaloguj się przez Google, aby tworzyć gry",
     "authWallSubtitle": "Tworzenie specyfikacji gier i podglądu wymaga zalogowanego konta Google.",
+    "gameSignInTitle": "Zaloguj się, aby zagrać",
+    "gameSignInSubtitle": "Zaloguj się przez Google lub Apple, aby wejść do kolejki w grze {{game}}.",
     "quotaExceeded": "Osiągnięto dzienny limit zgłoszeń (5 zgłoszeń/dzień). Spróbuj ponownie jutro!",
     "accountBlocked": "Twoje konto jest obecnie zablokowane.",
     "signedInAs": "Zalogowano jako {{name}}"
