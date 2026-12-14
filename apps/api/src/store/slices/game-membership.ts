@@ -3,7 +3,6 @@ import type { GuardedFirestore } from '../shelf-guard-firestore.js';
 import { withEditorRemoved, type GameAccessRecord } from '../records/game-access.js';
 import { editorInviteDocId, isPendingEditorInvite, type GameEditorInvitation } from '../records/game-editor-invite.js';
 import { newMembershipAudit } from '../records/game-membership-audit.js';
-import { tombstoneShelf, type ShelfDocument } from '../records/shelf.js';
 import { isActiveBuildRound, revokedRoundGeneration } from '../../creation/job-state.js';
 import type { JobState } from '@gamedevpl/contract';
 import type { JobTransition } from '../../creation/job-state.js';
@@ -88,15 +87,13 @@ export class FirestoreGameMembershipStore implements GameMembershipStore {
     const gameRef = this.db.collection('games').doc(slug);
     const agentKeyRef = this.db.collection('gameAgentKeys').doc(slug);
     const activeQuery = this.db.collection('submissions').where('slug', '==', slug);
-    const shelfRef = (uid: string) => this.db.collection('shelves').doc(uid);
     return this.db.runTransaction(async (tx) => {
-      const [accessSnap, inviteSnap, activeSnap, gameSnap, agentKeySnap, shelfSnap] = await Promise.all([
+      const [accessSnap, inviteSnap, activeSnap, gameSnap, agentKeySnap] = await Promise.all([
         tx.get(accessRef),
         tx.get(inviteRef),
         tx.get(activeQuery),
         tx.get(gameRef),
         tx.get(agentKeyRef),
-        tx.get(shelfRef(editorUid)),
       ]);
       const access = accessSnap.exists ? (accessSnap.data() as GameAccessRecord) : null;
       if (!access) return null;
@@ -106,20 +103,6 @@ export class FirestoreGameMembershipStore implements GameMembershipStore {
 
       // Owner-remove keeps the live round; leave cancels it.
       const cancelActive = action === 'editor_left';
-
-      // A leave cancels their round, changing the tip everyone sees.
-      const staleUids = new Set([editorUid]);
-      if (cancelActive) {
-        staleUids.add(next.ownerUid);
-        for (const uid of next.editorUids) staleUids.add(uid);
-      }
-
-      // Every read first: Firestore rejects a transaction that reads after writing.
-      const shelves = await Promise.all(
-        [...staleUids].map(async (uid) =>
-          uid === editorUid ? { uid, snap: shelfSnap } : { uid, snap: await tx.get(shelfRef(uid)) },
-        ),
-      );
 
       tx.set(accessRef, next);
       const invite = inviteSnap.exists ? (inviteSnap.data() as GameEditorInvitation) : null;
@@ -131,11 +114,6 @@ export class FirestoreGameMembershipStore implements GameMembershipStore {
 
       let releasedLease = false;
 
-      // Atomic with the access change; a later write can fail alone.
-      for (const { uid, snap } of shelves) {
-        const shelf = snap.exists ? (snap.data() as ShelfDocument) : null;
-        tx.set(shelfRef(uid), tombstoneShelf(at, (shelf?.seq ?? 0) + 1));
-      }
       for (const doc of newestOwnedRounds(activeSnap.docs, editorUid)) {
         const current = doc.data() as { roundGeneration?: number; state?: JobState; transitions?: JobTransition[] };
         const patch: Record<string, unknown> = { roundGeneration: revokedRoundGeneration(current.roundGeneration) };

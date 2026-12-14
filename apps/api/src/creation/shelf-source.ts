@@ -1,6 +1,13 @@
 // Where a shelf read gets its rounds.
 
-import { fromShelfRound, SHELF_VERSION, type ShelfDocument } from '../store/records/shelf.js';
+import { erasedIncarnation } from '../store/records/game-access.js';
+import type { ShelfStore } from './studio-shelf-records.js';
+import {
+  buildShelfDocument,
+  documentAnswersAlone,
+  fromShelfRound,
+  type ShelfDocument,
+} from '../store/records/shelf.js';
 import { noteReadTally } from '../store/read-meter.js';
 import type { SubmissionRecord } from '../store/records/submission.js';
 
@@ -10,15 +17,7 @@ export const SHELF_VERIFY_EVERY = 100;
 // 'source' means the document could not answer; 'verified' is a sampled read.
 export type ShelfOrigin = 'document' | 'source' | 'verified';
 
-// Free checks only. A round added or removed needs the count below.
-export function documentAnswersAlone(shelf: ShelfDocument | null): shelf is ShelfDocument {
-  if (!shelf) return false;
-  if (shelf.stale) return false;
-  if (shelf.version !== SHELF_VERSION) return false;
-  if (shelf.truncated) return false;
-  if (shelf.ownedCount === undefined) return false;
-  return shelf.rounds.length === shelf.sourceCount;
-}
+export { documentAnswersAlone };
 
 // One aggregation against the size the document was built from.
 export function ownerCountAgrees(shelf: ShelfDocument, ownedNow: number): boolean {
@@ -64,4 +63,40 @@ export function shelfVerifySamplerFor(app: object): (ownerUid: string) => boolea
 // Surfaces in the request's `firestore reads` line, next to fsReads.
 export function noteShelfOrigin(origin: ShelfOrigin): void {
   noteReadTally('shelfOrigin', origin);
+}
+
+// Judged before the deep-link merge adds its record.
+export interface ShelfSnapshot {
+  shelf: ShelfDocument | null;
+  repair(): Promise<boolean>;
+}
+export async function shelfOwnerErased(store: ShelfStore, ownerUid: string): Promise<boolean> {
+  const at = await store.getAccountErasure(ownerUid);
+  return at !== null && erasedIncarnation(await store.getUser(ownerUid), at);
+}
+
+export function shelfSnapshot(
+  store: ShelfStore,
+  ownerUid: string,
+  shelf: ShelfDocument | null,
+  records: SubmissionRecord[],
+  ownedCount: number,
+): ShelfSnapshot {
+  const seq = shelf?.seq ?? 0;
+  return {
+    shelf,
+    async repair() {
+      const at = new Date().toISOString();
+      let repaired: boolean;
+      try {
+        repaired = await store.putShelfIfUnchanged(ownerUid, buildShelfDocument(records, at, ownedCount), seq);
+      } catch (error) {
+        await store.tombstoneShelf(ownerUid, at);
+        throw error;
+      }
+      // A patch to another round can carry the detected drift forward.
+      if (!repaired && documentAnswersAlone(shelf)) await store.tombstoneShelf(ownerUid, at);
+      return repaired;
+    },
+  };
 }

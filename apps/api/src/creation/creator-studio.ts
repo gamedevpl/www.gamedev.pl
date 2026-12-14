@@ -1,13 +1,13 @@
 import { gunzipSync } from 'node:zlib';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { DEFAULT_SIGNED_URL_TTL_SECONDS, type GcsObjectStore } from '../delivery/gcs-sign.js';
 import { KitRegistryError, parseKitRegistry, parseKitSidecar } from '../platform/kit-registry.js';
 import { codeSurfaceEnabled } from './code-surface.js';
 import { gameLiveness, type RepoPublishedSlugs } from './game-liveness.js';
 import { collapseJobsToOwnerGames, MAX_OWNER_GAMES, pageOwnerGames, type OwnerGame } from './owner-games.js';
-import { recordShelfShadow } from './shelf-shadow.js';
-import { loadShelfRecords, reconcileTransferredOwnership } from './studio-shelf-records.js';
+import { observeShelf } from './shelf-shadow.js';
+import { loadShelfRecords, readOwnerShelfRecords } from './studio-shelf-records.js';
 import { shelfVerifySamplerFor } from './shelf-source.js';
 import { shelfReadsFromDocument } from '../platform/shelf-reads-env.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
@@ -122,11 +122,15 @@ export async function registerCreatorStudioRoutes(
     return true;
   }
 
-  /**
-   * The creator's shelf: every non-abandoned submission, with the fields the studio
-   * needs to render without a follow-up status poll (slug + publishedAt). Tokens are
-   * re-minted so a fresh device recovers access.
-   */
+  function studioShelf(request: FastifyRequest, requested?: string) {
+    const uid = request.user!.uid;
+    const observe = observeShelf({ store, log: request.log }, uid);
+    const read = { fromDocument: shelfReadsFromDocument(), verify: shelfVerifySamplerFor(app) };
+    return requested && options.mintStatusToken
+      ? loadShelfRecords(store, uid, requested, options.mintStatusToken, observe, read)
+      : readOwnerShelfRecords(store, uid, observe, read);
+  }
+
   app.get('/api/me/studio', async (request, reply) => {
     if (!requireUser(request, reply)) return reply;
     if (!options.mintStatusToken) {
@@ -138,16 +142,7 @@ export async function registerCreatorStudioRoutes(
       return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'invalid query' });
     }
 
-    const mint = options.mintStatusToken;
-    const records = await loadShelfRecords(
-      store,
-      request.user!.uid,
-      parsed.data.game,
-      mint,
-      (owned, ownedNow) =>
-        recordShelfShadow({ store, log: request.log }, request.user!.uid, owned, ownedNow).then(() => undefined),
-      { fromDocument: shelfReadsFromDocument(), verify: shelfVerifySamplerFor(app) },
-    );
+    const records = await studioShelf(request, parsed.data.game);
     const collapsed = collapseJobsToOwnerGames(records, 'shelf');
     const total = collapsed.length;
     const { shelf, nextCursor } = pageStudioShelf(collapsed, parsed.data.after);
@@ -271,8 +266,7 @@ export async function registerCreatorStudioRoutes(
         return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'invalid query' });
       }
 
-      const ownedRecords = await store.listSubmissionsByOwner(request.user!.uid);
-      const records = await reconcileTransferredOwnership(store, request.user!.uid, ownedRecords);
+      const records = await studioShelf(request);
       const { games: published, truncated: gamesTruncated, total } = pageOwnerGames(records, 'published');
       const slugs = published.map(({ tip }) => tip.slug).filter((slug): slug is string => Boolean(slug));
 
@@ -338,8 +332,7 @@ export async function registerCreatorStudioRoutes(
   app.get('/api/me/studio/scorecards', async (request, reply) => {
     if (!requireUser(request, reply)) return reply;
 
-    const owned = await store.listSubmissionsByOwner(request.user!.uid);
-    const records = await reconcileTransferredOwnership(store, request.user!.uid, owned);
+    const records = await studioShelf(request);
     const { games: published, truncated, total } = pageOwnerGames(records, 'published');
     const slugs = published.map(({ tip }) => tip.slug).filter((slug): slug is string => Boolean(slug));
 

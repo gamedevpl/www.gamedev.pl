@@ -507,21 +507,15 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   }
 
   async createSubmission(jobId: number, ownerUid: string, title: string): Promise<SubmissionRecord> {
-    const record = await this.submissionStore.createSubmission(jobId, ownerUid, title);
-    await this.shelfMirror.rebuild(ownerUid);
-    return record;
+    return this.submissionStore.createSubmission(jobId, ownerUid, title);
   }
 
   async getSubmission(jobId: number): Promise<SubmissionRecord | null> {
     return this.submissionStore.getSubmission(jobId);
   }
-  override async setSubmissionTitle(jobId: number, title: string, generation?: number): Promise<void> {
-    await this.submissionStore.setSubmissionTitle(jobId, title, generation);
-  }
 
   async setSubmissionNotifiedStatus(jobId: number, status: SubmissionStatus): Promise<void> {
     await this.submissionStore.setSubmissionNotifiedStatus(jobId, status);
-    await this.shelfMirror.afterJobWrite(jobId);
   }
 
   async setSubmissionLastStatus(jobId: number, status: SubmissionStatus): Promise<void> {
@@ -758,7 +752,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
 
   async setSubmissionPublishedAt(jobId: number, at: string): Promise<void> {
     await this.submissionStore.setSubmissionPublishedAt(jobId, at);
-    await this.shelfMirror.afterJobWrite(jobId);
   }
 
   async setSubmissionAbandoned(jobId: number, at: string): Promise<void> {
@@ -767,7 +760,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
 
   async setDraftShared(jobId: number, at: string | null, generation?: number): Promise<void> {
     await this.submissionStore.setDraftShared(jobId, at, generation);
-    await this.shelfMirror.afterJobWrite(jobId);
   }
 
   async setModerationBlocked(jobId: number, at: string | null): Promise<void> {

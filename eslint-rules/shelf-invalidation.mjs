@@ -8,14 +8,9 @@
  * places, each fixed by invalidating the affected shelves by hand.
  *
  * The guarantee is `GuardedFirestore`: `FirestoreStore` hands every slice a handle whose
- * `runTransaction` tombstones the shelves its writes can be seen on, and a slice that
+ * `runTransaction` patches or invalidates affected shelves, and a slice that
  * declares a bare `Firestore` does not type-check. This rule covers what a type cannot —
  * a write made outside a transaction, where there is no seam to hook into.
- *
- * Those writes are legitimate; most are setters whose store wrapper calls
- * `shelfMirror.afterJobWrite`. Rather than a disable comment per line, they are listed
- * in INVALIDATED_BY_CALLER below, the same shape `metered-call` uses for its gates: what
- * invalidates what stays readable in one place, and a new one has to join it deliberately.
  *
  * It fires only where the patch can be seen on a shelf: a literal naming none of
  * `ShelfRound`'s fields is ignored, a spread or a non-literal is assumed to carry them.
@@ -45,20 +40,9 @@ const MIRRORED_FIELDS = new Set([
   'draftSharedAt',
 ]);
 
-/**
- * Writers whose invalidation lives at their caller, and what it is.
- *
- * A slice method cannot rebuild a shelf: it holds a jobId, and the mirror needs the
- * owner plus their whole round list. The store wrapper is where both are in hand, so
- * that is where `afterJobWrite` belongs — and this map is the record of it.
- */
+// Non-mirrored spreads the rule cannot prove safe.
 const INVALIDATED_BY_CALLER = {
   'store/slices/submission.ts': {
-    createSubmission: 'shelfMirror.rebuild, in firestore.ts',
-    setSubmissionDeliveredVersion: 'shelfMirror.afterJobWrite, in submission-facade.ts',
-    setSubmissionPreviewVersion: 'shelfMirror.afterJobWrite, in submission-facade.ts',
-    setSubmissionPublishedAt: 'shelfMirror.afterJobWrite, in firestore.ts',
-    setDraftShared: 'shelfMirror.afterJobWrite, in firestore.ts',
     // The spread adds specIsSystemGenerated; spec and qa are not mirrored.
     setSubmissionBrief: 'nothing: no mirrored field is written',
   },

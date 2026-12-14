@@ -13,22 +13,20 @@ function atomicFirestore() {
   const run = fake.db.runTransaction.bind(fake.db);
   let queue = Promise.resolve();
   let failure: string | undefined;
-  // Emulate rollback and isolation absent from the shared fake.
+  // Inject failures after the fake commits its staged writes.
   fake.db.runTransaction = ((fn) => {
     const result = queue.then(async () => {
       const before = structuredClone([...fake.docs]);
       try {
-        return await run(async (tx) => {
-          const result = await fn(tx);
-          if (
-            failure &&
-            [...fake.docs.keys()].some((key) => key.startsWith(`${failure}/`) && !before.some(([old]) => old === key))
-          ) {
-            failure = undefined;
-            throw new Error('Injected Firestore commit failure');
-          }
-          return result;
-        });
+        const result = await run(fn);
+        if (
+          failure &&
+          [...fake.docs.keys()].some((key) => key.startsWith(`${failure}/`) && !before.some(([old]) => old === key))
+        ) {
+          failure = undefined;
+          throw new Error('Injected Firestore commit failure');
+        }
+        return result;
       } catch (error) {
         fake.docs.clear();
         for (const [key, row] of before) fake.docs.set(key, row);

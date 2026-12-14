@@ -50,7 +50,7 @@ export function deriveOwnerFromSubmissions(records: readonly SubmissionRecord[])
   return classifyOwnerUid(newestLive.ownerUid);
 }
 
-function fromRecord(record: GameAccessRecord): ResolvedGameAccess {
+export function canonicalGameAccess(record: GameAccessRecord): ResolvedGameAccess {
   return {
     owner: classifyOwnerUid(record.ownerUid),
     editorUids: [...record.editorUids],
@@ -69,7 +69,7 @@ export async function resolveGameAccess(
   now: () => number = Date.now,
 ): Promise<ResolvedGameAccess> {
   const record = await store.getGameAccess(slug);
-  if (record) return fromRecord(record);
+  if (record) return canonicalGameAccess(record);
   return readDerivedAccessCached(
     store,
     slug,

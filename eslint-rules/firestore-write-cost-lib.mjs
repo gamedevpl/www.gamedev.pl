@@ -5,16 +5,9 @@
  *   npm run firestore-write-cost -- "setSubmissionTitle" --write --force
  *   npm run firestore-write-cost -- --write --reseal
  *
- * The read ratchet pins what a poll costs. It cannot see the other half: a
- * shelf-relevant write rebuilds the owner's document, and a rebuild reads every round
- * they own. #1416 deferred measuring that — "reads are now cheap and writes are
- * untouched; that is the next thing to measure, not something to guess at here".
- *
- * This is that measurement. Each operation is measured twice, against the same owner at
- * two sizes, so the baseline shows the *slope* rather than one number: a cost that
- * differs between 3 and 24 rounds is per-round, and a creator with 553 of them pays it
- * 553 times. `claimSeal` is the control — it tombstones instead of rebuilding, so it
- * should stay flat, and a change that makes the setters flat too is the point.
+ * Polls and writes have separate budgets. Changing one round should read only
+ * that submission, its access record and the owner's shelf. The fixture varies
+ * rounds, games and editors independently to catch growing costs.
  *
  * Same shape as the read ratchet, and it reuses that module's comparison so the two
  * cannot drift apart. Scope a raise to the operation that grew.

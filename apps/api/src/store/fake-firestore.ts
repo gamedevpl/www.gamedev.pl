@@ -231,14 +231,13 @@ export function fakeFirestore() {
       get: async () => {
         billDocs(1);
         const self = makeRef(collection, id);
+        const data = docs.get(key(collection, id));
         return {
           id,
           // Real snapshots carry their ref; the shelf guard reads it.
           ref: self,
-          get exists() {
-            return docs.has(key(collection, id));
-          },
-          data: () => docs.get(key(collection, id)),
+          exists: data !== undefined,
+          data: () => data,
         };
       },
       set: async (data: Record<string, unknown>, options?: { merge?: boolean }) => now(stage.set(data, options)),
@@ -392,6 +391,7 @@ export function fakeFirestore() {
     batch: () => {
       const staged: Array<{ validate: () => void; apply: () => void }> = [];
       return {
+        hasWrites: () => staged.length > 0,
         set: (ref: ReturnType<typeof makeRef>, data: Record<string, unknown>, options?: { merge?: boolean }) =>
           staged.push(ref._stage.set(data, options)),
         create: (ref: ReturnType<typeof makeRef>, data: Record<string, unknown>) =>
@@ -406,48 +406,24 @@ export function fakeFirestore() {
         },
       };
     },
-    // Writes apply as each tx.* call runs; a failed one now rejects.
+    // Retry conflicting document reads without committing any losing writes.
     runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
-      // Firestore rejects a read after a write; so must this.
-      let written = false;
-      const beforeWrite = () => {
-        written = true;
-      };
-      const tx = {
-        // Aggregate queries are readable inside a transaction in the real client, and
-        // the world write depends on that: its quota check has to be ordered against a
-        // concurrent claim or two tabs can both spend the same last slot.
-        get: (target: { get: () => Promise<unknown> }) => {
-          if (written) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const batch = db.batch();
+        const seen = new Map<string, unknown>();
+        const get = (target: { path?: string; get: () => Promise<unknown> }) => {
+          if (batch.hasWrites()) {
             throw new Error('Firestore transactions require all reads to be executed before all writes.');
           }
+          if (target.path && !seen.has(target.path)) seen.set(target.path, docs.get(target.path));
           return target.get();
-        },
-        set: (ref: ReturnType<typeof makeRef>, data: Record<string, unknown>, options?: { merge?: boolean }) => {
-          beforeWrite();
-          const op = ref._stage.set(data, options);
-          op.validate();
-          op.apply();
-        },
-        create: (ref: ReturnType<typeof makeRef>, data: Record<string, unknown>) => {
-          beforeWrite();
-          const op = ref._stage.create(data);
-          op.validate();
-          op.apply();
-        },
-        update: (ref: ReturnType<typeof makeRef>, data: Record<string, unknown>) => {
-          beforeWrite();
-          const op = ref._stage.update(data);
-          op.validate();
-          op.apply();
-        },
-        delete: (ref: ReturnType<typeof makeRef>) => {
-          beforeWrite();
-          const op = ref._stage.delete();
-          op.apply();
-        },
-      };
-      return fn(tx);
+        };
+        const result = await fn({ ...batch, get });
+        if ([...seen].some(([path, data]) => docs.get(path) !== data)) continue;
+        await batch.commit();
+        return result;
+      }
+      throw new Error('Firestore transaction retries exhausted');
     },
   };
 

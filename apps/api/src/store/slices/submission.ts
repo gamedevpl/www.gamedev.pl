@@ -1,4 +1,4 @@
-import { writeAgentRoundVersion, writeAgentRoundShared } from './agent-round-write.js';
+import { writeAgentRoundShared } from './agent-round-write.js';
 import { permitsRecoveryClaim, isAbandonedRecovery, isOwnerArchived } from './recovery-admission.js';
 import type { GuardedFirestore } from '../shelf-guard-firestore.js';
 import { bindSubmissionSlug } from './bind-submission-slug.js';
@@ -33,10 +33,8 @@ export interface SubmissionStore {
   // Records the status last derived from GitHub, notified or not.
   setSubmissionLastStatus(jobId: number, status: SubmissionStatus): Promise<void>;
 
-  // Records the game directory a submission is building, once it is known.
   setSubmissionSlug(jobId: number, slug: string, admissionNonce?: string, generation?: number): Promise<void>;
 
-  // Updates the shelf/studio/notification name -- delivery adopts the SPEC title.
   setSubmissionTitle(jobId: number, title: string, generation?: number): Promise<void>;
 
   // Records the candidate version a delivery just stored.
@@ -57,10 +55,8 @@ export interface SubmissionStore {
   // Turns the shared draft link on (a timestamp) or off (null).
   setDraftShared(jobId: number, at: string | null, generation?: number): Promise<void>;
 
-  // Operator-only: blocks sharing and the public draft read.
   setModerationBlocked(jobId: number, at: string | null): Promise<void>;
 
-  // Records the creator's language for progress reports.
   setSubmissionLocale(jobId: number, locale: string): Promise<void>;
 
   // Records how many QA answers reached the agent with this submission.
@@ -94,10 +90,10 @@ export class FirestoreSubmissionStore implements SubmissionStore {
       roundGeneration: 1,
       roundStartedAt: createdAt,
     };
-    // Dual-write the pre-rename key too: a rollback to the previous revision
-    // (runbooks/rollback-deploy.md) runs code that only reads `issueNumber`.
-    // Drop once that revision is no longer a rollback target.
-    await this.ref(jobId).set({ ...record, issueNumber: jobId, openRound: true });
+    // Older readers still expect issueNumber.
+    await this.db.runTransaction(async (tx) => {
+      tx.set(this.ref(jobId), { ...record, issueNumber: jobId, openRound: true });
+    });
     return record;
   }
 
@@ -229,10 +225,11 @@ export class FirestoreSubmissionStore implements SubmissionStore {
   }
 
   async setSubmissionDeliveredVersion(jobId: number, version: string, generation?: number): Promise<void> {
-    await writeAgentRoundVersion(this.db, jobId, version, generation, true);
+    const versions = { previewVersion: version, deliveredVersion: version };
+    await setShelfVisibleFields(this.db, this.ref(jobId), versions, generation);
   }
   async setSubmissionPreviewVersion(jobId: number, version: string, generation?: number): Promise<void> {
-    await writeAgentRoundVersion(this.db, jobId, version, generation);
+    await setShelfVisibleFields(this.db, this.ref(jobId), { previewVersion: version }, generation);
   }
 
   async recordDeliveryNudge(jobId: number): Promise<number> {
@@ -248,10 +245,11 @@ export class FirestoreSubmissionStore implements SubmissionStore {
 
   async setSubmissionPublishedAt(jobId: number, at: string): Promise<void> {
     const ref = this.ref(jobId);
-    const snap = await ref.get();
-    // First observation wins: a later re-derivation must not move the timestamp.
-    if (snap.exists && fromStoredSubmission(snap.data()).publishedAt) return;
-    await ref.set({ publishedAt: at }, { merge: true });
+    await this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.exists && fromStoredSubmission(snap.data()).publishedAt) return;
+      tx.set(ref, { publishedAt: at }, { merge: true });
+    });
   }
 
   async setSubmissionAbandoned(jobId: number, at: string): Promise<void> {

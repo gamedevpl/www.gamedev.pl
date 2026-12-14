@@ -70,11 +70,12 @@ async function dropAccess(store: Store, slug: string): Promise<void> {
 
 for (const [implName, makeStore] of IMPLEMENTATIONS) {
   describe(`shelf write-through: ${implName}`, () => {
-    it('has a shelf that agrees the moment the first round is created', async () => {
+    it('invalidates or mirrors the first round before creation returns', async () => {
       const store = makeStore();
       await store.createSubmission(1, 'g:owner', 'First');
 
-      expect(await agrees(store, 'g:owner')).toBe('match');
+      expect(await agrees(store, 'g:owner')).toBe(store instanceof FirestoreStore ? 'stale' : 'match');
+      expect(await agreesAfterRefresh(store, 'g:owner')).toBe('match');
     });
 
     it('stays in agreement through every shelf-relevant writer', async () => {
@@ -86,10 +87,10 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
 
       // Every writer the plan names; the shelf must survive.
       await store.setSubmissionSlug(1, 'sky');
-      expect(await agrees(store, 'g:owner')).toBe('match');
+      expect(await agreesAfterRefresh(store, 'g:owner')).toBe('match');
 
       await store.setSubmissionTitle(1, 'Sky, renamed');
-      expect(await agreesAfterRefresh(store, 'g:owner')).toBe('match');
+      expect(await agrees(store, 'g:owner')).toBe('match');
 
       await store.setSubmissionPreviewVersion(1, 'v1');
       expect(await agrees(store, 'g:owner')).toBe('match');
@@ -98,7 +99,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       expect(await agrees(store, 'g:owner')).toBe('match');
 
       await store.setSubmissionLastStatus(1, 'in_review');
-      expect(await agreesAfterRefresh(store, 'g:owner')).toBe('match');
+      expect(await agrees(store, 'g:owner')).toBe('match');
 
       await store.setSubmissionNotifiedStatus(1, 'in_review');
       expect(await agrees(store, 'g:owner')).toBe('match');
@@ -114,6 +115,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       const store = makeStore();
       await store.createSubmission(1, 'g:owner', 'First');
       await store.setSubmissionSlug(1, 'sky');
+      await store.rebuildShelf('g:owner');
 
       await store.setDraftShared(1, '2026-09-13T00:00:00.000Z');
       expect(await agrees(store, 'g:owner')).toBe('match');
@@ -129,7 +131,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       await store.createSubmission(1, 'g:owner', 'First');
 
       expect(await store.claimSubmissionSlug(1, 'sky', null)).toBe(true);
-      expect(await agrees(store, 'g:owner')).toBe('match');
+      expect(await agreesAfterRefresh(store, 'g:owner')).toBe('match');
       expect((await store.getShelf('g:owner'))?.rounds[0]?.slug).toBe('sky');
     });
 
@@ -156,6 +158,8 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       const store = makeStore();
       await store.createSubmission(1, 'g:owner', 'Mine');
       await store.createSubmission(2, 'g:stranger', 'Theirs');
+      await store.rebuildShelf('g:owner');
+      await store.rebuildShelf('g:stranger');
 
       expect((await store.getShelf('g:owner'))?.rounds.map((round) => round.jobId)).toEqual([1]);
       expect((await store.getShelf('g:stranger'))?.rounds.map((round) => round.jobId)).toEqual([2]);
@@ -180,6 +184,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
     it('reports a stale shelf as stale rather than as agreement', async () => {
       const store = makeStore();
       await store.createSubmission(1, 'g:owner', 'First');
+      await store.rebuildShelf('g:owner');
       const fresh = await store.getShelf('g:owner');
 
       // Same count, different content: only a collapse comparison can see this.

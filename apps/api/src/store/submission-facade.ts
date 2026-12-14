@@ -25,8 +25,9 @@ export abstract class SubmissionFacade {
   protected abstract gameMembershipStore: GameMembershipStore;
   protected abstract submissionQueryStore: SubmissionQueryStore;
 
-  // Mirrors the owner's rounds; see creation/shelf-mirror.ts.
   protected abstract shelfMirror: ShelfMirror;
+  // Firestore maintains the mirror inside the writing transaction.
+  protected afterSubmissionWrite?(jobId: number): Promise<void>;
 
   protected dropDerivedAccess(slug: string): void {
     invalidateDerivedAccess(this, slug);
@@ -45,7 +46,7 @@ export abstract class SubmissionFacade {
     const won = await this.submissionStore.claimManualRoundSlug(jobId, slug, sourceJobId, admissionNonce);
     // An atomic claim writes the slug itself.
     if (won) {
-      await this.shelfMirror.afterJobWrite(jobId);
+      await this.afterSubmissionWrite?.(jobId);
       this.dropDerivedAccess(slug);
     }
     return won;
@@ -76,10 +77,9 @@ export abstract class SubmissionFacade {
     const won = await this.submissionStore.claimSubmissionSlug(jobId, slug, sourceJobId, recovery);
     if (!won) return false;
 
-    await this.shelfMirror.afterJobWrite(jobId);
     this.dropDerivedAccess(slug);
-    // The claim is durable; a failed record cannot fail it.
     await this.tryRecordOwner(jobId, slug);
+    await this.afterSubmissionWrite?.(jobId);
     return true;
   }
 
@@ -88,8 +88,6 @@ export abstract class SubmissionFacade {
   // Only while the name is uncontested; a contested one waits for settleSlugClaim.
   async setSubmissionSlug(jobId: number, slug: string, admissionNonce?: string, generation?: number): Promise<void> {
     await this.submissionStore.setSubmissionSlug(jobId, slug, admissionNonce, generation);
-    // Before the access block: its early returns must not skip the mirror.
-    await this.shelfMirror.afterJobWrite(jobId);
     this.dropDerivedAccess(slug);
     try {
       const job = await this.submissionStore.getSubmission(jobId);
@@ -98,10 +96,10 @@ export abstract class SubmissionFacade {
       const owners = new Set(claimants.filter((record) => !record.abandonedAt).map((record) => record.ownerUid));
       if (owners.size !== 1 || !owners.has(job.ownerUid)) return;
       await this.gameAccessStore.ensureGameAccess(slug, job.ownerUid, job.createdAt, new Date().toISOString());
-      // Access is what reconcile reads; rebuild after it lands.
-      await this.shelfMirror.rebuild(job.ownerUid);
     } catch {
-      // Derived state: the backfill repairs it, a throw would not.
+      // Backfill can recover the access record.
+    } finally {
+      await this.afterSubmissionWrite?.(jobId);
     }
   }
 
@@ -111,22 +109,21 @@ export abstract class SubmissionFacade {
       const job = await this.submissionStore.getSubmission(jobId);
       if (!job?.ownerUid) return;
       await this.gameAccessStore.recordSettledOwner(slug, job.ownerUid, jobId, job.createdAt, new Date().toISOString());
-      await this.shelfMirror.rebuild(job.ownerUid);
     } catch {
       // A throw here would strand a slug the claim already took.
     }
   }
   async setSubmissionTitle(jobId: number, title: string, generation?: number): Promise<void> {
     await this.submissionStore.setSubmissionTitle(jobId, title, generation);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite?.(jobId);
   }
   async setSubmissionDeliveredVersion(jobId: number, version: string, generation?: number): Promise<void> {
     await this.submissionStore.setSubmissionDeliveredVersion(jobId, version, generation);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite?.(jobId);
   }
   async setSubmissionPreviewVersion(jobId: number, version: string, generation?: number): Promise<void> {
     await this.submissionStore.setSubmissionPreviewVersion(jobId, version, generation);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite?.(jobId);
   }
 
   async getGameAccess(slug: string): Promise<GameAccessRecord | null> {

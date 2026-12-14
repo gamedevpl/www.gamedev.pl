@@ -1,8 +1,17 @@
 import type { Store, SubmissionRecord } from '../platform/store.js';
+import type { ShelfDocument } from '../store/records/shelf.js';
 import type { GameAccessRecord } from '../store/records/game-access.js';
-import { resolveGameAccess, type GameAccessResolveStore } from '../platform/game-access-resolve.js';
+import { canonicalGameAccess, type GameAccessResolveStore } from '../platform/game-access-resolve.js';
 import { canActOnSubmissionOrSlug, isGameMember } from '../platform/game-access-permissions.js';
-import { documentAnswersAlone, noteShelfOrigin, ownerCountAgrees, recordsFromShelf } from './shelf-source.js';
+import {
+  documentAnswersAlone,
+  noteShelfOrigin,
+  ownerCountAgrees,
+  recordsFromShelf,
+  shelfOwnerErased,
+  shelfSnapshot,
+  type ShelfSnapshot,
+} from './shelf-source.js';
 
 export type ShelfStore = Pick<
   Store,
@@ -11,13 +20,18 @@ export type ShelfStore = Pick<
   | 'getSubmission'
   | 'countSubmissionsBySlug'
   | 'getShelf'
+  | 'getUser'
+  | 'putShelfIfUnchanged'
+  | 'tombstoneShelf'
   | 'countSubmissionsByOwner'
 > &
-  GameAccessResolveStore &
-  Pick<Store, 'listGameAccessByMember'>;
+  GameAccessResolveStore;
 
-// Judged before the deep-link merge adds its record.
-export type ShelfRecordsObserver = (records: SubmissionRecord[], ownedNow?: number) => Promise<void>;
+export type ShelfRecordsObserver = (
+  records: SubmissionRecord[],
+  ownedNow?: number,
+  snapshot?: ShelfSnapshot,
+) => Promise<void>;
 
 // `verify` decides which reads pay source anyway; absent means never.
 export interface ShelfReadOptions {
@@ -64,7 +78,6 @@ export function ownerQueryCoversAccess(
   );
 }
 
-// The predicate guesses; a count proves it, for one read.
 async function slugRounds(
   store: ShelfStore,
   access: GameAccessRecord,
@@ -78,7 +91,6 @@ async function slugRounds(
   return store.listSubmissionsBySlug(access.slug);
 }
 
-// listSubmissionsByOwner alone drifts after a transfer -- reconcile it.
 export async function reconcileTransferredOwnership(
   store: ShelfStore,
   ownerUid: string,
@@ -88,66 +100,53 @@ export async function reconcileTransferredOwnership(
   const canonicalSlugs = new Set(memberAccess.map((a) => a.slug));
 
   const nonCanonical = records.filter((r) => !r.slug || !canonicalSlugs.has(r.slug));
-  const stillOwned = await Promise.all(
-    nonCanonical.map(async (record) => {
-      if (!record.slug) return true;
-      const access = await resolveGameAccess(store, record.slug);
-      return access.source !== 'canonical' || isGameMember(access, ownerUid);
+  // Non-canonical rounds stay visible unless a canonical row excludes this author.
+  const excluded = new Set<string>();
+  const slugs = new Set(nonCanonical.flatMap((record) => (record.slug ? [record.slug] : [])));
+  await Promise.all(
+    [...slugs].map(async (slug) => {
+      const access = await store.getGameAccess(slug);
+      if (access && !isGameMember(canonicalGameAccess(access), ownerUid)) excluded.add(slug);
     }),
   );
-  const kept = nonCanonical.filter((_, i) => stillOwned[i]);
+  const kept = nonCanonical.filter((record) => !record.slug || !excluded.has(record.slug));
 
   const canonicalJobs = await Promise.all(memberAccess.map((access) => slugRounds(store, access, ownerUid, records)));
 
   return [...canonicalJobs.flat(), ...kept];
 }
 
-// Reconciling source costs one read per round; the document costs one.
 export async function readOwnerShelfRecords(
   store: ShelfStore,
   ownerUid: string,
   observe: ShelfRecordsObserver | undefined,
   read: ShelfReadOptions | undefined,
 ): Promise<SubmissionRecord[]> {
-  const fromSource = async (ownedNow?: number): Promise<SubmissionRecord[]> => {
-    const owned = await store.listSubmissionsByOwner(ownerUid);
-    const records = await reconcileTransferredOwnership(store, ownerUid, owned);
-    // The shadow judges the document against these, and backfills an absent one.
-
-    // owned.length is the raw count; sampled reads must catch drift too.
-    if (observe) await observe(records, ownedNow ?? owned.length);
-    return records;
-  };
-
-  if (!read?.fromDocument) {
-    noteShelfOrigin('source');
-    return fromSource();
-  }
-  // Sampled reads answer from source: caught and repaired at once.
-  if (read.verify?.(ownerUid)) {
-    noteShelfOrigin('verified');
-    return fromSource();
-  }
-  // The document is derived state: if checking it fails, source still answers.
-  let ownedNow: number;
-  let shelf: Awaited<ReturnType<typeof store.getShelf>>;
+  const verified = read?.fromDocument && read.verify?.(ownerUid);
+  const check = read?.fromDocument && !verified;
+  let shelf: ShelfDocument | null | undefined;
+  let ownedNow: number | undefined;
   try {
-    // One aggregation catches a round added or removed since the build.
-    ownedNow = await store.countSubmissionsByOwner(ownerUid);
-
-    // Read last: it carries access, which the count cannot see.
-    shelf = await store.getShelf(ownerUid);
+    if (check) ownedNow = await store.countSubmissionsByOwner(ownerUid);
+    // Read after count for revocations, before source for repair.
+    if (check || observe) shelf = await store.getShelf(ownerUid);
   } catch {
-    noteShelfOrigin('source');
-    return fromSource();
+    // The source still answers when the mirror is unavailable.
   }
-  if (!documentAnswersAlone(shelf) || !ownerCountAgrees(shelf, ownedNow)) {
-    noteShelfOrigin('source');
-    // With the count, or a matching collapse reads 'match' and never repairs.
-    return fromSource(ownedNow);
+  if (ownedNow !== undefined && shelf && documentAnswersAlone(shelf) && ownerCountAgrees(shelf, ownedNow)) {
+    noteShelfOrigin('document');
+    return recordsFromShelf(shelf);
   }
-  noteShelfOrigin('document');
-  return recordsFromShelf(shelf);
+  noteShelfOrigin(verified ? 'verified' : 'source');
+  if ((!shelf || shelf.stale) && (await shelfOwnerErased(store, ownerUid))) return [];
+  const owned = await store.listSubmissionsByOwner(ownerUid);
+  const records = await reconcileTransferredOwnership(store, ownerUid, owned);
+  // Without a pre-scan sequence, defer repair to the next reader.
+  if (observe && shelf !== undefined) {
+    const snapshot = shelfSnapshot(store, ownerUid, shelf, records, owned.length);
+    await observe(records, ownedNow ?? owned.length, snapshot);
+  }
+  return records;
 }
 
 // Owner-query lag: document GET still finds a just-written draft.
@@ -160,7 +159,7 @@ export async function loadShelfRecords(
   read?: ShelfReadOptions,
 ): Promise<SubmissionRecord[]> {
   const records = await readOwnerShelfRecords(store, ownerUid, observe, read);
-  if (!requested) return records;
+  if (!requested || (!records.length && (await shelfOwnerErased(store, ownerUid)))) return records;
   const known = records.some((record) => record.slug === requested || mintStatusToken(record.jobId) === requested);
   if (known) return records;
 

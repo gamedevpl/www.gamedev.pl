@@ -470,6 +470,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
 
   // Constructed with `this`: the mirror rebuilds from this store's own reads.
   protected shelfMirror: ShelfMirror = createShelfMirror({ store: this, now: () => Date.now() });
+  protected override afterSubmissionWrite = this.shelfMirror.afterJobWrite;
 
   async getShelf(ownerUid: string): Promise<ShelfDocument | null> {
     return this.shelfStore.getShelf(ownerUid);
@@ -516,17 +517,17 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
 
   async setSubmissionNotifiedStatus(jobId: number, status: SubmissionStatus): Promise<void> {
     await this.submissionStore.setSubmissionNotifiedStatus(jobId, status);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite(jobId);
   }
 
   async setSubmissionLastStatus(jobId: number, status: SubmissionStatus): Promise<void> {
     await this.submissionStore.setSubmissionLastStatus(jobId, status);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite(jobId);
   }
 
   async recordJobTransition(jobId: number, transition: JobTransition, guard?: TransitionGuard): Promise<boolean> {
     const moved = await this.dispatchStore.recordJobTransition(jobId, transition, guard);
-    if (moved) await this.shelfMirror.afterJobWrite(jobId);
+    if (moved) await this.afterSubmissionWrite(jobId);
     return moved;
   }
 
@@ -770,17 +771,17 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
 
   async setSubmissionPublishedAt(jobId: number, at: string): Promise<void> {
     await this.submissionStore.setSubmissionPublishedAt(jobId, at);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite(jobId);
   }
 
   async setSubmissionAbandoned(jobId: number, at: string): Promise<void> {
     await this.submissionStore.setSubmissionAbandoned(jobId, at);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite(jobId);
   }
 
   async setDraftShared(jobId: number, at: string | null, generation?: number): Promise<void> {
     await this.submissionStore.setDraftShared(jobId, at, generation);
-    await this.shelfMirror.afterJobWrite(jobId);
+    await this.afterSubmissionWrite(jobId);
   }
 
   async setModerationBlocked(jobId: number, at: string | null): Promise<void> {
