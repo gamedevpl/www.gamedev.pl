@@ -187,7 +187,7 @@ describe.skipIf(!prereq.ok)('signed-in walkthrough', () => {
     if (!party) return; // catalog has no multiplayer entry; nothing to assert
 
     await visit(page, '/', 4_000);
-    const button = page.locator('button.party-btn').first();
+    const button = page.locator('#party-rail button.rail-card-party, button.party-btn').first();
     await button.scrollIntoViewIfNeeded();
     await button.click();
 
