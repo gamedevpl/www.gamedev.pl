@@ -309,6 +309,53 @@ describe('Firestore shelf repairs', () => {
     expect(listed).toHaveBeenCalledOnce();
   });
 
+  it.each(['collapse', 'count'])('invalidates %s drift when another round wins the repair race', async (drift) => {
+    const store = new FirestoreStore(fakeFirestore().db);
+    await seedOwner(store, 2);
+    const original = (await store.getShelf(OWNER))!;
+    const rounds = original.rounds.map((round) =>
+      round.jobId === 1 && drift === 'collapse' ? { ...round, title: 'Outdated' } : round,
+    );
+    await store.putShelf(OWNER, { ...original, rounds, ownedCount: drift === 'count' ? 3 : 2 });
+    const scans = vi.spyOn(store, 'listSubmissionsByOwner');
+    const observe = observeShelf({ store, log: { warn: () => {} } }, OWNER);
+    await readOwnerShelfRecords(
+      store,
+      OWNER,
+      async (records, count, snapshot) => {
+        await store.setSubmissionTitle(2, 'Concurrent edit');
+        expect(await store.getShelf(OWNER)).toMatchObject({ seq: original.seq! + 1, sourceCount: 2 });
+        await observe(records, count, snapshot);
+      },
+      { fromDocument: true, verify: () => true },
+    );
+    expect(scans).toHaveBeenCalledOnce();
+    expect(await store.getShelf(OWNER)).toMatchObject({ stale: true, rounds: [], seq: original.seq! + 2 });
+    const fresh = await readOwnerShelfRecords(store, OWNER, observe, { fromDocument: true });
+    expect(fresh.map((r) => r.title).sort()).toEqual(['Concurrent edit', 'Round 1']);
+    expect(await store.getShelf(OWNER)).toMatchObject({ ownedCount: 2, sourceCount: 2 });
+  });
+
+  it.each(['missing', 'stale'])('preserves the winning repair of a %s shelf', async (initial) => {
+    const store = new FirestoreStore(fakeFirestore().db);
+    await seedOwner(store, 1);
+    if (initial === 'missing') await store.deleteShelf(OWNER);
+    else await store.tombstoneShelf(OWNER, AT);
+    const observe = observeShelf({ store, log: { warn: () => {} } }, OWNER);
+    await readOwnerShelfRecords(
+      store,
+      OWNER,
+      async (records, count, snapshot) => {
+        expect(await store.rebuildShelf(OWNER)).toBe(true);
+        const winner = await store.getShelf(OWNER);
+        await observe(records, count, snapshot);
+        expect(await store.getShelf(OWNER)).toEqual(winner);
+      },
+      { fromDocument: true },
+    );
+    expect(documentAnswersAlone(await store.getShelf(OWNER))).toBe(true);
+  });
+
   it('tombstones a drifted document when a sampled repair fails', async () => {
     const store = new FirestoreStore(fakeFirestore().db);
     await seedOwner(store, 1);

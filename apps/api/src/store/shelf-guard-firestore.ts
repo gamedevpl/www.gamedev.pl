@@ -1,7 +1,8 @@
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import type { DocumentReference, Transaction } from '@google-cloud/firestore';
 import { SHELF_MIRRORED_FIELDS, SHELF_VERSION, type ShelfDocument } from './records/shelf.js';
-import { patchShelfRound } from './shelf-patch.js';
+import { currentReadTally, noteReadTally } from './read-meter.js';
+import { patchShelfRound, type ShelfPatchFallback } from './shelf-patch.js';
 
 export { FieldValue, Firestore };
 
@@ -10,6 +11,12 @@ export type GuardedFirestore = Firestore & { readonly [shelfGuarded]: true };
 
 type Data = Record<string, unknown>;
 const WRITES = new Set(['set', 'update', 'create', 'delete']);
+
+function notePatchFallback(reason: ShelfPatchFallback | 'patch_error' | 'write_error'): void {
+  // Later jobs can encounter the tombstone from an earlier failure.
+  if (reason === 'unusable' && currentReadTally()?.notes?.shelfPatchFallback) return;
+  noteReadTally('shelfPatchFallback', reason);
+}
 
 function blindTombstone(builtAt: string): Data {
   return {
@@ -136,9 +143,10 @@ async function planShelves(
         candidate.patch,
         at,
       );
-      if (patched) shelves.set(uid, patched);
+      if (typeof patched === 'string') notePatchFallback(patched);
+      else shelves.set(uid, patched);
     } catch {
-      // A failed patch keeps the preplanned tombstone.
+      notePatchFallback('patch_error');
     }
   }
   return shelves;
@@ -187,6 +195,7 @@ async function guardedTransaction<T>(
     try {
       real.set(ref, { ...shelf });
     } catch {
+      if (!shelf.stale) notePatchFallback('write_error');
       real.set(ref, blindTombstone(at));
     }
   }

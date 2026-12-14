@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FirestoreStore, InMemoryStore, type Store } from '../platform/store.js';
+import { beginReadTally } from './read-meter.js';
 import { fakeFirestore } from './fake-firestore.js';
 import { createGuardedFirestore, FieldValue } from './shelf-guard-firestore.js';
 import { SHELF_VERSION, type ShelfDocument } from './records/shelf.js';
@@ -150,10 +151,13 @@ describe('Firestore single-round updates', () => {
   it('does not insert into an absent shelf or a mismatched round', async () => {
     const { store, shelf } = await setup();
     await store.deleteShelf(uid);
+    const tally = beginReadTally();
     await store.setSubmissionNotifiedStatus(1, 'building');
+    expect(tally.notes?.shelfPatchFallback).toBe('unusable');
     expect(await store.getShelf(uid)).toMatchObject({ seq: 1, stale: true, rounds: [] });
     await store.putShelf(uid, { ...shelf, rounds: [{ ...shelf.rounds[0]!, slug: 'another' }] });
     await store.setSubmissionTitle(1, 'New');
+    expect(tally.notes?.shelfPatchFallback).toBe('mismatch');
     expect(await store.getShelf(uid)).toMatchObject({ stale: true, rounds: [] });
   });
 
@@ -161,7 +165,9 @@ describe('Firestore single-round updates', () => {
     const { store, shelf, fake } = await setup();
     const generation = (await store.getSubmission(1))!.roundGeneration;
     fake.resetBilledReads();
+    const tally = beginReadTally();
     await store.setSubmissionDeliveredVersion(1, 'v2', generation);
+    expect(tally.notes?.shelfPatchFallback).toBeUndefined();
     expect(fake.billedReads()).toBe(3);
     const next = (await store.getShelf(uid))!;
     expect(next).toMatchObject({ seq: shelf.seq! + 1, sourceCount: 1, ownedCount: 1, version: SHELF_VERSION });
@@ -255,10 +261,39 @@ describe('Firestore single-round updates', () => {
 
   it('falls back to a tombstone for a transform it cannot mirror', async () => {
     const { db, store, ref } = await setup();
+    const tally = beginReadTally();
     await db.runTransaction(async (tx) => {
       await tx.get(ref);
       tx.update(ref, { title: FieldValue.serverTimestamp() });
     });
+    expect(tally.notes?.shelfPatchFallback).toBe('unsupported');
+    expect(await store.getShelf(uid)).toMatchObject({ rounds: [], stale: true });
+  });
+
+  it('retains the oversize reason across later writes to a stale shelf', async () => {
+    const { store } = await setup();
+    const tally = beginReadTally();
+    await store.setSubmissionTitle(1, 'a'.repeat(900_000));
+    expect(await store.getShelf(uid)).toMatchObject({ rounds: [], stale: true });
+    await store.setSubmissionNotifiedStatus(1, 'building');
+    expect(tally.notes?.shelfPatchFallback).toBe('oversize');
+  });
+
+  it('commits a tombstone when staging the patched document fails', async () => {
+    const { store, fake } = await setup();
+    const run = fake.db.runTransaction.bind(fake.db);
+    vi.spyOn(fake.db, 'runTransaction').mockImplementationOnce((callback) =>
+      run(async (tx) => {
+        vi.spyOn(tx, 'set').mockImplementationOnce(() => {
+          throw new Error('invalid shelf');
+        });
+        return callback(tx);
+      }),
+    );
+    const tally = beginReadTally();
+    await store.setDraftShared(1, at);
+    expect(tally.notes?.shelfPatchFallback).toBe('write_error');
+    expect((await store.getSubmission(1))?.draftSharedAt).toBe(at);
     expect(await store.getShelf(uid)).toMatchObject({ rounds: [], stale: true });
   });
 
@@ -275,7 +310,9 @@ describe('Firestore single-round updates', () => {
         return callback(tx);
       }),
     );
+    const tally = beginReadTally();
     await store.setSubmissionTitle(1, 'Updated');
+    expect(tally.notes?.shelfPatchFallback).toBe('patch_error');
     expect((await store.getSubmission(1))?.title).toBe('Updated');
     expect(await store.getShelf(uid)).toMatchObject({ rounds: [], stale: true });
   });

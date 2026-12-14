@@ -2,7 +2,12 @@
 
 import { erasedIncarnation } from '../store/records/game-access.js';
 import type { ShelfStore } from './studio-shelf-records.js';
-import { buildShelfDocument, fromShelfRound, type ShelfDocument } from '../store/records/shelf.js';
+import {
+  buildShelfDocument,
+  documentAnswersAlone,
+  fromShelfRound,
+  type ShelfDocument,
+} from '../store/records/shelf.js';
 import { noteReadTally } from '../store/read-meter.js';
 import type { SubmissionRecord } from '../store/records/submission.js';
 
@@ -12,7 +17,7 @@ export const SHELF_VERIFY_EVERY = 100;
 // 'source' means the document could not answer; 'verified' is a sampled read.
 export type ShelfOrigin = 'document' | 'source' | 'verified';
 
-export { documentAnswersAlone } from '../store/records/shelf.js';
+export { documentAnswersAlone };
 
 // One aggregation against the size the document was built from.
 export function ownerCountAgrees(shelf: ShelfDocument, ownedNow: number): boolean {
@@ -82,12 +87,16 @@ export function shelfSnapshot(
     shelf,
     async repair() {
       const at = new Date().toISOString();
+      let repaired: boolean;
       try {
-        return await store.putShelfIfUnchanged(ownerUid, buildShelfDocument(records, at, ownedCount), seq);
+        repaired = await store.putShelfIfUnchanged(ownerUid, buildShelfDocument(records, at, ownedCount), seq);
       } catch (error) {
         await store.tombstoneShelf(ownerUid, at);
         throw error;
       }
+      // A patch to another round can carry the detected drift forward.
+      if (!repaired && documentAnswersAlone(shelf)) await store.tombstoneShelf(ownerUid, at);
+      return repaired;
     },
   };
 }

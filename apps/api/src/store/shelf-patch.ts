@@ -4,6 +4,7 @@ import { fromStoredSubmission } from './records/submission.js';
 import { documentAnswersAlone, SHELF_MIRRORED_FIELDS, toShelfRound, type ShelfDocument } from './records/shelf.js';
 
 type Data = Record<string, unknown>;
+export type ShelfPatchFallback = 'unusable' | 'mismatch' | 'unsupported' | 'oversize';
 
 // The guard accepts only flat, literal round edits with stable identity.
 export function patchShelfRound(
@@ -12,15 +13,15 @@ export function patchShelfRound(
   before: Data,
   patch: Data,
   builtAt: string,
-): ShelfDocument | null {
+): ShelfDocument | ShelfPatchFallback {
   const seq = shelf?.seq;
-  if (!documentAnswersAlone(shelf) || seq === undefined || !Number.isSafeInteger(seq) || seq < 1) return null;
+  if (!documentAnswersAlone(shelf) || seq === undefined || !Number.isSafeInteger(seq) || seq < 1) return 'unusable';
   const previous = toShelfRound(fromStoredSubmission(before));
-  if (String(previous.jobId) !== id || !previous.createdAt || !previous.ownerUid) return null;
+  if (String(previous.jobId) !== id || !previous.createdAt || !previous.ownerUid) return 'mismatch';
   const index = shelf.rounds.findIndex((round) => round.jobId === previous.jobId);
-  if (index < 0 || !isDeepStrictEqual(shelf.rounds[index], previous)) return null;
-  if (shelf.rounds.some((round, i) => i !== index && round.jobId === previous.jobId)) return null;
-  if (shelf.rounds.filter((round) => round.ownerUid === previous.ownerUid).length > shelf.ownedCount) return null;
+  if (index < 0 || !isDeepStrictEqual(shelf.rounds[index], previous)) return 'mismatch';
+  if (shelf.rounds.some((round, i) => i !== index && round.jobId === previous.jobId)) return 'mismatch';
+  if (shelf.rounds.filter((round) => round.ownerUid === previous.ownerUid).length > shelf.ownedCount) return 'mismatch';
 
   const next = { ...before };
   for (const key of SHELF_MIRRORED_FIELDS) {
@@ -28,11 +29,11 @@ export function patchShelfRound(
     const value = patch[key];
     if (typeof value === 'string') next[key] = value;
     else if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete next[key];
-    else return null;
+    else return 'unsupported';
   }
   const rounds = shelf.rounds.slice();
   rounds[index] = toShelfRound(fromStoredSubmission(next));
   const result = { ...shelf, rounds, builtAt, seq: seq + 1 };
   // Leave headroom for Firestore's field and array encoding.
-  return Buffer.byteLength(JSON.stringify(result)) < 900_000 ? result : null;
+  return Buffer.byteLength(JSON.stringify(result)) < 900_000 ? result : 'oversize';
 }
