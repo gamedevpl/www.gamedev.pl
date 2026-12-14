@@ -5,6 +5,7 @@ import { AuthModal } from './AuthModal.js';
 import { PixelIcon } from './PixelIcon.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { useGameAuthBridge } from './gameAuth.js';
+import { rememberSplashPlay } from './splashPlayResume.js';
 import { useGamePlayer } from './gamePlayer.js';
 import { useGameSaveBridge } from './gameSave.js';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
@@ -61,9 +62,10 @@ export function SplashLiveGame({
 
   const handleAuthRequest = useCallback(() => {
     if (!privateBeta) return false;
+    rememberSplashPlay(slug);
     onExitPlay();
     return true;
-  }, [privateBeta, onExitPlay]);
+  }, [privateBeta, onExitPlay, slug]);
   const gameAuth = useGameAuthBridge(frameRef, {
     interactive,
     onRequestSignIn: handleAuthRequest,

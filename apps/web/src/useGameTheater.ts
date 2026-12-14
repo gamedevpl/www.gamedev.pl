@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { gamePageHandle, type CatalogEntry } from './catalog.js';
 import type { User } from './AuthContext.js';
 import { gamePath, playPath, type AppRoute } from './core/router.js';
+import { takeSplashPlay } from './splashPlayResume.js';
 import { createPartySession, type PartySession } from './surfaces/party/mpApi.js';
 import type { PlayVia } from './visitTelemetry.js';
 import type { CatalogStatus } from './useCatalogData.js';
@@ -58,6 +59,13 @@ export function useGameTheater({
     document.body.classList.add('player-open');
     return () => document.body.classList.remove('player-open');
   }, [stageContent]);
+
+  // Reopen the splash game that asked for sign-in.
+  useEffect(() => {
+    if (!user) return;
+    const slug = takeSplashPlay();
+    if (slug) navigate(playPath(slug));
+  }, [user, navigate]);
 
   // `/play/<slug>` auto-opens theater once the catalog confirms the game.
   useEffect(() => {
