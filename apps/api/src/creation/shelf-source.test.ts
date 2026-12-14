@@ -5,7 +5,7 @@ import { buildShelfDocument, SHELF_VERSION } from '../store/records/shelf.js';
 import { createShelfVerifySampler, documentAnswersAlone, ownerCountAgrees } from './shelf-source.js';
 import { tombstoneShelf } from '../store/records/shelf.js';
 import { readOwnerShelfRecords } from './studio-shelf-records.js';
-import { recordShelfShadow } from './shelf-shadow.js';
+import { observeShelf, recordShelfShadow } from './shelf-shadow.js';
 import type { SubmissionRecord } from '../store/records/submission.js';
 
 const AT = '2026-01-01T00:00:00.000Z';
@@ -22,6 +22,7 @@ async function seedOwner(store: Store, rounds: number): Promise<void> {
     await store.createSubmission(i, OWNER, `Round ${i}`);
     await store.setSubmissionSlug(i, `round-${i}`);
   }
+  expect(await store.rebuildShelf(OWNER)).toBe(true);
 }
 
 describe('documentAnswersAlone', () => {
@@ -135,13 +136,14 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
         vi.spyOn(store, failing).mockRejectedValue(new Error('firestore is having a day'));
         const listed = vi.spyOn(store, 'listSubmissionsByOwner');
 
-        const records = await readOwnerShelfRecords(store, OWNER, undefined, {
+        const observe = observeShelf({ store, log: { warn: () => {} } }, OWNER);
+        const records = await readOwnerShelfRecords(store, OWNER, observe, {
           fromDocument: true,
           verify: () => false,
         });
 
         expect(records).toHaveLength(2);
-        expect(listed).toHaveBeenCalled();
+        expect(listed).toHaveBeenCalledOnce();
         vi.restoreAllMocks();
       }
     });
@@ -152,9 +154,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       await seedOwner(store, 3);
       const built = (await store.getShelf(OWNER))!;
       await store.putShelf(OWNER, { ...built, ownedCount: (built.ownedCount ?? 0) + 1 });
-      const shadow = vi.fn(async (records: SubmissionRecord[], ownedNow?: number) => {
-        await recordShelfShadow({ store, log: { warn: () => {} } }, OWNER, records, ownedNow);
-      });
+      const shadow = vi.fn(observeShelf({ store, log: { warn: () => {} } }, OWNER));
 
       await readOwnerShelfRecords(store, OWNER, shadow, { fromDocument: true, verify: () => false });
 
@@ -171,9 +171,7 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       await seedOwner(store, 3);
       const built = (await store.getShelf(OWNER))!;
       await store.putShelf(OWNER, { ...built, ownedCount: (built.ownedCount ?? 0) + 1 });
-      const shadow = async (records: SubmissionRecord[], ownedNow?: number) => {
-        await recordShelfShadow({ store, log: { warn: () => {} } }, OWNER, records, ownedNow);
-      };
+      const shadow = observeShelf({ store, log: { warn: () => {} } }, OWNER);
 
       await readOwnerShelfRecords(store, OWNER, shadow, { fromDocument: true, verify: () => true });
 
@@ -289,3 +287,70 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
     });
   });
 }
+
+describe('Firestore shelf repairs', () => {
+  it('uses the single reconciled read to repair and the next poll costs two', async () => {
+    const fake = fakeFirestore();
+    const store = new FirestoreStore(fake.db);
+    await seedOwner(store, 3);
+    await store.createSubmission(4, OWNER, 'Another');
+    const before = (await store.getShelf(OWNER))!;
+    expect(before.stale).toBe(true);
+    const listed = vi.spyOn(store, 'listSubmissionsByOwner');
+    const poll = () =>
+      readOwnerShelfRecords(store, OWNER, observeShelf({ store, log: { warn: () => {} } }, OWNER), {
+        fromDocument: true,
+      });
+    expect(await poll()).toHaveLength(4);
+    expect(await store.getShelf(OWNER)).toMatchObject({ ownedCount: 4, sourceCount: 4, seq: before.seq! + 1 });
+    fake.resetBilledReads();
+    expect(await poll()).toHaveLength(4);
+    expect(fake.billedReads()).toBe(2);
+    expect(listed).toHaveBeenCalledOnce();
+  });
+
+  it('tombstones a drifted document when a sampled repair fails', async () => {
+    const store = new FirestoreStore(fakeFirestore().db);
+    await seedOwner(store, 1);
+    const old = (await store.getShelf(OWNER))!;
+    await store.putShelf(OWNER, { ...old, rounds: [{ ...old.rounds[0]!, title: 'Old' }] });
+    vi.spyOn(store, 'putShelfIfUnchanged').mockRejectedValueOnce(new Error('repair failed'));
+    const observe = observeShelf({ store, log: { warn: () => {} } }, OWNER);
+    const records = await readOwnerShelfRecords(store, OWNER, observe, { fromDocument: true, verify: () => true });
+    expect(records[0]?.title).toBe('Round 1');
+    expect(await store.getShelf(OWNER)).toMatchObject({ stale: true, rounds: [] });
+  });
+
+  it('does not reinstall a pre-erasure scan after the fence advances', async () => {
+    const store = new FirestoreStore(fakeFirestore().db);
+    await seedOwner(store, 1);
+    await store.tombstoneShelf(OWNER, AT);
+    const listed = vi.spyOn(store, 'listSubmissionsByOwner');
+    await readOwnerShelfRecords(
+      store,
+      OWNER,
+      async (records, count, snapshot) => {
+        await store.beginAccountErasure(OWNER, AT);
+        await recordShelfShadow({ store, log: { warn: () => {} } }, OWNER, records, count, snapshot);
+      },
+      { fromDocument: true },
+    );
+    expect(await store.getShelf(OWNER)).toMatchObject({ rounds: [], stale: true });
+    expect(await readOwnerShelfRecords(store, OWNER, undefined, { fromDocument: true })).toEqual([]);
+    expect(listed).toHaveBeenCalledOnce();
+  });
+
+  it('checks a legacy slug once without fetching all its rounds', async () => {
+    const fake = fakeFirestore();
+    const store = new FirestoreStore(fake.db);
+    await seedOwner(store, 1);
+    await store.createSubmission(2, OWNER, 'Two');
+    await store.setSubmissionSlug(2, 'round-1');
+    fake.docs.delete('gameAccess/round-1');
+    const get = vi.spyOn(store, 'getGameAccess');
+    const list = vi.spyOn(store, 'listSubmissionsBySlug');
+    expect(await readOwnerShelfRecords(store, OWNER, undefined, { fromDocument: false })).toHaveLength(2);
+    expect(get).toHaveBeenCalledOnce();
+    expect(list).not.toHaveBeenCalled();
+  });
+});

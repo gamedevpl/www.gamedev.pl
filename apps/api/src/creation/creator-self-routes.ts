@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isSubmissionInFlight } from '@gamedevpl/contract';
 import { collapseJobsToOwnerGames, pageOwnerGames } from './owner-games.js';
-import { recordShelfShadow } from './shelf-shadow.js';
+import { observeShelf } from './shelf-shadow.js';
 import { mintToken } from '../platform/submission-token.js';
 import type { ManagedAvailabilityGate } from '../agent-surface/managed-availability.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
@@ -72,8 +72,7 @@ export async function registerCreatorSelfRoutes(
     const records = await readOwnerShelfRecords(
       store,
       request.user!.uid,
-      (owned, ownedNow) =>
-        recordShelfShadow({ store, log: request.log }, request.user!.uid, owned, ownedNow).then(() => undefined),
+      observeShelf({ store, log: request.log }, request.user!.uid),
       { fromDocument: shelfReadsFromDocument(), verify: shelfVerifySamplerFor(app) },
     );
     const { games: shelf, truncated, total } = pageOwnerGames(records, 'shelf');
@@ -108,12 +107,14 @@ export async function registerCreatorSelfRoutes(
     const uid = request.user!.uid;
     // A round on a game given away is not work in flight.
     const owned = await store.listOpenRoundsByOwner(uid);
-    const stillOwned = await Promise.all(
-      owned.map(async (round) => !round.slug || (await canActOnSlug(store, round.slug, uid, 'read'))),
+    // Access is per slug, so only active tips need checking.
+    const candidates = collapseJobsToOwnerGames(owned, 'shelf').filter(({ tip }) =>
+      isSubmissionInFlight(tip.lastStatus ?? tip.lastNotifiedStatus),
     );
-    const open = owned.filter((_, index) => stillOwned[index]);
-    const games = collapseJobsToOwnerGames(open, 'shelf');
-    const active = games.filter(({ tip }) => isSubmissionInFlight(tip.lastStatus ?? tip.lastNotifiedStatus)).length;
+    const allowed = await Promise.all(
+      candidates.map(({ tip }) => !tip.slug || canActOnSlug(store, tip.slug, uid, 'read')),
+    );
+    const active = allowed.filter(Boolean).length;
     return reply.send({ active });
   });
 }

@@ -48,22 +48,6 @@ export function agentSignalFields(
     ...(options?.preserveEnded ? {} : { agentEndedAt: FieldValue.delete(), agentEndedBy: FieldValue.delete() }),
   };
 }
-export async function writeAgentRoundVersion(
-  db: GuardedFirestore,
-  jobId: number,
-  version: string,
-  generation?: number,
-  publish = false,
-): Promise<void> {
-  await writeAgentRoundDocuments(db, jobId, generation, [
-    {
-      ref: db.collection('submissions').doc(String(jobId)),
-      merge: true,
-      data: { previewVersion: version, ...(publish ? { deliveredVersion: version } : {}) },
-    },
-  ]);
-}
-
 export async function writeAgentRoundShared(
   db: GuardedFirestore,
   jobId: number,

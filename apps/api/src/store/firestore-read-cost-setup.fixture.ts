@@ -231,6 +231,11 @@ export async function seedReadCostFixture(store: Store): Promise<void> {
   for (const round of DERIVED_OWNER_ROUNDS) await seedDerivedOnlyRound(store, DERIVED_OWNER_UID, round);
   for (const round of DECOY_ROUNDS) await seedRound(store, DECOY_UID, round);
 
+  // Slug setters used to warm identity and access during fixture setup.
+  await store.getGameAccess('comet-courier');
+  await store.getUser(CREATOR_UID);
+  await store.rebuildShelf(DERIVED_OWNER_UID);
+
   // Most open rounds carry the sweep's empty stamp; two do not.
   const unstamped = new Set(DECOY_ROUNDS.slice(-2).map((round) => round.jobId));
   for (const round of [...CREATOR_ROUNDS, ...DERIVED_OWNER_ROUNDS, ...DECOY_ROUNDS]) {

@@ -3,6 +3,7 @@
 // #1416 deferred this: reads got cheap, writes were never measured.
 
 import { FirestoreStore, type Store } from '../platform/store.js';
+import { newGameAccess } from './records/game-access.js';
 import { fakeFirestore } from './fake-firestore.js';
 
 export const OWNER_UID = 'g:writer';
@@ -26,13 +27,7 @@ export const HEAVY_GAMES: OwnerShape = { rounds: 24, games: 24, editors: 0 };
 export const SHARED_ONE: OwnerShape = { rounds: 24, games: 3, editors: 1 };
 export const HEAVY_EDITORS: OwnerShape = { rounds: 24, games: 3, editors: 12 };
 
-export const MEASURED_SHAPES: readonly OwnerShape[] = [
-  LIGHT,
-  HEAVY_ROUNDS,
-  HEAVY_GAMES,
-  SHARED_ONE,
-  HEAVY_EDITORS,
-];
+export const MEASURED_SHAPES: readonly OwnerShape[] = [LIGHT, HEAVY_ROUNDS, HEAVY_GAMES, SHARED_ONE, HEAVY_EDITORS];
 
 export interface Axis {
   name: string;
@@ -110,6 +105,36 @@ async function seedEditors(store: Store, slug: string, editors: number): Promise
   }
 }
 
+// Two open rounds per game, with one active tip.
+export async function largeShelfFixture() {
+  const fake = fakeFirestore();
+  const store = new FirestoreStore(fake.db);
+  await store.upsertUser({ uid: OWNER_UID });
+  for (let index = 0; index < 100; index++) {
+    const slug = `game-${index}`;
+    fake.docs.set(`gameAccess/${slug}`, { ...newGameAccess(slug, OWNER_UID, AT) });
+    for (const jobId of [jobIdAt(index), jobIdAt(index + 100)]) {
+      fake.docs.set(`submissions/${jobId}`, {
+        jobId,
+        slug,
+        ownerUid: OWNER_UID,
+        createdAt: AT,
+        title: slug,
+        roundGeneration: 1,
+        openRound: true,
+        previewVersion: 'base',
+        state: index === 1 ? 'building' : 'needs_changes',
+        lastStatus: index === 1 ? 'building' : 'needs_changes',
+      });
+    }
+  }
+  await store.getGameAccess('game-0');
+  await store.listOpenRoundsByOwner(OWNER_UID);
+  if (!(await store.rebuildShelf(OWNER_UID))) throw new Error('Missing fixture shelf');
+  fake.resetBilledReads();
+  return { fake, store, jobId: jobIdAt(100) };
+}
+
 async function seedOwner(store: Store, shape: OwnerShape): Promise<number> {
   await store.upsertUser({ uid: OWNER_UID });
   for (let index = 0; index < shape.rounds; index += 1) {
@@ -144,7 +169,6 @@ export async function measureWriteCost(operation: MeasuredOperation, shape: Owne
   const store = new FirestoreStore(fake.db);
   const jobId = await seedOwner(store, shape);
   fake.resetBilledReads();
-  // afterJobWrite awaits its rebuild, so the store call already drained it.
   await runOperation(store, operation, jobId);
   return { label: `${operation} (${shapeLabel(shape)})`, reads: fake.billedReads(), writes: fake.billedWrites() };
 }

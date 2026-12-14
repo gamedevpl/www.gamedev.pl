@@ -257,35 +257,7 @@ export class FirestoreGameAccessStore implements GameAccessStore {
     return snap.exists ? (snap.data() as GameAccessRecord) : null;
   }
 
-  // Reads only; the caller writes tombstones after its own writes.
-  private async otherAuthorShelves(
-    tx: FirebaseFirestore.Transaction,
-    slug: string,
-    ownerUid: string,
-  ): Promise<Array<{ ref: FirebaseFirestore.DocumentReference; seq: number }>> {
-    const rounds = await tx.get(this.db.collection('submissions').where('slug', '==', slug));
-    const authors = new Set(rounds.docs.map((doc) => (doc.data() as { ownerUid?: string }).ownerUid));
-    authors.delete(ownerUid);
-    authors.delete(undefined);
-    // Derived showed the owner only their rounds; canonical shows all.
-    if (authors.size === 0) return [];
-    return Promise.all(
-      [...authors, ownerUid].map(async (uid) => {
-        const ref = this.db.collection('shelves').doc(uid!);
-        const snap = await tx.get(ref);
-        return { ref, seq: snap.exists ? ((snap.data() as ShelfDocument).seq ?? 0) : 0 };
-      }),
-    );
-  }
-
-  private tombstoneAll(
-    tx: FirebaseFirestore.Transaction,
-    shelves: Array<{ ref: FirebaseFirestore.DocumentReference; seq: number }>,
-    at: string,
-  ): void {
-    for (const { ref, seq } of shelves) tx.set(ref, tombstoneShelf(at, seq + 1));
-  }
-
+  // The transaction guard invalidates members and competing authors together.
   async ensureGameAccess(slug: string, ownerUid: string, workAt: string, at: string): Promise<GameAccessRecord | null> {
     const ref = this.doc(slug);
 
@@ -296,10 +268,8 @@ export class FirestoreGameAccessStore implements GameAccessStore {
 
       // Reading the fence here is what orders this write against erasure.
       if (fencedOut(await this.fenceAt(tx, ownerUid), workAt)) return null;
-      const others = await this.otherAuthorShelves(tx, slug, ownerUid);
       const record = newGameAccess(slug, ownerUid, at);
       tx.create(ref, record);
-      this.tombstoneAll(tx, others, at);
       return record;
     });
   }
@@ -319,25 +289,9 @@ export class FirestoreGameAccessStore implements GameAccessStore {
       if (existing?.ownerUid === ownerUid && existing.settledJobId === jobId) return existing;
       if (fencedOut(await this.fenceAt(tx, ownerUid), workAt)) return existing;
 
-      // Settlement moved the name; read before writing below.
-      const moved = Boolean(existing && existing.ownerUid !== ownerUid);
-      const shelves = moved
-        ? await Promise.all(
-            [existing!.ownerUid, ownerUid].map(async (uid) => {
-              const shelfRef = this.db.collection('shelves').doc(uid);
-              const shelfSnap = await tx.get(shelfRef);
-              return { shelfRef, shelf: shelfSnap.exists ? (shelfSnap.data() as ShelfDocument) : null };
-            }),
-          )
-        : [];
-
-      const others = existing ? [] : await this.otherAuthorShelves(tx, slug, ownerUid);
-
       const record = settledOver(existing, slug, ownerUid, at, jobId);
       if (existing) tx.set(ref, record);
       else tx.create(ref, record);
-      for (const { shelfRef, shelf } of shelves) tx.set(shelfRef, tombstoneShelf(at, (shelf?.seq ?? 0) + 1));
-      this.tombstoneAll(tx, others, at);
       return record;
     });
   }
@@ -358,12 +312,10 @@ export class FirestoreGameAccessStore implements GameAccessStore {
       if (snap.exists) return snap.data() as GameAccessRecord;
       if (fencedOut(await this.fenceAt(tx, ownerUid), workAt)) return null;
       if (checkAccount && !(await tx.get(this.db.collection('users').doc(ownerUid))).exists) return null;
-      const others = await this.otherAuthorShelves(tx, slug, ownerUid);
 
       // Settled by its own job: a migrated record is not tentative.
       const record = newGameAccess(slug, ownerUid, at, jobId);
       tx.create(ref, record);
-      this.tombstoneAll(tx, others, at);
       return record;
     });
   }

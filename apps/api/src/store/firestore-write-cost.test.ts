@@ -38,7 +38,6 @@ describe('write path cost baseline', () => {
     }
   });
 
-  // The control: claimSeal tombstones, so history cannot cost it.
   it('claimSeal costs the same whatever the owner already owns', async () => {
     const light = await measureWriteCost('claimSeal', LIGHT);
     const rounds = await measureWriteCost('claimSeal', HEAVY_ROUNDS);
@@ -93,7 +92,7 @@ describe('write path cost baseline', () => {
     const writes = Object.entries(measured).filter(([label]) => label.endsWith(' writes') && !label.includes(' (per '));
     expect(writes).toHaveLength(MEASURED_OPERATIONS.length * MEASURED_SHAPES.length);
     for (const [label, cost] of writes) expect(cost, label).toBeGreaterThan(0);
-    // The source write plus the tombstone it forces.
+    // One source write plus one shelf write.
     expect(measured[costLabel('setSubmissionTitle', LIGHT, 'writes')]).toBe(2);
     expect(measured[costLabel('claimSeal', LIGHT, 'writes')]).toBe(2);
   });

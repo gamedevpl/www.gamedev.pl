@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createShelfMirror } from './shelf-mirror.js';
 import { buildShelfDocument, tombstoneShelf, type ShelfDocument } from '../store/records/shelf.js';
 import type { SubmissionRecord } from '../store/records/submission.js';
@@ -102,23 +102,23 @@ describe('createShelfMirror', () => {
     await both;
 
     // The second caller joined the running pass rather than starting its own.
-    expect(state.reads).toBeLessThanOrEqual(2);
+    expect(state.reads).toBe(1);
   });
 
-  it('runs again when a write lands after the rebuild already read source', async () => {
+  it('shares one blocked scan and fails closed if a newer write intervenes', async () => {
     const { state, store } = harness({ blockReads: true });
     state.rows = [record(1)];
     const mirror = createShelfMirror({ store, now: () => 0 });
-
     const first = mirror.rebuild('g:owner');
-    // Parked inside its read; this write must not be lost.
-    state.rows = [record(1), record(2)];
+    await vi.waitFor(() => expect(state.reads).toBe(1));
+    state.rows.push(record(2));
+    await store.tombstoneShelf('g:owner', '');
     const second = mirror.rebuild('g:owner');
     state.release?.();
-    await Promise.all([first, second]);
-
-    expect(state.writes.at(-1)?.rounds.map((round) => round.jobId)).toEqual([2, 1]);
-    expect(state.writes.at(-1)?.sourceCount).toBe(2);
+    expect(await Promise.all([first, second])).toEqual([null, null]);
+    expect(state.reads).toBe(1);
+    expect(state.stored.get('g:owner')).toMatchObject({ stale: true, rounds: [] });
+    expect((await mirror.rebuild('g:owner'))?.rounds.map((row) => row.jobId)).toEqual([2, 1]);
   });
 
   it('reports a failed rebuild as null rather than throwing at the writer', async () => {
@@ -155,8 +155,7 @@ describe('createShelfMirror', () => {
     await expect(instanceA.rebuild('g:owner')).resolves.not.toBeNull();
   });
 
-  // The correct rebuild can lose; retrying is what makes it converge.
-  it('retries when it loses the race, so the revoked round does not survive', async () => {
+  it('rejects a stale winner and repairs from fresh source on the next pass', async () => {
     const { state, store } = harness();
     // Revocation already happened: source lacks the round.
     state.rows = [];
@@ -173,10 +172,11 @@ describe('createShelfMirror', () => {
       return realPut(ownerUid, shelf, expectedSeq);
     };
 
-    await expect(revoking.rebuild('g:owner')).resolves.not.toBeNull();
-
-    // The retry reread source and overwrote the revoked round.
+    await expect(revoking.rebuild('g:owner')).resolves.toBeNull();
+    expect(state.reads).toBe(1);
+    expect(state.stored.get('g:owner')).toMatchObject({ stale: true, rounds: [] });
     expect(interfered).toBe(true);
+    await expect(revoking.rebuild('g:owner')).resolves.not.toBeNull();
     expect(state.stored.get('g:owner')?.rounds).toEqual([]);
     expect(state.stored.get('g:owner')?.stale).toBeUndefined();
   });

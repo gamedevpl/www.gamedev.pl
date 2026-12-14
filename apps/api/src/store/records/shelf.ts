@@ -105,6 +105,14 @@ export function isShelfUsable(shelf: ShelfDocument | null, sourceCount: number):
   return shelf.sourceCount === sourceCount;
 }
 
+// Free checks only. A round added or removed needs the count below.
+export function documentAnswersAlone(shelf: ShelfDocument | null): shelf is ShelfDocument & { ownedCount: number } {
+  if (!shelf || shelf.ownedCount === undefined || !Number.isSafeInteger(shelf.ownedCount) || shelf.ownedCount < 0)
+    return false;
+  if (!Array.isArray(shelf.rounds) || shelf.rounds.length > MAX_SHELF_ROUNDS) return false;
+  return isShelfUsable(shelf, shelf.rounds.length);
+}
+
 // Exhaustive by type: a new ShelfRound field cannot be forgotten here.
 const MIRRORED_FIELDS: Record<keyof ShelfRound, true> = {
   jobId: true,

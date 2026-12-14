@@ -4,6 +4,8 @@
 
 // A sampled or fallen-back read lands here: any mismatch rebuilds.
 
+import type { ShelfRecordsObserver } from './studio-shelf-records.js';
+import type { ShelfSnapshot } from './shelf-source.js';
 import { collapseJobsToOwnerGames } from './owner-games.js';
 import { fromShelfRound, isShelfUsable, SHELF_VERSION, type ShelfDocument } from '../store/records/shelf.js';
 import { noteReadTally } from '../store/read-meter.js';
@@ -54,7 +56,8 @@ export function judgeShelfShadow(
   if (shelf.stale) return { verdict: 'stale', sourceCount };
   if (shelf.version !== SHELF_VERSION) return { verdict: 'version', sourceCount, shelfCount: shelf.sourceCount };
   if (shelf.truncated) return { verdict: 'truncated', sourceCount, shelfCount: shelf.sourceCount };
-  if (!isShelfUsable(shelf, sourceCount)) return { verdict: 'count', sourceCount, shelfCount: shelf.sourceCount };
+  if (!isShelfUsable(shelf, sourceCount) || shelf.rounds.length !== sourceCount)
+    return { verdict: 'count', sourceCount, shelfCount: shelf.sourceCount };
   // A matching collapse must not hide the count the reader saw.
   if (ownedNow !== undefined && shelf.ownedCount !== ownedNow) {
     return { verdict: 'count', sourceCount, shelfCount: shelf.sourceCount };
@@ -69,16 +72,23 @@ export interface ShelfShadowDeps {
   log: { warn: (context: object, message: string) => void };
 }
 
+export function observeShelf(deps: ShelfShadowDeps, ownerUid: string): ShelfRecordsObserver {
+  return async (records, count, snapshot) => {
+    await recordShelfShadow(deps, ownerUid, records, count, snapshot);
+  };
+}
+
 // Never throws, never changes the answer.
 export async function recordShelfShadow(
   deps: ShelfShadowDeps,
   ownerUid: string,
   sourceRecords: readonly SubmissionRecord[],
   ownedNow?: number,
+  snapshot?: ShelfSnapshot,
 ): Promise<ShelfShadowResult | null> {
   try {
     // The caller already reconciled these; counting them again costs a second pass.
-    const shelf = await deps.store.getShelf(ownerUid);
+    const shelf = snapshot ? snapshot.shelf : await deps.store.getShelf(ownerUid);
     const result = judgeShelfShadow(shelf, sourceRecords, sourceRecords.length, ownedNow);
     noteReadTally('shelfShadow', result.verdict);
     if (result.verdict !== 'match') {
@@ -88,7 +98,7 @@ export async function recordShelfShadow(
     // Readers serve this document, so drift is wrong until rewritten.
 
     // 'truncated' is permanent here; repairing would cost a rebuild per read.
-    if (result.verdict !== 'match' && result.verdict !== 'truncated') await repairShelf(deps, ownerUid);
+    if (result.verdict !== 'match' && result.verdict !== 'truncated') await repairShelf(deps, ownerUid, snapshot);
     return result;
   } catch (error) {
     noteReadTally('shelfShadow', 'error');
@@ -102,8 +112,9 @@ export async function recordShelfShadow(
 // A lost repair is silent; the next poll repeats the verdict.
 
 // The mirror answers false on failure rather than rejecting; check both.
-async function repairShelf(deps: ShelfShadowDeps, ownerUid: string): Promise<void> {
-  const rebuilt = await deps.store.rebuildShelf(ownerUid).catch((error: unknown) => {
+async function repairShelf(deps: ShelfShadowDeps, ownerUid: string, snapshot?: ShelfSnapshot): Promise<void> {
+  const repair = snapshot ? snapshot.repair() : deps.store.rebuildShelf(ownerUid);
+  const rebuilt = await repair.catch((error: unknown) => {
     deps.log.warn({ ownerUid, err: error }, 'shelf repair errored');
     return false;
   });

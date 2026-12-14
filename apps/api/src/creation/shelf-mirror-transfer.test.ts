@@ -1,14 +1,15 @@
 // The mirror has to hold the games a creator owns now.
 
 import { describe, expect, it } from 'vitest';
-import { InMemoryStore } from '../platform/store.js';
+import { fakeFirestore } from '../store/fake-firestore.js';
+import { InMemoryStore, FirestoreStore, type Store } from '../platform/store.js';
 import { loadShelfRecords } from './studio-shelf-records.js';
 import { collapseJobsToOwnerGames } from './owner-games.js';
 import { fromShelfRound } from '../store/records/shelf.js';
 
 const token = (jobId: number) => `token-${jobId}`;
 
-async function transferredGame(store: InMemoryStore): Promise<number> {
+async function transferredGame(store: Store): Promise<number> {
   const at = new Date().toISOString();
   await store.upsertUser({ uid: 'g:ada' });
   await store.upsertUser({ uid: 'g:grace' });
@@ -28,6 +29,24 @@ async function transferredGame(store: InMemoryStore): Promise<number> {
 }
 
 describe('the shelf mirror after a handover', () => {
+  it('invalidates both sides when the original round changes after transfer', async () => {
+    const store = new FirestoreStore(fakeFirestore().db);
+    const jobId = await transferredGame(store);
+    const owners = ['g:ada', 'g:grace'];
+    for (const uid of owners) expect(await store.rebuildShelf(uid)).toBe(true);
+    await store.setSubmissionNotifiedStatus(jobId, 'needs_changes');
+    for (const uid of owners) {
+      expect(await store.getShelf(uid)).toMatchObject({ stale: true, rounds: [] });
+      expect(await store.rebuildShelf(uid)).toBe(true);
+    }
+    expect(await store.getShelf('g:ada')).toMatchObject({ ownedCount: 1, sourceCount: 0, rounds: [] });
+    expect(await store.getShelf('g:grace')).toMatchObject({
+      ownedCount: 0,
+      sourceCount: 1,
+      rounds: [{ jobId, lastNotifiedStatus: 'needs_changes' }],
+    });
+  });
+
   it('mirrors the game the recipient now owns', async () => {
     const store = new InMemoryStore();
     const jobId = await transferredGame(store);

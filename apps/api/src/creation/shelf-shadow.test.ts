@@ -29,6 +29,13 @@ describe('judgeShelfShadow', () => {
     expect(judgeShelfShadow(shelf, source, 3).verdict).toBe('count');
   });
 
+  it('rejects a missing hidden round even when the tip agrees', () => {
+    const rows = [record(1, { slug: 'sky' }), record(2, { slug: 'sky' })];
+    const built = buildShelfDocument(rows, at, 2);
+    const short = { ...built, rounds: built.rounds.slice(0, 1) };
+    expect(judgeShelfShadow(short, rows, 2, 2).verdict).toBe('count');
+  });
+
   it('catches a same-count difference the count guard cannot see', () => {
     const drifted = buildShelfDocument(
       [record(1, { slug: 'sky', title: 'Renamed' }), record(2, { slug: 'dunes' })],
@@ -73,6 +80,28 @@ describe('judgeShelfShadow', () => {
 
 describe('recordShelfShadow', () => {
   const source = [record(1, { slug: 'sky' })];
+
+  it('does not rescan or overwrite a winner after a fenced repair loses', async () => {
+    let repaired = 0;
+    const unexpected = async () => {
+      throw new Error('unexpected rescan');
+    };
+    const result = await recordShelfShadow(
+      { store: { getShelf: unexpected, rebuildShelf: unexpected }, log: { warn: () => {} } },
+      'g:owner',
+      source,
+      1,
+      {
+        shelf: tombstoneShelf(at, 3),
+        repair: async () => {
+          repaired++;
+          return false;
+        },
+      },
+    );
+    expect(result?.verdict).toBe('stale');
+    expect(repaired).toBe(1);
+  });
 
   it('logs a mismatch and reports it', async () => {
     const warnings: object[] = [];
