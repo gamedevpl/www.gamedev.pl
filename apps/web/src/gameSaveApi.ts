@@ -31,9 +31,6 @@ export async function fetchGameSave(slug: string): Promise<GameSave | typeof SIG
   return (await res.json()) as GameSave;
 }
 
-// Browsers fail a keepalive body past 64 KiB.
-const KEEPALIVE_BODY_BYTES = 48 * 1024;
-
 export async function putGameSave(slug: string, data: string, version: number): Promise<void> {
   const body = JSON.stringify({ data, version });
   const res = await fetch(`${API_BASE}/api/games/${encodeURIComponent(slug)}/save`, {
@@ -41,9 +38,9 @@ export async function putGameSave(slug: string, data: string, version: number): 
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body,
-    // Survives the tab being closed mid-write: a player often leaves right after a
-    // save, and that last write is the most valuable one. Larger bodies go without it.
-    keepalive: new Blob([body]).size <= KEEPALIVE_BODY_BYTES,
+    // Survives the tab closing mid-write, when the last save matters most. Browsers
+    // fail a keepalive body past 64 KiB, so larger saves go without it.
+    keepalive: new Blob([body]).size <= 48 * 1024,
   });
   if (!res.ok) throw new GameSaveError(`Save write failed (${res.status})`);
 }
