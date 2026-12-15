@@ -213,7 +213,7 @@ describe('games-repo source extractors', () => {
     const source = `
       // Canonical order
       export const GAME_KIT_MODULES = [
-        'input', 'gamepad', 'collision', 'world', 'grid', 'path', 'ai', 'gameplay', 'rng', 'cards', 'vehicles', 'urban',
+        'input', 'gamepad', 'cursor', 'collision', 'world', 'grid', 'path', 'ai', 'gameplay', 'rng', 'cards', 'vehicles', 'urban',
         'drawing', 'actors', 'gfx', 'ui', 'gfx3d', 'racing', 'football', 'platformer', 'effects', 'audio', 'party', 'save', 'commons', 'presence', 'mascot', 'zone',
         'sensing', 'voice', 'editor', 'settings', 'inspect', 'wasm', 'auth',
       ] as const;
@@ -223,6 +223,7 @@ describe('games-repo source extractors', () => {
 
   it('reads GAME_KIT_MODULE_REQUIRES and tolerates a tip without it', () => {
     const source = `export const GAME_KIT_MODULE_REQUIRES = {
+      cursor: ['input'],
       actors: ['drawing'],
       gfx: ['drawing'],
       gfx3d: ['gfx'],
@@ -234,6 +235,8 @@ describe('games-repo source extractors', () => {
   });
 
   it('names the module a selection is missing', () => {
+    expect(missingModuleDependency(['cursor'])).toMatch(/lacks "input"/);
+    expect(missingModuleDependency(['input', 'cursor'])).toBeNull();
     expect(missingModuleDependency(['input', 'gfx', 'ui'])).toMatch(/lacks "drawing", which "gfx" calls/);
     expect(missingModuleDependency(['input', 'actors'])).toMatch(/lacks "drawing", which "actors" calls/);
     expect(missingModuleDependency(['input', 'drawing', 'gfx'])).toBeNull();

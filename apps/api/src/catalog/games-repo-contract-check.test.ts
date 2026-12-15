@@ -182,6 +182,17 @@ describe('runGamesRepoContractCheck', () => {
     ).resolves.toEqual({ kind: 'ok' });
   });
 
+  it.each([
+    ['2026-12-15', 'ok'],
+    ['2026-12-29', 'drift'],
+  ])('allows the previous games tip only during the cursor rollout (%s)', async (day, kind) => {
+    const source = ASSEMBLE_SOURCE.replace("'cursor', ", '').replace("cursor: ['input'],", '');
+    const { fetchImpl } = createFetch({ ...agreeingPages(), 'tools/lib/assemble.ts': [ok(source)] });
+    const result = await runGamesRepoContractCheck({ ...BASE, fetchImpl, now: () => Date.parse(day) });
+    expect(result.kind).toBe(kind);
+    if (result.kind === 'drift') expect(result.reason).toContain('expired website-ahead modules: cursor');
+  });
+
   it('fails closed when a website-first module rollout expires', async () => {
     const remoteWithoutGamepad = GAME_KIT_MODULES.filter((name) => name !== 'gamepad');
     const olderAssemble = `

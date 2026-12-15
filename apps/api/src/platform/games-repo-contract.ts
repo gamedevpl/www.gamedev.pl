@@ -43,6 +43,7 @@ import { RASTER_ASSET_BUDGET_BYTES } from './raster-contract.js';
 export const GAME_KIT_MODULES = [
   'input',
   'gamepad',
+  'cursor',
   'collision',
   'world',
   // Tile/cell grid helpers (games-repo tip). Genre-agnostic, like path/collision.
@@ -103,6 +104,7 @@ export type GameKitModuleName = (typeof GAME_KIT_MODULES)[number];
 // Unguarded cross-module calls between GameKit modules.
 // Lockstep twin: games-repo assemble.ts GAME_KIT_MODULE_REQUIRES.
 export const GAME_KIT_MODULE_REQUIRES: Readonly<Record<string, readonly GameKitModuleName[]>> = {
+  cursor: ['input'],
   actors: ['drawing'],
   gfx: ['drawing'],
   gfx3d: ['gfx'],

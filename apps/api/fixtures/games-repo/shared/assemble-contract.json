@@ -4,6 +4,7 @@
   "gameKitModules": [
     "input",
     "gamepad",
+    "cursor",
     "collision",
     "world",
     "grid",
