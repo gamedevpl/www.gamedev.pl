@@ -83,9 +83,9 @@ export const MAX_PLAY_AFFINITY_OPENS = 1_000;
  * repo's `shared/modules/save.ts`, which refuses an oversized value in the author's
  * console rather than letting it fail as a 413 in front of a player.
  *
- * 32 KB is far below Firestore's ~1 MiB document limit, and that headroom is the point:
- * this is a budget for level numbers, unlocks and high scores. A game that needs more
- * is describing a world, which is P2's problem and wants a different schema.
+ * 256 KB stays four times below Firestore's ~1 MiB document limit. It was 32 KB, a
+ * budget for level numbers and unlocks, until a single-player simulation needed to keep
+ * a whole valley. A world shared between players is still P2's problem.
  */
 export { MAX_GAME_SAVE_BYTES };
 
