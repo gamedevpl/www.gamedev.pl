@@ -246,6 +246,18 @@ describe('useGameSaveBridge', () => {
     expect(init.keepalive).toBe(true);
   });
 
+  it('sends a save past the keepalive quota as an ordinary request', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
+    const { fromGame } = mount();
+
+    fromGame({ t: 'save:put', data: JSON.stringify({ blob: 'x'.repeat(100 * 1024) }), version: 1 });
+
+    await waitFor(() => expect(toGame).toHaveLength(1));
+    expect(toGame[0]).toMatchObject({ t: 'save:ack', ok: true });
+    // A keepalive body over 64 KiB is a network error in every browser.
+    expect(fetchMock.mock.calls[0][1].keepalive).toBe(false);
+  });
+
   it('never lets an older write land after a newer one', async () => {
     // The one failure a save system does not get forgiven for. Writes are serialized,
     // so a slow first request cannot be overtaken by a fast second.

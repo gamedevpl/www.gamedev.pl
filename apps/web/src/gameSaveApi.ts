@@ -31,16 +31,22 @@ export async function fetchGameSave(slug: string): Promise<GameSave | typeof SIG
   return (await res.json()) as GameSave;
 }
 
+/** Under the 64 KiB keepalive quota, with room for another request in flight. */
+const KEEPALIVE_BODY_BYTES = 48 * 1024;
+
 export async function putGameSave(slug: string, data: string, version: number): Promise<void> {
+  const body = JSON.stringify({ data, version });
   const res = await fetch(`${API_BASE}/api/games/${encodeURIComponent(slug)}/save`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ data, version }),
+    body,
     // Survives the tab being closed mid-write. A save is written when something good
     // happens in a game, and the very next thing a player does is often to leave —
     // without this the last and most valuable write is the one most likely to be lost.
-    keepalive: true,
+    // Browsers fail a keepalive request whose body passes 64 KiB, so a larger save goes
+    // as an ordinary request and gives up only the write made while the tab closes.
+    keepalive: new Blob([body]).size <= KEEPALIVE_BODY_BYTES,
   });
   if (!res.ok) throw new GameSaveError(`Save write failed (${res.status})`);
 }
