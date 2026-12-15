@@ -26,8 +26,8 @@ import { MAX_GAME_SAVE_BYTES, type Store } from '../platform/store.js';
  *   is seen by its own creator during a build that may rewrite the save format on the
  *   next commit; letting it write real player progress would persist state whose
  *   meaning changes underneath it.
- * - **32 KB per save**, checked in bytes of exactly what gets stored. Games are steered
- *   toward level numbers and unlocks; anything that wants a world belongs to P2.
+ * - **256 KB per save**, checked in bytes of exactly what gets stored. Room for one
+ *   player's simulated world; a world shared between players belongs to P2.
  */
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;

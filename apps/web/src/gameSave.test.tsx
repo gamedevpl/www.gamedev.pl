@@ -42,7 +42,7 @@ describe('parseGameSaveMessage', () => {
   it('drops a write whose payload is not a string, or is too large to keep', () => {
     expect(parseGameSaveMessage(frame({ t: 'save:put', data: { level: 1 } }))).toBeNull();
     expect(parseGameSaveMessage(frame({ t: 'save:put', data: '' }))).toBeNull();
-    expect(parseGameSaveMessage(frame({ t: 'save:put', data: 'x'.repeat(64 * 1024) }))).toBeNull();
+    expect(parseGameSaveMessage(frame({ t: 'save:put', data: 'x'.repeat(300 * 1024) }))).toBeNull();
   });
 
   it('normalizes a nonsense version rather than passing it on', () => {

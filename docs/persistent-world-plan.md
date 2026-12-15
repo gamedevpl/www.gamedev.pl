@@ -151,7 +151,7 @@ flowchart TB
 
 A `save` GameKit module: the game asks the bridge to persist a small versioned blob, keyed
 `(uid, slug)`; the shell forwards to a new authenticated API route; Firestore stores it
-(size-capped 32 KB, schema-versioned, covered by the existing erasure path).
+(size-capped 256 KB, schema-versioned, covered by the existing erasure path).
 
 - Unlocks a whole genre the catalog quietly wants already — many SPECs say "no persistence"
   only because there was no way to have it (`four-seasons-farm` is persistence-shaped).
