@@ -59,7 +59,9 @@ export const storeAppsPrivacyEn: LegalSection = {
         'The Apps need no account and run without connecting to our servers. We do not collect personal data ' +
           'through them.',
         'The Apps contain no advertising and no third-party analytics, and do not use the advertising identifier.',
-        'Game progress and settings are stored only on your device. Deleting the App deletes that data.',
+        'Game progress and settings are stored on your device; they are not sent to us. The device’s system ' +
+          'may include them in the device backup in your Google or Apple account and restore them after a ' +
+          'reinstall. You manage backups in the device settings.',
       ],
     },
     {
