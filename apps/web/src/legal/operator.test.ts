@@ -5,7 +5,6 @@ import {
   OPERATOR_LEGAL_NAME,
   OPERATOR_NIP,
   OPERATOR_REGON,
-  operatorIdentityLines,
   operatorIdentitySentence,
 } from './operator.js';
 import { privacyEn } from './privacy.en.js';
@@ -29,14 +28,11 @@ describe('operator identity', () => {
 
   it('carries name, address, register numbers and share capital in both languages', () => {
     for (const locale of ['pl', 'en'] as const) {
-      const lines = operatorIdentityLines(locale).join(' ');
       const sentence = operatorIdentitySentence(locale);
       expect(sentence).toContain(OPERATOR_LEGAL_NAME);
       for (const fact of FACTS) {
-        expect(lines).toContain(fact);
         expect(sentence).toContain(fact);
       }
-      expect(lines).toMatch(/5[ ,]000[.,]00/);
       expect(sentence).toMatch(/5[ ,]000[.,]00/);
     }
   });
