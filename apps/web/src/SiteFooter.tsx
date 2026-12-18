@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { FooterProjectLinks } from './FooterProjectLinks.js';
 import { bugReportUrl } from './github.js';
-import { resolveLegalLocale } from './legal/index.js';
-import { OPERATOR_LEGAL_NAME, operatorIdentityLines } from './legal/operator.js';
+import { OPERATOR_SHORT_NAME } from './legal/operator.js';
 import { contactPath, legalPath } from './core/router.js';
 import { currentVisitId } from './visitTelemetry.js';
 
@@ -14,22 +13,19 @@ import { currentVisitId } from './visitTelemetry.js';
  * renders on every route including the closed-beta splash, because an anonymous
  * visitor is exactly the person these disclosures are written for.
  *
- * Contact opens the in-app form. The company lines are the KSH art. 206 disclosure.
+ * Contact opens the in-app form. Full company data lives in the terms.
  */
 export function SiteFooter() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div className="site-footer__identity">
-          {/* The published operator identity, not decoration. */}
-          <p className="site-footer__brand">{OPERATOR_LEGAL_NAME}</p>
-          {operatorIdentityLines(resolveLegalLocale(i18n.language)).map((line) => (
-            <p key={line} className="site-footer__operator">
-              {line}
-            </p>
-          ))}
+          {/* Name only; it links to the full company data in the terms. */}
+          <p className="site-footer__brand">
+            <a href={legalPath('terms', 'uslugodawca')}>{OPERATOR_SHORT_NAME}</a>
+          </p>
         </div>
 
         <nav className="site-footer__links" aria-label={t('footer.legalNav')}>

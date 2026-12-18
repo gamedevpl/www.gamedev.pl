@@ -6,7 +6,9 @@ export const OPERATOR_LEGAL_NAME = 'GAMEDEV.PL SPÓŁKA Z OGRANICZONĄ ODPOWIEDZ
 // Must keep receiving mail: GDPR, DSA notices and complaints land here.
 export const CONTACT_EMAIL = 'admin@gamedev.pl';
 
-// Registered seat and address of the company.
+// Statutory short form (KSH art. 160 § 2), for the footer.
+export const OPERATOR_SHORT_NAME = 'GAMEDEV.PL sp. z o.o.';
+
 export const OPERATOR_ADDRESS = 'ul. Wały Piastowskie 1 lok. 1508, 80-855 Gdańsk';
 
 export const OPERATOR_KRS = '0001285959';
@@ -19,23 +21,6 @@ const REGISTRY_COURT: Record<OperatorLocale, string> = {
   pl: 'Sąd Rejonowy Gdańsk-Północ w Gdańsku, VII Wydział Gospodarczy Krajowego Rejestru Sądowego',
   en: 'District Court Gdańsk-Północ in Gdańsk, 7th Commercial Division of the National Court Register',
 };
-
-// KSH art. 206 § 1: name, seat, address, registry court, KRS, NIP, share capital.
-export function operatorIdentityLines(locale: OperatorLocale): string[] {
-  return locale === 'pl'
-    ? [
-        `${OPERATOR_ADDRESS}, Polska`,
-        REGISTRY_COURT.pl,
-        `KRS: ${OPERATOR_KRS} · NIP: ${OPERATOR_NIP} · REGON: ${OPERATOR_REGON}`,
-        'Kapitał zakładowy: 5 000,00 zł',
-      ]
-    : [
-        `${OPERATOR_ADDRESS}, Poland`,
-        REGISTRY_COURT.en,
-        `KRS: ${OPERATOR_KRS} · NIP (tax ID): ${OPERATOR_NIP} · REGON: ${OPERATOR_REGON}`,
-        'Share capital: PLN 5,000.00',
-      ];
-}
 
 // The same identity as one sentence fragment, for the legal documents.
 export function operatorIdentitySentence(locale: OperatorLocale): string {
