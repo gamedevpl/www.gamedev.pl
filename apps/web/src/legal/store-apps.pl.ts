@@ -60,7 +60,9 @@ export const storeAppsPrivacyPl: LegalSection = {
           'pośrednictwem danych osobowych.',
         'Aplikacje nie zawierają reklam ani zewnętrznych narzędzi analitycznych i nie używają identyfikatora ' +
           'reklamowego.',
-        'Postęp gry i ustawienia są zapisywane wyłącznie na Twoim urządzeniu. Usunięcie Aplikacji usuwa te dane.',
+        'Postęp gry i ustawienia są zapisywane na Twoim urządzeniu; nie trafiają do nas. System urządzenia może ' +
+          'objąć je kopią zapasową urządzenia w Twoim koncie Google lub Apple i przywrócić po ponownej ' +
+          'instalacji. Kopiami zarządzasz w ustawieniach urządzenia.',
       ],
     },
     {
