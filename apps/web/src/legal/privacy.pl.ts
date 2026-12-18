@@ -1,13 +1,8 @@
 import type { LegalDocument } from './types.js';
+import { storeAppsPrivacyPl } from './store-apps.pl.js';
 import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
-/**
- * Polityka prywatności — wersja polska (wiążąca).
- *
- * Treść odpowiada temu, co serwis faktycznie robi z danymi (audyt kodu z 2026-07-25),
- * a nie temu, co robi typowy serwis. Zmieniając przepływ danych, zmień też ten plik —
- * rozjazd między kodem a tym dokumentem jest naruszeniem, nie literówką.
- */
+// Wersja polska jest wiążąca.
 export const privacyPl: LegalDocument = {
   id: 'privacy',
   title: 'Polityka prywatności',
@@ -470,7 +465,7 @@ export const privacyPl: LegalDocument = {
           text:
             'Serwis jest przeznaczony dla osób, które ukończyły 16 lat. Nie zbieramy świadomie danych osób młodszych. ' +
             `Jeśli jesteś rodzicem lub opiekunem i sądzisz, że Twoje dziecko przekazało nam swoje dane, napisz na ` +
-            `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) — usuniemy je.`,
+            `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) — usuniemy je. Gier w sklepach z aplikacjami dotyczy sekcja 13.`,
         },
       ],
     },
@@ -487,5 +482,6 @@ export const privacyPl: LegalDocument = {
         },
       ],
     },
+    storeAppsPrivacyPl,
   ],
 };
