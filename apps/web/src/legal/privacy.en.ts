@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, OPERATOR_LEGAL_NAME, SERVICE_DOMAIN } from './operator.js';
+import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 /**
  * Privacy policy — English translation. The Polish text in `privacy.pl.ts` is the
@@ -20,7 +20,7 @@ export const privacyEn: LegalDocument = {
         {
           kind: 'p',
           text:
-            `The controller of your personal data is ${OPERATOR_LEGAL_NAME} — the operator of the ` +
+            `The controller of your personal data is ${operatorIdentitySentence('en')} — the operator of the ` +
             `${SERVICE_DOMAIN} service (the “Service”). For anything concerning personal data, contact ` +
             `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}).`,
         },

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { FooterProjectLinks } from './FooterProjectLinks.js';
 import { bugReportUrl } from './github.js';
-import { OPERATOR_LEGAL_NAME } from './legal/operator.js';
+import { resolveLegalLocale } from './legal/index.js';
+import { OPERATOR_LEGAL_NAME, operatorIdentityLines } from './legal/operator.js';
 import { contactPath, legalPath } from './core/router.js';
 import { currentVisitId } from './visitTelemetry.js';
 
@@ -13,21 +14,22 @@ import { currentVisitId } from './visitTelemetry.js';
  * renders on every route including the closed-beta splash, because an anonymous
  * visitor is exactly the person these disclosures are written for.
  *
- * Contact opens the in-app form. Address and tax id stay in legal/operator.ts until
- * published; empty constants were a CodeQL false-positive and are omitted.
+ * Contact opens the in-app form. The company lines are the KSH art. 206 disclosure.
  */
 export function SiteFooter() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div className="site-footer__identity">
-          {/* The prominent name here IS the published operator identity, not decoration —
-              so it renders OPERATOR_LEGAL_NAME rather than a hardcoded wordmark. Today
-              the two happen to read the same; the day a registered entity is published
-              this line becomes that entity instead of quietly disagreeing with it. */}
+          {/* The published operator identity, not decoration. */}
           <p className="site-footer__brand">{OPERATOR_LEGAL_NAME}</p>
+          {operatorIdentityLines(resolveLegalLocale(i18n.language)).map((line) => (
+            <p key={line} className="site-footer__operator">
+              {line}
+            </p>
+          ))}
         </div>
 
         <nav className="site-footer__links" aria-label={t('footer.legalNav')}>

@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, OPERATOR_LEGAL_NAME, SERVICE_DOMAIN } from './operator.js';
+import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 /**
  * Polityka prywatności — wersja polska (wiążąca).
@@ -23,7 +23,7 @@ export const privacyPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            `Administratorem Twoich danych osobowych jest ${OPERATOR_LEGAL_NAME} — operator serwisu ` +
+            `Administratorem Twoich danych osobowych jest ${operatorIdentitySentence('pl')} — operator serwisu ` +
             `${SERVICE_DOMAIN} („Serwis”). Kontakt we wszystkich sprawach dotyczących danych osobowych: ` +
             `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}).`,
         },
