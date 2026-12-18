@@ -1,5 +1,11 @@
 import type { LegalDocument } from './types.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, OPERATOR_LEGAL_NAME, SERVICE_DOMAIN, SERVICE_URL } from './operator.js';
+import {
+  CONTACT_EMAIL,
+  LEGAL_EFFECTIVE_DATE,
+  SERVICE_DOMAIN,
+  SERVICE_URL,
+  operatorIdentitySentence,
+} from './operator.js';
 
 /**
  * Regulamin — wersja polska (wiążąca).
@@ -27,7 +33,7 @@ export const termsPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            `Serwis ${SERVICE_DOMAIN} („Serwis”) prowadzi ${OPERATOR_LEGAL_NAME} („Usługodawca”). ` +
+            `Serwis ${SERVICE_DOMAIN} („Serwis”) prowadzi ${operatorIdentitySentence('pl')} („Usługodawca”). ` +
             `Adres elektroniczny do kontaktu we wszystkich sprawach: [${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}).`,
         },
         {

@@ -1,5 +1,11 @@
 import type { LegalDocument } from './types.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, OPERATOR_LEGAL_NAME, SERVICE_DOMAIN, SERVICE_URL } from './operator.js';
+import {
+  CONTACT_EMAIL,
+  LEGAL_EFFECTIVE_DATE,
+  SERVICE_DOMAIN,
+  SERVICE_URL,
+  operatorIdentitySentence,
+} from './operator.js';
 
 /**
  * Terms of Service — English translation. The Polish text in `terms.pl.ts` is the
@@ -20,7 +26,7 @@ export const termsEn: LegalDocument = {
         {
           kind: 'p',
           text:
-            `The ${SERVICE_DOMAIN} service (the “Service”) is operated by ${OPERATOR_LEGAL_NAME} (the “Provider”). ` +
+            `The ${SERVICE_DOMAIN} service (the “Service”) is operated by ${operatorIdentitySentence('en')} (the “Provider”). ` +
             `Electronic contact address for all matters: [${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}).`,
         },
         {

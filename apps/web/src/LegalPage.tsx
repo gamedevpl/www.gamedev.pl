@@ -154,7 +154,7 @@ export function LegalPage({ doc, onBack }: { doc: LegalDocId; onBack: () => void
 
       <footer className="legal-footer">
         {OPERATOR_LEGAL_NAME ? <p className="legal-operator">{OPERATOR_LEGAL_NAME}</p> : null}
-        {/* Address and tax id render once published — see legal/operator.ts. */}
+        {/* Full company identity is in section 1 of each document. */}
         <p>
           <a href={legalPath(doc === 'privacy' ? 'terms' : 'privacy')}>
             {doc === 'privacy' ? t('legal.terms') : t('legal.privacy')}
