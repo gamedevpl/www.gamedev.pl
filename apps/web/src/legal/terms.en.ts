@@ -1,4 +1,5 @@
 import type { LegalDocument } from './types.js';
+import { storeAppsTermsEn } from './store-apps.en.js';
 import {
   CONTACT_EMAIL,
   LEGAL_EFFECTIVE_DATE,
@@ -7,10 +8,7 @@ import {
   operatorIdentitySentence,
 } from './operator.js';
 
-/**
- * Terms of Service — English translation. The Polish text in `terms.pl.ts` is the
- * binding one; keep the two in lockstep, section id for section id.
- */
+// English translation; the Polish text is binding.
 export const termsEn: LegalDocument = {
   id: 'terms',
   title: 'Terms of Service',
@@ -124,7 +122,7 @@ export const termsEn: LegalDocument = {
           kind: 'p',
           text:
             'The Service may be used by people aged 16 and over. By creating an account you confirm that you meet ' +
-            'this condition.',
+            'this condition. Games in app stores are covered by section 15.',
         },
         {
           kind: 'p',
@@ -400,5 +398,6 @@ export const termsEn: LegalDocument = {
         },
       ],
     },
+    storeAppsTermsEn,
   ],
 };

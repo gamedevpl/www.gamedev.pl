@@ -1,4 +1,5 @@
 import type { LegalDocument } from './types.js';
+import { storeAppsTermsPl } from './store-apps.pl.js';
 import {
   CONTACT_EMAIL,
   LEGAL_EFFECTIVE_DATE,
@@ -7,17 +8,7 @@ import {
   operatorIdentitySentence,
 } from './operator.js';
 
-/**
- * Regulamin — wersja polska (wiążąca).
- *
- * Realizuje trzy zestawy obowiązków naraz, dlatego sekcje wyglądają jak wyglądają:
- *   - art. 8 ustawy o świadczeniu usług drogą elektroniczną (rodzaj i zakres usług,
- *     wymagania techniczne, zakaz treści bezprawnych, tryb reklamacyjny);
- *   - art. 14, 16 i 17 aktu o usługach cyfrowych (opis moderacji, mechanizm
- *     zgłaszania treści nielegalnych, uzasadnienie decyzji);
- *   - art. 50 aktu o sztucznej inteligencji (ujawnienie, że treść tworzy AI).
- * Usuwając którąkolwiek z tych sekcji, sprawdź najpierw, który przepis ją trzyma.
- */
+// Wersja polska jest wiążąca.
 export const termsPl: LegalDocument = {
   id: 'terms',
   title: 'Regulamin serwisu',
@@ -133,7 +124,7 @@ export const termsPl: LegalDocument = {
           kind: 'p',
           text:
             'Z Serwisu mogą korzystać osoby, które ukończyły 16 lat. Zakładając konto, oświadczasz, że spełniasz ' +
-            'ten warunek.',
+            'ten warunek. Gier w sklepach z aplikacjami dotyczy punkt 15.',
         },
         {
           kind: 'p',
@@ -419,5 +410,6 @@ export const termsPl: LegalDocument = {
         },
       ],
     },
+    storeAppsTermsPl,
   ],
 };

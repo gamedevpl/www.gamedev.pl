@@ -1,10 +1,8 @@
 import type { LegalDocument } from './types.js';
+import { storeAppsPrivacyEn } from './store-apps.en.js';
 import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
-/**
- * Privacy policy — English translation. The Polish text in `privacy.pl.ts` is the
- * binding one; keep the two in lockstep, section id for section id.
- */
+// English translation; the Polish text is binding.
 export const privacyEn: LegalDocument = {
   id: 'privacy',
   title: 'Privacy Policy',
@@ -459,7 +457,7 @@ export const privacyEn: LegalDocument = {
           text:
             'The Service is intended for people aged 16 and over. We do not knowingly collect data from anyone ' +
             'younger. If you are a parent or guardian and believe your child has given us their data, write to ' +
-            `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) and we will delete it.`,
+            `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) and we will delete it. Games in app stores are covered by section 13.`,
         },
       ],
     },
@@ -476,5 +474,6 @@ export const privacyEn: LegalDocument = {
         },
       ],
     },
+    storeAppsPrivacyEn,
   ],
 };
