@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GAME_LANDING_SANDBOX, parseGameLandingMessage } from '@gamedevpl/contract';
+import { GAME_LANDING_SANDBOX } from '@gamedevpl/contract';
+import { messageFromLandingFrame } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -43,10 +44,12 @@ export function GameLanding({
     frame.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
   }, []);
 
+  // A second load means the landing navigated itself; its messages stop counting.
+  const loads = useRef(0);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-      const message = parseGameLandingMessage(event.data);
+      const message = messageFromLandingFrame(event, frameRef.current, loads.current > 1);
       if (!message) return;
       const current = handlers.current;
       if (message.type === 'play') current.onPlay();
@@ -67,6 +70,9 @@ export function GameLanding({
         title={t('gamePage.landingFrameTitle', { title })}
         // Never add allow-same-origin: docs/security-model.md.
         sandbox={GAME_LANDING_SANDBOX}
+        onLoad={() => {
+          loads.current += 1;
+        }}
         src={gameLandingSrc(slug, version, i18n.resolvedLanguage ?? i18n.language)}
       />
       <nav className="game-landing-bar" aria-label={t('gamePage.actions')}>

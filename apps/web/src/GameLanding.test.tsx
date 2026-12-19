@@ -136,7 +136,11 @@ describe('GamePage with a custom landing', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new MessageEvent('message', { data: { source: 'gamedev-landing', type: 'play' }, source: window }),
+        new MessageEvent('message', {
+          data: { source: 'gamedev-landing', type: 'play' },
+          origin: 'null',
+          source: window,
+        }),
       );
     });
     expect(playAction).not.toHaveBeenCalled();
@@ -145,6 +149,21 @@ describe('GamePage with a custom landing', () => {
       window.dispatchEvent(
         new MessageEvent('message', {
           data: { source: 'gamedev-landing', type: 'play' },
+          origin: 'null',
+          source: frame.contentWindow,
+        }),
+      );
+    });
+    expect(playAction).toHaveBeenCalledTimes(1);
+
+    // Once the landing navigates itself, whatever it loaded is no longer trusted.
+    await act(async () => {
+      frame.dispatchEvent(new Event('load'));
+      frame.dispatchEvent(new Event('load'));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { source: 'gamedev-landing', type: 'play' },
+          origin: 'null',
           source: frame.contentWindow,
         }),
       );
