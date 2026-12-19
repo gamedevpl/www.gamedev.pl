@@ -26,6 +26,7 @@ import { registerJobAdminRoutes } from '../creation/job-admin-routes.js';
 import { decideEditorialClearance } from '../community/editorial-clearance.js';
 import { createGameSeederFromEnv } from '../creation/seed-provider-env.js';
 import { createGcsGamesStore } from '../delivery/games-store.js';
+import { createGcsLandingStore } from './landing-store.js';
 import { registerGateVerdictRoutes } from '../delivery/gate-verdict-routes.js';
 import { createGcsObjectStore } from '../delivery/gcs-sign.js';
 import { createQueryKnowledgeFromEnv } from '../creation/knowledge-search.js';
@@ -1016,6 +1017,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     getRepoPublishedCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,
     githubClient: submissionSeams.githubClient ?? undefined,
     publishedRef: process.env.GAMES_PUBLISHED_REF ?? 'main',
+    landingStore: gamesStoreBucket ? createGcsLandingStore({ bucket: gamesStoreBucket }) : null,
     ...options.gamePageRoutes,
   });
 

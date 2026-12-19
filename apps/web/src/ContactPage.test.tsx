@@ -96,8 +96,6 @@ describe('ContactPage', () => {
       typeIntoTextarea(container.querySelector('textarea[name="message"]') as HTMLTextAreaElement, 'too short');
     });
 
-    expect((container.querySelector('button[type="submit"]') as HTMLButtonElement).hasAttribute('disabled')).toBe(
-      true,
-    );
+    expect((container.querySelector('button[type="submit"]') as HTMLButtonElement).hasAttribute('disabled')).toBe(true);
   });
 });

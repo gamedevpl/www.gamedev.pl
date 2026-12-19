@@ -1,0 +1,99 @@
+// Operator-approved landing HTML, sandboxed like a game.
+
+// The iframe attribute. No popups: outside links go through an `open` message.
+export const GAME_LANDING_SANDBOX = 'allow-scripts';
+
+// Header form: the URL opened directly is sandboxed too.
+export const GAME_LANDING_CSP_HEADER =
+  `sandbox ${GAME_LANDING_SANDBOX}; ` +
+  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; " +
+  'img-src data: blob:; media-src data: blob:; font-src data:; ' +
+  "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'";
+
+// Ceiling for one stored landing document.
+export const GAME_LANDING_MAX_BYTES = 4 * 1024 * 1024;
+
+// Messages a landing posts to the page around it.
+export const GAME_LANDING_MESSAGE_SOURCE = 'gamedev-landing';
+
+// The hash key carrying the per-load nonce: `#gdpl-landing=<nonce>`.
+export const GAME_LANDING_NONCE_KEY = 'gdpl-landing';
+
+// Served first: one nonce-bound port per load; docs/game-landings.md.
+export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
+  var m=/[#&]gdpl-landing=([A-Za-z0-9_-]{16,64})(?:&|$)/.exec(location.hash);
+  if(!m||parent===window)return;
+  var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
+  Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
+    post(assign({},message,{source:'gamedev-landing'}));
+  }}),writable:false,configurable:false});
+  window.addEventListener('pagehide',function(){port.close();},true);
+  parent.postMessage({source:'gamedev-landing',type:'port',nonce:m[1]},'*',[channel.port2]);
+  if(document.currentScript)document.currentScript.remove();
+})();</script>`;
+
+// The stored document with the bootstrap ahead of its own scripts.
+export function withGameLandingBootstrap(html: string): string {
+  const head = /<head\b[^>]*>/i.exec(html);
+  const at = head ? head.index + head[0].length : (/^<!doctype html[^>]*>/i.exec(html)?.[0].length ?? 0);
+  return html.slice(0, at) + GAME_LANDING_BOOTSTRAP_SCRIPT + html.slice(at);
+}
+
+// The offered port, only when it carries the expected nonce.
+export function gameLandingPortOffer(data: unknown, ports: readonly MessagePort[], nonce: string): MessagePort | null {
+  if (typeof data !== 'object' || data === null || ports.length !== 1) return null;
+  const raw = data as Record<string, unknown>;
+  if (raw.source !== GAME_LANDING_MESSAGE_SOURCE || raw.type !== 'port') return null;
+  return typeof raw.nonce === 'string' && raw.nonce === nonce ? ports[0]! : null;
+}
+
+export type GameLandingMessage =
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'details' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'open'; url: string };
+
+// Hosts a landing may open in a new tab: the game stores.
+export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'play.google.com', 'store.epicgames.com'];
+
+// An https URL on an allowed host, normalized; else null.
+export function gameLandingOpenUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 512) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+  return GAME_LANDING_OPEN_HOSTS.includes(url.hostname) ? url.href : null;
+}
+
+// Same-site paths only: one leading slash, no scheme or host.
+const LANDING_NAVIGATE_PATH = /^\/(?![/\\])[A-Za-z0-9\-._~/%]*(?:\?[A-Za-z0-9\-._~=&%]*)?(?:#[A-Za-z0-9\-._~]*)?$/;
+
+// The message, or null for anything else a frame might post.
+export function parseGameLandingMessage(data: unknown): GameLandingMessage | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const raw = data as Record<string, unknown>;
+  if (raw.source !== GAME_LANDING_MESSAGE_SOURCE) return null;
+  switch (raw.type) {
+    case 'ready':
+    case 'play':
+    case 'play-together':
+    case 'details':
+      return { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type };
+    case 'navigate':
+      return typeof raw.path === 'string' && raw.path.length <= 512 && LANDING_NAVIGATE_PATH.test(raw.path)
+        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'navigate', path: raw.path }
+        : null;
+    case 'open': {
+      const url = gameLandingOpenUrl(raw.url);
+      return url ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'open', url } : null;
+    }
+    default:
+      return null;
+  }
+}

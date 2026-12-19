@@ -13,6 +13,8 @@ export interface GamePage {
   description: string | null;
   localizedDescription?: LocalizedGameDescription;
   publisher?: PublishedGame['publisher'];
+  // An operator-approved custom landing; version is its content hash.
+  landing?: { version: string };
 }
 
 export async function fetchGamePage(slug: string): Promise<GamePage> {
@@ -30,5 +32,12 @@ export async function fetchGamePage(slug: string): Promise<GamePage> {
     description: typeof body.description === 'string' ? body.description : null,
     ...(localizedDescription ? { localizedDescription } : {}),
     ...(body.publisher ? { publisher: body.publisher } : {}),
+    ...(isLandingVersion(body.landing) ? { landing: { version: body.landing.version } } : {}),
   };
+}
+
+function isLandingVersion(value: unknown): value is { version: string } {
+  if (typeof value !== 'object' || value === null) return false;
+  const version = (value as { version?: unknown }).version;
+  return typeof version === 'string' && /^[0-9a-f]{64}$/.test(version);
 }

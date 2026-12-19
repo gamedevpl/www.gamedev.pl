@@ -25,7 +25,8 @@ function unguardedListeners(source: string): number[] {
       before.lastIndexOf('const onMessage = (event: MessageEvent) =>'),
     );
     const handler = start < 0 ? '' : before.slice(start);
-    if (/isFromGameFrame\(event,/.test(handler)) {
+    // Landing frames have no game bootstrap; they use the landing check instead.
+    if (/isFromGameFrame\(event,|messageFromLandingFrame\(event,/.test(handler)) {
       continue;
     }
     missing.push(before.split('\n').length);

@@ -2250,7 +2250,10 @@
     "source": "Source code",
     "screenshots": "Screenshots",
     "viewScreenshot": "View screenshot {{number}}",
-    "breadcrumbAria": "Game location"
+    "breadcrumbAria": "Game location",
+    "landingFrameTitle": "{{title}} — game page",
+    "details": "Game details",
+    "backToLanding": "Back to the game page"
   },
   "propose": {
     "action": "Propose a change",

@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { seedStudioDemo } from './dev-seed-studio.js';
+import { seedDevLandings } from './dev-seed-landings.js';
 import { applyLocalDevOrigin } from './dev-origin.js';
 import { FirestoreStore, InMemoryStore } from './store.js';
 
@@ -17,7 +18,14 @@ async function main() {
     await seedStudioDemo(store);
   }
 
-  const app = await buildApp({ logger: true, store });
+  // Optional local custom landings, e.g. DEV_LANDINGS=cozycraft=/path/landing.html.
+  const devLandings = process.env.DEV_LANDINGS?.trim();
+  const landingStore =
+    process.env.NODE_ENV !== 'production' && devLandings && store instanceof InMemoryStore
+      ? await seedDevLandings(store, devLandings)
+      : undefined;
+
+  const app = await buildApp({ logger: true, store, ...(landingStore ? { gamePageRoutes: { landingStore } } : {}) });
   await app.listen({ port, host });
 }
 

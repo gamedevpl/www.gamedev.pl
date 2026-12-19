@@ -7,6 +7,8 @@ import { fetchGamePage, type GamePage as GamePageData } from './gamePageApi.js';
 import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
 import { EmbedCodeButton } from './EmbedCodeButton.js';
+import { GameLanding } from './GameLanding.js';
+import { gameLandingSrc } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
@@ -57,6 +59,10 @@ export function GamePage({
   const [state, setState] = useState<LoadState>('loading');
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedScreenshotFile, setSelectedScreenshotFile] = useState<string | null>(null);
+  // `?view=details` keeps the default page reachable under a custom landing.
+  const [showDetails, setShowDetails] = useState(
+    () => new URLSearchParams(window.location.search).get('view') === 'details',
+  );
 
   const playGated = privateBeta && !user;
   // Promotional games play anonymously via the public permalink.
@@ -91,7 +97,8 @@ export function GamePage({
   useEffect(() => {
     if (state !== 'ready' || !page || !canonicalHandle) return;
     if (canonicalHandle.toLowerCase() !== handle.toLowerCase()) {
-      onCanonicalPath?.(gamePath(canonicalHandle, slug));
+      // Keep `?view=details` and the hash across the handle fix.
+      onCanonicalPath?.(`${gamePath(canonicalHandle, slug)}${window.location.search}${window.location.hash}`);
     }
   }, [state, page, canonicalHandle, handle, slug, onCanonicalPath]);
 
@@ -144,7 +151,16 @@ export function GamePage({
 
   const playTogether = () => onPlayTogether?.(entry, arrivalVia);
 
-  return (
+  const setDetailsView = (details: boolean) => {
+    setShowDetails(details);
+    const url = new URL(window.location.href);
+    if (details) url.searchParams.set('view', 'details');
+    else url.searchParams.delete('view');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    window.scrollTo(0, 0);
+  };
+
+  const detailsPage = (
     <article className="game-page">
       <header className="game-page-header">
         <nav className="game-page-breadcrumb" aria-label={t('gamePage.breadcrumbAria')}>
@@ -162,6 +178,13 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
+        {page.landing && showDetails ? (
+          <p className="game-page-videos">
+            <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
+              {t('gamePage.backToLanding')}
+            </a>
+          </p>
+        ) : null}
         {description ? <p className="game-page-description">{description}</p> : null}
         {social ? (
           <p className="game-page-videos">
@@ -287,9 +310,34 @@ export function GamePage({
           </dl>
         </section>
       ) : null}
-
-      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </article>
+  );
+
+  // The default page shows until the landing says it is ready.
+  const landingSrc =
+    page.landing && !showDetails
+      ? gameLandingSrc(slug, page.landing.version, i18n.resolvedLanguage ?? i18n.language)
+      : null;
+
+  return (
+    <>
+      {landingSrc ? (
+        <GameLanding
+          key={landingSrc}
+          title={entry.title}
+          src={landingSrc}
+          studioHref={isOwner ? studioHref : null}
+          fallback={detailsPage}
+          onPlay={play}
+          onPlayTogether={entry.multiplayer ? playTogether : null}
+          onNavigate={onNavigate}
+          onShowDetails={() => setDetailsView(true)}
+        />
+      ) : (
+        detailsPage
+      )}
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+    </>
   );
 }
 

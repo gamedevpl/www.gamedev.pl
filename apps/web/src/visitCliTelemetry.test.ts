@@ -2,7 +2,6 @@ import { webcrypto } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePathRoute } from './core/router.js';
 
-
 vi.stubGlobal('crypto', webcrypto);
 import { recordCliStep, setVisitSessionForTesting, VisitSession, type WireVisitEvent } from './visitTelemetry.js';
 import { routeKind } from './visitRouteKind.js';
