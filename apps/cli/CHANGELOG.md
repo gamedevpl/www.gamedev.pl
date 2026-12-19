@@ -7,6 +7,8 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+## 0.73.1 — 2026-12-19
+
 ### Fixed
 
 - `gamedevpl publish` and `gamedevpl submit` deliver `LANDING.html`, a game's custom landing page, instead of keeping it local (#2255).
