@@ -117,63 +117,120 @@ async function renderPage(props: Partial<Parameters<typeof GamePage>[0]> = {}) {
 
 const LANDING_VERSION = 'c'.repeat(64);
 
-describe('GamePage with a custom landing', () => {
-  it('shows the landing sandboxed in place of the default page', async () => {
-    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
-    await renderPage();
+function landingFrame(): HTMLIFrameElement | null {
+  return container.querySelector<HTMLIFrameElement>('iframe.game-landing-frame');
+}
 
-    const frame = container.querySelector<HTMLIFrameElement>('iframe.game-landing-frame');
-    expect(frame).not.toBeNull();
-    expect(frame!.getAttribute('sandbox')).toBe('allow-scripts allow-popups allow-popups-to-escape-sandbox');
-    expect(frame!.getAttribute('src')).toBe(`/api/games/neon-courier/landing?v=${LANDING_VERSION}&lang=en`);
+async function post(data: unknown, source: MessageEventSource | null) {
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source }));
+  });
+}
+
+async function renderLanding() {
+  fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+  await renderPage();
+  const frame = landingFrame()!;
+  await act(async () => {
+    frame.dispatchEvent(new Event('load'));
+  });
+  return frame;
+}
+
+const ready = { source: 'gamedev-landing', type: 'ready' };
+
+describe('GamePage with a custom landing', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps the default page until its own landing says ready', async () => {
+    const frame = await renderLanding();
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.getAttribute('src')).toBe(`/api/games/neon-courier/landing?v=${LANDING_VERSION}&lang=en`);
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+    expect(container.querySelector('.game-page-preview')).not.toBeNull();
+
+    await post(ready, window);
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+
+    await post(ready, frame.contentWindow);
+    expect(container.querySelector('.game-landing--pending')).toBeNull();
+    expect(container.querySelector('.game-landing')).not.toBeNull();
     expect(container.querySelector('.game-page-preview')).toBeNull();
   });
 
-  it('plays only on a message from its own frame', async () => {
+  it('falls back to the default page when the landing never gets ready', async () => {
+    vi.useFakeTimers();
+    await renderLanding();
+    await act(async () => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(landingFrame()).toBeNull();
+    expect(container.querySelector('.game-page-preview')).not.toBeNull();
+  });
+
+  it('gives up without a load too', async () => {
+    vi.useFakeTimers();
     fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
     await renderPage();
-    const frame = container.querySelector<HTMLIFrameElement>('iframe.game-landing-frame')!;
-
     await act(async () => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          data: { source: 'gamedev-landing', type: 'play' },
-          origin: 'null',
-          source: window,
-        }),
-      );
+      vi.advanceTimersByTime(8_000);
     });
+    expect(landingFrame()).toBeNull();
+  });
+
+  it('loads a fresh document, which must say ready again, on a language change', async () => {
+    const frame = await renderLanding();
+    await post(ready, frame.contentWindow);
+    await act(async () => {
+      await i18n.changeLanguage('pl');
+    });
+    const next = landingFrame()!;
+    expect(next).not.toBe(frame);
+    expect(next.getAttribute('src')).toContain('&lang=pl');
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+    await act(async () => {
+      next.dispatchEvent(new Event('load'));
+    });
+    await post(ready, next.contentWindow);
+    expect(container.querySelector('.game-landing--pending')).toBeNull();
+  });
+
+  it('plays only on a message from its own frame', async () => {
+    const frame = await renderLanding();
+    await post(ready, frame.contentWindow);
+
+    await post({ source: 'gamedev-landing', type: 'play' }, window);
     expect(playAction).not.toHaveBeenCalled();
 
-    await act(async () => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          data: { source: 'gamedev-landing', type: 'play' },
-          origin: 'null',
-          source: frame.contentWindow,
-        }),
-      );
-    });
+    await post({ source: 'gamedev-landing', type: 'play' }, frame.contentWindow);
     expect(playAction).toHaveBeenCalledTimes(1);
 
     // Once the landing navigates itself, whatever it loaded is no longer trusted.
     await act(async () => {
       frame.dispatchEvent(new Event('load'));
-      frame.dispatchEvent(new Event('load'));
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          data: { source: 'gamedev-landing', type: 'play' },
-          origin: 'null',
-          source: frame.contentWindow,
-        }),
-      );
     });
+    await post({ source: 'gamedev-landing', type: 'play' }, frame.contentWindow);
     expect(playAction).toHaveBeenCalledTimes(1);
   });
 
+  it('opens store pages in a new tab, and nothing else', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const frame = await renderLanding();
+    await post(ready, frame.contentWindow);
+
+    await post({ source: 'gamedev-landing', type: 'open', url: 'https://evil.example/' }, frame.contentWindow);
+    expect(open).not.toHaveBeenCalled();
+    const store = 'https://apps.apple.com/app/id6848534387';
+    await post({ source: 'gamedev-landing', type: 'open', url: store }, frame.contentWindow);
+    expect(open).toHaveBeenCalledWith(store, '_blank', 'noopener,noreferrer');
+    open.mockRestore();
+  });
+
   it('keeps the default page one click away', async () => {
-    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
-    await renderPage();
+    const frame = await renderLanding();
+    await post(ready, frame.contentWindow);
 
     const details = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Game details'),
@@ -181,8 +238,17 @@ describe('GamePage with a custom landing', () => {
     await act(async () => {
       details!.click();
     });
-    expect(container.querySelector('iframe.game-landing-frame')).toBeNull();
+    expect(landingFrame()).toBeNull();
     expect(container.querySelector('.game-page-preview')).not.toBeNull();
     expect(window.location.search).toBe('?view=details');
+  });
+
+  it('keeps the details view when the handle is corrected', async () => {
+    window.history.replaceState(null, '', '/somebody_else/neon-courier?view=details#shots');
+    const onCanonicalPath = vi.fn();
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+    await renderPage({ handle: 'somebody_else', onCanonicalPath });
+    expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier?view=details#shots');
+    expect(landingFrame()).toBeNull();
   });
 });

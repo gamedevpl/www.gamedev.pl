@@ -7,6 +7,28 @@ describe('game landing contract', () => {
     expect(GAME_LANDING_SANDBOX).not.toContain('allow-top-navigation');
     expect(GAME_LANDING_CSP_HEADER.startsWith(`sandbox ${GAME_LANDING_SANDBOX};`)).toBe(true);
     expect(GAME_LANDING_CSP_HEADER).toContain("connect-src 'none'");
+    expect(GAME_LANDING_SANDBOX).toBe('allow-scripts');
+    expect(GAME_LANDING_CSP_HEADER).not.toContain('https:');
+    expect(GAME_LANDING_CSP_HEADER).not.toContain('frame-src');
+  });
+
+  it('opens only store pages over https', () => {
+    const source = 'gamedev-landing';
+    expect(parseGameLandingMessage({ source, type: 'ready' })).toEqual({ source, type: 'ready' });
+    expect(
+      parseGameLandingMessage({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x' }),
+    ).toEqual({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x' });
+    for (const url of [
+      'http://apps.apple.com/app/id1',
+      'https://evil.example/',
+      'https://apps.apple.com.evil.example/',
+      'https://user@apps.apple.com/',
+      'https://apps.apple.com:8443/',
+      'javascript:alert(1)',
+      42,
+    ]) {
+      expect(parseGameLandingMessage({ source, type: 'open', url })).toBeNull();
+    }
   });
 
   it('accepts only the known messages', () => {

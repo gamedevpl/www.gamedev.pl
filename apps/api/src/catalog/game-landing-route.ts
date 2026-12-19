@@ -4,6 +4,7 @@ import { landingSha256, type LandingStore } from '../platform/landing-store.js';
 import type { Store } from '../platform/store.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const FAILED_READ_RETRY_MS = 5_000;
 
 export interface GameLandingRouteOptions {
   store: Store;
@@ -28,7 +29,7 @@ export function registerGameLandingRoute(
   const bodies = new Map<string, Buffer>();
   let approved: { pages: Map<string, string>; expiresAt: number } | null = null;
 
-  // Re-read like other ops config; keeps the last good copy.
+  // Re-read every ttl; a failed read shows no landing.
   async function approvedLandings(): Promise<Map<string, string>> {
     if (approved && approved.expiresAt > now()) return approved.pages;
     try {
@@ -36,7 +37,7 @@ export function registerGameLandingRoute(
       const pages = new Map(Object.entries(stored?.pages ?? {}).map(([slug, entry]) => [slug, entry.sha256]));
       approved = { pages, expiresAt: now() + ttlMs };
     } catch {
-      approved = { pages: approved?.pages ?? new Map(), expiresAt: now() + ttlMs };
+      approved = { pages: new Map(), expiresAt: now() + Math.min(ttlMs, FAILED_READ_RETRY_MS) };
     }
     return approved.pages;
   }
@@ -69,12 +70,15 @@ export function registerGameLandingRoute(
         return reply.status(body === 'missing' ? 404 : 502).send({ error: 'landing unavailable' });
       }
       const version = (request.query as { v?: unknown }).v;
-      return reply
-        .header('content-type', 'text/html; charset=utf-8')
-        .header('content-security-policy', GAME_LANDING_CSP_HEADER)
-        .header('cache-control', version === sha256 ? 'private, max-age=86400, immutable' : 'private, no-cache')
-        .header('x-robots-tag', 'noindex')
-        .send(body);
+      return (
+        reply
+          .header('content-type', 'text/html; charset=utf-8')
+          .header('content-security-policy', GAME_LANDING_CSP_HEADER)
+          // Short: a withdrawn landing must leave browsers within a minute.
+          .header('cache-control', version === sha256 ? 'private, max-age=60' : 'private, no-cache')
+          .header('x-robots-tag', 'noindex')
+          .send(body)
+      );
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to serve game landing');
       return reply.status(502).send({ error: 'landing unavailable' });

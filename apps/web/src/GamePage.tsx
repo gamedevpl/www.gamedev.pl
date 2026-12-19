@@ -8,6 +8,7 @@ import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
 import { EmbedCodeButton } from './EmbedCodeButton.js';
 import { GameLanding } from './GameLanding.js';
+import { gameLandingSrc } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
@@ -96,7 +97,8 @@ export function GamePage({
   useEffect(() => {
     if (state !== 'ready' || !page || !canonicalHandle) return;
     if (canonicalHandle.toLowerCase() !== handle.toLowerCase()) {
-      onCanonicalPath?.(gamePath(canonicalHandle, slug));
+      // Keep `?view=details` and the hash across the handle fix.
+      onCanonicalPath?.(`${gamePath(canonicalHandle, slug)}${window.location.search}${window.location.hash}`);
     }
   }, [state, page, canonicalHandle, handle, slug, onCanonicalPath]);
 
@@ -158,25 +160,7 @@ export function GamePage({
     window.scrollTo(0, 0);
   };
 
-  if (page.landing && !showDetails) {
-    return (
-      <>
-        <GameLanding
-          slug={slug}
-          title={entry.title}
-          version={page.landing.version}
-          studioHref={isOwner ? studioHref : null}
-          onPlay={play}
-          onPlayTogether={entry.multiplayer ? playTogether : null}
-          onNavigate={onNavigate}
-          onShowDetails={() => setDetailsView(true)}
-        />
-        <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
-      </>
-    );
-  }
-
-  return (
+  const detailsPage = (
     <article className="game-page">
       <header className="game-page-header">
         <nav className="game-page-breadcrumb" aria-label={t('gamePage.breadcrumbAria')}>
@@ -194,7 +178,7 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
-        {page.landing ? (
+        {page.landing && showDetails ? (
           <p className="game-page-videos">
             <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
               {t('gamePage.backToLanding')}
@@ -326,9 +310,34 @@ export function GamePage({
           </dl>
         </section>
       ) : null}
-
-      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </article>
+  );
+
+  // The default page shows until the landing says it is ready.
+  const landingSrc =
+    page.landing && !showDetails
+      ? gameLandingSrc(slug, page.landing.version, i18n.resolvedLanguage ?? i18n.language)
+      : null;
+
+  return (
+    <>
+      {landingSrc ? (
+        <GameLanding
+          key={landingSrc}
+          title={entry.title}
+          src={landingSrc}
+          studioHref={isOwner ? studioHref : null}
+          fallback={detailsPage}
+          onPlay={play}
+          onPlayTogether={entry.multiplayer ? playTogether : null}
+          onNavigate={onNavigate}
+          onShowDetails={() => setDetailsView(true)}
+        />
+      ) : (
+        detailsPage
+      )}
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+    </>
   );
 }
 

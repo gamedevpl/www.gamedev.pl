@@ -100,7 +100,9 @@ export async function registerGamePageRoutes(
     try {
       const body = await cachedGamePage(slug);
       if (!body) return reply.status(404).send({ error: 'not_found' });
-      return reply.send(body);
+      // Approval is read per response, never frozen into the page cache.
+      const landingVersion = await landings.approvedVersion(slug);
+      return reply.send(landingVersion ? { ...body, landing: { version: landingVersion } } : body);
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to build game page');
       return reply.status(502).send({ error: 'failed to load game page' });
@@ -165,7 +167,6 @@ export async function registerGamePageRoutes(
       : (creator?.handle ?? entry.creatorHandle ?? PLATFORM_HANDLE);
     const platformAuthored = resolvedHandle === PLATFORM_HANDLE;
     const publisher = parseGamePublisher(gameJson);
-    const landingVersion = await landings.approvedVersion(slug);
 
     return {
       entry: {
@@ -178,7 +179,6 @@ export async function registerGamePageRoutes(
       platformAuthored,
       ...resolveGamePageDescriptions(specMd, gameJson),
       ...(publisher ? { publisher } : {}),
-      ...(landingVersion ? { landing: { version: landingVersion } } : {}),
     };
   }
 

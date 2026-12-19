@@ -50,11 +50,13 @@ The iframe sandbox remains `allow-scripts allow-pointer-lock` without `allow-sam
 
 An operator may approve one HTML document per game to replace its default page at
 `/:handle/:slug` ([`game-landings.md`](./game-landings.md)). It is treated like game code:
-it renders in an iframe with `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"`,
-never `allow-same-origin` or top navigation, and the response repeats that sandbox in its own
-CSP header with `connect-src 'none'`, so opening the URL directly is just as isolated. The
-shell acts only on the few `gamedev-landing` messages `parseGameLandingMessage` accepts (play,
-details, a same-site path). The approval names the document's sha256, and the server refuses
+it renders in an iframe with `sandbox="allow-scripts"`, never `allow-same-origin`, popups or
+top navigation, and the response repeats that sandbox in its own CSP header with
+`connect-src 'none'` and no remote images, media or frames, so opening the URL directly is just
+as isolated. The shell acts only on the few `gamedev-landing` messages `parseGameLandingMessage`
+accepts (ready, play, details, a same-site path, an https store page on `GAME_LANDING_OPEN_HOSTS`
+opened with `noopener`). Until the current document says `ready` the default page stays; a
+document that never does (an error, a script that threw) leaves the default page in place. The approval names the document's sha256, and the server refuses
 stored bytes that do not hash to it.
 
 A sandbox cannot stop a frame from navigating itself, and the game document's own CSP has
@@ -315,7 +317,7 @@ credentials operated by gamedev.pl. Historical details are available in Git hist
 
 - Games render only in `sandbox="allow-scripts allow-pointer-lock"` without `allow-same-origin`.
 - Custom game landings render only in `GAME_LANDING_SANDBOX`, which never gains
-  `allow-same-origin` or `allow-top-navigation`, and only when an operator approved their exact bytes.
+  `allow-same-origin`, popups or `allow-top-navigation`, and only when an operator approved their exact bytes.
 - HTML documents served by the app carry `frame-ancestors 'none'` / `X-Frame-Options: DENY`
   unless the route wrote its own CSP or is a play permalink (`frame-ancestors *`, and the
   SPA shows an interstitial rather than the game); the game iframe's sandbox is never
