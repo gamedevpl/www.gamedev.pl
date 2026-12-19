@@ -8208,6 +8208,11 @@ button.builder-mode-selector:disabled {
 
 /* —— Published game page —— */
 /* An operator-approved custom landing: the frame is the page, below the site header. */
+.content:has(> .game-landing) {
+  max-width: none;
+  padding: 0;
+}
+
 .game-landing {
   position: relative;
   display: flex;

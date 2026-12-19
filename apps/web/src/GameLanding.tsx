@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX, parseGameLandingMessage } from '@gamedevpl/contract';
 import { PixelIcon } from './PixelIcon.js';
@@ -34,6 +34,14 @@ export function GameLanding({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate, onShowDetails });
   handlers.current = { onPlay, onPlayTogether, onNavigate, onShowDetails };
+
+  // The frame fills the viewport under whatever sits above it.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const top = frame.getBoundingClientRect().top + window.scrollY;
+    frame.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
+  }, []);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
