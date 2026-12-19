@@ -8,7 +8,7 @@ import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
 import { EmbedCodeButton } from './EmbedCodeButton.js';
 import { GameLanding } from './GameLanding.js';
-import { gameLandingSrc } from './landingMessage.js';
+import { gameLandingPreviewSrc, gameLandingSrc } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
@@ -63,6 +63,11 @@ export function GamePage({
   const [showDetails, setShowDetails] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'details',
   );
+  // `?landing=preview[&version=…]`: a member sees a build's landing here first.
+  const [previewVersion] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    return query.get('landing') === 'preview' ? (query.get('version') ?? 'latest') : null;
+  });
 
   const playGated = privateBeta && !user;
   // Promotional games play anonymously via the public permalink.
@@ -178,7 +183,7 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
-        {page.landing && showDetails ? (
+        {(page.landing || (isOwner && previewVersion !== null)) && showDetails ? (
           <p className="game-page-videos">
             <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
               {t('gamePage.backToLanding')}
@@ -314,9 +319,12 @@ export function GamePage({
   );
 
   // The default page shows until the landing says it is ready.
-  const landingSrc =
-    page.landing && !showDetails
-      ? gameLandingSrc(slug, page.landing.version, i18n.resolvedLanguage ?? i18n.language)
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const preview = isOwner && previewVersion !== null && !showDetails;
+  const landingSrc = preview
+    ? gameLandingPreviewSrc(slug, previewVersion, language)
+    : page.landing && !showDetails
+      ? gameLandingSrc(slug, page.landing.version, language)
       : null;
 
   return (
@@ -327,6 +335,7 @@ export function GamePage({
           title={entry.title}
           src={landingSrc}
           studioHref={isOwner ? studioHref : null}
+          preview={preview}
           fallback={detailsPage}
           onPlay={play}
           onPlayTogether={entry.multiplayer ? playTogether : null}

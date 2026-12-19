@@ -1,83 +1,85 @@
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { GAME_LANDING_CSP_HEADER, withGameLandingBootstrap } from '@gamedevpl/contract';
-import { landingSha256, type LandingStore } from '../platform/landing-store.js';
+import { GAME_LANDING_CSP_HEADER, GAME_LANDING_MAX_BYTES, withGameLandingBootstrap } from '@gamedevpl/contract';
+import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
+import { registerGameLandingPreview } from './game-landing-preview.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FAILED_READ_RETRY_MS = 5_000;
 
 export interface GameLandingRouteOptions {
   store: Store;
-  landingStore: LandingStore | null;
   ttlMs: number;
   now: () => number;
-  // Published on either lane; unpublished games never show a landing.
-  isPublished: (slug: string) => Promise<boolean>;
+  // LANDING.html of the published version, or null; unpublished games give null.
+  readPublishedLanding: (slug: string) => Promise<string | null>;
+  // Builds' sources, for members' previews.
+  gamesStore?: GamesStore | null;
 }
 
 export interface GameLandingRouteHandle {
   approvedVersion: (slug: string) => Promise<string | undefined>;
-  forget: () => void;
+  forget: (slug?: string) => void;
 }
 
-// Serves approved landings; docs/game-landings.md.
+type Published = { html: string; sha256: string } | null;
+
+// Serves the published landing of allowed games; docs/game-landings.md.
 export function registerGameLandingRoute(
   app: FastifyInstance,
   options: GameLandingRouteOptions,
 ): GameLandingRouteHandle {
-  const { store, landingStore, ttlMs, now } = options;
-  const bodies = new Map<string, Buffer>();
-  let approved: { pages: Map<string, string>; expiresAt: number } | null = null;
+  const { store, ttlMs, now } = options;
+  const published = new Map<string, { value: Published; expiresAt: number }>();
+  let allowed: { slugs: Set<string>; expiresAt: number } | null = null;
 
   // Re-read every ttl; a failed read shows no landing.
-  async function approvedLandings(): Promise<Map<string, string>> {
-    if (approved && approved.expiresAt > now()) return approved.pages;
+  async function allowedSlugs(): Promise<Set<string>> {
+    if (allowed && allowed.expiresAt > now()) return allowed.slugs;
     try {
       const stored = await store.getLandingPagesConfig();
-      const pages = new Map(Object.entries(stored?.pages ?? {}).map(([slug, entry]) => [slug, entry.sha256]));
-      approved = { pages, expiresAt: now() + ttlMs };
+      allowed = { slugs: new Set(Object.keys(stored?.pages ?? {})), expiresAt: now() + ttlMs };
     } catch {
-      approved = { pages: new Map(), expiresAt: now() + Math.min(ttlMs, FAILED_READ_RETRY_MS) };
+      allowed = { slugs: new Set(), expiresAt: now() + Math.min(ttlMs, FAILED_READ_RETRY_MS) };
     }
-    return approved.pages;
+    return allowed.slugs;
   }
 
-  async function approvedVersion(slug: string): Promise<string | undefined> {
-    return landingStore ? (await approvedLandings()).get(slug) : undefined;
+  async function publishedLanding(slug: string): Promise<Published> {
+    const cached = published.get(slug);
+    if (cached && cached.expiresAt > now()) return cached.value;
+    const html = await options.readPublishedLanding(slug);
+    const bytes = html === null ? 0 : Buffer.byteLength(html);
+    const value =
+      html && bytes <= GAME_LANDING_MAX_BYTES && /^\s*<!doctype html/i.test(html)
+        ? { html, sha256: createHash('sha256').update(html).digest('hex') }
+        : null;
+    if (published.size >= 200) published.clear();
+    published.set(slug, { value, expiresAt: now() + ttlMs });
+    return value;
   }
 
-  async function storedBody(slug: string, sha256: string): Promise<Buffer | 'missing' | 'mismatch'> {
-    const cached = bodies.get(sha256);
-    if (cached) return cached;
-    const stored = await landingStore!.getLanding(slug, sha256);
-    if (!stored) return 'missing';
-    // The approval names bytes; anything else is refused, never served.
-    if (landingSha256(stored) !== sha256) return 'mismatch';
-    if (bodies.size >= 16) bodies.clear();
-    bodies.set(sha256, stored);
-    return stored;
+  async function current(slug: string): Promise<Published> {
+    if (!(await allowedSlugs()).has(slug)) return null;
+    return publishedLanding(slug);
   }
 
   app.get('/api/games/:slug/landing', async (request, reply) => {
     const slug = (request.params as { slug?: string }).slug ?? '';
     if (!SLUG_PATTERN.test(slug)) return reply.status(400).send({ error: 'invalid slug' });
     try {
-      const sha256 = await approvedVersion(slug);
-      if (!sha256 || !(await options.isPublished(slug))) return reply.status(404).send({ error: 'not_found' });
-      const body = await storedBody(slug, sha256);
-      if (body === 'missing' || body === 'mismatch') {
-        request.log.error({ slug, sha256, problem: body }, 'approved landing is not servable');
-        return reply.status(body === 'missing' ? 404 : 502).send({ error: 'landing unavailable' });
-      }
+      const landing = await current(slug);
+      if (!landing) return reply.status(404).send({ error: 'not_found' });
       const version = (request.query as { v?: unknown }).v;
       return (
         reply
           .header('content-type', 'text/html; charset=utf-8')
           .header('content-security-policy', GAME_LANDING_CSP_HEADER)
-          // Short: a withdrawn landing must leave browsers within a minute.
-          .header('cache-control', version === sha256 ? 'private, max-age=60' : 'private, no-cache')
+          // Short: a withdrawn or republished landing must change within a minute.
+          .header('cache-control', version === landing.sha256 ? 'private, max-age=60' : 'private, no-cache')
           .header('x-robots-tag', 'noindex')
-          .send(withGameLandingBootstrap(body.toString('utf8')))
+          .send(withGameLandingBootstrap(landing.html))
       );
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to serve game landing');
@@ -85,10 +87,21 @@ export function registerGameLandingRoute(
     }
   });
 
+  // A failed landing read must not take the default page down.
+  const approvedVersion = async (slug: string) => (await current(slug).catch(() => null))?.sha256;
+  registerGameLandingPreview(app, {
+    store,
+    gamesStore: options.gamesStore ?? null,
+    isAllowed: async (slug) => (await allowedSlugs()).has(slug),
+    publishedVersion: approvedVersion,
+  });
+
   return {
     approvedVersion,
-    forget: () => {
-      approved = null;
+    forget: (slug) => {
+      allowed = null;
+      if (slug) published.delete(slug);
+      else published.clear();
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { RecentBuild } from '@gamedevpl/contract';
+import { GAME_LANDING_SOURCE_FILE, type RecentBuild } from '@gamedevpl/contract';
 import { stagesForLane } from './gate-progress.js';
 import type { VersionManifest } from './games-store.js';
 import { resolveFailedStage } from './version-verdict.js';
@@ -40,6 +40,7 @@ export function toRecentBuild(manifest: VersionManifest): RecentBuild {
     ...(manifest.authorship ? { authorship: manifest.authorship } : {}),
     ...(manifest.summary ? { summary: manifest.summary } : {}),
     ...(manifest.sourceFiles ? { fileCount: manifest.sourceFiles.length } : {}),
+    ...(manifest.sourceFiles?.includes(GAME_LANDING_SOURCE_FILE) ? { landing: true as const } : {}),
     ...(manifest.jobId ? { jobId: manifest.jobId } : {}),
     ...(report ? { report } : {}),
   };

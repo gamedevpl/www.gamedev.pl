@@ -1,25 +1,27 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAME_LANDING_CSP_HEADER, withGameLandingBootstrap } from '@gamedevpl/contract';
 import { buildApp } from '../platform/app.js';
 import type { GamesStore } from '../delivery/games-store.js';
 import { InMemoryStore } from '../platform/store.js';
-import {
-  createInMemoryLandingStore,
-  landingObjectName,
-  landingUploadProblem,
-  type LandingStore,
-} from '../platform/landing-store.js';
+import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
+import type { VersionManifest } from '../delivery/games-store.js';
 
 const sessionSecret = 'dev-session-secret-change-me';
 const SPEC = ['---', 'title: Neon Courier', 'genre: arcade', 'controls: arrows', '---', '', 'Deliver packages.'].join(
   '\n',
 );
-const LANDING = Buffer.from('<!doctype html><html><body><h1>Neon Courier</h1></body></html>');
+const LANDING = '<!doctype html><html><body><h1>Neon Courier</h1></body></html>';
+const sha = (html: string) => createHash('sha256').update(html).digest('hex');
 
-const gamesStore = {
-  getSourceFile: async (_slug: string, _version: string, path: string) => (path === 'SPEC.md' ? SPEC : null),
-  getDerivedArtifact: async () => null,
-} as unknown as GamesStore;
+// Sources of the published version, LANDING.html swappable per test.
+function gamesStoreWith(files: { landing: string | null }) {
+  return {
+    getSourceFile: async (_slug: string, _version: string, path: string) =>
+      path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? files.landing : null,
+    getDerivedArtifact: async () => null,
+  } as unknown as GamesStore;
+}
 
 async function publish(store: InMemoryStore, slug = 'neon-courier'): Promise<void> {
   await store.setPublication({
@@ -36,135 +38,215 @@ describe('custom game landings', () => {
     while (apps.length) await apps.pop()!.close();
   });
 
-  async function appWith(store: InMemoryStore, landingStore: LandingStore, clock?: { now: number }) {
+  async function appWith(store: InMemoryStore, files: { landing: string | null }, clock?: { now: number }) {
+    const gamesStore = gamesStoreWith(files);
     const app = await buildApp({
       store,
       sessionSecret,
-      gamePageRoutes: clock
-        ? { cacheTtlMs: 60_000, now: () => clock.now, landingStore }
-        : { cacheTtlMs: 0, landingStore },
+      gamePageRoutes: clock ? { cacheTtlMs: 60_000, now: () => clock.now, gamesStore } : { cacheTtlMs: 0, gamesStore },
       submissionRoutes: { agentChannel: { gamesStore } },
     });
     apps.push(app);
     return app;
   }
 
-  it('leaves the default page alone until an operator approves a landing', async () => {
+  const page = async (app: Awaited<ReturnType<typeof appWith>>) =>
+    (await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' })).json();
+  const landing = (app: Awaited<ReturnType<typeof appWith>>, query = '') =>
+    app.inject({ method: 'GET', url: `/api/games/neon-courier/landing${query}` });
+
+  it('ignores a published LANDING.html until the ops allowlist names the game', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const landingStore = createInMemoryLandingStore();
-    await landingStore.putLanding('neon-courier', LANDING);
-    const app = await appWith(store, landingStore);
+    const app = await appWith(store, { landing: LANDING });
 
-    const page = await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' });
-    expect(page.statusCode).toBe(200);
-    expect(page.json().landing).toBeUndefined();
-
-    const landing = await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' });
-    expect(landing.statusCode).toBe(404);
+    expect((await page(app)).landing).toBeUndefined();
+    expect((await landing(app)).statusCode).toBe(404);
   });
 
-  it('serves an approved landing sandboxed, and names its version on the page', async () => {
+  it('serves the published LANDING.html of an allowed game, sandboxed', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const landingStore = createInMemoryLandingStore();
-    const { sha256, bytes } = await landingStore.putLanding('neon-courier', LANDING);
-    await store.setLandingPage('neon-courier', { sha256, bytes }, 'g:operator');
-    const app = await appWith(store, landingStore);
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const app = await appWith(store, { landing: LANDING });
 
-    const page = await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' });
-    expect(page.json().landing).toEqual({ version: sha256 });
-
-    const landing = await app.inject({ method: 'GET', url: `/api/games/neon-courier/landing?v=${sha256}` });
-    expect(landing.statusCode).toBe(200);
-    expect(landing.headers['content-type']).toContain('text/html');
-    expect(landing.headers['content-security-policy']).toBe(GAME_LANDING_CSP_HEADER);
-    expect(String(landing.headers['content-security-policy'])).toMatch(/^sandbox allow-scripts;/);
-    expect(String(landing.headers['content-security-policy'])).not.toContain('allow-same-origin');
-    expect(landing.headers['cache-control']).toBe('private, max-age=60');
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
+    const served = await landing(app, `?v=${sha(LANDING)}`);
+    expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toContain('text/html');
+    expect(served.headers['content-security-policy']).toBe(GAME_LANDING_CSP_HEADER);
+    expect(String(served.headers['content-security-policy'])).toMatch(/^sandbox allow-scripts;/);
+    expect(served.headers['cache-control']).toBe('private, max-age=60');
     // The per-load channel bootstrap runs before the landing's own scripts.
-    expect(landing.body).toBe(withGameLandingBootstrap(LANDING.toString('utf8')));
-    expect(landing.body.indexOf('gdpl-landing=')).toBeLessThan(landing.body.indexOf('<h1>'));
+    expect(served.body).toBe(withGameLandingBootstrap(LANDING));
   });
 
-  it('withdraws the landing with the approval, and never serves an unpublished game', async () => {
+  it('shows nothing for an allowed game that publishes no landing, or a non-html one', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const landingStore = createInMemoryLandingStore();
-    const { sha256, bytes } = await landingStore.putLanding('neon-courier', LANDING);
-    await store.setLandingPage('neon-courier', { sha256, bytes }, 'g:operator');
-    await store.setLandingPage('other-game', { sha256, bytes }, 'g:operator');
-    const app = await appWith(store, landingStore);
-
-    expect((await app.inject({ method: 'GET', url: '/api/games/other-game/landing' })).statusCode).toBe(404);
-
-    await store.setLandingPage('neon-courier', null, 'g:operator');
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' })).statusCode).toBe(404);
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' })).json().landing).toBeUndefined();
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const files = { landing: null as string | null };
+    const app = await appWith(store, files);
+    expect((await page(app)).landing).toBeUndefined();
+    files.landing = '<script>alert(1)</script>';
+    expect((await landing(app)).statusCode).toBe(404);
   });
 
-  it('drops a withdrawn landing within one ttl, however the page was cached', async () => {
+  it('never serves an unpublished game', async () => {
+    const store = new InMemoryStore();
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const app = await appWith(store, { landing: LANDING });
+    expect((await landing(app)).statusCode).toBe(404);
+  });
+
+  it('follows a republish and a withdrawal within one ttl', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const landingStore = createInMemoryLandingStore();
-    const { sha256, bytes } = await landingStore.putLanding('neon-courier', LANDING);
-    await store.setLandingPage('neon-courier', { sha256, bytes }, 'g:operator');
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const files = { landing: LANDING as string | null };
     const clock = { now: 0 };
-    const app = await appWith(store, landingStore, clock);
-    const page = async () => (await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' })).json();
+    const app = await appWith(store, files, clock);
 
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' })).statusCode).toBe(200);
-    clock.now = 59_000;
-    expect((await page()).landing).toEqual({ version: sha256 });
-    await store.setLandingPage('neon-courier', null, 'g:operator');
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
+    const next = LANDING.replace('Neon Courier', 'Neon Courier 2');
+    files.landing = next;
     clock.now = 61_000;
-    expect((await page()).landing).toBeUndefined();
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' })).statusCode).toBe(404);
+    expect((await page(app)).landing).toEqual({ version: sha(next) });
+    expect((await landing(app)).body).toBe(withGameLandingBootstrap(next));
+
+    await store.setLandingPage('neon-courier', false, 'g:operator');
+    clock.now = 59_000 + 61_000;
+    expect((await page(app)).landing).toEqual({ version: sha(next) });
+    clock.now = 125_000;
+    expect((await page(app)).landing).toBeUndefined();
+    expect((await landing(app)).statusCode).toBe(404);
   });
 
-  it('shows the default page when the approval list cannot be read', async () => {
+  it('shows the default page when the allowlist cannot be read', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const landingStore = createInMemoryLandingStore();
-    const { sha256, bytes } = await landingStore.putLanding('neon-courier', LANDING);
-    await store.setLandingPage('neon-courier', { sha256, bytes }, 'g:operator');
+    await store.setLandingPage('neon-courier', true, 'g:operator');
     const clock = { now: 0 };
-    const app = await appWith(store, landingStore, clock);
-    const page = async () => (await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' })).json();
+    const app = await appWith(store, { landing: LANDING }, clock);
 
-    expect((await page()).landing).toEqual({ version: sha256 });
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
     store.getLandingPagesConfig = async () => {
       throw new Error('firestore down');
     };
     clock.now = 61_000;
-    expect((await page()).landing).toBeUndefined();
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' })).statusCode).toBe(404);
+    expect((await page(app)).landing).toBeUndefined();
+    expect((await landing(app)).statusCode).toBe(404);
   });
 
-  it('refuses stored bytes that do not match the approval', async () => {
+  it('keeps the default page up when the landing source cannot be read', async () => {
     const store = new InMemoryStore();
     await publish(store);
-    const sha256 = 'a'.repeat(64);
-    const tampered: LandingStore = {
-      getLanding: async () => LANDING,
-      putLanding: async () => ({ sha256, bytes: LANDING.length }),
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const files = {
+      get landing(): string | null {
+        throw new Error('bucket down');
+      },
     };
-    await store.setLandingPage('neon-courier', { sha256, bytes: LANDING.length }, 'g:operator');
-    const app = await appWith(store, tampered);
+    const app = await appWith(store, files);
 
-    expect((await app.inject({ method: 'GET', url: '/api/games/neon-courier/landing' })).statusCode).toBe(502);
-  });
-});
-
-describe('landing store', () => {
-  it('keeps landings under the game prefix the trash purge removes', () => {
-    expect(landingObjectName('cozycraft', 'b'.repeat(64))).toBe(`games/cozycraft/landing/${'b'.repeat(64)}.html`);
-    expect(() => landingObjectName('../x', 'b'.repeat(64))).toThrow();
+    const response = await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().landing).toBeUndefined();
+    expect((await landing(app)).statusCode).toBe(502);
   });
 
-  it('accepts only html documents within the size limit', () => {
-    expect(landingUploadProblem(LANDING)).toBeNull();
-    expect(landingUploadProblem(Buffer.from('alert(1)'))).toMatch(/doctype/);
-    expect(landingUploadProblem(Buffer.alloc(0))).toMatch(/empty/);
+  describe('member preview', () => {
+    const NEXT = '<!doctype html><html><body><h1>Next landing</h1></body></html>';
+    const builds: VersionManifest[] = [
+      {
+        slug: 'neon-courier',
+        version: 'v5',
+        createdAt: '2026-08-03T00:00:00.000Z',
+        jobId: 7,
+        sourceFiles: ['SPEC.md'],
+      },
+      {
+        slug: 'neon-courier',
+        version: 'v4',
+        createdAt: '2026-08-02T00:00:00.000Z',
+        jobId: 7,
+        sourceFiles: ['SPEC.md', 'LANDING.html'],
+      },
+    ];
+
+    async function previewApp(allowed: boolean) {
+      const store = new InMemoryStore();
+      await store.upsertUser({ uid: 'g:owner' });
+      await store.upsertUser({ uid: 'g:stranger' });
+      await store.createSubmission(7, 'g:owner', 'Neon Courier');
+      await store.setSubmissionSlug(7, 'neon-courier');
+      await publish(store);
+      if (allowed) await store.setLandingPage('neon-courier', true, 'g:operator');
+      const gamesStore = {
+        getSourceFile: async (_slug: string, version: string, path: string) =>
+          path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? (version === 'v4' ? NEXT : null) : null,
+        getDerivedArtifact: async () => null,
+        listVersions: async () => builds,
+      } as unknown as GamesStore;
+      const app = await buildApp({
+        store,
+        sessionSecret,
+        gamePageRoutes: { cacheTtlMs: 0, gamesStore },
+        submissionRoutes: { agentChannel: { gamesStore } },
+      });
+      apps.push(app);
+      return app;
+    }
+    const as = (uid: string) => ({ cookie: `${SESSION_COOKIE_NAME}=${mintSessionToken(uid, sessionSecret)}` });
+
+    it('shows the owner the newest build landing, sandboxed, before it is public', async () => {
+      const app = await previewApp(true);
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/preview',
+        headers: as('g:owner'),
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-security-policy']).toBe(GAME_LANDING_CSP_HEADER);
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      expect(res.body).toBe(withGameLandingBootstrap(NEXT));
+
+      const status = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/status',
+        headers: as('g:owner'),
+      });
+      expect(status.json()).toEqual({
+        allowed: true,
+        published: false,
+        latest: { version: 'v4', createdAt: '2026-08-02T00:00:00.000Z' },
+      });
+    });
+
+    it('hides previews and status from everyone but members', async () => {
+      const app = await previewApp(true);
+      for (const headers of [{}, as('g:stranger')]) {
+        for (const path of ['preview?version=v4', 'status']) {
+          const res = await app.inject({ method: 'GET', url: `/api/games/neon-courier/landing/${path}`, headers });
+          expect(res.statusCode).toBe(404);
+        }
+      }
+    });
+
+    it('404s a build without a landing', async () => {
+      const app = await previewApp(false);
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/preview?version=v5',
+        headers: as('g:owner'),
+      });
+      expect(res.statusCode).toBe(404);
+      const status = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/status',
+        headers: as('g:owner'),
+      });
+      expect(status.json()).toMatchObject({ allowed: false, published: false });
+    });
   });
 });

@@ -1,4 +1,7 @@
-// Operator-approved landing HTML, sandboxed like a game.
+// A game's own landing HTML, sandboxed like a game.
+
+// The delivered file, next to index.html.
+export const GAME_LANDING_SOURCE_FILE = 'LANDING.html';
 
 // The iframe attribute. No popups: outside links go through an `open` message.
 export const GAME_LANDING_SANDBOX = 'allow-scripts';
@@ -10,7 +13,17 @@ export const GAME_LANDING_CSP_HEADER =
   'img-src data: blob:; media-src data: blob:; font-src data:; ' +
   "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'";
 
-// Ceiling for one stored landing document.
+// What Studio shows about a game's landing (members only).
+export interface GameLandingStatus {
+  // On the ops allowlist: may deliver LANDING.html.
+  allowed: boolean;
+  // The public page shows the published landing now.
+  published: boolean;
+  // Newest build that carries LANDING.html.
+  latest: { version: string; createdAt: string } | null;
+}
+
+// Ceiling for one landing document.
 export const GAME_LANDING_MAX_BYTES = 4 * 1024 * 1024;
 
 // Messages a landing posts to the page around it.

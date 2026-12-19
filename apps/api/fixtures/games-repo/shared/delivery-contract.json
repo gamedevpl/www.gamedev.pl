@@ -15,7 +15,8 @@
     "index.html",
     "game.ts",
     "style.css",
-    "sim.ts"
+    "sim.ts",
+    "LANDING.html"
   ],
   "extraModulePattern": "^[a-z0-9][a-z0-9/-]{0,60}(?:\\.(?:test|spec))?\\.ts$",
   "reservedSegments": ["shared", "tools", "games", "node_modules", "dist", "references", "templates"],

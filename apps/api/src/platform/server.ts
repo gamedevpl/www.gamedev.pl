@@ -18,14 +18,14 @@ async function main() {
     await seedStudioDemo(store);
   }
 
-  // Optional local custom landings, e.g. DEV_LANDINGS=cozycraft=/path/landing.html.
+  // Optional local custom landings, e.g. DEV_LANDINGS=cozycraft=/path/LANDING.html.
   const devLandings = process.env.DEV_LANDINGS?.trim();
-  const landingStore =
+  const devRoutes =
     process.env.NODE_ENV !== 'production' && devLandings && store instanceof InMemoryStore
-      ? await seedDevLandings(store, devLandings)
-      : undefined;
+      ? { gamePageRoutes: { readPublishedLanding: await seedDevLandings(store, devLandings) } }
+      : {};
 
-  const app = await buildApp({ logger: true, store, ...(landingStore ? { gamePageRoutes: { landingStore } } : {}) });
+  const app = await buildApp({ logger: true, store, ...devRoutes });
   await app.listen({ port, host });
 }
 

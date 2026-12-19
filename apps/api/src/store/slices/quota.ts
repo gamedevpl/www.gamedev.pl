@@ -3,7 +3,7 @@ import { mergeTokenLaneLimits, readTokenLaneLimits } from './assistant-quota.js'
 import { MANAGED_AGENT_VENDORS } from '@gamedevpl/contract';
 import { normalizeLandingPages, withLandingPage } from './landing-pages.js';
 import type { CreationLimits, PublicPlayConfig, FeaturedPoolConfig, UsageCounters } from '../records/quota.js';
-import type { LandingPageEntry, LandingPagesConfig } from '../records/landing-pages.js';
+import type { LandingPagesConfig } from '../records/landing-pages.js';
 import type { User } from '../records/identity.js';
 
 const PUBLIC_PLAY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -84,12 +84,8 @@ export interface QuotaStore {
   // Stored landing allowlist, or null when nobody has set one.
   getLandingPagesConfig(): Promise<LandingPagesConfig | null>;
 
-  // Approves (entry) or withdraws (null) one game's custom landing.
-  setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig>;
+  // Allows or withdraws one game's published LANDING.html.
+  setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig>;
 }
 
 export class InMemoryQuotaStore implements QuotaStore {
@@ -258,12 +254,8 @@ export class InMemoryQuotaStore implements QuotaStore {
     return this.landingPagesConfig ? { ...this.landingPagesConfig, pages: { ...this.landingPagesConfig.pages } } : null;
   }
 
-  async setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig> {
-    const config = withLandingPage(this.landingPagesConfig?.pages ?? {}, slug, entry, updatedBy);
+  async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
+    const config = withLandingPage(this.landingPagesConfig?.pages ?? {}, slug, allowed, updatedBy);
     this.landingPagesConfig = config;
     return { ...config, pages: { ...config.pages } };
   }
@@ -515,16 +507,12 @@ export class FirestoreQuotaStore implements QuotaStore {
     };
   }
 
-  async setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig> {
+  async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
     const ref = this.landingPagesConfigRef();
     return this.db.runTransaction(async (transaction) => {
       const snap = await transaction.get(ref);
       const data = snap.exists ? (snap.data() as Partial<LandingPagesConfig> | undefined) : undefined;
-      const config = withLandingPage(normalizeLandingPages(data?.pages), slug, entry, updatedBy);
+      const config = withLandingPage(normalizeLandingPages(data?.pages), slug, allowed, updatedBy);
       transaction.set(ref, config);
       return config;
     });

@@ -723,7 +723,8 @@
       "peekEmpty": "No updates yet",
       "transfer": "Transfer",
       "members": "Members",
-      "resize": "Resize details panel"
+      "resize": "Resize details panel",
+      "landing": "Landing"
     },
     "buildHistory": {
       "checksHint": "Passing checks does not publish a version.",
@@ -815,7 +816,8 @@
         "agent-play": "Agent play",
         "agency": "Agency",
         "playtest": "Playtest"
-      }
+      },
+      "landing": "Landing"
     },
     "buildBar": {
       "timedOut": "Build timed out",
@@ -1087,6 +1089,19 @@
         "memberCap": "This game has reached its member limit.",
         "alreadyOut": "An invitation for this person is already out."
       }
+    },
+    "landing": {
+      "title": "Game landing",
+      "intro": "Your own page at the game's address: a LANDING.html next to index.html, delivered with the game.",
+      "allowed": "This game is on the landing list. A published version with LANDING.html shows it to visitors.",
+      "notAllowed": "This game is not on the landing list yet. Deliveries with LANDING.html are refused until an operator adds it.",
+      "live": "Visitors see the published version's landing now.",
+      "notLive": "Visitors see the default game page now.",
+      "latest": "Newest build with a landing: {{version}}",
+      "none": "None of the recent builds has a LANDING.html.",
+      "open": "Preview at the game's address",
+      "frameTitle": "Landing preview",
+      "error": "Could not load the landing status."
     }
   },
   "submit": {
@@ -2253,6 +2268,7 @@
     "breadcrumbAria": "Game location",
     "landingFrameTitle": "{{title}} — game page",
     "details": "Game details",
+    "landingPreview": "Landing preview (only you see it)",
     "backToLanding": "Back to the game page"
   },
   "propose": {

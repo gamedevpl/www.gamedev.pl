@@ -45,6 +45,11 @@ export function StudioBuildHistorySummary({
       <span className="studio-build-history-tag" title={build.version}>
         {formatBuildTag(build.version)}
       </span>
+      {build.landing ? (
+        <span className="studio-build-history-landing" data-testid="build-landing">
+          {t('studioPanel.buildHistory.landing')}
+        </span>
+      ) : null}
       {published ? (
         <span className="studio-build-history-public">{t('studioPanel.buildHistory.publicVersion')}</span>
       ) : null}

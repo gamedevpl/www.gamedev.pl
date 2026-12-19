@@ -312,4 +312,22 @@ describe('GamePage with a custom landing', () => {
     expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier?view=details#shots');
     expect(landingFrame()).toBeNull();
   });
+
+  it("shows the owner a build's landing at the game's address with ?landing=preview", async () => {
+    window.history.replaceState(null, '', '/nightshift/neon-courier?landing=preview&version=v9');
+    authUser = { uid: 'g:owner', handle: 'nightshift' };
+    await renderPage();
+    const frame = landingFrame()!;
+    expect(frame.getAttribute('src')).toMatch(
+      /^\/api\/games\/neon-courier\/landing\/preview\?version=v9&lang=en#gdpl-landing=/,
+    );
+    expect(container.querySelector('[data-testid="game-landing-preview"]')).not.toBeNull();
+  });
+
+  it('ignores ?landing=preview for anyone but the owner', async () => {
+    window.history.replaceState(null, '', '/nightshift/neon-courier?landing=preview');
+    authUser = { uid: 'g:other', handle: 'someone' };
+    await renderPage();
+    expect(landingFrame()).toBeNull();
+  });
 });

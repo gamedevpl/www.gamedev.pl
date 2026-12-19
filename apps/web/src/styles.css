@@ -8257,6 +8257,14 @@ button.builder-mode-selector:disabled {
   padding: 0.35rem clamp(0.75rem, 3vw, 1.75rem);
 }
 
+/* Only a member previewing a build sees this. */
+.game-landing-preview {
+  margin-right: auto;
+  align-self: center;
+  color: var(--warning, #ffb454);
+  font-weight: 600;
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .game-landing-bar {
     padding-block: 0.15rem;

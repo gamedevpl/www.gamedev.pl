@@ -1,7 +1,5 @@
-// One approved landing; sha256 names the stored object.
+// A game allowed to show the LANDING.html it publishes.
 export interface LandingPageEntry {
-  sha256: string;
-  bytes: number;
   updatedAt: string;
   updatedBy: string;
 }

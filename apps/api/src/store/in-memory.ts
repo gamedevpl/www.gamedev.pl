@@ -44,7 +44,7 @@ import type {
 import type { PushSubscriptionRecord, StoredNotification } from './records/notifications.js';
 import type { EditorDraftRecord, GameSaveRecord, PlayAffinityRecord, WorldEntryRecord } from './records/player-data.js';
 import type { CreationLimits, FeaturedPoolConfig, PublicPlayConfig, UsageCounters } from './records/quota.js';
-import type { LandingPageEntry, LandingPagesConfig } from './records/landing-pages.js';
+import type { LandingPagesConfig } from './records/landing-pages.js';
 import type {
   AssessmentResolution,
   GameAssessment,
@@ -1021,12 +1021,8 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
     return this.quotaStore.getLandingPagesConfig();
   }
 
-  async setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig> {
-    return this.quotaStore.setLandingPage(slug, entry, updatedBy);
+  async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
+    return this.quotaStore.setLandingPage(slug, allowed, updatedBy);
   }
 
   async getGlobalSubmissionCount(dateStr: string): Promise<number> {
