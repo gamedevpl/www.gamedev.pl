@@ -84,7 +84,7 @@ export function createSourceSubmitTools(deps: SourceSubmitToolsDeps): Record<str
 
   return {
     delete_source_file: {
-      annotations: { title: 'Delete one staged source file', ...CONSUMES },
+      annotations: { title: 'Remove a file from the next delivery', ...CONSUMES },
       outputSchema: {
         type: 'object',
         properties: {
@@ -112,7 +112,7 @@ export function createSourceSubmitTools(deps: SourceSubmitToolsDeps): Record<str
         required: ['ok', 'path', 'staged', 'stop', 'pendingMessages'],
       },
       description:
-        'Explicitly remove path from the delivered game — the opposite of stage_source_file. ' +
+        'Removes path from the next delivery, so the delivered game no longer has it — the opposite of stage_source_file. ' +
         'stage_source_file({ content: "" }) still delivers a live empty file at that path; this instead drops ' +
         'the path from the next submit_sources({ fromStaged: true }) delivery entirely, same as if it had ' +
         'never existed. Use to retire an old game/*.ts module no longer imported anywhere, or to clear a ' +
