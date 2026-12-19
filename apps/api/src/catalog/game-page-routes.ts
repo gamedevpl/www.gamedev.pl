@@ -17,8 +17,7 @@ import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import { isPublished } from '../platform/publication-state.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
-import { isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
-import type { LandingStore } from '../platform/landing-store.js';
+import { GAME_LANDING_SOURCE_FILE, isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
 import { registerGameLandingRoute } from './game-landing-route.js';
 import { parseGamePublisher } from './game-publisher.js';
 
@@ -61,8 +60,8 @@ export interface GamePageRoutesOptions {
   publishedRef?: string;
   now?: () => number;
   cacheTtlMs?: number;
-  // Absent: no game shows a custom landing.
-  landingStore?: LandingStore | null;
+  // Dev override; by default LANDING.html comes from the published sources.
+  readPublishedLanding?: (slug: string) => Promise<string | null>;
 }
 
 export interface GamePageRoutesHandle {
@@ -111,11 +110,25 @@ export async function registerGamePageRoutes(
 
   const landings = registerGameLandingRoute(app, {
     store,
-    landingStore: options.landingStore ?? null,
+    gamesStore,
     ttlMs: cacheTtlMs,
     now,
-    isPublished: async (slug) => (await cachedGamePage(slug)) !== null,
+    readPublishedLanding: options.readPublishedLanding ?? readPublishedLanding,
+    pageHandle: async (slug) => {
+      const page = await cachedGamePage(slug);
+      return page?.creator?.handle ?? page?.entry.creatorHandle ?? null;
+    },
   });
+
+  // The published version's LANDING.html, store lane first, like the page itself.
+  async function readPublishedLanding(slug: string): Promise<string | null> {
+    if (!(await cachedGamePage(slug))) return null;
+    const record = await store.getPublication(slug);
+    if (isPublished(record) && gamesStore) {
+      return gamesStore.getSourceFile(slug, record.currentVersion, GAME_LANDING_SOURCE_FILE);
+    }
+    return githubClient ? githubClient.getGameFile(publishedRef, slug, GAME_LANDING_SOURCE_FILE) : null;
+  }
 
   async function buildGamePage(slug: string): Promise<GamePageResponse | null> {
     const repoEntry = getRepoPublishedCatalogEntry ? await getRepoPublishedCatalogEntry(slug) : null;
@@ -185,7 +198,7 @@ export async function registerGamePageRoutes(
   return {
     invalidateGameCache: (slug) => {
       cache.delete(slug);
-      landings.forget();
+      landings.forget(slug);
     },
   };
 }

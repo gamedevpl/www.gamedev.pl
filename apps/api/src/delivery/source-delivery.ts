@@ -8,6 +8,7 @@ import {
   logDeliveryPreflightRefused,
 } from '../platform/delivery-metrics.js';
 import { InvalidUploadError, type GamesStore, type SourceFile } from './games-store.js';
+import { assertLandingDeliverable } from './landing-delivery.js';
 import {
   canTransition,
   resolveJobState,
@@ -299,6 +300,7 @@ export function createSourceDeliveryService(options: SourceDeliveryServiceOption
 
       if (stopReason(record)) return { accepted: false, rejected: 'stopped' };
       if (isRateLimited(input.jobId)) return { accepted: false, rejected: 'rate_limited' };
+      await assertLandingDeliverable(options.store, input.slug, input.files);
 
       // Read-only: a delivery refused later costs the ceiling nothing.
       if (options.gateRunGate) {

@@ -455,3 +455,11 @@
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+
+.studio-build-history-landing {
+  color: var(--sky, #6ec6ff);
+  background: rgba(110, 198, 255, 0.12);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-weight: 600;
+}

@@ -168,10 +168,13 @@ export {
   GAME_LANDING_MESSAGE_SOURCE,
   GAME_LANDING_NONCE_KEY,
   GAME_LANDING_SANDBOX,
+  GAME_LANDING_SOURCE_FILE,
   gameLandingPortOffer,
+  gameLandingProblem,
   parseGameLandingMessage,
   withGameLandingBootstrap,
   type GameLandingMessage,
+  type GameLandingStatus,
 } from './game-landing.js';
 
 export * from './play-journal.js';

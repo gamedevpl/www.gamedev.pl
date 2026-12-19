@@ -137,6 +137,7 @@ describe('delivery contract (website half)', () => {
       'game.ts',
       'style.css',
       'sim.ts',
+      'LANDING.html',
     ]);
   });
 

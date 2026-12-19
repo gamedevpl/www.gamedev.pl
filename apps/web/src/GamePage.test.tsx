@@ -362,4 +362,35 @@ describe('GamePage', () => {
     });
     expect(container.querySelector('.game-page-description')?.textContent).toBe('A cozy digital dollhouse town.');
   });
+
+  describe('landing preview at the game address', () => {
+    function previewFrame() {
+      return container.querySelector<HTMLIFrameElement>('iframe');
+    }
+
+    beforeEach(() => {
+      window.history.pushState(null, '', '/nightshift/neon-courier?landing=preview&version=v2');
+    });
+
+    it('shows the owner the requested build', async () => {
+      authUser = { uid: 'g:owner', handle: 'nightshift' };
+      await renderPage();
+      expect(previewFrame()?.getAttribute('src')).toContain('/api/games/neon-courier/landing/preview?version=v2');
+      expect(container.querySelector('[data-testid="game-landing-preview"]')).not.toBeNull();
+    });
+
+    it('asks the API for an editor preview too, without the owner Studio link', async () => {
+      authUser = { uid: 'g:editor', handle: 'helper' };
+      await renderPage();
+      expect(previewFrame()?.getAttribute('src')).toContain('/api/games/neon-courier/landing/preview?version=v2');
+      expect(container.querySelector('a[href="/studio/neon-courier"]')).toBeNull();
+    });
+
+    it('keeps the default page for a guest', async () => {
+      authUser = null;
+      await renderPage();
+      expect(previewFrame()).toBeNull();
+      expect(container.querySelector('.game-page-description')).not.toBeNull();
+    });
+  });
 });

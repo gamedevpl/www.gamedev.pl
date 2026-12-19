@@ -150,6 +150,8 @@ export interface RecentBuild {
   summary?: string;
   // Number of source files in this build.
   fileCount?: number;
+  // The build carries a custom landing (LANDING.html).
+  landing?: true;
   // Producing job, used to attach the changelog.
   jobId?: number;
   // Gate log tail on red; stripped for non-members.
