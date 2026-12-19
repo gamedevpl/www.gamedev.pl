@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "gamedev-pl",
+  "name": "app-6a74740902f48191aca4f9aa07c304f9",
   "version": "1.1.0",
   "description": "Build browser games on gamedev.pl from your coding agent.",
   "author": {
