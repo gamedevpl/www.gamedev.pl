@@ -8,7 +8,6 @@ import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -145,7 +144,7 @@ import { createCatalogGenreSourceFromEnv } from '../catalog/catalog-genre-source
 import { registerRateLimit } from './rate-limit.js';
 import { csvSet } from './csv-set.js';
 import { PUBLIC_KIT_ROUTE_PREFIX, publicKitDownloadEnabled, registerPublicKitRoutes } from './public-kit-routes.js';
-import { registerSpaShellFallback } from './spa-shell-fallback.js';
+import { registerSpaShellFallback, shellFileReaders } from './spa-shell-fallback.js';
 import { registerOAuthProtectedResourceRoutes } from '../agent-surface/mcp-oauth-metadata.js';
 import { registerMcpServerDiscoveryRoutes } from '../agent-surface/mcp-server-discovery.js';
 import { registerOpenAiAppsChallengeRoute } from './openai-apps-challenge.js';
@@ -1184,7 +1183,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     });
     registerSpaShellFallback(app, {
       spectatorRoutes: !!spectators,
-      readIndexHtml: () => readFile(path.join(webDistDir, 'index.html'), 'utf8'),
+      ...shellFileReaders(webDistDir),
       getCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,
       store,
       gamesStore,

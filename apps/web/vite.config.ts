@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import type { Plugin } from 'vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { isKnownSpaShellPath, looksLikeStaticAsset } from '../api/src/platform/spa-paths.js';
+import { legalStaticHtml } from './legalStaticHtmlPlugin.js';
 import {
   type BundleFile,
   deferredAssetEntries,
@@ -129,7 +129,7 @@ function shellPrecache(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), spaProper404(), shellPrecache()],
+  plugins: [react(), spaProper404(), legalStaticHtml(), shellPrecache()],
   server: {
     port: 5173,
     proxy: Object.fromEntries(
