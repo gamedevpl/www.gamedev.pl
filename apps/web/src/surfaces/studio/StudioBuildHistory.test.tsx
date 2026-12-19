@@ -64,6 +64,20 @@ describe('StudioBuildHistory', () => {
     unmount();
   });
 
+  it('marks builds that carry a custom landing', async () => {
+    const { host, unmount } = await mount({
+      ...base,
+      recentBuilds: [
+        { version: 'v2', createdAt: new Date().toISOString(), mode: 'preview', verdict: 'green', landing: true },
+        { version: 'v1', createdAt: new Date(Date.now() - 60_000).toISOString(), mode: 'preview', verdict: 'green' },
+      ],
+    });
+    const rows = host.querySelectorAll('.studio-build-history-row');
+    expect(rows[0]?.querySelector('[data-testid="build-landing"]')?.textContent).toBe('Landing');
+    expect(rows[1]?.querySelector('[data-testid="build-landing"]')).toBeNull();
+    unmount();
+  });
+
   it('marks the strip live while the newest build is still pending', async () => {
     const { host, unmount } = await mount({
       status: 'building',

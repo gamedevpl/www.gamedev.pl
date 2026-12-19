@@ -15,6 +15,7 @@ export function GameLanding({
   title,
   src,
   studioHref,
+  preview = false,
   fallback,
   onPlay,
   onPlayTogether,
@@ -24,6 +25,8 @@ export function GameLanding({
   title: string;
   src: string;
   studioHref: string | null;
+  // A member's preview of a build, not what visitors see.
+  preview?: boolean;
   fallback: ReactNode;
   onPlay: () => void;
   onPlayTogether: (() => void) | null;
@@ -100,6 +103,11 @@ export function GameLanding({
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
         <nav className="game-landing-bar" aria-label={t('gamePage.actions')}>
+          {preview ? (
+            <span className="game-landing-preview" data-testid="game-landing-preview">
+              {t('gamePage.landingPreview')}
+            </span>
+          ) : null}
           <button type="button" className="secondary-btn" onClick={onShowDetails}>
             <PixelIcon name="eye" size={12} /> {t('gamePage.details')}
           </button>

@@ -16,13 +16,14 @@ import { StudioDetailsBuildProgress } from './StudioDetailsBuildProgress.js';
 import { StudioDetailsMedia } from './StudioDetailsMedia.js';
 import { StudioOAuthClientsPanel } from './StudioOAuthClientsPanel.js';
 import { StudioPatPanel } from './StudioPatPanel.js';
+import { StudioLandingPanel } from './StudioLandingPanel.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { StudioWorkspaceCheckoutPanel } from './StudioWorkspaceCheckoutPanel.js';
 
 // One pane at a time, chosen by icon.
 export type DetailsPaneId =
-  'overview' | 'connect' | 'build' | 'media' | 'workspace' | 'keys' | 'members' | 'transfer' | 'stats';
+  'overview' | 'connect' | 'build' | 'media' | 'landing' | 'workspace' | 'keys' | 'members' | 'transfer' | 'stats';
 
 type DetailsPaneDef = {
   id: DetailsPaneId;
@@ -50,6 +51,7 @@ export function DetailsPanel({
   onReverted,
   onSwitchToPlatform,
   onPlay,
+  onNavigate,
   onDraftSharedChange,
   onUnpublished,
   onRemoved,
@@ -76,6 +78,7 @@ export function DetailsPanel({
   onReverted?: (result: { version: string; token?: string; roundOpened?: number }) => void;
   onSwitchToPlatform: () => Promise<void>;
   onPlay: () => void;
+  onNavigate?: (path: string) => void;
   onDraftSharedChange: (shared: boolean) => void;
   onUnpublished: () => void;
   onRemoved: (token: string) => void | Promise<void>;
@@ -98,6 +101,9 @@ export function DetailsPanel({
     ...(showConnect ? [{ id: 'connect' as const, icon: 'signal' as const, labelKey: 'studioPanel.rail.connect' }] : []),
     ...(showBuild ? [{ id: 'build' as const, icon: 'wrench' as const, labelKey: 'studioPanel.rail.build' }] : []),
     { id: 'media', icon: 'image', labelKey: 'studioPanel.rail.media' },
+    ...(game.slug && game.lastKnownStatus !== 'abandoned'
+      ? [{ id: 'landing' as const, icon: 'globe' as const, labelKey: 'studioPanel.rail.landing' }]
+      : []),
     // No slug means no sources yet, and the route would refuse it.
     ...(game.slug && game.lastKnownStatus !== 'abandoned'
       ? [{ id: 'workspace' as const, icon: 'download' as const, labelKey: 'studioPanel.rail.workspace' }]
@@ -255,6 +261,10 @@ export function DetailsPanel({
             <StudioPatPanel />
             <StudioOAuthClientsPanel />
           </div>
+        ) : null}
+
+        {activePane === 'landing' && game.slug ? (
+          <StudioLandingPanel slug={game.slug} live={catalogLive} onNavigate={onNavigate} />
         ) : null}
 
         {activePane === 'workspace' && game.slug ? <StudioWorkspaceCheckoutPanel slug={game.slug} /> : null}

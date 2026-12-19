@@ -3,6 +3,7 @@ import {
   gameLandingPortOffer,
   parseGameLandingMessage,
   type GameLandingMessage,
+  type GameLandingStatus,
 } from '@gamedevpl/contract';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -36,6 +37,22 @@ export function gameLandingSrc(slug: string, version: string, language: string):
   return `${API_BASE}/api/games/${encodeURIComponent(slug)}/landing?v=${encodeURIComponent(version)}&lang=${lang}`;
 }
 
+// Member preview of a build's landing; `latest` picks the newest one.
+export function gameLandingPreviewSrc(slug: string, version: string, language: string): string {
+  const lang = language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  const query = `version=${encodeURIComponent(version)}&lang=${lang}`;
+  return `${API_BASE}/api/games/${encodeURIComponent(slug)}/landing/preview?${query}`;
+}
+
 export function withLandingNonce(src: string, nonce: string): string {
   return `${src}#${GAME_LANDING_NONCE_KEY}=${nonce}`;
+}
+
+// Members only: allowlist, what visitors see, newest build with a landing.
+export async function fetchLandingStatus(slug: string): Promise<GameLandingStatus> {
+  const response = await fetch(`${API_BASE}/api/games/${encodeURIComponent(slug)}/landing/status`, {
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error(`landing status ${response.status}`);
+  return (await response.json()) as GameLandingStatus;
 }

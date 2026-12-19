@@ -1136,6 +1136,7 @@ export function CreatorStudioView({
                                   openTab('thread');
                                 }}
                                 onPlay={() => activeGame.slug && onPlay(activeGame.slug)}
+                                onNavigate={(path) => onNavigate(path)}
                                 onDraftSharedChange={(shared) => {
                                   setGames((prev) =>
                                     prev.map((game) =>

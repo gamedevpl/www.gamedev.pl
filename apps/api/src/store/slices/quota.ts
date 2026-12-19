@@ -1,9 +1,9 @@
 import type { Firestore } from '@google-cloud/firestore';
 import { mergeTokenLaneLimits, readTokenLaneLimits } from './assistant-quota.js';
 import { MANAGED_AGENT_VENDORS } from '@gamedevpl/contract';
-import { normalizeLandingPages, withLandingPage } from './landing-pages.js';
+import { applyLandingPagesChange, normalizeLandingPagesConfig } from './landing-pages.js';
 import type { CreationLimits, PublicPlayConfig, FeaturedPoolConfig, UsageCounters } from '../records/quota.js';
-import type { LandingPageEntry, LandingPagesConfig } from '../records/landing-pages.js';
+import type { LandingPagesChange, LandingPagesConfig } from '../records/landing-pages.js';
 import type { User } from '../records/identity.js';
 
 const PUBLIC_PLAY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -84,12 +84,11 @@ export interface QuotaStore {
   // Stored landing allowlist, or null when nobody has set one.
   getLandingPagesConfig(): Promise<LandingPagesConfig | null>;
 
-  // Approves (entry) or withdraws (null) one game's custom landing.
-  setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig>;
+  // Allows or withdraws one game's published LANDING.html.
+  setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig>;
+
+  // Explicit allows and removals in one write; conflicts on a stale revision.
+  updateLandingPages(change: LandingPagesChange, updatedBy: string): Promise<LandingPagesConfig>;
 }
 
 export class InMemoryQuotaStore implements QuotaStore {
@@ -98,7 +97,6 @@ export class InMemoryQuotaStore implements QuotaStore {
   private creationLimits: CreationLimits | null = null;
   private publicPlayConfig: PublicPlayConfig | null = null;
   private featuredPoolConfig: FeaturedPoolConfig | null = null;
-  private landingPagesConfig: LandingPagesConfig | null = null;
 
   constructor(private getUser: (uid: string) => Promise<User | null>) {}
 
@@ -254,18 +252,26 @@ export class InMemoryQuotaStore implements QuotaStore {
     return { ...config, slugs: [...config.slugs] };
   }
 
+  // Raw stored document, so tests can seed the old per-file model.
+  private landingPagesDoc: unknown = null;
+
   async getLandingPagesConfig(): Promise<LandingPagesConfig | null> {
-    return this.landingPagesConfig ? { ...this.landingPagesConfig, pages: { ...this.landingPagesConfig.pages } } : null;
+    return this.landingPagesDoc === null ? null : normalizeLandingPagesConfig(structuredClone(this.landingPagesDoc));
   }
 
-  async setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig> {
-    const config = withLandingPage(this.landingPagesConfig?.pages ?? {}, slug, entry, updatedBy);
-    this.landingPagesConfig = config;
-    return { ...config, pages: { ...config.pages } };
+  async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
+    return this.updateLandingPages(allowed ? { allow: [slug] } : { remove: [slug] }, updatedBy);
+  }
+
+  async updateLandingPages(change: LandingPagesChange, updatedBy: string): Promise<LandingPagesConfig> {
+    const config = applyLandingPagesChange(normalizeLandingPagesConfig(this.landingPagesDoc), change, updatedBy);
+    this.landingPagesDoc = structuredClone(config);
+    return config;
+  }
+
+  // Test seam: what an older console wrote to Firestore.
+  seedLandingPagesDocument(doc: unknown): void {
+    this.landingPagesDoc = structuredClone(doc);
   }
 }
 
@@ -507,24 +513,22 @@ export class FirestoreQuotaStore implements QuotaStore {
   async getLandingPagesConfig(): Promise<LandingPagesConfig | null> {
     const snap = await this.landingPagesConfigRef().get();
     if (!snap.exists) return null;
-    const data = snap.data() as Partial<LandingPagesConfig> | undefined;
-    return {
-      pages: normalizeLandingPages(data?.pages),
-      ...(data?.updatedAt ? { updatedAt: data.updatedAt } : {}),
-      ...(data?.updatedBy ? { updatedBy: data.updatedBy } : {}),
-    };
+    return normalizeLandingPagesConfig(snap.data());
   }
 
-  async setLandingPage(
-    slug: string,
-    entry: Omit<LandingPageEntry, 'updatedAt' | 'updatedBy'> | null,
-    updatedBy: string,
-  ): Promise<LandingPagesConfig> {
+  async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
+    return this.updateLandingPages(allowed ? { allow: [slug] } : { remove: [slug] }, updatedBy);
+  }
+
+  async updateLandingPages(change: LandingPagesChange, updatedBy: string): Promise<LandingPagesConfig> {
     const ref = this.landingPagesConfigRef();
     return this.db.runTransaction(async (transaction) => {
       const snap = await transaction.get(ref);
-      const data = snap.exists ? (snap.data() as Partial<LandingPagesConfig> | undefined) : undefined;
-      const config = withLandingPage(normalizeLandingPages(data?.pages), slug, entry, updatedBy);
+      const config = applyLandingPagesChange(
+        normalizeLandingPagesConfig(snap.exists ? snap.data() : undefined),
+        change,
+        updatedBy,
+      );
       transaction.set(ref, config);
       return config;
     });

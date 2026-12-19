@@ -1,15 +1,20 @@
 import { readFile } from 'node:fs/promises';
-import { createInMemoryLandingStore, type LandingStore } from './landing-store.js';
 import type { InMemoryStore } from './store.js';
 
-// Dev only: DEV_LANDINGS=slug=/abs/landing.html uploads and approves each file.
-export async function seedDevLandings(store: InMemoryStore, spec: string): Promise<LandingStore> {
-  const landingStore = createInMemoryLandingStore();
+// Dev only: DEV_LANDINGS=slug=/abs/file allows the slug, serves that file.
+export async function seedDevLandings(
+  store: InMemoryStore,
+  spec: string,
+): Promise<(slug: string) => Promise<string | null>> {
+  const files = new Map<string, string>();
   for (const pair of spec.split(',')) {
     const [slug, path] = pair.split('=').map((part) => part.trim());
     if (!slug || !path) continue;
-    const { sha256, bytes } = await landingStore.putLanding(slug, await readFile(path));
-    await store.setLandingPage(slug, { sha256, bytes }, 'dev-seed');
+    files.set(slug, path);
+    await store.setLandingPage(slug, true, 'dev-seed');
   }
-  return landingStore;
+  return async (slug) => {
+    const path = files.get(slug);
+    return path ? readFile(path, 'utf8') : null;
+  };
 }

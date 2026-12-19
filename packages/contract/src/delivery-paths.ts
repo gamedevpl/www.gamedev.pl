@@ -19,6 +19,8 @@ export const DELIVERY_FIXED_FILES = [
   'game.ts',
   'style.css',
   'sim.ts',
+  // Optional custom landing; shown only for games on the ops allowlist.
+  'LANDING.html',
 ] as const;
 
 // Formerly deliverable, now refused; overlays drop them from bases.
