@@ -6,12 +6,15 @@ import type { GamesStore } from '../delivery/games-store.js';
 import { InMemoryStore } from '../platform/store.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import type { VersionManifest } from '../delivery/games-store.js';
+import { createGitHubClient, type RepoFileSource } from './github-client.js';
+import type { CatalogGameEntry } from '@gamedevpl/contract';
 
 const sessionSecret = 'dev-session-secret-change-me';
 const SPEC = ['---', 'title: Neon Courier', 'genre: arcade', 'controls: arrows', '---', '', 'Deliver packages.'].join(
   '\n',
 );
 const LANDING = '<!doctype html><html><body><h1>Neon Courier</h1></body></html>';
+const AT = '2026-08-01T00:00:00.000Z';
 const sha = (html: string) => createHash('sha256').update(html).digest('hex');
 
 // Sources of the published version, LANDING.html swappable per test.
@@ -175,8 +178,16 @@ describe('custom game landings', () => {
     ];
 
     async function previewApp(allowed: boolean) {
+      return (await previewAppWithStore(allowed)).app;
+    }
+
+    async function previewAppWithStore(
+      allowed: boolean,
+      landingFor = (version: string) => (version === 'v4' ? NEXT : null),
+    ) {
       const store = new InMemoryStore();
       await store.upsertUser({ uid: 'g:owner' });
+      await store.claimHandle('g:owner', 'nightshift', AT);
       await store.upsertUser({ uid: 'g:stranger' });
       await store.createSubmission(7, 'g:owner', 'Neon Courier');
       await store.setSubmissionSlug(7, 'neon-courier');
@@ -184,7 +195,7 @@ describe('custom game landings', () => {
       if (allowed) await store.setLandingPage('neon-courier', true, 'g:operator');
       const gamesStore = {
         getSourceFile: async (_slug: string, version: string, path: string) =>
-          path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? (version === 'v4' ? NEXT : null) : null,
+          path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? landingFor(version) : null,
         getDerivedArtifact: async () => null,
         listVersions: async () => builds,
       } as unknown as GamesStore;
@@ -195,7 +206,7 @@ describe('custom game landings', () => {
         submissionRoutes: { agentChannel: { gamesStore } },
       });
       apps.push(app);
-      return app;
+      return { app, store };
     }
     const as = (uid: string) => ({ cookie: `${SESSION_COOKIE_NAME}=${mintSessionToken(uid, sessionSecret)}` });
 
@@ -220,7 +231,32 @@ describe('custom game landings', () => {
         allowed: true,
         published: false,
         latest: { version: 'v4', createdAt: '2026-08-02T00:00:00.000Z' },
+        pagePath: '/nightshift/neon-courier',
       });
+    });
+
+    it('gives an accepted editor the same preview and the owner address', async () => {
+      const { app, store } = await previewAppWithStore(true);
+      await store.upsertUser({ uid: 'g:editor' });
+      await store.ensureGameAccess('neon-courier', 'g:owner', AT, AT);
+      const code = (await store.ensureRecipientCode('g:editor', AT))!;
+      await store.createEditorInvitation('neon-courier', 'g:owner', 'g:editor', AT, code);
+      const invite = (await store.getEditorInvite('neon-courier', 'g:editor', AT))!;
+      await store.acceptEditorInvitation('neon-courier', 'g:editor', AT, invite.inviteId);
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/preview?version=v4',
+        headers: as('g:editor'),
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toBe(withGameLandingBootstrap(NEXT));
+      const status = await app.inject({
+        method: 'GET',
+        url: '/api/games/neon-courier/landing/status',
+        headers: as('g:editor'),
+      });
+      expect(status.json().pagePath).toBe('/nightshift/neon-courier');
     });
 
     it('hides previews and status from everyone but members', async () => {
@@ -230,6 +266,29 @@ describe('custom game landings', () => {
           const res = await app.inject({ method: 'GET', url: `/api/games/neon-courier/landing/${path}`, headers });
           expect(res.statusCode).toBe(404);
         }
+      }
+    });
+
+    it('refuses in preview what the public page would refuse', async () => {
+      const bad: Record<string, string> = {
+        v4: '<html><body>no doctype</body></html>',
+        v5: `<!doctype html><html><body>${'x'.repeat(4 * 1024 * 1024)}</body></html>`,
+      };
+      const { app, store } = await previewAppWithStore(true, (version) => bad[version] ?? null);
+      for (const version of ['v4', 'v5']) {
+        const preview = await app.inject({
+          method: 'GET',
+          url: `/api/games/neon-courier/landing/preview?version=${version}`,
+          headers: as('g:owner'),
+        });
+        expect(preview.statusCode).toBe(404);
+        await store.setPublication({
+          slug: 'neon-courier',
+          state: 'published',
+          currentVersion: version,
+          publishedAt: '2026-08-04T00:00:00.000Z',
+        });
+        expect((await landing(app)).statusCode).toBe(404);
       }
     });
 
@@ -248,5 +307,72 @@ describe('custom game landings', () => {
       });
       expect(status.json()).toMatchObject({ allowed: false, published: false });
     });
+  });
+
+  it('serves an allowed repo-lane game with no GamesStore version', async () => {
+    const repoFiles: Record<string, string> = {
+      'games/neon-courier/SPEC.md': SPEC,
+      'games/neon-courier/LANDING.html': LANDING,
+    };
+    const files: RepoFileSource = {
+      readText: async (path) => repoFiles[path] ?? null,
+      readBytes: async () => null,
+    };
+    const githubClient = createGitHubClient({
+      token: 'unused',
+      repo: 'gamedevpl/games',
+      fetchImpl: async () => {
+        throw new Error('no network in this test');
+      },
+      files,
+    });
+    const store = new InMemoryStore();
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const entry = {
+      slug: 'neon-courier',
+      title: 'Neon Courier',
+      genre: 'arcade',
+      controls: 'arrows',
+      status: 'published',
+      submittedBy: 'nightshift',
+    } as unknown as CatalogGameEntry;
+    const app = await buildApp({
+      store,
+      sessionSecret,
+      gamePageRoutes: {
+        cacheTtlMs: 0,
+        gamesStore: null,
+        githubClient,
+        getRepoPublishedCatalogEntry: async (slug) => (slug === 'neon-courier' ? entry : null),
+      },
+    });
+    apps.push(app);
+
+    expect(await store.getPublication('neon-courier')).toBeNull();
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
+    const served = await landing(app, `?v=${sha(LANDING)}`);
+    expect(served.statusCode).toBe(200);
+    expect(served.body).toBe(withGameLandingBootstrap(LANDING));
+  });
+
+  it('asks again for games approved under the per-file model', async () => {
+    const store = new InMemoryStore();
+    await publish(store);
+    store.seedLandingPagesDocument({
+      pages: { 'neon-courier': { sha256: sha(LANDING), updatedAt: AT, updatedBy: 'g:operator' } },
+    });
+    const app = await appWith(store, { landing: LANDING });
+
+    expect((await page(app)).landing).toBeUndefined();
+    expect((await landing(app)).statusCode).toBe(404);
+    const config = await store.getLandingPagesConfig();
+    expect(config.pages).toEqual({});
+    expect(config.legacySlugs).toEqual(['neon-courier']);
+
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
+    const after = await store.getLandingPagesConfig();
+    expect(after.legacySlugs ?? []).toEqual([]);
+    expect(after.version).toBe(2);
   });
 });

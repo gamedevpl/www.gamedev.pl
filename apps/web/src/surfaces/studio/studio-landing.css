@@ -14,13 +14,27 @@
   color: var(--warning, #ffb454);
 }
 
-/* Scaled-down 16:10 view of the landing as visitors get it. */
-.studio-landing-frame {
+/* A 1280x800 layout scaled into the rail, so nothing is cropped. */
+.studio-landing-thumb {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
+  overflow: hidden;
   border: 1px solid var(--panel-border);
   border-radius: 6px;
   background: #000;
+}
+
+.studio-landing-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  max-width: none;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
 .studio-landing-open {

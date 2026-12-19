@@ -183,7 +183,7 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
-        {(page.landing || (isOwner && previewVersion !== null)) && showDetails ? (
+        {(page.landing || (user && previewVersion !== null)) && showDetails ? (
           <p className="game-page-videos">
             <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
               {t('gamePage.backToLanding')}
@@ -320,7 +320,8 @@ export function GamePage({
 
   // The default page shows until the landing says it is ready.
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const preview = isOwner && previewVersion !== null && !showDetails;
+  // Members preview; the API refuses anyone else, and the default page stays.
+  const preview = Boolean(user) && previewVersion !== null && !showDetails;
   const landingSrc = preview
     ? gameLandingPreviewSrc(slug, previewVersion, language)
     : page.landing && !showDetails

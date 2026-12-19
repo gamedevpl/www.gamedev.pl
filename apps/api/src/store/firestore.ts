@@ -39,7 +39,7 @@ import type {
 import type { PushSubscriptionRecord, StoredNotification } from './records/notifications.js';
 import type { EditorDraftRecord, GameSaveRecord, PlayAffinityRecord, WorldEntryRecord } from './records/player-data.js';
 import type { CreationLimits, FeaturedPoolConfig, PublicPlayConfig, UsageCounters } from './records/quota.js';
-import type { LandingPagesConfig } from './records/landing-pages.js';
+import type { LandingPagesChange, LandingPagesConfig } from './records/landing-pages.js';
 import type {
   AssessmentResolution,
   GameAssessment,
@@ -1015,6 +1015,10 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
 
   async setLandingPage(slug: string, allowed: boolean, updatedBy: string): Promise<LandingPagesConfig> {
     return this.quotaStore.setLandingPage(slug, allowed, updatedBy);
+  }
+
+  async updateLandingPages(change: LandingPagesChange, updatedBy: string): Promise<LandingPagesConfig> {
+    return this.quotaStore.updateLandingPages(change, updatedBy);
   }
 
   async getGlobalSubmissionCount(dateStr: string): Promise<number> {

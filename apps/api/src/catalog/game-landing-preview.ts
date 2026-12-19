@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   GAME_LANDING_CSP_HEADER,
   GAME_LANDING_SOURCE_FILE,
+  gameLandingProblem,
   withGameLandingBootstrap,
   type GameLandingStatus,
 } from '@gamedevpl/contract';
@@ -19,6 +20,8 @@ export interface GameLandingPreviewOptions {
   gamesStore: GamesStore | null;
   isAllowed: (slug: string) => Promise<boolean>;
   publishedVersion: (slug: string) => Promise<string | undefined>;
+  // Owner's handle on the public page, for the preview link.
+  pageHandle?: (slug: string) => Promise<string | null>;
 }
 
 // Members only: landing status, and any build's landing before release.
@@ -49,12 +52,14 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
   app.get('/api/games/:slug/landing/status', async (request, reply) => {
     const slug = await memberSlug(request, reply);
     if (!slug) return reply;
-    const [allowed, publishedVersion, latest] = await Promise.all([
+    const [allowed, publishedVersion, latest, handle] = await Promise.all([
       options.isAllowed(slug),
       options.publishedVersion(slug),
       latestLandingBuild(slug),
+      options.pageHandle?.(slug).catch(() => null) ?? null,
     ]);
-    const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest };
+    const pagePath = handle ? `/${encodeURIComponent(handle)}/${slug}` : null;
+    const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
     return reply.header('cache-control', 'private, no-store').send(status);
   });
 
@@ -65,7 +70,8 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
     let version = typeof requested === 'string' && VERSION_PATTERN.test(requested) ? requested : null;
     if (!version || version === 'latest') version = (await latestLandingBuild(slug))?.version ?? null;
     const html = version && gamesStore ? await gamesStore.getSourceFile(slug, version, GAME_LANDING_SOURCE_FILE) : null;
-    if (!html) return reply.status(404).send({ error: 'not_found' });
+    // Same check as the public read.
+    if (!html || gameLandingProblem(html)) return reply.status(404).send({ error: 'not_found' });
     return reply
       .header('content-type', 'text/html; charset=utf-8')
       .header('content-security-policy', GAME_LANDING_CSP_HEADER)

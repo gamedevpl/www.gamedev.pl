@@ -1,11 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX, type GameLandingStatus } from '@gamedevpl/contract';
-import { useAuth } from '../../AuthContext.js';
-import { gamePath } from '../../core/router.js';
 import { fetchLandingStatus, gameLandingPreviewSrc } from '../../landingMessage.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import './studio-landing.css';
+
+// Thumbnail: laid out at laptop size, then scaled down.
+const FRAME_WIDTH = 1280;
+const FRAME_HEIGHT = 800;
+
+function ScaledLandingFrame({ src, title }: { src: string; title: string }): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.25);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const sync = () => {
+      if (element.clientWidth > 0) setScale(element.clientWidth / FRAME_WIDTH);
+    };
+    sync();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="studio-landing-thumb">
+      <iframe
+        className="studio-landing-frame"
+        title={title}
+        // Never add allow-same-origin: docs/security-model.md.
+        sandbox={GAME_LANDING_SANDBOX}
+        src={src}
+        width={FRAME_WIDTH}
+        height={FRAME_HEIGHT}
+        tabIndex={-1}
+        style={{ transform: `scale(${scale})` }}
+      />
+    </div>
+  );
+}
 
 // Landing pane: allowlist, what visitors see, newest build's preview.
 export function StudioLandingPanel({
@@ -19,7 +52,6 @@ export function StudioLandingPanel({
   onNavigate?: (path: string) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
   const [status, setStatus] = useState<GameLandingStatus | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -41,9 +73,10 @@ export function StudioLandingPanel({
 
   const language = i18n.resolvedLanguage ?? i18n.language;
   const latest = status.latest;
+  // Owner's address; an editor's handle would be wrong.
   const pageHref =
-    latest && live && user?.handle
-      ? `${gamePath(user.handle, slug)}?landing=preview&version=${encodeURIComponent(latest.version)}`
+    latest && live && status.pagePath
+      ? `${status.pagePath}?landing=preview&version=${encodeURIComponent(latest.version)}`
       : null;
 
   return (
@@ -55,11 +88,8 @@ export function StudioLandingPanel({
       <p>{t(status.published ? 'studioPanel.landing.live' : 'studioPanel.landing.notLive')}</p>
       <p>{latest ? t('studioPanel.landing.latest', { version: latest.version }) : t('studioPanel.landing.none')}</p>
       {latest ? (
-        <iframe
-          className="studio-landing-frame"
+        <ScaledLandingFrame
           title={t('studioPanel.landing.frameTitle')}
-          // Never add allow-same-origin: docs/security-model.md.
-          sandbox={GAME_LANDING_SANDBOX}
           src={gameLandingPreviewSrc(slug, latest.version, language)}
         />
       ) : null}

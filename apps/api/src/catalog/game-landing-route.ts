@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { GAME_LANDING_CSP_HEADER, GAME_LANDING_MAX_BYTES, withGameLandingBootstrap } from '@gamedevpl/contract';
+import { GAME_LANDING_CSP_HEADER, gameLandingProblem, withGameLandingBootstrap } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import { registerGameLandingPreview } from './game-landing-preview.js';
@@ -16,6 +16,7 @@ export interface GameLandingRouteOptions {
   readPublishedLanding: (slug: string) => Promise<string | null>;
   // Builds' sources, for members' previews.
   gamesStore?: GamesStore | null;
+  pageHandle?: (slug: string) => Promise<string | null>;
 }
 
 export interface GameLandingRouteHandle {
@@ -50,9 +51,8 @@ export function registerGameLandingRoute(
     const cached = published.get(slug);
     if (cached && cached.expiresAt > now()) return cached.value;
     const html = await options.readPublishedLanding(slug);
-    const bytes = html === null ? 0 : Buffer.byteLength(html);
     const value =
-      html && bytes <= GAME_LANDING_MAX_BYTES && /^\s*<!doctype html/i.test(html)
+      html !== null && !gameLandingProblem(html)
         ? { html, sha256: createHash('sha256').update(html).digest('hex') }
         : null;
     if (published.size >= 200) published.clear();
@@ -94,6 +94,7 @@ export function registerGameLandingRoute(
     gamesStore: options.gamesStore ?? null,
     isAllowed: async (slug) => (await allowedSlugs()).has(slug),
     publishedVersion: approvedVersion,
+    ...(options.pageHandle ? { pageHandle: options.pageHandle } : {}),
   });
 
   return {

@@ -9,12 +9,15 @@ its creator wants (animated scenes from the game, store badges, a section for pa
 A landing ships with the game. The creator puts `LANDING.html` next to `index.html` in the
 game folder, and `npm run submit` delivers it with the other sources. It is one HTML file:
 everything inline (images as `data:` URIs), nothing loaded from the network
-(`connect-src 'none'`, no remote images, media or frames). Limit: 4 MiB, and it counts
-toward the delivery byte budget.
+(`connect-src 'none'`, no remote images, media or frames). It must start with
+`<!doctype html>` and stay within 4 MiB; it also counts toward the delivery byte budget.
+One check, `gameLandingProblem` in the contract, decides this for delivery, preview and the
+public page alike, so a preview never shows a file the public page would refuse.
 
 Showing it needs an operator. The allowlist is the ops config document
-`opsConfig/landingPages` (`{ pages: { <slug>: { updatedAt, updatedBy } } }`), written only
-from the operator console in the private ops repo. It names games, not bytes:
+`opsConfig/landingPages`
+(`{ version: 2, revision, pages: { <slug>: { updatedAt, updatedBy } } }`), written only from
+the operator console in the private ops repo. It names games, not bytes:
 
 1. A game that is not on the list never shows its `LANDING.html`, even if it delivers one.
 2. For a game on the list, the site serves `LANDING.html` from the currently published
@@ -24,22 +27,32 @@ from the operator console in the private ops repo. It names games, not bytes:
    frozen into the page cache). If the read fails, no landing shows. Removing the slug brings
    the default page back within a minute; the published document is cached for 60 s.
 
-A delivery that carries `LANDING.html` for a game off the list is refused at upload
-(`assertLandingDeliverable`), so a creator learns at submit time rather than wondering why
-the page never changes.
+Writes are explicit allows and removals (`updateLandingPages`), applied in one transaction
+that bumps `revision`. The console sends the revision it loaded; a stale one is refused with
+a conflict (409), so an old tab can never re-add a game someone withdrew meanwhile.
+
+A document without `version: 2`, or a row with `sha256`, comes from the first design, where an
+allow named one file's bytes. Those rows grant nothing and are reported as `legacySlugs`; the
+operator allows such a game again on purpose, which drops the old row.
+
+A delivery that carries `LANDING.html` for a game off the list, or one the check above
+refuses, is rejected at upload (`assertLandingDeliverable`) with the reason, so a creator
+learns at submit time rather than wondering why the page never changes.
 
 ## Previews for members
 
 Members of the game see a landing before visitors do:
 
-- `GET /api/games/:slug/landing/status` reports `{ allowed, published, latest }`, where
-  `latest` is the newest build that carries `LANDING.html`.
+- `GET /api/games/:slug/landing/status` reports `{ allowed, published, latest, pagePath }`,
+  where `latest` is the newest build that carries `LANDING.html` and `pagePath` is the game's
+  address under its owner's handle.
 - `GET /api/games/:slug/landing/preview?version=<v|latest>&lang=` serves that build's file with
   the same CSP and bootstrap, `no-store`. Everyone else gets 404.
-- `/:handle/:slug?landing=preview[&version=<v>]` shows the owner that preview on the real page,
-  with a "preview" mark in the bar. Visitors never see it.
-- Studio has a Landing pane in the details rail (status, a small preview, a link to the real
-  address), and the build list marks builds that carry a landing.
+- `/:handle/:slug?landing=preview[&version=<v>]` shows any signed-in member (owner or
+  editor) that preview on the real page, with a "preview" mark in the bar. The page asks the
+  preview API; for anyone else it 404s and the default page stays.
+- Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
+  scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
 ## How it is served
 

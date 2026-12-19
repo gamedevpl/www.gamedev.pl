@@ -114,6 +114,10 @@ export async function registerGamePageRoutes(
     ttlMs: cacheTtlMs,
     now,
     readPublishedLanding: options.readPublishedLanding ?? readPublishedLanding,
+    pageHandle: async (slug) => {
+      const page = await cachedGamePage(slug);
+      return page?.creator?.handle ?? page?.entry.creatorHandle ?? null;
+    },
   });
 
   // The published version's LANDING.html, store lane first, like the page itself.

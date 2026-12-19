@@ -16,6 +16,7 @@ import {
   type CatalogScreenshot,
   type CatalogSensing,
   type CatalogWorld,
+  GAME_LANDING_SOURCE_FILE,
 } from '@gamedevpl/contract';
 import { rememberBounded } from '../platform/bounded-map.js';
 import { parseOptionalEffort } from './catalog-effort.js';
@@ -176,7 +177,14 @@ const MAX_SOURCE_GRAPH_BYTES = SOURCE_GRAPH_BUDGET_BYTES;
 const GAME_KIT_MODULE_ENTRIES = GAME_KIT_VERTICAL_ENTRIES;
 
 /** What `getGameFile` will read. Declarations and manifests, never media; publish.ts is read for its presence. */
-const GAME_FILE_READS = new Set(['GAME.json', 'SPEC.md', 'EDITOR.json', 'AGENT.json', 'publish.ts']);
+const GAME_FILE_READS = new Set([
+  'GAME.json',
+  'SPEC.md',
+  'EDITOR.json',
+  'AGENT.json',
+  'publish.ts',
+  GAME_LANDING_SOURCE_FILE,
+]);
 
 // Malformed or missing means "declares none".
 const HIDDEN_FIELDS_CAP = 64;

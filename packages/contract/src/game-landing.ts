@@ -21,10 +21,23 @@ export interface GameLandingStatus {
   published: boolean;
   // Newest build that carries LANDING.html.
   latest: { version: string; createdAt: string } | null;
+  // Public address under the owner's handle, or null.
+  pagePath: string | null;
 }
 
 // Ceiling for one landing document.
 export const GAME_LANDING_MAX_BYTES = 4 * 1024 * 1024;
+
+// Why a landing never shows; delivery, preview and serving share it.
+export function gameLandingProblem(html: string): string | null {
+  const bytes = new TextEncoder().encode(html).byteLength;
+  if (bytes > GAME_LANDING_MAX_BYTES) {
+    const mib = (n: number) => `${(n / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MiB`;
+    return `it is ${mib(bytes)} (${bytes} bytes), over the ${mib(GAME_LANDING_MAX_BYTES)} limit`;
+  }
+  if (!/^\s*<!doctype html\b/i.test(html)) return 'it must start with <!doctype html>';
+  return null;
+}
 
 // Messages a landing posts to the page around it.
 export const GAME_LANDING_MESSAGE_SOURCE = 'gamedev-landing';

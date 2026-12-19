@@ -170,6 +170,7 @@ export {
   GAME_LANDING_SANDBOX,
   GAME_LANDING_SOURCE_FILE,
   gameLandingPortOffer,
+  gameLandingProblem,
   parseGameLandingMessage,
   withGameLandingBootstrap,
   type GameLandingMessage,

@@ -324,10 +324,18 @@ describe('GamePage with a custom landing', () => {
     expect(container.querySelector('[data-testid="game-landing-preview"]')).not.toBeNull();
   });
 
-  it('ignores ?landing=preview for anyone but the owner', async () => {
+  it('ignores ?landing=preview for a guest', async () => {
+    window.history.replaceState(null, '', '/nightshift/neon-courier?landing=preview');
+    authUser = null;
+    await renderPage();
+    expect(landingFrame()).toBeNull();
+  });
+
+  it('lets the preview API decide for any signed-in visitor, keeping the default page meanwhile', async () => {
     window.history.replaceState(null, '', '/nightshift/neon-courier?landing=preview');
     authUser = { uid: 'g:other', handle: 'someone' };
     await renderPage();
-    expect(landingFrame()).toBeNull();
+    expect(landingFrame()?.getAttribute('src')).toContain('/landing/preview?version=latest');
+    expect(container.querySelector('.game-page-description')).not.toBeNull();
   });
 });
