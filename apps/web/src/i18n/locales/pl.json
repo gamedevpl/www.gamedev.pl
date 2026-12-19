@@ -2264,7 +2264,10 @@
     "source": "Kod źródłowy",
     "screenshots": "Zrzuty ekranu",
     "viewScreenshot": "Pokaż zrzut ekranu {{number}}",
-    "breadcrumbAria": "Położenie gry"
+    "breadcrumbAria": "Położenie gry",
+    "landingFrameTitle": "{{title}} — strona gry",
+    "details": "Szczegóły gry",
+    "backToLanding": "Wróć do strony gry"
   },
   "propose": {
     "action": "Zaproponuj zmianę",

@@ -7,6 +7,7 @@ import { fetchGamePage, type GamePage as GamePageData } from './gamePageApi.js';
 import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
 import { EmbedCodeButton } from './EmbedCodeButton.js';
+import { GameLanding } from './GameLanding.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
@@ -57,6 +58,10 @@ export function GamePage({
   const [state, setState] = useState<LoadState>('loading');
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedScreenshotFile, setSelectedScreenshotFile] = useState<string | null>(null);
+  // `?view=details` keeps the default page reachable under a custom landing.
+  const [showDetails, setShowDetails] = useState(
+    () => new URLSearchParams(window.location.search).get('view') === 'details',
+  );
 
   const playGated = privateBeta && !user;
   // Promotional games play anonymously via the public permalink.
@@ -144,6 +149,33 @@ export function GamePage({
 
   const playTogether = () => onPlayTogether?.(entry, arrivalVia);
 
+  const setDetailsView = (details: boolean) => {
+    setShowDetails(details);
+    const url = new URL(window.location.href);
+    if (details) url.searchParams.set('view', 'details');
+    else url.searchParams.delete('view');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    window.scrollTo(0, 0);
+  };
+
+  if (page.landing && !showDetails) {
+    return (
+      <>
+        <GameLanding
+          slug={slug}
+          title={entry.title}
+          version={page.landing.version}
+          studioHref={isOwner ? studioHref : null}
+          onPlay={play}
+          onPlayTogether={entry.multiplayer ? playTogether : null}
+          onNavigate={onNavigate}
+          onShowDetails={() => setDetailsView(true)}
+        />
+        <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+      </>
+    );
+  }
+
   return (
     <article className="game-page">
       <header className="game-page-header">
@@ -162,6 +194,13 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
+        {page.landing ? (
+          <p className="game-page-videos">
+            <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
+              {t('gamePage.backToLanding')}
+            </a>
+          </p>
+        ) : null}
         {description ? <p className="game-page-description">{description}</p> : null}
         {social ? (
           <p className="game-page-videos">

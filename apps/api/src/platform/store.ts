@@ -98,6 +98,7 @@ import { isStudioOrigin } from '../store/records/build-log.js';
 export { isStudioOrigin };
 import type { CreationLimits, PublicPlayConfig, FeaturedPoolConfig, UsageCounters } from '../store/records/quota.js';
 export type { CreationLimits, PublicPlayConfig, FeaturedPoolConfig, UsageCounters };
+export type { LandingPageEntry, LandingPagesConfig } from '../store/records/landing-pages.js';
 import type { QuotaStore } from '../store/slices/quota.js';
 export type { QuotaStore };
 import type { GlobalQuotaStore } from '../store/slices/quota-global.js';

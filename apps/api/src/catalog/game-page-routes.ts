@@ -18,6 +18,8 @@ import type { Store } from '../platform/store.js';
 import { isPublished } from '../platform/publication-state.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
 import { isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
+import type { LandingStore } from '../platform/landing-store.js';
+import { registerGameLandingRoute } from './game-landing-route.js';
 import { parseGamePublisher } from './game-publisher.js';
 
 export { extractManifestDescription, extractSpecDescription, type LocalizedGameDescription };
@@ -46,6 +48,8 @@ export interface GamePageResponse {
   localizedDescription?: LocalizedGameDescription;
   /** Legal publisher declared in GAME.json, as on the play page. */
   publisher?: GamePublisherIdentity;
+  // Operator-approved custom landing; version is its sha256.
+  landing?: { version: string };
 }
 
 export interface GamePageRoutesOptions {
@@ -57,6 +61,8 @@ export interface GamePageRoutesOptions {
   publishedRef?: string;
   now?: () => number;
   cacheTtlMs?: number;
+  // Absent: no game shows a custom landing.
+  landingStore?: LandingStore | null;
 }
 
 export interface GamePageRoutesHandle {
@@ -74,6 +80,16 @@ export async function registerGamePageRoutes(
   const cacheTtlMs = options.cacheTtlMs ?? 60_000;
   const cache = new Map<string, { value: GamePageResponse; expiresAt: number }>();
 
+  async function cachedGamePage(slug: string): Promise<GamePageResponse | null> {
+    const cached = cache.get(slug);
+    if (cached && cached.expiresAt > now()) return cached.value;
+    const body = await buildGamePage(slug);
+    if (!body) return null;
+    if (cache.size >= 500) cache.clear();
+    cache.set(slug, { value: body, expiresAt: now() + cacheTtlMs });
+    return body;
+  }
+
   app.get('/api/games/:slug/page', async (request, reply) => {
     const params = SlugParamsSchema.safeParse(request.params);
     if (!params.success || !SLUG_PATTERN.test(params.data.slug)) {
@@ -81,19 +97,22 @@ export async function registerGamePageRoutes(
     }
     const slug = params.data.slug;
 
-    const cached = cache.get(slug);
-    if (cached && cached.expiresAt > now()) return reply.send(cached.value);
-
     try {
-      const body = await buildGamePage(slug);
+      const body = await cachedGamePage(slug);
       if (!body) return reply.status(404).send({ error: 'not_found' });
-      if (cache.size >= 500) cache.clear();
-      cache.set(slug, { value: body, expiresAt: now() + cacheTtlMs });
       return reply.send(body);
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to build game page');
       return reply.status(502).send({ error: 'failed to load game page' });
     }
+  });
+
+  const landings = registerGameLandingRoute(app, {
+    store,
+    landingStore: options.landingStore ?? null,
+    ttlMs: cacheTtlMs,
+    now,
+    isPublished: async (slug) => (await cachedGamePage(slug)) !== null,
   });
 
   async function buildGamePage(slug: string): Promise<GamePageResponse | null> {
@@ -146,6 +165,7 @@ export async function registerGamePageRoutes(
       : (creator?.handle ?? entry.creatorHandle ?? PLATFORM_HANDLE);
     const platformAuthored = resolvedHandle === PLATFORM_HANDLE;
     const publisher = parseGamePublisher(gameJson);
+    const landingVersion = await landings.approvedVersion(slug);
 
     return {
       entry: {
@@ -158,8 +178,14 @@ export async function registerGamePageRoutes(
       platformAuthored,
       ...resolveGamePageDescriptions(specMd, gameJson),
       ...(publisher ? { publisher } : {}),
+      ...(landingVersion ? { landing: { version: landingVersion } } : {}),
     };
   }
 
-  return { invalidateGameCache: (slug) => cache.delete(slug) };
+  return {
+    invalidateGameCache: (slug) => {
+      cache.delete(slug);
+      landings.forget();
+    },
+  };
 }

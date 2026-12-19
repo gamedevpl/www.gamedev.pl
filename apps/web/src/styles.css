@@ -8207,6 +8207,43 @@ button.builder-mode-selector:disabled {
 }
 
 /* —— Published game page —— */
+/* An operator-approved custom landing: the frame is the page, below the site header. */
+.game-landing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game-landing-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.game-landing-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - var(--game-landing-offset, 72px));
+  min-height: 420px;
+  border: 0;
+  background: #000;
+}
+
+.game-landing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem clamp(0.75rem, 3vw, 1.75rem);
+}
+
 .game-page {
   width: min(1080px, calc(100% - 2rem));
   margin: 0 auto;

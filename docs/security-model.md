@@ -46,6 +46,17 @@ snapshot/restore waits are bound to their initiating document; late replies cann
 a replacement. Navigation still retires sensing, microphone, presence and zone resources.
 The iframe sandbox remains `allow-scripts allow-pointer-lock` without `allow-same-origin`.
 
+#### Custom game landings
+
+An operator may approve one HTML document per game to replace its default page at
+`/:handle/:slug` ([`game-landings.md`](./game-landings.md)). It is treated like game code:
+it renders in an iframe with `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"`,
+never `allow-same-origin` or top navigation, and the response repeats that sandbox in its own
+CSP header with `connect-src 'none'`, so opening the URL directly is just as isolated. The
+shell acts only on the few `gamedev-landing` messages `parseGameLandingMessage` accepts (play,
+details, a same-site path). The approval names the document's sha256, and the server refuses
+stored bytes that do not hash to it.
+
 A sandbox cannot stop a frame from navigating itself, and the game document's own CSP has
 no directive that covers its own navigation. The shell's enforced `frame-src`
 (`SHELL_FRAME_SRC` in `@gamedevpl/contract`) does: the embedder's policy is checked for every
@@ -303,6 +314,8 @@ credentials operated by gamedev.pl. Historical details are available in Git hist
 ## Non-negotiable invariants
 
 - Games render only in `sandbox="allow-scripts allow-pointer-lock"` without `allow-same-origin`.
+- Custom game landings render only in `GAME_LANDING_SANDBOX`, which never gains
+  `allow-same-origin` or `allow-top-navigation`, and only when an operator approved their exact bytes.
 - HTML documents served by the app carry `frame-ancestors 'none'` / `X-Frame-Options: DENY`
   unless the route wrote its own CSP or is a play permalink (`frame-ancestors *`, and the
   SPA shows an interstitial rather than the game); the game iframe's sandbox is never
