@@ -8257,6 +8257,16 @@ button.builder-mode-selector:disabled {
   padding: 0.35rem clamp(0.75rem, 3vw, 1.75rem);
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-landing-bar {
+    padding-block: 0.15rem;
+  }
+
+  .game-landing-frame {
+    min-height: 0;
+  }
+}
+
 .game-page {
   width: min(1080px, calc(100% - 2rem));
   margin: 0 auto;
