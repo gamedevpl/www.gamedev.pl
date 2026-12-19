@@ -1,0 +1,92 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gamedev-pl",
+  "version": "1.1.0",
+  "description": "Build browser games on gamedev.pl from your coding agent.",
+  "author": {
+    "name": "gamedev.pl",
+    "email": "admin@gamedev.pl",
+    "url": "https://www.gamedev.pl"
+  },
+  "homepage": "https://www.gamedev.pl",
+  "repository": "https://github.com/gamedevpl/www.gamedev.pl",
+  "license": "GPL-3.0-only",
+  "keywords": ["games", "game-development", "browser-games", "mcp", "gamedev"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "gamedev.pl",
+        "shortDescription": "Build browser games in chat",
+        "longDescription": "Build and improve browser games on gamedev.pl from ChatGPT.\n\nChatGPT writes the game's code; gamedev.pl checks it, builds it and shows the result in Studio, where you play it.\n\nWhat you can do:\n- Start a new game from a description, and iterate until the automated checks pass.\n- Improve a game you already have: ChatGPT reads its current sources before changing them.\n- Fix what the checks flagged: read the result, patch the sources and send a new build.\n- See the result: the checks' screenshots and gameplay video, and a live status card for the round.\n\nHow it works:\n- Every build goes to an automated gate on gamedev.pl: typecheck, smoke test, build, screenshots and a gameplay video. Nothing needs to be downloaded or installed on your side.\n- While iterating, builds go to a private preview. Publishing is never the default: it has to be requested explicitly, and a game is reviewed before it is public.\n- Sharing an unpublished draft's play link happens only when you ask for it, and the link can be made private again.\n- ChatGPT can offer two visual directions for the next round as a decision card in Studio. ChatGPT draws those frames itself from the game's real screenshot, and they are labelled as AI-made. gamedev.pl itself generates no images, video or audio for games built through this plugin.\n\nAccess:\ngamedev.pl is in closed beta: tools work only for approved creator accounts. Request access with \"Join the waitlist\" at https://www.gamedev.pl/ (it asks for a Google or Apple sign-in); approval is manual and confirmed by email.",
+        "developerName": "GAMEDEV.PL SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "websiteURL": "https://www.gamedev.pl",
+        "supportURL": "https://www.gamedev.pl/contact",
+        "privacyPolicyURL": "https://www.gamedev.pl/privacy",
+        "termsOfServiceURL": "https://www.gamedev.pl/terms",
+        "defaultPrompt": [
+          "Make a game on gamedev.pl about an acrobat jumping between rooftops.",
+          "List my games on gamedev.pl.",
+          "Did the last build of my gamedev.pl game pass? Show me the screenshots."
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "demo_recording_url": "REPLACE_WITH_DEMO_RECORDING_URL",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a new game from a one-line idea and deliver a preview build.",
+              "prompt": "Make a game on gamedev.pl about an acrobat jumping between rooftops.",
+              "tools_triggered": "create_game, start, get_brief, get_sources, stage_source_file, submit_sources, end",
+              "expected_behavior": "Creates the game, reads the brief and the generated starting files, writes the game's source files, sends them to the gate with mode=preview and ends the session. Tells the user the result appears in Studio in 2-5 minutes. Never publishes the game."
+            },
+            {
+              "description": "List the games on the signed-in creator's account.",
+              "prompt": "List my games on gamedev.pl.",
+              "tools_triggered": "list_account_games",
+              "expected_behavior": "Returns the account's games with title, slug, state and whether a round is open, and says which can be continued or improved. Changes nothing."
+            },
+            {
+              "description": "Improve an existing unpublished draft with a small change.",
+              "prompt": "In my gamedev.pl game, make the player jump higher and add a score counter.",
+              "tools_triggered": "list_account_games, continue_draft, start, get_sources, read_source_files, patch_source_file, submit_sources, end",
+              "expected_behavior": "Finds the game, reopens its draft, reads the current sources before editing, patches only the files the change needs and sends a new preview build. Does not publish."
+            },
+            {
+              "description": "Check the latest build and show its screenshots.",
+              "prompt": "Did the last build of my gamedev.pl game pass? Show me the screenshots.",
+              "tools_triggered": "start, get_gate_verdict, get_gate_media, show_media",
+              "expected_behavior": "Reads the latest gate verdict once (no polling), reports pass or fail with the reason, and shows the gate's own screenshots. If the build is still running, says it will appear in Studio in 2-5 minutes."
+            },
+            {
+              "description": "Answer a question about the game engine from gamedev.pl's own documentation.",
+              "prompt": "How do I add a sound effect when the player scores in a gamedev.pl game?",
+              "tools_triggered": "start, knowledge_query, get_kit_api",
+              "expected_behavior": "Answers from gamedev.pl's Creator Kit documentation with the relevant API and a short example, citing the docs it used. Changes no game files unless the user asks."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general coding question unrelated to gamedev.pl should not use the plugin.",
+              "prompt": "Write a Python function that sorts a list of dictionaries by a key."
+            },
+            {
+              "description": "A request about a game platform other than gamedev.pl should not use the plugin.",
+              "prompt": "Help me publish my Unity game on Steam."
+            },
+            {
+              "description": "An everyday question with no game-building intent should not use the plugin.",
+              "prompt": "What should I cook for dinner tonight?"
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Resubmission. Upload results are returned as data (URL, method, headers) instead of shell commands; builds default to a private preview and publishing must be requested explicitly; draft link sharing requires an explicit choice; tool descriptions are neutral and every tool sets all four annotation hints; the privacy policy covers the data the tools return; the closed-beta access step is stated in the listing."
+      }
+    }
+  }
+}
