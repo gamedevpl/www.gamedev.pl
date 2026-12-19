@@ -248,7 +248,7 @@ export function createSeedTools(deps: SeedToolsDeps): Record<string, SeedToolEnt
       description:
         'Ask a natural-language question about GameKit, EditorKit, the allowlisted example games, or platform ' +
         'docs/process — for capability and "how do I…" questions that get_kit_api and the kit browse tools do ' +
-        "not cover. Answers a question web search cannot: this platform's docs are not public. " +
+        "not cover. Searches gamedev.pl's own documentation, which is not published on the web. " +
         'mode=answer (default) synthesizes prose with citations; it can fall back to raw chunks ' +
         '(fallback:true) when no answer could be generated even though relevant content exists — treat that ' +
         'the same as a normal chunks response. mode=chunks returns raw retrieved excerpts only, for ' +

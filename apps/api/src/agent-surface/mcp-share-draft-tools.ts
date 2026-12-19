@@ -11,11 +11,12 @@ import {
   type ToolResult,
 } from './mcp-tool-support.js';
 
+// Shared links let anyone outside the account play the draft.
 const WRITES = {
   readOnlyHint: false,
   destructiveHint: false,
   idempotentHint: true,
-  openWorldHint: false,
+  openWorldHint: true,
 } as const;
 
 interface AuthedRoundJob {

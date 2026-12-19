@@ -5,7 +5,7 @@ Derived from `apps/api/src/agent-surface/mcp-server.ts`, so the tool list and an
 server's, not a transcription.
 
 Covers exactly the tools `tools/list` advertises (`MCP_VISIBLE_TOOLS`), in the order the
-server lists them, plus the two app-only tools an MCP Apps client also sees (marked as such). Tools that exist only for REST compatibility and are never advertised
+server lists them. Tools that exist only for REST compatibility and are never advertised
 to a model (`MCP_UNADVERTISED_TOOLS`) are deliberately absent — the review sees only the
 advertised surface.
 
@@ -946,38 +946,10 @@ Additive: sharing opens an existing link to visitors who did not already have ow
 Calling it again with the same shared value leaves the draft in the same shared or unshared state.
 ```
 
-**Open World: False**
+**Open World: True**
 
 ```
-Calls only the gamedev.pl API on our own domain. It performs no web access, contacts no third-party service, and accepts no URL or hostname as input, so the set of systems a call can reach is fixed by us at deploy time.
-```
-
-## `get_round_status`
-
-Advertised only to clients that declare the MCP Apps (`io.modelcontextprotocol/ui`) extension, marked app-only: the round card calls it, never the model.
-
-**Read Only: True**
-
-```
-Returns the round's current phase and progress for the round view, and writes nothing.
-```
-
-**Destructive: False**
-
-```
-Read-only; polling status does not advance, alter or end the round.
-```
-
-**Idempotent: True**
-
-```
-Read-only: repeating the call returns the same data (or newer data of the same shape) and causes no additional effect.
-```
-
-**Open World: False**
-
-```
-Calls only the gamedev.pl API on our own domain. It performs no web access, contacts no third-party service, and accepts no URL or hostname as input, so the set of systems a call can reach is fixed by us at deploy time.
+Sharing opens the draft's play link to anyone who has the link, people outside the creator's account included, so the effect reaches beyond the caller. The call itself only changes the draft's access setting on gamedev.pl; it fetches nothing and contacts no third-party service.
 ```
 
 ## `get_gate_verdict`
@@ -1004,34 +976,6 @@ Read-only: repeating the call returns the same data (or newer data of the same s
 
 ```
 Calls only the gamedev.pl API on our own domain. It performs no web access, contacts no third-party service, and accepts no URL or hostname as input, so the set of systems a call can reach is fixed by us at deploy time.
-```
-
-## `get_round_media`
-
-Advertised only to clients that declare the MCP Apps (`io.modelcontextprotocol/ui`) extension, marked app-only: the round card calls it, never the model.
-
-**Read Only: True**
-
-```
-Returns the gate's frames for the round view and writes nothing.
-```
-
-**Destructive: False**
-
-```
-Read-only; retrieving media does not alter the delivery it belongs to.
-```
-
-**Idempotent: True**
-
-```
-Read-only: repeating the call returns the same data (or newer data of the same shape) and causes no additional effect.
-```
-
-**Open World: False**
-
-```
-Calls only the gamedev.pl API on our own domain. It performs no web access, contacts no third-party service, and accepts no URL or hostname as input, so the set of systems a call can reach is fixed by us at deploy time. Frames are returned as inline data by this server; the gameplay recording is a short-lived signed URL for our own storage bucket.
 ```
 
 ## `get_gate_media`
