@@ -18,11 +18,12 @@ function fail(message) {
 const args = process.argv.slice(2);
 const demoIndex = args.indexOf('--demo-url');
 const demoUrl = demoIndex >= 0 ? args[demoIndex + 1] : undefined;
-if (!demoUrl || !/^https:\/\//.test(demoUrl)) fail('pass --demo-url with the https link to the demo recording');
+if (demoIndex >= 0 && !/^https:\/\//.test(demoUrl ?? '')) fail('--demo-url must be an https link');
 
 const manifest = JSON.parse(readFileSync(join(here, 'plugin.json'), 'utf8'));
 const openai = manifest.extensions['com.openai'];
-openai.review.demo_recording_url = demoUrl;
+if (demoUrl) openai.review.demo_recording_url = demoUrl;
+else delete openai.review.demo_recording_url;
 
 // Limits from the OpenAI plugin submission docs.
 const ui = openai.interface;

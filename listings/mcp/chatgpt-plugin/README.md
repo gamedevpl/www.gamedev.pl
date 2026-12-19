@@ -17,8 +17,10 @@ OpenAI settings under `extensions["com.openai"]`, `mcp.json`, `skills/` and `ass
 node listings/mcp/chatgpt-plugin/build.mjs --demo-url https://<link-to-the-demo-recording>
 ```
 
-The ZIP lands in `listings/mcp/chatgpt-plugin/dist/` (ignored by git). The build refuses a
-missing demo link, a field over its length limit, or a test-case count other than 5 + 3.
+`--demo-url` is optional: without it the ZIP has no demo link, to be added on a later
+upload. The ZIP lands in `listings/mcp/chatgpt-plugin/dist/` (ignored by git). The build
+refuses a non-https demo link, a field over its length limit, or a test-case count other
+than 5 + 3.
 
 ## Not in the ZIP
 
