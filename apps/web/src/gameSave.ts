@@ -2,7 +2,7 @@ import { MAX_GAME_SAVE_BYTES } from '@gamedevpl/contract';
 import { useEffect, type MutableRefObject } from 'react';
 import { BRIDGE_NAMESPACE, PROTOCOL_VERSION } from './mp/protocol.js';
 import { deleteGameSave, fetchGameSave, putGameSave, SIGNED_OUT } from './gameSaveApi.js';
-import { accountSaveState, accountWriteAck, deviceSaveState, writeDeviceSave } from './gameSaveDevice.js';
+import { accountSaveState, deviceSaveState, retireDeviceSave, writeDeviceSave } from './gameSaveDevice.js';
 import { bindGameFrameReply, isFromGameFrame } from './frameMessage.js';
 
 /**
@@ -74,12 +74,20 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
     let cancelled = false;
     let writing = false;
     let onDevice = false;
-    // Newest unwritten value, per effect run: a shared ref could cross slugs.
-    // A clear is queued like a put, so no older write can resurrect it.
-    let pending:
-      | { data: string; version: number; reply: (payload: Record<string, unknown>) => void }
-      | { data: null; reply: (payload: Record<string, unknown>) => void }
-      | null = null;
+    let adoptedSnapshot: string | null = null;
+    // Keep only the newest queued write for this effect's slug.
+    type AccountWrite =
+      | { data: string; version: number; snapshot: string | null; reply: (payload: Record<string, unknown>) => void }
+      | { data: null; reply: (payload: Record<string, unknown>) => void };
+    let pending: AccountWrite | null = null;
+
+    async function persist(write: AccountWrite) {
+      if (write.data === null) return deleteGameSave(slug!);
+      await putGameSave(slug!, write.data, write.version);
+      if (write.snapshot === null) return;
+      retireDeviceSave(slug!, write.snapshot);
+      if (adoptedSnapshot === write.snapshot) adoptedSnapshot = null;
+    }
 
     function replyToDocument() {
       const reply = bindGameFrameReply(frameRef.current);
@@ -97,9 +105,8 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
           const next = pending;
           pending = null;
           try {
-            if (next.data === null) await deleteGameSave(slug!);
-            else await putGameSave(slug!, next.data, next.version);
-            next.reply(accountWriteAck(slug!));
+            await persist(next);
+            next.reply({ t: 'save:ack', ok: true });
           } catch (error) {
             if (next.data === null) {
               next.reply({ t: 'save:ack', ok: false, error: 'clear failed' });
@@ -129,9 +136,12 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
           const save = await fetchGameSave(slug!);
           if (cancelled) return;
           onDevice = save === SIGNED_OUT;
+          adoptedSnapshot = null;
           if (save === SIGNED_OUT) return postToGame(deviceSaveState(slug!));
-          // null: not a published game, so the game plays on without saving.
-          postToGame(save ? accountSaveState(slug!, save) : { t: 'save:state', available: false, retryable: false });
+          if (!save) return postToGame({ t: 'save:state', available: false, retryable: false });
+          const { state, snapshot } = accountSaveState(slug!, save);
+          adoptedSnapshot = snapshot;
+          postToGame(state);
         } catch {
           // A read that failed is also "no slot" as far as the game is concerned —
           // guessing optimistically here would let it write over a save we simply could
@@ -146,15 +156,13 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
       if (onDevice) return writeDeviceSave(slug!, message, postToGame);
 
       if (message.t === 'save:put') {
-        // `message.version` verbatim, with no fallback: the parser has already replaced
-        // an absent or nonsense version with 1, so a `||` here would only ever fire for
-        // an explicit version 0 — silently rewriting the one value a game stated plainly.
-        pending = { data: message.data, version: message.version, reply: postToGame };
+        pending = { data: message.data, version: message.version, snapshot: adoptedSnapshot, reply: postToGame };
         void drainWrites();
         return;
       }
 
       if (message.t === 'save:clear') {
+        adoptedSnapshot = null;
         pending = { data: null, reply: postToGame };
         void drainWrites();
       }
@@ -164,17 +172,11 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
     return () => {
       cancelled = true;
       window.removeEventListener('message', onMessage);
-      // Exiting the player is the most common way a session ends, and the module's own
-      // flush on `pagehide` has just handed us the last value. Send it: `keepalive` on
-      // the request means it completes even though this component is going away.
-      //
-      // Only when no drain is running. If one is, it owns `pending` and will send it in
-      // order; firing it here as well would race two writes for the same slot.
+      // A running drain owns the pending write and preserves ordering.
       const last = pending;
       if (last && !writing) {
         pending = null;
-        const send = last.data === null ? deleteGameSave(slug) : putGameSave(slug, last.data, last.version);
-        void send.catch(() => undefined);
+        void persist(last).catch(() => undefined);
       }
     };
   }, [frameRef, slug]);

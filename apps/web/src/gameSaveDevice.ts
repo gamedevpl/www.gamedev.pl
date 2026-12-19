@@ -4,13 +4,15 @@ const DEVICE_SAVE_PREFIX = 'gdp.save.';
 type Reply = (payload: Record<string, unknown>) => void;
 type DeviceWrite = { t: 'save:put'; data: string; version: number } | { t: 'save:clear' };
 
-function readDeviceSave(slug: string): { data: string; version: number } | null {
+function readDeviceSave(slug: string) {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(DEVICE_SAVE_PREFIX + slug) ?? 'null');
+    const snapshot = window.localStorage.getItem(DEVICE_SAVE_PREFIX + slug);
+    if (snapshot === null) return null;
+    const parsed: unknown = JSON.parse(snapshot);
     if (typeof parsed !== 'object' || parsed === null) return null;
     const { data, version } = parsed as { data?: unknown; version?: unknown };
     if (typeof data !== 'string') return null;
-    return { data, version: typeof version === 'number' && Number.isInteger(version) ? version : 1 };
+    return { data, version: typeof version === 'number' && Number.isInteger(version) ? version : 1, snapshot };
   } catch {
     return null;
   }
@@ -23,23 +25,23 @@ export function deviceSaveState(slug: string): Record<string, unknown> {
 }
 
 // An empty account slot adopts the browser save; next put migrates.
-export function accountSaveState(
-  slug: string,
-  save: { data: string | null; version: number },
-): Record<string, unknown> {
+export function accountSaveState(slug: string, save: { data: string | null; version: number }) {
   const device = save.data === null ? readDeviceSave(slug) : null;
   const chosen = device ?? save;
-  return { t: 'save:state', available: true, data: chosen.data, version: chosen.version };
+  return {
+    state: { t: 'save:state', available: true, data: chosen.data, version: chosen.version },
+    snapshot: device?.snapshot ?? null,
+  };
 }
 
-// The account write succeeded; retire the browser copy for good.
-export function accountWriteAck(slug: string): Record<string, unknown> {
+// Preserve another tab's writes while migration is in flight.
+export function retireDeviceSave(slug: string, snapshot: string): void {
   try {
-    window.localStorage.removeItem(DEVICE_SAVE_PREFIX + slug);
+    const key = DEVICE_SAVE_PREFIX + slug;
+    if (window.localStorage.getItem(key) === snapshot) window.localStorage.removeItem(key);
   } catch {
-    // Storage blocked: nothing was kept there to retire.
+    // Blocked storage must not turn a successful account write into an error.
   }
-  return { t: 'save:ack', ok: true };
 }
 
 // Applies a put or clear and acks it like the API path.

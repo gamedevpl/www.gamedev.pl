@@ -95,32 +95,94 @@ describe('useGameSaveBridge for a signed-out player', () => {
     expect(toGame[0]).toMatchObject({ t: 'save:state', available: true, data: '{"guest":1}', version: 3 });
   });
 
-  it('keeps an account save over a device save', async () => {
-    window.localStorage.setItem('gdp.save.crypt-delver', JSON.stringify({ data: '{"guest":1}', version: 3 }));
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ data: '{"acct":1}', version: 3 }),
-    } as Response);
-    const fromGame = mount();
+  const guestSlot = 'gdp.save.crypt-delver';
+  const guest = { data: '{"guest":1}', version: 3 };
+  const write = { t: 'save:put', data: '{"progress":2}', version: 3 };
+  const clear = { t: 'save:clear' };
+
+  function mockAccount(data: string | null) {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method ? new Response(null, { status: 204 }) : Response.json({ data, version: data === null ? 0 : 3 }),
+    );
+  }
+
+  it.each([
+    ['PUT', write],
+    ['DELETE', clear],
+  ] as const)('keeps a distinct guest save after an account %s and sign-out', async (method, message) => {
+    window.localStorage.setItem(guestSlot, JSON.stringify(guest));
+    mockAccount('{"acct":1}');
+    let fromGame = mount();
     fromGame({ t: 'save:hello', version: 3 });
     await settle();
     expect(toGame[0]).toMatchObject({ data: '{"acct":1}' });
+    fromGame(message);
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
+    expect(fetchMock.mock.calls.at(-1)?.[1]).toMatchObject({ method });
+
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    fromGame = mount();
+    fromGame({ t: 'save:hello', version: 3 });
+    await settle();
+    expect(toGame[0]).toMatchObject({ t: 'save:state', ...guest });
   });
 
-  it('retires the device save once the account accepts a write', async () => {
-    window.localStorage.setItem('gdp.save.crypt-delver', JSON.stringify({ data: '{"guest":1}', version: 3 }));
-    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
-      init?.method
-        ? ({ ok: true, status: 204, json: async () => ({}) } as Response)
-        : ({ ok: true, status: 200, json: async () => ({ data: null, version: 0 }) } as Response),
-    );
+  it('retires the adopted guest save only after a successful account PUT', async () => {
+    window.localStorage.setItem(guestSlot, JSON.stringify(guest));
+    mockAccount(null);
     const fromGame = mount();
     fromGame({ t: 'save:hello', version: 3 });
     await settle();
-    fromGame({ t: 'save:clear' });
+    expect(toGame[0]).toMatchObject(guest);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fromGame(write);
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: false });
+    expect(window.localStorage.getItem(guestSlot)).toBe(JSON.stringify(guest));
+
+    fromGame(write);
     await settle();
     expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
-    expect(window.localStorage.getItem('gdp.save.crypt-delver')).toBeNull();
+    expect(window.localStorage.getItem(guestSlot)).toBeNull();
+  });
+
+  it('preserves the guest save when an empty account clears instead of adopting it', async () => {
+    window.localStorage.setItem(guestSlot, JSON.stringify(guest));
+    mockAccount(null);
+    const fromGame = mount();
+    fromGame({ t: 'save:hello', version: 3 });
+    await settle();
+    expect(toGame[0]).toMatchObject(guest);
+    fromGame(clear);
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
+    fromGame(write);
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
+    expect(window.localStorage.getItem(guestSlot)).toBe(JSON.stringify(guest));
+  });
+
+  it('preserves a newer browser save written while migration is in flight', async () => {
+    window.localStorage.setItem(guestSlot, JSON.stringify(guest));
+    mockAccount(null);
+    const fromGame = mount();
+    fromGame({ t: 'save:hello', version: 3 });
+    await settle();
+    expect(toGame[0]).toMatchObject(guest);
+    let finish!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fromGame(write);
+    expect(fetchMock.mock.calls.at(-1)?.[1]).toMatchObject({ method: 'PUT' });
+    const newerGuest = JSON.stringify({ data: '{"guest":2}', version: 3 });
+    window.localStorage.setItem(guestSlot, newerGuest);
+    finish(new Response(null, { status: 204 }));
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
+    expect(window.localStorage.getItem(guestSlot)).toBe(newerGuest);
   });
 });
