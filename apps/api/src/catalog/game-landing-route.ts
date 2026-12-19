@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { GAME_LANDING_CSP_HEADER } from '@gamedevpl/contract';
+import { GAME_LANDING_CSP_HEADER, withGameLandingBootstrap } from '@gamedevpl/contract';
 import { landingSha256, type LandingStore } from '../platform/landing-store.js';
 import type { Store } from '../platform/store.js';
 
@@ -77,7 +77,7 @@ export function registerGameLandingRoute(
           // Short: a withdrawn landing must leave browsers within a minute.
           .header('cache-control', version === sha256 ? 'private, max-age=60' : 'private, no-cache')
           .header('x-robots-tag', 'noindex')
-          .send(body)
+          .send(withGameLandingBootstrap(body.toString('utf8')))
       );
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to serve game landing');

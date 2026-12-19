@@ -6,9 +6,7 @@ import { BRIDGE_NAMESPACE, PROTOCOL_VERSION } from './mp/protocol.js';
 
 export type GameAuthProvider = 'google' | 'apple';
 
-export type GameAuthMessage =
-  | { t: 'auth:hello' }
-  | { t: 'auth:request'; provider?: GameAuthProvider };
+export type GameAuthMessage = { t: 'auth:hello' } | { t: 'auth:request'; provider?: GameAuthProvider };
 
 export interface GameAuthBridgeOptions {
   onRequestSignIn?: (provider?: GameAuthProvider) => boolean;

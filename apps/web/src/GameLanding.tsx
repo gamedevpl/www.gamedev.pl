@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX } from '@gamedevpl/contract';
-import { messageFromLandingFrame } from './landingMessage.js';
+import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 
 // No `ready` by then: the default page stays.
@@ -53,24 +53,43 @@ export function GameLanding({
     return () => window.clearTimeout(timer);
   }, [state]);
 
+  // One nonce per mount; only its echo gets the port.
+  const [nonce] = useState(newLandingNonce);
+  const port = useRef<MessagePort | null>(null);
+
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      const message = messageFromLandingFrame(event, frameRef.current, loads.current > 1);
+    let ready = false;
+    const onPortMessage = (event: MessageEvent) => {
+      const message = landingPortMessage(event.data);
       if (!message) return;
       if (message.type === 'ready') {
+        ready = true;
         setState((current) => (current === 'pending' ? 'shown' : current));
         return;
       }
+      // Commands count only from a document that said ready.
+      if (!ready) return;
       const current = handlers.current;
       if (message.type === 'play') current.onPlay();
       else if (message.type === 'play-together') current.onPlayTogether?.();
       else if (message.type === 'details') current.onShowDetails();
       else if (message.type === 'open') window.open(message.url, '_blank', 'noopener,noreferrer');
-      else current.onNavigate(message.path);
+      else if (message.type === 'navigate') current.onNavigate(message.path);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (port.current) return;
+      const offered = messageFromLandingFrame(event, frameRef.current, loads.current > 1, nonce);
+      if (!offered) return;
+      port.current = offered;
+      offered.onmessage = onPortMessage;
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, []);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      port.current?.close();
+      port.current = null;
+    };
+  }, [nonce]);
 
   if (state === 'failed') return <>{fallback}</>;
   const shown = state === 'shown';
@@ -106,13 +125,18 @@ export function GameLanding({
           sandbox={GAME_LANDING_SANDBOX}
           onLoad={() => {
             loads.current += 1;
+            // The frame navigated itself: its channel is over.
+            if (loads.current > 1) {
+              port.current?.close();
+              port.current = null;
+            }
             // Loaded without saying ready (an error page, a script that threw).
             window.setTimeout(
               () => setState((current) => (current === 'pending' ? 'failed' : current)),
               READY_AFTER_LOAD_MS,
             );
           }}
-          src={src}
+          src={withLandingNonce(src, nonce)}
         />
       </article>
     </>

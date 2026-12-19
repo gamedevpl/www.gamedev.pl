@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { GAME_LANDING_CSP_HEADER } from '@gamedevpl/contract';
+import { GAME_LANDING_CSP_HEADER, withGameLandingBootstrap } from '@gamedevpl/contract';
 import { buildApp } from '../platform/app.js';
 import type { GamesStore } from '../delivery/games-store.js';
 import { InMemoryStore } from '../platform/store.js';
@@ -82,7 +82,9 @@ describe('custom game landings', () => {
     expect(String(landing.headers['content-security-policy'])).toMatch(/^sandbox allow-scripts;/);
     expect(String(landing.headers['content-security-policy'])).not.toContain('allow-same-origin');
     expect(landing.headers['cache-control']).toBe('private, max-age=60');
-    expect(landing.body).toBe(LANDING.toString('utf8'));
+    // The per-load channel bootstrap runs before the landing's own scripts.
+    expect(landing.body).toBe(withGameLandingBootstrap(LANDING.toString('utf8')));
+    expect(landing.body.indexOf('gdpl-landing=')).toBeLessThan(landing.body.indexOf('<h1>'));
   });
 
   it('withdraws the landing with the approval, and never serves an unpublished game', async () => {

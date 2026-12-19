@@ -68,16 +68,12 @@ describe('the header mascot is alive', () => {
 
   it('parks the idle hop for a phone lean while the page is scrolling', () => {
     const css = read('styles.css');
-    expect(css).toMatch(
-      /\.mascot\.mascot--logo:not\(\.mascot--static\)\.mascot--scrolling \.mascot__body-group/,
-    );
+    expect(css).toMatch(/\.mascot\.mascot--logo:not\(\.mascot--static\)\.mascot--scrolling \.mascot__body-group/);
     expect(css).toMatch(/animation: mascot-logo-scroll-lean/);
     expect(css).toMatch(/@keyframes mascot-phone-feed/);
     expect(css).toMatch(/@keyframes mascot-phone-thumb/);
     // Scrolling lean must beat both idle and hover, or the hop keeps fighting the phone.
-    const scrollAt = css.indexOf(
-      '.mascot.mascot--logo:not(.mascot--static).mascot--scrolling .mascot__body-group',
-    );
+    const scrollAt = css.indexOf('.mascot.mascot--logo:not(.mascot--static).mascot--scrolling .mascot__body-group');
     const hoverAt = css.indexOf('.logo:hover .mascot--logo:not(.mascot--static) .mascot__body-group');
     expect(scrollAt).toBeGreaterThan(hoverAt);
   });

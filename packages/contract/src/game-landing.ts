@@ -16,6 +16,37 @@ export const GAME_LANDING_MAX_BYTES = 4 * 1024 * 1024;
 // Messages a landing posts to the page around it.
 export const GAME_LANDING_MESSAGE_SOURCE = 'gamedev-landing';
 
+// The hash key carrying the per-load nonce: `#gdpl-landing=<nonce>`.
+export const GAME_LANDING_NONCE_KEY = 'gdpl-landing';
+
+// Served first: one nonce-bound port per load; docs/game-landings.md.
+export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
+  var m=/[#&]gdpl-landing=([A-Za-z0-9_-]{16,64})(?:&|$)/.exec(location.hash);
+  if(!m||parent===window)return;
+  var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
+  Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
+    post(assign({},message,{source:'gamedev-landing'}));
+  }}),writable:false,configurable:false});
+  window.addEventListener('pagehide',function(){port.close();},true);
+  parent.postMessage({source:'gamedev-landing',type:'port',nonce:m[1]},'*',[channel.port2]);
+  if(document.currentScript)document.currentScript.remove();
+})();</script>`;
+
+// The stored document with the bootstrap ahead of its own scripts.
+export function withGameLandingBootstrap(html: string): string {
+  const head = /<head\b[^>]*>/i.exec(html);
+  const at = head ? head.index + head[0].length : (/^<!doctype html[^>]*>/i.exec(html)?.[0].length ?? 0);
+  return html.slice(0, at) + GAME_LANDING_BOOTSTRAP_SCRIPT + html.slice(at);
+}
+
+// The offered port, only when it carries the expected nonce.
+export function gameLandingPortOffer(data: unknown, ports: readonly MessagePort[], nonce: string): MessagePort | null {
+  if (typeof data !== 'object' || data === null || ports.length !== 1) return null;
+  const raw = data as Record<string, unknown>;
+  if (raw.source !== GAME_LANDING_MESSAGE_SOURCE || raw.type !== 'port') return null;
+  return typeof raw.nonce === 'string' && raw.nonce === nonce ? ports[0]! : null;
+}
+
 export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }

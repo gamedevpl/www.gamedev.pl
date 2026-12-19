@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_LANDING_CSP_HEADER, GAME_LANDING_SANDBOX, parseGameLandingMessage } from './game-landing.js';
+import {
+  GAME_LANDING_BOOTSTRAP_SCRIPT,
+  GAME_LANDING_CSP_HEADER,
+  GAME_LANDING_SANDBOX,
+  gameLandingPortOffer,
+  parseGameLandingMessage,
+  withGameLandingBootstrap,
+} from './game-landing.js';
 
 describe('game landing contract', () => {
   it('never lets a landing share the site origin', () => {
@@ -56,5 +63,25 @@ describe('game landing contract', () => {
     ]) {
       expect(parseGameLandingMessage({ source, type: 'navigate', path })).toBeNull();
     }
+  });
+
+  it('puts the channel bootstrap ahead of the landing scripts', () => {
+    const html = '<!doctype html><html><head><title>x</title><script>go()</script></head></html>';
+    const served = withGameLandingBootstrap(html);
+    expect(served.startsWith('<!doctype html><html><head>' + GAME_LANDING_BOOTSTRAP_SCRIPT)).toBe(true);
+    expect(withGameLandingBootstrap('<!doctype html><p>x')).toBe(
+      '<!doctype html>' + GAME_LANDING_BOOTSTRAP_SCRIPT + '<p>x',
+    );
+  });
+
+  it('accepts a port offer only with the expected nonce', () => {
+    const { port1, port2 } = new MessageChannel();
+    const offer = { source: 'gamedev-landing', type: 'port', nonce: 'n'.repeat(24) };
+    expect(gameLandingPortOffer(offer, [port2], 'n'.repeat(24))).toBe(port2);
+    expect(gameLandingPortOffer(offer, [port2], 'm'.repeat(24))).toBeNull();
+    expect(gameLandingPortOffer(offer, [], 'n'.repeat(24))).toBeNull();
+    expect(gameLandingPortOffer({ ...offer, type: 'ready' }, [port2], 'n'.repeat(24))).toBeNull();
+    port1.close();
+    port2.close();
   });
 });

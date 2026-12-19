@@ -53,7 +53,9 @@ An operator may approve one HTML document per game to replace its default page a
 it renders in an iframe with `sandbox="allow-scripts"`, never `allow-same-origin`, popups or
 top navigation, and the response repeats that sandbox in its own CSP header with
 `connect-src 'none'` and no remote images, media or frames, so opening the URL directly is just
-as isolated. The shell acts only on the few `gamedev-landing` messages `parseGameLandingMessage`
+as isolated. Commands travel only on a `MessagePort` the served bootstrap offers once per load with the
+shell's per-mount nonce; the port closes when the frame navigates or remounts, and nothing
+but `ready` counts before `ready`. The shell acts only on the few messages `parseGameLandingMessage`
 accepts (ready, play, details, a same-site path, an https store page on `GAME_LANDING_OPEN_HOSTS`
 opened with `noopener`). Until the current document says `ready` the default page stays; a
 document that never does (an error, a script that threw) leaves the default page in place. The approval names the document's sha256, and the server refuses

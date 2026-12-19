@@ -27,7 +27,11 @@ export function PathPainter(props: {
     setCursor(point);
   }
 
-  function pointFromPointer(event: { currentTarget: SVGSVGElement; clientX: number; clientY: number }): EditorPathPoint | null {
+  function pointFromPointer(event: {
+    currentTarget: SVGSVGElement;
+    clientX: number;
+    clientY: number;
+  }): EditorPathPoint | null {
     const bounds = event.currentTarget.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return null;
     return {
@@ -72,13 +76,11 @@ export function PathPainter(props: {
     }
   }
 
-  const drawPoints = props.spec.closed && props.item.points.length > 1
-    ? [...props.item.points, props.item.points[0]]
-    : props.item.points;
-  const fitWidth = Math.min(
-    MAX_EDITOR_WIDTH,
-    MAX_EDITOR_HEIGHT * (props.spec.gridCols / props.spec.gridRows),
-  );
+  const drawPoints =
+    props.spec.closed && props.item.points.length > 1
+      ? [...props.item.points, props.item.points[0]]
+      : props.item.points;
+  const fitWidth = Math.min(MAX_EDITOR_WIDTH, MAX_EDITOR_HEIGHT * (props.spec.gridCols / props.spec.gridRows));
   const sizing = {
     '--editor-path-fit-width': `${fitWidth}px`,
     '--editor-path-min-width': `${props.spec.gridCols * MIN_EDITOR_CELL}px`,
@@ -156,18 +158,8 @@ export function PathPainter(props: {
                 moveCursor(point);
               }}
             >
-              <circle
-                className="editor-path-point-hit"
-                cx={point.x + 0.5}
-                cy={point.y + 0.5}
-                r={0.6}
-              />
-              <circle
-                className="editor-path-point-dot"
-                cx={point.x + 0.5}
-                cy={point.y + 0.5}
-                r={0.22}
-              />
+              <circle className="editor-path-point-hit" cx={point.x + 0.5} cy={point.y + 0.5} r={0.6} />
+              <circle className="editor-path-point-dot" cx={point.x + 0.5} cy={point.y + 0.5} r={0.22} />
             </g>
           ))}
           <path
@@ -176,7 +168,9 @@ export function PathPainter(props: {
           />
         </svg>
       </div>
-      <p id={instructionsId} className="editor-path-help">{props.instructions}</p>
+      <p id={instructionsId} className="editor-path-help">
+        {props.instructions}
+      </p>
     </div>
   );
 }

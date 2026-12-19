@@ -99,10 +99,7 @@ describe('GoogleSignInButton', () => {
       root.render(createElement(GoogleSignInButton));
     });
 
-    expect(gis.renderButton).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      expect.objectContaining({ locale: 'pl' }),
-    );
+    expect(gis.renderButton).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ locale: 'pl' }));
     expect(container.querySelector('.google-sign-in-face')?.textContent).toMatch(/Zaloguj się przez Google/i);
   });
 

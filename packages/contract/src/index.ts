@@ -166,8 +166,11 @@ export {
   GAME_LANDING_CSP_HEADER,
   GAME_LANDING_MAX_BYTES,
   GAME_LANDING_MESSAGE_SOURCE,
+  GAME_LANDING_NONCE_KEY,
   GAME_LANDING_SANDBOX,
+  gameLandingPortOffer,
   parseGameLandingMessage,
+  withGameLandingBootstrap,
   type GameLandingMessage,
 } from './game-landing.js';
 

@@ -121,10 +121,29 @@ function landingFrame(): HTMLIFrameElement | null {
   return container.querySelector<HTMLIFrameElement>('iframe.game-landing-frame');
 }
 
-async function post(data: unknown, source: MessageEventSource | null) {
+function frameNonce(frame: HTMLIFrameElement): string {
+  return /#gdpl-landing=([A-Za-z0-9_-]+)$/.exec(frame.getAttribute('src') ?? '')![1]!;
+}
+
+async function post(data: unknown, source: MessageEventSource | null, ports: MessagePort[] = []) {
   await act(async () => {
-    window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source }));
+    const event = new MessageEvent('message', { data, origin: 'null', source });
+    Object.defineProperty(event, 'ports', { value: ports });
+    window.dispatchEvent(event);
   });
+}
+
+// Mimics the landing bootstrap: one port offered with the nonce.
+async function connect(frame: HTMLIFrameElement, nonce = frameNonce(frame)) {
+  const channel = new MessageChannel();
+  await post({ source: 'gamedev-landing', type: 'port', nonce }, frame.contentWindow, [channel.port2]);
+  const send = async (type: string, extra: Record<string, unknown> = {}) => {
+    await act(async () => {
+      channel.port1.postMessage({ source: 'gamedev-landing', type, ...extra });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  };
+  return { send, port: channel.port1 };
 }
 
 async function renderLanding() {
@@ -137,8 +156,6 @@ async function renderLanding() {
   return frame;
 }
 
-const ready = { source: 'gamedev-landing', type: 'ready' };
-
 describe('GamePage with a custom landing', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -147,17 +164,65 @@ describe('GamePage with a custom landing', () => {
   it('keeps the default page until its own landing says ready', async () => {
     const frame = await renderLanding();
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
-    expect(frame.getAttribute('src')).toBe(`/api/games/neon-courier/landing?v=${LANDING_VERSION}&lang=en`);
+    expect(frame.getAttribute('src')).toMatch(
+      new RegExp(`^/api/games/neon-courier/landing\\?v=${LANDING_VERSION}&lang=en#gdpl-landing=[A-Za-z0-9_-]{24}$`),
+    );
     expect(container.querySelector('.game-landing--pending')).not.toBeNull();
     expect(container.querySelector('.game-page-preview')).not.toBeNull();
 
-    await post(ready, window);
+    // Plain window messages never count, even from the frame.
+    await post({ source: 'gamedev-landing', type: 'ready' }, frame.contentWindow);
     expect(container.querySelector('.game-landing--pending')).not.toBeNull();
 
-    await post(ready, frame.contentWindow);
+    const landing = await connect(frame);
+    await landing.send('ready');
     expect(container.querySelector('.game-landing--pending')).toBeNull();
-    expect(container.querySelector('.game-landing')).not.toBeNull();
     expect(container.querySelector('.game-page-preview')).toBeNull();
+    landing.port.close();
+  });
+
+  it('binds the channel to this load: a wrong nonce or another window gets no port', async () => {
+    const frame = await renderLanding();
+    const wrong = await connect(frame, 'x'.repeat(24));
+    await wrong.send('ready');
+    const stranger = new MessageChannel();
+    await post({ source: 'gamedev-landing', type: 'port', nonce: frameNonce(frame) }, window, [stranger.port2]);
+    stranger.port1.postMessage({ source: 'gamedev-landing', type: 'ready' });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+    wrong.port.close();
+    stranger.port1.close();
+  });
+
+  it('ignores commands before ready', async () => {
+    const frame = await renderLanding();
+    const landing = await connect(frame);
+    await landing.send('play');
+    expect(playAction).not.toHaveBeenCalled();
+    await landing.send('ready');
+    await landing.send('play');
+    expect(playAction).toHaveBeenCalledTimes(1);
+    landing.port.close();
+  });
+
+  it('drops the channel once the frame navigates itself', async () => {
+    const frame = await renderLanding();
+    const landing = await connect(frame);
+    await landing.send('ready');
+    await act(async () => {
+      frame.dispatchEvent(new Event('load'));
+    });
+    await landing.send('play');
+    expect(playAction).not.toHaveBeenCalled();
+    // Whatever loaded next cannot open a new channel, even with the nonce.
+    const next = await connect(frame);
+    await next.send('ready');
+    await next.send('play');
+    expect(playAction).not.toHaveBeenCalled();
+    landing.port.close();
+    next.port.close();
   });
 
   it('falls back to the default page when the landing never gets ready', async () => {
@@ -180,57 +245,52 @@ describe('GamePage with a custom landing', () => {
     expect(landingFrame()).toBeNull();
   });
 
-  it('loads a fresh document, which must say ready again, on a language change', async () => {
+  it('ignores the old document after a language change', async () => {
     const frame = await renderLanding();
-    await post(ready, frame.contentWindow);
+    const old = await connect(frame);
+    await old.send('ready');
     await act(async () => {
       await i18n.changeLanguage('pl');
     });
     const next = landingFrame()!;
     expect(next).not.toBe(frame);
-    expect(next.getAttribute('src')).toContain('&lang=pl');
+    expect(next.getAttribute('src')).toContain('&lang=pl#');
+    expect(frameNonce(next)).not.toBe(frameNonce(frame));
     expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+
+    await old.send('play');
+    await old.send('ready');
+    expect(playAction).not.toHaveBeenCalled();
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+
     await act(async () => {
       next.dispatchEvent(new Event('load'));
     });
-    await post(ready, next.contentWindow);
+    const fresh = await connect(next);
+    await fresh.send('ready');
     expect(container.querySelector('.game-landing--pending')).toBeNull();
-  });
-
-  it('plays only on a message from its own frame', async () => {
-    const frame = await renderLanding();
-    await post(ready, frame.contentWindow);
-
-    await post({ source: 'gamedev-landing', type: 'play' }, window);
-    expect(playAction).not.toHaveBeenCalled();
-
-    await post({ source: 'gamedev-landing', type: 'play' }, frame.contentWindow);
-    expect(playAction).toHaveBeenCalledTimes(1);
-
-    // Once the landing navigates itself, whatever it loaded is no longer trusted.
-    await act(async () => {
-      frame.dispatchEvent(new Event('load'));
-    });
-    await post({ source: 'gamedev-landing', type: 'play' }, frame.contentWindow);
-    expect(playAction).toHaveBeenCalledTimes(1);
+    old.port.close();
+    fresh.port.close();
   });
 
   it('opens store pages in a new tab, and nothing else', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const frame = await renderLanding();
-    await post(ready, frame.contentWindow);
-
-    await post({ source: 'gamedev-landing', type: 'open', url: 'https://evil.example/' }, frame.contentWindow);
+    const landing = await connect(frame);
+    await landing.send('ready');
+    await landing.send('open', { url: 'https://evil.example/' });
     expect(open).not.toHaveBeenCalled();
     const store = 'https://apps.apple.com/app/id6848534387';
-    await post({ source: 'gamedev-landing', type: 'open', url: store }, frame.contentWindow);
+    await landing.send('open', { url: store });
     expect(open).toHaveBeenCalledWith(store, '_blank', 'noopener,noreferrer');
     open.mockRestore();
+    landing.port.close();
   });
 
   it('keeps the default page one click away', async () => {
     const frame = await renderLanding();
-    await post(ready, frame.contentWindow);
+    const landing = await connect(frame);
+    await landing.send('ready');
 
     const details = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Game details'),
@@ -241,6 +301,7 @@ describe('GamePage with a custom landing', () => {
     expect(landingFrame()).toBeNull();
     expect(container.querySelector('.game-page-preview')).not.toBeNull();
     expect(window.location.search).toBe('?view=details');
+    landing.port.close();
   });
 
   it('keeps the details view when the handle is corrected', async () => {
