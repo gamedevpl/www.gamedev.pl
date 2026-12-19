@@ -868,10 +868,10 @@ Marked destructive deliberately. Nothing is erased, but the call spends one of a
 Each call spends another delivery from the round’s fixed allowance.
 ```
 
-**Open World: False**
+**Open World: True**
 
 ```
-Calls only the gamedev.pl API on our own domain. It performs no web access, contacts no third-party service, and accepts no URL or hostname as input, so the set of systems a call can reach is fixed by us at deploy time. Source content is agent-authored but purely inbound: it is bounded by a filename allowlist and size caps, and nothing in it can cause the server to fetch anything.
+With mode=publish, a green gate verdict publishes the game to the gamedev.pl catalog, where other people can find and play it, so the effect reaches beyond the caller's account. mode=preview stays a private draft. The call itself only talks to the gamedev.pl API: it fetches nothing, contacts no third-party service and accepts no URL or hostname as input.
 ```
 
 ## `show_round`

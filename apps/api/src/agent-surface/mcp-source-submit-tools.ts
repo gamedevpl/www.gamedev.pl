@@ -167,7 +167,8 @@ export function createSourceSubmitTools(deps: SourceSubmitToolsDeps): Record<str
     },
 
     submit_sources: {
-      annotations: { title: 'Deliver sources to the gate', ...CONSUMES },
+      // A green mode=publish lists the game for other players.
+      annotations: { title: 'Deliver sources to the gate', ...CONSUMES, openWorldHint: true },
       outputSchema: {
         type: 'object',
         properties: {
