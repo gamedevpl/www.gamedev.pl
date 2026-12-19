@@ -7,7 +7,7 @@ OpenAI settings under `extensions["com.openai"]`, `mcp.json`, `skills/` and `ass
 | File                | Holds                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------- |
 | `plugin.json`       | Listing text, developer, URLs, icons, the 5 positive and 3 negative review test cases |
-| `mcp.json`          | The one remote MCP server and its OAuth settings (client ID metadata document)        |
+| `mcp.json`          | The one remote MCP server; OAuth is configured on the existing app, not here          |
 | `assets/logo.png`   | 512×512 icon, used as `logo` and `composerIcon`                                       |
 | `skills/gamedevpl/` | Not stored here: the build copies `skills/gamedevpl/SKILL.md` from the repo root      |
 
