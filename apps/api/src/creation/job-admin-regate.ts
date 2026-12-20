@@ -152,8 +152,10 @@ export async function regateJobVersion(
   const buildId = gate && typeof gate === 'object' && typeof gate.buildId === 'string' ? gate.buildId : undefined;
   const started = Boolean(buildId || (gate && typeof gate === 'object' && gate.accepted === true));
   if (buildId) {
+    // Stamped after the copy: earlier than the candidate reads as never started.
+    const startedAt = new Date(deps.now()).toISOString();
     await deps.store
-      .recordJobCost(jobId, { kind: 'gate_run', at, by: 'cloud-build', ref: buildId, version: candidate })
+      .recordJobCost(jobId, { kind: 'gate_run', at: startedAt, by: 'cloud-build', ref: buildId, version: candidate })
       .catch(() => {});
   }
   deps.log.info(
