@@ -45,6 +45,7 @@ import { BottomCta } from './BottomCta.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
 import { BetaInvitePage } from './BetaInvitePage.js';
 import { AppLoadingScreen } from './AppLoadingScreen.js';
+import { GamePageLoading } from './GamePageLoading.js';
 import { ControllerView } from './surfaces/party/ControllerView.js';
 import { navigateToOAuthReturn, parseOAuthReturnParam } from './oauthRedirect.js';
 
@@ -402,8 +403,7 @@ export function App() {
             onGameLoaded={setGameTitle}
           />
         </main>
-        {/* Play on this page set stageContent; without the overlay here the
-            body scroll-locks (`player-open`) and nothing covers the page. */}
+        {/* Play locks body scrolling, so the public game route also needs the theater. */}
         {stageOverlay}
         {partyError && <p className="error party-error">{partyError}</p>}
         {!stageContent && <SiteFooter />}
@@ -442,7 +442,7 @@ export function App() {
   }
 
   if (authLoading) {
-    return <AppLoadingScreen gamePage={route.view === 'game'} />;
+    return route.view === 'game' ? <GamePageLoading /> : <AppLoadingScreen />;
   }
 
   if (route.view === 'invite') {

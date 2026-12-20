@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX } from '@gamedevpl/contract';
 import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
-import { AppLoadingScreen } from './AppLoadingScreen.js';
+import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
 
@@ -130,7 +130,7 @@ export function GameLanding({
 
   return (
     <>
-      {shown ? null : <AppLoadingScreen gamePage />}
+      {shown ? null : <GamePageLoading />}
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
         <div className={`game-landing-menu theater-more${menuOpen ? ' is-open' : ''}`} ref={menuRef}>

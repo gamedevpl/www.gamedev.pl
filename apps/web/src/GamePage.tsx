@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
-import { AppLoadingScreen } from './AppLoadingScreen.js';
+import { GamePageLoading } from './GamePageLoading.js';
 import { AuthModal } from './AuthModal.js';
 import { catalogMediaUrl, gamePageHandle, type CatalogEntry } from './catalog.js';
 import { fetchGamePage, type GamePage as GamePageData } from './gamePageApi.js';
@@ -106,7 +106,7 @@ export function GamePage({
   }, [state, page, canonicalHandle, handle, slug, onCanonicalPath]);
 
   if (state === 'loading') {
-    return <AppLoadingScreen gamePage />;
+    return <GamePageLoading />;
   }
   if (state === 'missing') {
     return (

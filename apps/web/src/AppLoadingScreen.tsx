@@ -2,15 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Mascot } from './Mascot.js';
 import { PixelIcon } from './PixelIcon.js';
 
-export function AppLoadingScreen({ onExit, gamePage = false }: { onExit?: () => void; gamePage?: boolean } = {}) {
+export function AppLoadingScreen({ onExit }: { onExit?: () => void } = {}) {
   const { t } = useTranslation();
-  if (gamePage) {
-    return (
-      <div className="app-loading-screen game-page-loading" role="status" aria-label={t('gamePage.loading')}>
-        <span className="app-loading-screen__spinner" aria-hidden="true" />
-      </div>
-    );
-  }
 
   return (
     <div className="app-loading-screen">
