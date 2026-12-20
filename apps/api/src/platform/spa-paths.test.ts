@@ -73,6 +73,8 @@ describe('isKnownSpaShellPath', () => {
     // it is where every game with no creator to name lives.
     '/gamedevpl/brick-storm',
     '/gamedevpl/brick-storm/releases',
+    // Handle-free address of a game with a landing.
+    '/games/cozycraft',
     '/nightshift/neon-courier/board',
     '/nightshift/neon-courier/review',
     '/nightshift/neon-courier/releases',

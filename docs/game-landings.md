@@ -54,6 +54,14 @@ Members of the game see a landing before visitors do:
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
+## Address
+
+A game with a shown landing lives at `/games/<slug>`, whoever owns it: the slug is unique,
+so the handle adds nothing. `games` is reserved against handle claims (API
+`RESERVED_HANDLES`, web router). `/<handle>/<slug>` of such a game is replaced with
+`/games/<slug>` once the page loads; `/games/<slug>` of a game without a landing goes to
+its creator's address. Landing status reports `pagePath: /games/<slug>` for allowed games.
+
 ## Page chrome
 
 While a landing is shown, the site header is hidden and the site footer shrinks to one

@@ -49,6 +49,7 @@ export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
   'embed',
   'gamedev',
   'gamedevpl',
+  'games',
   'health',
   'help',
   'invite',

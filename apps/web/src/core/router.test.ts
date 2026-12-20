@@ -97,6 +97,8 @@ describe('parsePathRoute', () => {
     // Malformed percent-encoding is a 404, not a URIError: route parsing runs on every
     // navigation, and a throw there takes the whole app down.
     expect(parsePathRoute('/admin/%E0')).toEqual({ view: 'notFound' });
+    expect(parsePathRoute('/games/cozycraft')).toEqual({ view: 'game', handle: 'games', slug: 'cozycraft' });
+    expect(parsePathRoute('/games')).toEqual({ view: 'notFound' });
     expect(parsePathRoute('/health/brick-storm')).toEqual({ view: 'notFound' });
   });
 

@@ -325,8 +325,27 @@ describe('GamePage with a custom landing', () => {
     const onCanonicalPath = vi.fn();
     fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
     await renderPage({ handle: 'somebody_else', onCanonicalPath });
-    expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier?view=details#shots');
+    expect(onCanonicalPath).toHaveBeenCalledWith('/games/neon-courier?view=details#shots');
     expect(landingFrame()).toBeNull();
+  });
+
+  it('moves a game with a landing to /games/<slug>, and keeps it there', async () => {
+    const onCanonicalPath = vi.fn();
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+    await renderPage({ handle: 'nightshift', onCanonicalPath });
+    expect(onCanonicalPath).toHaveBeenCalledWith('/games/neon-courier');
+
+    act(() => root?.unmount());
+    fetchGamePage.mockClear();
+    onCanonicalPath.mockClear();
+    await renderPage({ handle: 'games', onCanonicalPath });
+    expect(onCanonicalPath).not.toHaveBeenCalled();
+  });
+
+  it('sends /games/<slug> of a game without a landing to its creator', async () => {
+    const onCanonicalPath = vi.fn();
+    await renderPage({ handle: 'games', onCanonicalPath });
+    expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier');
   });
 
   it("shows the owner a build's landing at the game's address with ?landing=preview", async () => {
