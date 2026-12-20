@@ -172,6 +172,33 @@ describe('GamePage with a custom landing', () => {
     expect(container.querySelector('.game-page-loading')).not.toBeNull();
   });
 
+  it('uses the game icon only while its landing is visible', async () => {
+    const original = document.createElement('link');
+    original.rel = 'icon';
+    original.href = '/icons/icon-192.png';
+    document.head.append(original);
+    const favicon = 'e'.repeat(64);
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION, favicon } }));
+    await renderPage();
+    const frame = landingFrame()!;
+    await act(async () => {
+      frame.dispatchEvent(new Event('load'));
+    });
+    expect(document.head.querySelector('link[rel="icon"]')).toBe(original);
+    const landing = await connect(frame);
+    await landing.send('ready');
+    const icons = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
+    expect(icons).toHaveLength(1);
+    expect(icons[0]?.href).toContain('/api/games/neon-courier/landing/favicon.png?v=' + favicon);
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    expect(document.head.querySelector('link[rel="icon"]')).toBe(original);
+    original.remove();
+    landing.port.close();
+  });
+
   it('waits for the frame without flashing the default page', async () => {
     const frame = await renderLanding();
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts');

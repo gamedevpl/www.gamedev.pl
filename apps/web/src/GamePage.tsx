@@ -316,6 +316,7 @@ export function GamePage({
           key={landingSrc}
           title={entry.title}
           src={landingSrc}
+          favicon={preview ? undefined : page.landing?.favicon}
           studioHref={isOwner ? studioHref : null}
           preview={preview}
           fallback={defaultPage}

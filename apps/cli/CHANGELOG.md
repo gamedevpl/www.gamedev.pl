@@ -7,6 +7,10 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+### Added
+
+- Publish a custom share card (`OG.png`) and browser tab icon (`FAVICON.png`) alongside `LANDING.html`. The CLI keeps both as PNG files in every checkout.
+
 ## 0.73.1 — 2026-12-19
 
 ### Fixed

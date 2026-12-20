@@ -1,3 +1,4 @@
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { InMemoryStore } from '../platform/store.js';
 import { InvalidUploadError } from '../platform/upload-error.js';
@@ -7,6 +8,24 @@ import { toRecentBuild } from './recent-builds.js';
 const GOOD = '<!doctype html><html><body>Neon Courier</body></html>';
 
 describe('LANDING.html deliveries', () => {
+  it('requires an allowed landing and actual PNGs of the declared dimensions', async () => {
+    const store = new InMemoryStore();
+    const card = { path: 'OG.png', content: PNG.sync.write(new PNG({ width: 1200, height: 600 })).toString('base64') };
+    const icon = {
+      path: 'FAVICON.png',
+      content: PNG.sync.write(new PNG({ width: 64, height: 64 })).toString('base64'),
+    };
+    const landing = { path: 'LANDING.html', content: GOOD };
+    const send = (...files: (typeof landing)[]) => assertLandingDeliverable(store, 'neon-courier', files);
+    await expect(send(landing, card)).rejects.toThrow(/allowlist/);
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    await expect(send(icon)).rejects.toThrow(/require LANDING/);
+    await expect(send(landing, card, icon)).resolves.toBeUndefined();
+    await expect(send(landing, { ...card, content: icon.content })).rejects.toThrow(/1200×600/);
+    await expect(send(landing, { ...icon, content: icon.content.slice(0, 40) })).rejects.toThrow(/64×64/);
+    await expect(send(landing, { ...icon, content: '<svg/>' })).rejects.toThrow(/64×64/);
+  });
+
   it('refuses a landing from a game the ops allowlist does not name', async () => {
     const store = new InMemoryStore();
     const files = [{ path: 'SPEC.md' }, { path: 'LANDING.html', content: GOOD }];

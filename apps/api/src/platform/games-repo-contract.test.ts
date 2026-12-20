@@ -138,6 +138,8 @@ describe('delivery contract (website half)', () => {
       'style.css',
       'sim.ts',
       'LANDING.html',
+      'OG.png',
+      'FAVICON.png',
     ]);
   });
 

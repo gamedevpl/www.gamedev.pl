@@ -1,5 +1,5 @@
 import { bindSourceProject, sourceProject, gameSourcePath, gameSourceRoot } from './source-project.js';
-import { isDeliverablePath, isBinarySourcePath, isWasmSourcePath } from '@gamedevpl/contract';
+import { isDeliverablePath, isBinarySourcePath, isRawBinarySourcePath } from '@gamedevpl/contract';
 import { withCheckoutWriter } from './workbench-lock.js';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync, lstatSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -90,7 +90,7 @@ function coversTracked(path: string, tracked: Set<string>): boolean {
 }
 
 export function isRawDiskBinary(relativePath: string, binaryRasters: boolean): boolean {
-  return isWasmSourcePath(relativePath) || (binaryRasters && isBinarySourcePath(relativePath));
+  return isRawBinarySourcePath(relativePath) || (binaryRasters && isBinarySourcePath(relativePath));
 }
 
 export function readGameContent(path: string, relativePath: string, binaryRasters: boolean): string {

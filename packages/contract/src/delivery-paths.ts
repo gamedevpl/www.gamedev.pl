@@ -1,5 +1,12 @@
 // Delivery allowlist; lockstep and merge order live in games-repo-contract.ts.
 
+export const GAME_LANDING_IMAGES = ['OG.png', 'FAVICON.png'] as const;
+export type GameLandingImage = (typeof GAME_LANDING_IMAGES)[number];
+
+export function isLandingImagePath(path: string): path is GameLandingImage {
+  return (GAME_LANDING_IMAGES as readonly string[]).includes(path);
+}
+
 // games-repo fixedFiles, in order: refusal text renders it, CI diffs it.
 export const DELIVERY_FIXED_FILES = [
   'SPEC.md',
@@ -21,6 +28,7 @@ export const DELIVERY_FIXED_FILES = [
   'sim.ts',
   // Optional custom landing; shown only for games on the ops allowlist.
   'LANDING.html',
+  ...GAME_LANDING_IMAGES,
 ] as const;
 
 // Formerly deliverable, now refused; overlays drop them from bases.
@@ -74,8 +82,13 @@ export function isAudioBankSourcePath(path: string): boolean {
   return /^audio\/[a-z0-9][a-z0-9/_-]*\.mp3$/.test(path) && !path.includes('//') && !path.includes('/.');
 }
 
+// These are raw files even in legacy base64 checkouts.
+export function isRawBinarySourcePath(path: string): boolean {
+  return isWasmSourcePath(path) || isLandingImagePath(path);
+}
+
 export function isBinarySourcePath(path: string): boolean {
-  return isRasterSourcePath(path) || isWasmSourcePath(path) || isAudioBankSourcePath(path);
+  return isRasterSourcePath(path) || isRawBinarySourcePath(path) || isAudioBankSourcePath(path);
 }
 
 const FORBIDDEN_DELIVERY_BASENAME =

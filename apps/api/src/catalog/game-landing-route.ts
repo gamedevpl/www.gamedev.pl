@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { GAME_LANDING_CSP_HEADER, gameLandingProblem, withGameLandingBootstrap } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
+import type { LandingMetadata, LandingSources } from './game-landing-images.js';
 import { registerGameLandingPreview } from './game-landing-preview.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -13,18 +14,19 @@ export interface GameLandingRouteOptions {
   ttlMs: number;
   now: () => number;
   // LANDING.html of the published version, or null; unpublished games give null.
-  readPublishedLanding: (slug: string) => Promise<string | null>;
+  readPublishedLanding: (slug: string) => Promise<string | LandingSources | null>;
   // Builds' sources, for members' previews.
   gamesStore?: GamesStore | null;
   pageHandle?: (slug: string) => Promise<string | null>;
 }
 
 export interface GameLandingRouteHandle {
-  approvedVersion: (slug: string) => Promise<string | undefined>;
+  isAllowed: (slug: string) => Promise<boolean>;
+  approvedLanding: (slug: string) => Promise<LandingMetadata | undefined>;
   forget: (slug?: string) => void;
 }
 
-type Published = { html: string; sha256: string } | null;
+type Published = (LandingSources & { sha256: string }) | null;
 
 // Serves the published landing of allowed games; docs/game-landings.md.
 export function registerGameLandingRoute(
@@ -50,10 +52,11 @@ export function registerGameLandingRoute(
   async function publishedLanding(slug: string): Promise<Published> {
     const cached = published.get(slug);
     if (cached && cached.expiresAt > now()) return cached.value;
-    const html = await options.readPublishedLanding(slug);
+    const result = await options.readPublishedLanding(slug);
+    const sources = typeof result === 'string' ? { html: result, image: async () => null } : result;
     const value =
-      html !== null && !gameLandingProblem(html)
-        ? { html, sha256: createHash('sha256').update(html).digest('hex') }
+      sources && !gameLandingProblem(sources.html)
+        ? { ...sources, sha256: createHash('sha256').update(sources.html).digest('hex') }
         : null;
     if (published.size >= 200) published.clear();
     published.set(slug, { value, expiresAt: now() + ttlMs });
@@ -87,18 +90,43 @@ export function registerGameLandingRoute(
     }
   });
 
+  for (const [file, path] of [
+    ['og.png', 'OG.png'],
+    ['favicon.png', 'FAVICON.png'],
+  ] as const) {
+    app.get(`/api/games/:slug/landing/${file}`, async (request, reply) => {
+      const { slug } = request.params as { slug: string };
+      if (!SLUG_PATTERN.test(slug)) return reply.status(400).send({ error: 'invalid slug' });
+      const landing = await current(slug).catch(() => null);
+      const bytes = await landing?.image(path).catch(() => null);
+      if (!bytes) return reply.status(404).send({ error: 'not_found' });
+      return reply
+        .type('image/png')
+        .header('x-content-type-options', 'nosniff')
+        .header('cache-control', 'private, max-age=60')
+        .send(bytes);
+    });
+  }
+
   // A failed landing read must not take the default page down.
-  const approvedVersion = async (slug: string) => (await current(slug).catch(() => null))?.sha256;
+  const approvedLanding = async (slug: string) => {
+    const landing = await current(slug).catch(() => null);
+    if (!landing) return undefined;
+    const { sha256: version, og, favicon } = landing;
+    return { version, ...(og && { og }), ...(favicon && { favicon }) };
+  };
+  const isAllowed = async (slug: string) => (await allowedSlugs()).has(slug);
   registerGameLandingPreview(app, {
     store,
     gamesStore: options.gamesStore ?? null,
-    isAllowed: async (slug) => (await allowedSlugs()).has(slug),
-    publishedVersion: approvedVersion,
+    isAllowed,
+    publishedVersion: async (slug) => (await approvedLanding(slug))?.version,
     ...(options.pageHandle ? { pageHandle: options.pageHandle } : {}),
   });
 
   return {
-    approvedVersion,
+    approvedLanding,
+    isAllowed,
     forget: (slug) => {
       allowed = null;
       if (slug) published.delete(slug);

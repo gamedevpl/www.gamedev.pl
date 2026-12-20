@@ -4,6 +4,26 @@ Most games get the default page at `/:handle/:slug`. A game an operator chooses 
 own landing instead: one self-contained HTML document with whatever HTML, CSS and JavaScript
 its creator wants (animated scenes from the game, store badges, a section for parents).
 
+## Link previews and browser icons
+
+An approved game can deliver two optional files beside `LANDING.html`.
+
+| Source | Dimensions | Purpose |
+| --- | --- | --- |
+| `OG.png` | 1200 × 600 | Open Graph and X large-image cards |
+| `FAVICON.png` | 64 × 64 | Tab icon while the published landing is visible |
+
+Use raw PNG files in the checkout. The CLI and Kit transport them as base64.
+Each counts toward the source budget. The server validates the pixels and rejects
+either file without a landing. The sandbox stays self-contained.
+
+The server emits the tags in the initial HTML. The canonical share URL for a game
+with a landing is `/games/<slug>`. Without a custom card the server still uses
+a gameplay screenshot when available. Without an icon the site icon stays in place.
+The two public URLs under `/api/games/<slug>/landing/` (`og.png`, `favicon.png`)
+use the same approval, publication and visibility checks as the landing.
+A version key refreshes these URLs on publication. No preview build supplies public art.
+
 ## How a landing is approved
 
 A landing ships with the game. The creator puts `LANDING.html` next to `index.html` in the
@@ -72,7 +92,7 @@ AI notice available without a second scroll area below the landing.
 
 ## How it is served
 
-- `GET /api/games/:slug/page` carries `landing: { version }` when the game is published and
+- `GET /api/games/:slug/page` carries `landing: { version, og?, favicon? }` when the game is published and
   approved.
 - `GET /api/games/:slug/landing?v=<sha256 of the published file>&lang=pl|en` returns the document with
   `GAME_LANDING_CSP_HEADER` (sandbox, no network, `frame-ancestors 'self'`). The beta wall

@@ -17,20 +17,14 @@ import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import { isPublished } from '../platform/publication-state.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
-import { GAME_LANDING_SOURCE_FILE, isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
+import { isPublishedEntry, type GamePublisherIdentity } from '@gamedevpl/contract';
+import { landingFiles, storedLanding, repoLanding, type LandingMetadata } from './game-landing-images.js';
 import { registerGameLandingRoute } from './game-landing-route.js';
 import { parseGamePublisher } from './game-publisher.js';
 
 export { extractManifestDescription, extractSpecDescription, type LocalizedGameDescription };
 
-/**
- * The compact public landing page at `/:handle/:slug`.
- *
- * It returns only what that page renders: catalog metadata, attribution, and one
- * digestible sentence from SPEC.md. Playing remains a separate, explicitly gated
- * request, and the authored text is rendered as ordinary escaped React text.
- */
-
+// Public metadata and attribution. Playing requires a separately gated request.
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const SlugParamsSchema = z.object({
@@ -48,7 +42,7 @@ export interface GamePageResponse {
   /** Legal publisher declared in GAME.json, as on the play page. */
   publisher?: GamePublisherIdentity;
   // Operator-approved custom landing; version is its sha256.
-  landing?: { version: string };
+  landing?: LandingMetadata;
 }
 
 export interface GamePageRoutesOptions {
@@ -65,6 +59,7 @@ export interface GamePageRoutesOptions {
 }
 
 export interface GamePageRoutesHandle {
+  shareLanding: (slug: string, version?: string) => Promise<{ og?: string } | undefined>;
   // Drops the cached page for `slug`, e.g. after a transfer.
   invalidateGameCache: (slug: string) => void;
 }
@@ -100,14 +95,15 @@ export async function registerGamePageRoutes(
       const body = await cachedGamePage(slug);
       if (!body) return reply.status(404).send({ error: 'not_found' });
       // Approval is read per response, never frozen into the page cache.
-      const landingVersion = await landings.approvedVersion(slug);
-      return reply.send(landingVersion ? { ...body, landing: { version: landingVersion } } : body);
+      const landing = await landings.approvedLanding(slug);
+      return reply.send(landing ? { ...body, landing } : body);
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to build game page');
       return reply.status(502).send({ error: 'failed to load game page' });
     }
   });
 
+  const files = gamesStore ? landingFiles(gamesStore) : null;
   const landings = registerGameLandingRoute(app, {
     store,
     gamesStore,
@@ -121,13 +117,12 @@ export async function registerGamePageRoutes(
   });
 
   // The published version's LANDING.html, store lane first, like the page itself.
-  async function readPublishedLanding(slug: string): Promise<string | null> {
+  async function readPublishedLanding(slug: string) {
     if (!(await cachedGamePage(slug))) return null;
     const record = await store.getPublication(slug);
-    if (isPublished(record) && gamesStore) {
-      return gamesStore.getSourceFile(slug, record.currentVersion, GAME_LANDING_SOURCE_FILE);
-    }
-    return githubClient ? githubClient.getGameFile(publishedRef, slug, GAME_LANDING_SOURCE_FILE) : null;
+    if (isPublished(record) && gamesStore && files)
+      return storedLanding(gamesStore, slug, record.currentVersion, files);
+    return githubClient ? repoLanding((path) => githubClient.getGameFile(publishedRef, slug, path)) : null;
   }
 
   async function buildGamePage(slug: string): Promise<GamePageResponse | null> {
@@ -196,6 +191,10 @@ export async function registerGamePageRoutes(
   }
 
   return {
+    shareLanding: async (slug, version) => {
+      if (!version || !files || options.readPublishedLanding) return landings.approvedLanding(slug);
+      return (await landings.isAllowed(slug)) ? files(slug, version) : undefined;
+    },
     invalidateGameCache: (slug) => {
       cache.delete(slug);
       landings.forget(slug);

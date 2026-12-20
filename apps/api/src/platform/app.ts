@@ -1011,7 +1011,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // GO-02 groundwork: lets a creator find/rotate their own recipient code.
   await registerRecipientCodeRoutes(app, { store });
 
-  // The game page at `/:handle/:slug` — one aggregate read per game.
   const gamePageRoute = await registerGamePageRoutes(app, {
     store,
     gamesStore,
@@ -1186,6 +1185,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     registerSpaShellFallback(app, {
       spectatorRoutes: !!spectators,
       ...shellFileReaders(webDistDir),
+      getLanding: gamePageRoute.shareLanding,
       getCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,
       store,
       gamesStore,

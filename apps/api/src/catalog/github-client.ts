@@ -3,6 +3,7 @@ import { prependAudio } from './audio-bank.js';
 import { build, transform } from 'esbuild';
 import {
   CATALOG_ORIENTATIONS,
+  isLandingImagePath,
   MAX_MULTIPLAYER_SLOTS,
   CATALOG_TOUCH_VALUES as CONTRACT_CATALOG_TOUCH_VALUES,
   parseCatalogLinks,
@@ -1188,6 +1189,10 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       // Same slug guard as getGameSources, plus a closed file list: this reads
       // whatever a caller names, so the names are ours rather than theirs.
       if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return null;
+      if (isLandingImagePath(path)) {
+        const bytes = await readRawBytes(`games/${slug}/${path}`, ref);
+        return bytes ? Buffer.from(bytes).toString('base64') : null;
+      }
       if (!GAME_FILE_READS.has(path)) return null;
       return readRawFile(`games/${slug}/${path}`, ref);
     },
