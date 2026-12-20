@@ -51,9 +51,40 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
   if(!m||parent===window)return;
   var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
   Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
-    post(assign({},message,{source:'gamedev-landing'}));
+    var data=assign({},message,{source:'gamedev-landing'});
+    if(data.type!=='menu'&&data.type!=='menu-trigger')post(data);
   }}),writable:false,configurable:false});
-  window.addEventListener('pagehide',function(){port.close();},true);
+  var button,heartbeat;
+  function report(){
+    var r=button.getBoundingClientRect(),style=getComputedStyle(button);
+    var visible=button.isConnected&&!button.matches(':disabled')&&button.tabIndex>=0&&
+      r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
+      style.visibility==='visible'&&Number(style.opacity)>0&&
+      button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    post({source:'gamedev-landing',type:'menu-trigger',visible:visible});
+    return visible;
+  }
+  port.onmessage=function(event){
+    var data=event.data;
+    if(data.type==='menu-init'&&!button){
+      button=document.querySelector('button[type="button"][data-gamedev-menu]');
+      if(!button)return;
+      button.addEventListener('click',function(e){
+        if(e.isTrusted&&report())post({source:'gamedev-landing',type:'menu'});
+      });
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','menu');
+      button.hidden=false;
+      report();
+      new IntersectionObserver(report,{threshold:1}).observe(button);
+      new MutationObserver(report).observe(button,{attributes:true,attributeFilter:['disabled','hidden','style','class']});
+      heartbeat=setInterval(report,2000);
+    }else if(data.type==='menu-state'&&button){
+      button.setAttribute('aria-expanded',String(data.open));
+      if(data.focus)button.focus({preventScroll:true});
+    }
+  };
+  window.addEventListener('pagehide',function(){clearInterval(heartbeat);port.close();},true);
   parent.postMessage({source:'gamedev-landing',type:'port',nonce:m[1]},'*',[channel.port2]);
   if(document.currentScript)document.currentScript.remove();
 })();</script>`;
@@ -75,6 +106,8 @@ export function gameLandingPortOffer(data: unknown, ports: readonly MessagePort[
 
 export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu-trigger'; visible: boolean }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
@@ -105,6 +138,11 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
   const raw = data as Record<string, unknown>;
   if (raw.source !== GAME_LANDING_MESSAGE_SOURCE) return null;
   switch (raw.type) {
+    case 'menu-trigger':
+      return typeof raw.visible === 'boolean'
+        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'menu-trigger', visible: raw.visible }
+        : null;
+    case 'menu':
     case 'ready':
     case 'play':
     case 'play-together':

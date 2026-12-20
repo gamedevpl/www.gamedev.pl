@@ -38,7 +38,7 @@ export function GameLanding({
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<LandingState>('pending');
-  // One icon over the landing, the theater's ☰ menu.
+  const [customTrigger, setCustomTrigger] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
@@ -67,7 +67,7 @@ export function GameLanding({
     const frame = frameRef.current;
     if (!frame || state !== 'shown') return;
     const top = frame.getBoundingClientRect().top + window.scrollY;
-    frame.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
+    frame.parentElement?.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
   }, [state]);
 
   // A second load means the landing navigated itself; its messages stop counting.
@@ -85,16 +85,32 @@ export function GameLanding({
 
   useEffect(() => {
     let ready = false;
+    let expiry: number | undefined;
+    function setTrigger(visible: boolean) {
+      window.clearTimeout(expiry);
+      expiry = visible ? window.setTimeout(() => setTrigger(false), 7000) : undefined;
+      setCustomTrigger(visible);
+    }
     const onPortMessage = (event: MessageEvent) => {
       const message = landingPortMessage(event.data);
       if (!message) return;
       if (message.type === 'ready') {
+        if (ready) return;
+        port.current?.postMessage({ type: 'menu-init' });
         ready = true;
         setState((current) => (current === 'pending' ? 'shown' : current));
         return;
       }
       // Commands count only from a document that said ready.
       if (!ready) return;
+      if (message.type === 'menu-trigger') {
+        setTrigger(message.visible);
+        return;
+      }
+      if (message.type === 'menu') {
+        if (expiry !== undefined) setMenuOpen(true);
+        return;
+      }
       const current = handlers.current;
       if (message.type === 'play') current.onPlay();
       else if (message.type === 'play-together') current.onPlayTogether?.();
@@ -110,11 +126,18 @@ export function GameLanding({
     };
     window.addEventListener('message', onMessage);
     return () => {
+      window.clearTimeout(expiry);
       window.removeEventListener('message', onMessage);
       port.current?.close();
       port.current = null;
     };
   }, [nonce]);
+
+  useLayoutEffect(() => {
+    if (!customTrigger) return;
+    port.current?.postMessage({ type: 'menu-state', open: menuOpen });
+    if (menuOpen) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [customTrigger, menuOpen]);
 
   // A tap or Escape outside closes the menu.
   useEffect(() => {
@@ -123,7 +146,10 @@ export function GameLanding({
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      if (customTrigger) port.current?.postMessage({ type: 'menu-state', open: false, focus: true });
+      else menuRef.current?.querySelector('button')?.focus();
     };
     // Next tick, so the opening tap does not close it.
     const timer = window.setTimeout(() => document.addEventListener('pointerdown', onPointer), 0);
@@ -137,7 +163,7 @@ export function GameLanding({
       document.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
-  }, [menuOpen]);
+  }, [menuOpen, customTrigger]);
 
   const go = (path: string) => (event: { preventDefault: () => void }) => {
     event.preventDefault();
@@ -151,25 +177,30 @@ export function GameLanding({
   return (
     <>
       {shown ? null : <GamePageLoading />}
+      {preview ? (
+        <div className="game-landing-preview" hidden={!shown} data-testid="game-landing-preview">
+          {t('gamePage.landingPreview')}
+        </div>
+      ) : null}
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
+        {customTrigger && menuOpen ? <div className="game-landing-menu-shield" /> : null}
         <div className={`game-landing-menu theater-more${menuOpen ? ' is-open' : ''}`} ref={menuRef}>
-          {preview ? (
-            <span className="game-landing-preview" data-testid="game-landing-preview">
-              {t('gamePage.landingPreview')}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="theater-reveal-btn theater-more-btn"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            aria-label={t('gamePage.actions')}
-            title={t('gamePage.actions')}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <PixelIcon name="menu" size={21} />
-          </button>
+          {customTrigger ? (
+            <span className="game-landing-trigger-space" aria-hidden="true" />
+          ) : (
+            <button
+              type="button"
+              className="theater-reveal-btn theater-more-btn"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              aria-label={t('gamePage.actions')}
+              title={t('gamePage.actions')}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <PixelIcon name="menu" size={21} />
+            </button>
+          )}
           <div className="theater-more-panel">
             <nav role="menu" aria-label={t('gamePage.actions')}>
               <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
@@ -208,6 +239,8 @@ export function GameLanding({
             loads.current += 1;
             // The frame navigated itself: its channel is over.
             if (loads.current > 1) {
+              setMenuOpen(false);
+              setCustomTrigger(false);
               port.current?.close();
               port.current = null;
             }

@@ -237,6 +237,62 @@ describe('GamePage with a custom landing', () => {
     stranger.port1.close();
   });
 
+  it('keeps the system trigger until a ready frame offers one and takes it back on failure', async () => {
+    const frame = await renderLanding();
+    const landing = await connect(frame);
+    const button = () => container.querySelector('.game-landing-menu button');
+    const panel = () => container.querySelector('.game-landing-menu.is-open');
+    await landing.send('menu-trigger', { visible: true });
+    const replies: unknown[] = [];
+    landing.port.onmessage = ({ data }) => replies.push(data);
+    await landing.send('ready');
+    await landing.send('menu');
+    expect(replies).toContainEqual({ type: 'menu-init' });
+    expect(button()).not.toBeNull();
+    expect(panel()).toBeNull();
+
+    await landing.send('menu-trigger', { visible: true });
+    expect(button()).toBeNull();
+    await post({ source: 'gamedev-landing', type: 'menu' }, frame.contentWindow);
+    expect(panel()).toBeNull();
+    await landing.send('menu');
+    expect(panel()?.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+    expect(document.activeElement).toBe(panel()?.querySelector('.game-landing-home'));
+    expect(panel()?.querySelector('.game-landing-legal')).not.toBeNull();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    await landing.send('menu-trigger', { visible: false });
+    expect(replies).toContainEqual({ type: 'menu-state', open: false, focus: true });
+    expect(panel()).toBeNull();
+    expect(button()).not.toBeNull();
+
+    await landing.send('menu-trigger', { visible: true });
+    await landing.send('menu');
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
+    expect(button()).not.toBeNull();
+    expect(panel()).toBeNull();
+    landing.port.close();
+  });
+
+  it('restores the site button when reports from the frame stop', async () => {
+    const frame = await renderLanding();
+    const landing = await connect(frame);
+    await landing.send('ready');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const sent = landing.send('menu-trigger', { visible: true });
+    await vi.advanceTimersByTimeAsync(20);
+    await sent;
+    expect(container.querySelector('.game-landing-menu button')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(7000);
+    });
+    expect(container.querySelector('.game-landing-menu button')).not.toBeNull();
+    landing.port.close();
+  });
+
   it('ignores commands before ready', async () => {
     const frame = await renderLanding();
     const landing = await connect(frame);

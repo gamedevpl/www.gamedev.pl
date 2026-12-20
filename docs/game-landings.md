@@ -69,7 +69,7 @@ Members of the game see a landing before visitors do:
 - `GET /api/games/:slug/landing/preview?version=<v|latest>&lang=` serves that build's file with
   the same CSP and bootstrap, `no-store`. Everyone else gets 404.
 - `/:handle/:slug?landing=preview[&version=<v>]` shows any signed-in member (owner or
-  editor) that preview on the real page, with a "preview" mark next to the menu icon. The page asks the
+  editor) that preview on the real page, with a private preview label above the frame. The page asks the
   preview API. For anyone else it returns 404 and the site falls back to the default page.
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
@@ -89,6 +89,24 @@ page and waits for the frame. The landing fills the viewport without the site he
 footer. The ☰ menu links home and offers the owner "Open in Studio". Its expandable
 legal section keeps the operator, legal links, illegal-content reporting, contact and
 AI notice available without a second scroll area below the landing.
+
+### A menu button in the style of the game
+
+To replace the floating button, include this element before sending `ready`.
+
+```html
+<button type="button" data-gamedev-menu hidden aria-label="Menu gamedev.pl">☰</button>
+```
+
+Style the visible button with `[data-gamedev-menu]:not([hidden])`. Keep it fixed at the top
+right with a target at least 44 × 44 CSS pixels. Reserve that corner for the menu even
+when the site supplies its own button. Leave keyboard focus visible.
+
+The site enables the button through its existing port after `ready`. The bootstrap handles
+real button activations and updates `aria-expanded`. No game script is required. The site
+renders the panel, checks Studio access, and returns focus on Escape. Older pages keep
+the standard button. It also comes back if the trigger is hidden, disabled, covered,
+removed, or the frame stops reporting its availability for seven seconds.
 
 ## How it is served
 

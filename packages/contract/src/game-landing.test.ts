@@ -41,6 +41,13 @@ describe('game landing contract', () => {
   it('accepts only the known messages', () => {
     const source = 'gamedev-landing';
     expect(parseGameLandingMessage({ source, type: 'play' })).toEqual({ source, type: 'play' });
+    expect(parseGameLandingMessage({ source, type: 'menu' })).toEqual({ source, type: 'menu' });
+    expect(parseGameLandingMessage({ source, type: 'menu-trigger', visible: 'true' })).toBeNull();
+    expect(parseGameLandingMessage({ source, type: 'menu-trigger', visible: false })).toEqual({
+      source,
+      type: 'menu-trigger',
+      visible: false,
+    });
     expect(parseGameLandingMessage({ source, type: 'details' })).toBeNull();
     expect(parseGameLandingMessage({ source, type: 'navigate', path: '/privacy' })).toEqual({
       source,
