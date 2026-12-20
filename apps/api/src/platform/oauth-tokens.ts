@@ -50,6 +50,7 @@ export interface VerifiedAsAccessToken {
   ownerUid: string;
   scope: string;
   clientId: string;
+  viaPat: boolean;
 }
 
 function mintToken(prefix: string): GeneratedAsToken {
@@ -165,6 +166,7 @@ export async function verifyAsAccessToken(
     ownerUid: record.ownerUid,
     scope: grant.scope,
     clientId: grant.clientId,
+    viaPat: Boolean(grant.viaTokenId),
   };
 }
 

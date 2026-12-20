@@ -23,8 +23,9 @@ export function registerAccountDeletionRoutes(app: FastifyInstance, options: Acc
   const { store, adminUids, internalAuthVerifier } = options;
   app.delete('/api/me/account', async (request, reply) => {
     if (!request.user) return reply.status(401).send({ error: 'authentication required' });
-    // Session, or the Studio app's token (App Store 5.1.1(v)); no other credential.
-    const appToken = request.authMethod === 'oauth' && isGamedevStudioAppClient(request.oauthClientId);
+    // Session, or the Studio app's own grant (App Store 5.1.1(v)); never one a PAT approved.
+    const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
+    const appToken = isGamedevStudioAppClient(grant?.clientId) && grant?.viaPat === false;
     if (request.authMethod !== 'session' && !appToken) return reply.status(404).send({ error: 'not_found' });
 
     const body = DeleteAccountBody.safeParse(request.body);

@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Locale } from '@gamedevpl/contract';
 import { escapeHtml, MASCOT_SVG, OAUTH_PAGE_STYLES } from './oauth-page-chrome.js';
+import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { CREATOR_SCOPE, MCP_SCOPE, OWNERSHIP_SCOPE, scopeIncludes } from './oauth-scopes.js';
 import { AS_REFRESH_TOKEN_TTL_MS } from './oauth-tokens.js';
 
@@ -186,6 +187,15 @@ export function consentHtml(input: {
 }): string {
   const client = input.clientName?.trim() || input.clientId;
   const copy = copyForScope(input.lang, client, input.scope);
+  if (isGamedevStudioAppClient(input.clientId) && scopeIncludes(input.scope, CREATOR_SCOPE)) {
+    // The app may delete the account (App Store 5.1.1(v)), so say so.
+    const pl = input.lang === 'pl';
+    copy.cannot = copy.cannot.filter((line) => line !== (pl ? 'Usuwać konta' : 'Delete your account'));
+    copy.can = [
+      ...copy.can,
+      pl ? 'Usunąć Twoje konto, gdy potwierdzisz to w appce' : 'Delete your account when you confirm it in the app',
+    ];
+  }
 
   const hidden = [
     `<input type="hidden" name="client_id" value="${escapeHtml(input.clientId)}" />`,

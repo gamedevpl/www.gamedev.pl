@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mintAccessTokenFor } from './access-token-service.js';
+import { mintSessionToken, SESSION_COOKIE_NAME } from './auth.js';
 import { consentToken } from './oauth-as.js';
 import {
   GAMEDEV_CLI_CLIENT_ID,
@@ -151,5 +153,46 @@ describe('OAuth for the Studio mobile app', () => {
     expect(res.statusCode).toBe(202);
     expect((await store.getUser('g:maker'))?.deletionScheduledFor).toBeTruthy();
     expect((await app!.inject({ method: 'GET', url: '/api/me/profile', headers: bearer })).statusCode).toBe(401);
+  });
+
+  it('refuses deletion to an app grant approved through a PAT-derived session', async () => {
+    const store = await signedIn();
+    const pat = await mintAccessTokenFor(store, {
+      uid: 'g:maker',
+      name: 'bot',
+      createdByUid: 'g:boss',
+      expiresInDays: 30,
+    });
+    const patCookie = `${SESSION_COOKIE_NAME}=${mintSessionToken('g:maker', SESSION_SECRET, undefined, undefined, 'token', pat.record.tokenId)}`;
+    const tokens = await mintCreatorTokens(app!, {
+      uid: 'g:maker',
+      clientId: GAMEDEV_STUDIO_APP_CLIENT_ID,
+      redirectUri: GAMEDEV_STUDIO_APP_REDIRECT_URI,
+      cookie: patCookie,
+    });
+    expect(tokens.access_token).toBeTruthy();
+    const res = await app!.inject({
+      method: 'DELETE',
+      url: '/api/me/account',
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+      payload: { confirmation: 'DELETE' },
+    });
+    expect(res.statusCode).toBe(404);
+    expect((await store.getUser('g:maker'))?.deletionScheduledFor).toBeFalsy();
+  });
+
+  it('tells the person on the consent screen that the app can delete the account', async () => {
+    await signedIn();
+    const page = await app!.inject({
+      method: 'GET',
+      url:
+        `/oauth/authorize?response_type=code&client_id=${GAMEDEV_STUDIO_APP_CLIENT_ID}` +
+        `&redirect_uri=${encodeURIComponent(GAMEDEV_STUDIO_APP_REDIRECT_URI)}` +
+        `&scope=creator&code_challenge=abc&code_challenge_method=S256`,
+      headers: { cookie: sessionCookie('g:maker') },
+    });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Delete your account when you confirm it in the app');
+    expect(page.body).not.toMatch(/<li>Delete your account<\/li>/);
   });
 });

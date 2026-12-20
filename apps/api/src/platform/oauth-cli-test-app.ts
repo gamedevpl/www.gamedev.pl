@@ -57,6 +57,7 @@ export async function mintCreatorTokens(
     device?: string;
     verifier?: string;
     clientId?: string;
+    cookie?: string;
   } = {},
 ): Promise<{ access_token: string; refresh_token: string; scope: string }> {
   const uid = input.uid ?? 'g:creator';
@@ -79,7 +80,7 @@ export async function mintCreatorTokens(
   const approve = await app.inject({
     method: 'POST',
     url: '/oauth/authorize',
-    headers: { cookie: sessionCookie(uid), 'content-type': 'application/x-www-form-urlencoded' },
+    headers: { cookie: input.cookie ?? sessionCookie(uid), 'content-type': 'application/x-www-form-urlencoded' },
     payload: new URLSearchParams(fields).toString(),
   });
   const code = new URL(approve.headers.location as string).searchParams.get('code');
