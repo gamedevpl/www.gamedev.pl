@@ -50,12 +50,19 @@ export async function seedSelfRound(store: InMemoryStore, issue = 42, owner = 'g
 
 export async function mintCreatorTokens(
   app: FastifyInstance,
-  input: { redirectUri?: string; uid?: string; scope?: string; device?: string; verifier?: string } = {},
+  input: {
+    redirectUri?: string;
+    uid?: string;
+    scope?: string;
+    device?: string;
+    verifier?: string;
+    clientId?: string;
+  } = {},
 ): Promise<{ access_token: string; refresh_token: string; scope: string }> {
   const uid = input.uid ?? 'g:creator';
   const redirectUri = input.redirectUri ?? CLI_LOOPBACK;
   const verifier = input.verifier ?? CLI_VERIFIER;
-  const clientId = GAMEDEV_CLI_CLIENT_ID;
+  const clientId = input.clientId ?? GAMEDEV_CLI_CLIENT_ID;
   const challenge = pkceChallengeS256(verifier);
   const fields: Record<string, string> = {
     response_type: 'code',

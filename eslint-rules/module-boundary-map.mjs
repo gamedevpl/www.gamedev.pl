@@ -771,6 +771,8 @@ const FILE_BUCKET = {
   'notify-share': 'notifications',
   'beta-welcome-email': 'notifications',
   mailer: 'notifications',
+  'expo-push': 'notifications',
+  'expo-push-routes': 'notifications',
   'push-endpoint': 'notifications',
   'push-routes': 'notifications',
   pusher: 'notifications',

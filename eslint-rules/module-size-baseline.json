@@ -326,7 +326,7 @@
     "apps/api/src/platform/access-token.test.ts": 108,
     "apps/api/src/platform/access-token.ts": 120,
     "apps/api/src/platform/account-deletion-routes.test.ts": 100,
-    "apps/api/src/platform/account-deletion-routes.ts": 86,
+    "apps/api/src/platform/account-deletion-routes.ts": 89,
     "apps/api/src/platform/account-deletion.test.ts": 43,
     "apps/api/src/platform/account-deletion.ts": 76,
     "apps/api/src/platform/admin-session.ts": 18,
