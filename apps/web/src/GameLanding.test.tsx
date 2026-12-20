@@ -161,15 +161,28 @@ describe('GamePage with a custom landing', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the default page until its own landing says ready', async () => {
+  it('shows only the app loader while checking whether the game has a landing', async () => {
+    fetchGamePage.mockReturnValueOnce(new Promise(() => {}));
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(<GamePage handle="games" slug="neon-courier" onNavigate={vi.fn()} />);
+    });
+    expect(container.querySelector('.app-loading-screen')).not.toBeNull();
+    expect(container.querySelector('.game-page, .game-page-state, .app-loading-screen__logo')).toBeNull();
+    expect(container.querySelector('.game-page-loading')).not.toBeNull();
+  });
+
+  it('waits for the frame without flashing the default page', async () => {
     const frame = await renderLanding();
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame.getAttribute('src')).toMatch(
       new RegExp(`^/api/games/neon-courier/landing\\?v=${LANDING_VERSION}&lang=en#gdpl-landing=[A-Za-z0-9_-]{24}$`),
     );
     expect(container.querySelector('.game-landing--pending')).not.toBeNull();
-    expect(container.querySelector('.game-page-preview')).not.toBeNull();
+    expect(container.querySelector('.app-loading-screen')).not.toBeNull();
+    expect(container.querySelector('.game-page')).toBeNull();
 
+    expect(container.querySelector('.app-loading-screen__logo, .app-loading-screen__mascot')).toBeNull();
     // Plain window messages never count, even from the frame.
     await post({ source: 'gamedev-landing', type: 'ready' }, frame.contentWindow);
     expect(container.querySelector('.game-landing--pending')).not.toBeNull();
@@ -177,7 +190,8 @@ describe('GamePage with a custom landing', () => {
     const landing = await connect(frame);
     await landing.send('ready');
     expect(container.querySelector('.game-landing--pending')).toBeNull();
-    expect(container.querySelector('.game-page-preview')).toBeNull();
+    expect(container.querySelector('.app-loading-screen, .game-page')).toBeNull();
+    expect(landingFrame()).toBe(frame);
     landing.port.close();
   });
 
@@ -232,6 +246,7 @@ describe('GamePage with a custom landing', () => {
       vi.advanceTimersByTime(3_000);
     });
     expect(landingFrame()).toBeNull();
+    expect(container.querySelector('.app-loading-screen')).toBeNull();
     expect(container.querySelector('.game-page-preview')).not.toBeNull();
   });
 
@@ -287,24 +302,21 @@ describe('GamePage with a custom landing', () => {
     landing.port.close();
   });
 
-  it('keeps the default page one click away', async () => {
+  it('offers the owner home and Studio and ignores legacy details commands', async () => {
+    authUser = { uid: 'g:owner', handle: 'nightshift' };
     const frame = await renderLanding();
     const landing = await connect(frame);
     await landing.send('ready');
+    await landing.send('details');
+    expect(landingFrame()).toBe(frame);
+    expect(container.querySelector('.game-page')).toBeNull();
 
     const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
     expect(menu.getAttribute('aria-expanded')).toBe('false');
     await act(async () => menu.click());
-    expect(container.querySelector('.game-landing-menu.is-open')).not.toBeNull();
-    const details = [...container.querySelectorAll('.game-landing-menu .theater-menu-item')].find((item) =>
-      item.textContent?.includes('Game details'),
-    ) as HTMLButtonElement;
-    await act(async () => {
-      details!.click();
-    });
-    expect(landingFrame()).toBeNull();
-    expect(container.querySelector('.game-page-preview')).not.toBeNull();
-    expect(window.location.search).toBe('?view=details');
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    const links = [...container.querySelectorAll('.game-landing-menu [role="menuitem"]')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/studio/neon-courier']);
     landing.port.close();
   });
 
@@ -320,6 +332,13 @@ describe('GamePage with a custom landing', () => {
     const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
     await act(async () => menu.click());
     const home = container.querySelector<HTMLAnchorElement>('.game-landing-menu a.game-landing-home')!;
+    expect(container.querySelectorAll('.game-landing-menu [role="menuitem"]')).toHaveLength(1);
+    const legal = container.querySelector<HTMLDetailsElement>('.game-landing-legal')!;
+    expect(legal.open).toBe(false);
+    await act(async () => legal.querySelector('summary')!.click());
+    expect(legal.open).toBe(true);
+    expect(legal.querySelector('a[href="/privacy"]')).not.toBeNull();
+    expect(legal.querySelector('a[href$="#zglaszanie"]')).not.toBeNull();
     expect(home.getAttribute('href')).toBe('/');
     await act(async () => home.click());
     expect(onNavigate).toHaveBeenCalledWith('/');
@@ -331,13 +350,14 @@ describe('GamePage with a custom landing', () => {
     landing.port.close();
   });
 
-  it('keeps the details view when the handle is corrected', async () => {
+  it('ignores legacy details links and preserves the hash on a handle correction', async () => {
     window.history.replaceState(null, '', '/somebody_else/neon-courier?view=details#shots');
     const onCanonicalPath = vi.fn();
     fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
     await renderPage({ handle: 'somebody_else', onCanonicalPath });
     expect(onCanonicalPath).toHaveBeenCalledWith('/games/neon-courier?view=details#shots');
-    expect(landingFrame()).toBeNull();
+    expect(landingFrame()).not.toBeNull();
+    expect(container.querySelector('.game-page')).toBeNull();
   });
 
   it('moves a game with a landing to /games/<slug>, and keeps it there', async () => {
@@ -377,11 +397,12 @@ describe('GamePage with a custom landing', () => {
     expect(landingFrame()).toBeNull();
   });
 
-  it('lets the preview API decide for any signed-in visitor, keeping the default page meanwhile', async () => {
+  it('keeps the loader up while the preview API checks membership', async () => {
     window.history.replaceState(null, '', '/nightshift/neon-courier?landing=preview');
     authUser = { uid: 'g:other', handle: 'someone' };
     await renderPage();
     expect(landingFrame()?.getAttribute('src')).toContain('/landing/preview?version=latest');
-    expect(container.querySelector('.game-page-description')).not.toBeNull();
+    expect(container.querySelector('.app-loading-screen')).not.toBeNull();
+    expect(container.querySelector('.game-page')).toBeNull();
   });
 });

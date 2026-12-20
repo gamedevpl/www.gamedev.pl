@@ -46,7 +46,9 @@ const partyCatalogEntry: CatalogEntry = {
   multiplayer: { mode: 'controllers', minPlayers: 2, maxPlayers: 4 },
 };
 
-function mockApi(options: { entry?: CatalogEntry; signedIn?: boolean; partySessionStatus?: number } = {}) {
+function mockApi(
+  options: { entry?: CatalogEntry; signedIn?: boolean; partySessionStatus?: number; landing?: boolean } = {},
+) {
   const entry = options.entry ?? catalogEntry;
   const signedIn = options.signedIn ?? true;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -75,6 +77,7 @@ function mockApi(options: { entry?: CatalogEntry; signedIn?: boolean; partySessi
           },
           platformAuthored: false,
           description: 'Dodge the sky.',
+          landing: options.landing ? { version: 'a'.repeat(64) } : undefined,
         }),
       );
     }
@@ -123,6 +126,22 @@ describe('theater from the public game page', () => {
     localStorage.clear();
     window.history.pushState(null, '', '/');
     vi.restoreAllMocks();
+  });
+
+  it('keeps one load when a landing replaces the creator handle with /games', async () => {
+    mockApi({ landing: true });
+    window.history.pushState(null, '', '/nightshift/sky-dodge');
+    const { container, root } = await renderApp();
+    expect(window.location.pathname).toBe('/games/sky-dodge');
+    const pageRequests = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith('/api/games/sky-dodge/page'));
+    expect(pageRequests).toHaveLength(1);
+    expect(container.querySelector('.game-landing--pending')).not.toBeNull();
+    expect(container.querySelector('.game-page-loading')).not.toBeNull();
+    expect(container.querySelector('.app-loading-screen__logo')).toBeNull();
+    expect(container.querySelector('.game-page')).toBeNull();
+    await act(async () => root.unmount());
   });
 
   it('opens the theater from Play on the same route', async () => {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppLoadingScreen } from './AppLoadingScreen.js';
+import { GamePageLoading } from './GamePageLoading.js';
 import { RouteChunkBoundary, readLocationRoute } from './appRouteRecovery.js';
 import { useAuth } from './AuthContext.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
@@ -61,7 +62,7 @@ export function BootGate() {
         </div>
       }
     >
-      <Suspense fallback={<AppLoadingScreen />}>
+      <Suspense fallback={route.view === 'game' ? <GamePageLoading /> : <AppLoadingScreen />}>
         {Watch && watch ? <Watch key={watch[1]} id={watch[1]} /> : <App />}
       </Suspense>
     </RouteChunkBoundary>

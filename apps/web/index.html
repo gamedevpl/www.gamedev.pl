@@ -61,12 +61,7 @@
         gap: 16px;
         padding: 24px;
         box-sizing: border-box;
-        font-family:
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          Roboto,
-          sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         text-align: center;
       }
       .boot__logo {
@@ -111,7 +106,7 @@
   <body>
     <div id="root">
       <div class="boot" id="boot" aria-hidden="true">
-        <div class="boot__logo">gamedev<span>.pl</span></div>
+        <div class="boot__logo" hidden>gamedev<span>.pl</span></div>
         <div class="boot__recover">
           <p id="boot-recover-text">Still loading — tap to reload.</p>
           <button id="boot-recover-btn" type="button">Reload</button>
@@ -130,6 +125,11 @@
         var text = document.getElementById('boot-recover-text');
         var timer = null;
         if (!boot || !btn) return;
+        // A two-part game address can open a standalone landing. Keep the first
+        // paint neutral until the router has identified the page.
+        var gamePage = /^\/(?!play\/|studio\/|creators\/)[a-z][a-z0-9_]{2,23}\/[^/]+\/?$/i.test(location.pathname);
+        if (gamePage) boot.style.background = '#0f1418';
+        else boot.querySelector('.boot__logo').hidden = false;
         if ((navigator.language || '').toLowerCase().indexOf('pl') === 0 && text) {
           text.textContent = 'Nadal się wczytuje — stuknij, aby odświeżyć.';
           btn.textContent = 'Odśwież';

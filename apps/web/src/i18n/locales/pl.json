@@ -2281,9 +2281,7 @@
     "viewScreenshot": "Pokaż zrzut ekranu {{number}}",
     "breadcrumbAria": "Położenie gry",
     "landingFrameTitle": "{{title}} — strona gry",
-    "details": "Szczegóły gry",
-    "landingPreview": "Podgląd landingu (widzisz go tylko Ty)",
-    "backToLanding": "Wróć do strony gry"
+    "landingPreview": "Podgląd landingu (widzisz go tylko Ty)"
   },
   "propose": {
     "action": "Zaproponuj zmianę",

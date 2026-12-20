@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX } from '@gamedevpl/contract';
 import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
+import { GamePageLoading } from './GamePageLoading.js';
+import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
 
-// No `ready` by then: the default page stays.
+// Only show the default page when the landing misses its deadline.
 const READY_TIMEOUT_MS = 8_000;
 const READY_AFTER_LOAD_MS = 3_000;
 
@@ -20,7 +22,6 @@ export function GameLanding({
   onPlay,
   onPlayTogether,
   onNavigate,
-  onShowDetails,
 }: {
   title: string;
   src: string;
@@ -31,7 +32,6 @@ export function GameLanding({
   onPlay: () => void;
   onPlayTogether: (() => void) | null;
   onNavigate: (path: string) => void;
-  onShowDetails: () => void;
 }) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -39,8 +39,8 @@ export function GameLanding({
   // One icon over the landing, the theater's ☰ menu.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const handlers = useRef({ onPlay, onPlayTogether, onNavigate, onShowDetails });
-  handlers.current = { onPlay, onPlayTogether, onNavigate, onShowDetails };
+  const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
+  handlers.current = { onPlay, onPlayTogether, onNavigate };
 
   // The frame fills the viewport under whatever sits above it.
   useLayoutEffect(() => {
@@ -78,7 +78,6 @@ export function GameLanding({
       const current = handlers.current;
       if (message.type === 'play') current.onPlay();
       else if (message.type === 'play-together') current.onPlayTogether?.();
-      else if (message.type === 'details') current.onShowDetails();
       else if (message.type === 'open') window.open(message.url, '_blank', 'noopener,noreferrer');
       else if (message.type === 'navigate') current.onNavigate(message.path);
     };
@@ -131,7 +130,7 @@ export function GameLanding({
 
   return (
     <>
-      {shown ? null : fallback}
+      {shown ? null : <GamePageLoading />}
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
         <div className={`game-landing-menu theater-more${menuOpen ? ' is-open' : ''}`} ref={menuRef}>
@@ -149,34 +148,34 @@ export function GameLanding({
             title={t('gamePage.actions')}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <PixelIcon name="menu" size={15} />
+            <PixelIcon name="menu" size={21} />
           </button>
-          <nav className="theater-more-panel" role="menu" aria-label={t('gamePage.actions')}>
-            <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
-              <PixelIcon name="globe" size={13} />
-              <span className="btn-label">
-                gamedev<span>.pl</span>
-              </span>
-            </a>
-            <button
-              type="button"
-              className="theater-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false);
-                onShowDetails();
-              }}
-            >
-              <PixelIcon name="eye" size={13} />
-              <span className="btn-label">{t('gamePage.details')}</span>
-            </button>
-            {studioHref ? (
-              <a className="theater-menu-item" role="menuitem" href={studioHref} onClick={go(studioHref)}>
-                <PixelIcon name="wrench" size={13} />
-                <span className="btn-label">{t('gamePage.openStudio')}</span>
+          <div className="theater-more-panel">
+            <nav role="menu" aria-label={t('gamePage.actions')}>
+              <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
+                <PixelIcon name="globe" size={15} />
+                <span className="btn-label">
+                  gamedev<span>.pl</span>
+                </span>
               </a>
+              {studioHref ? (
+                <>
+                  <span className="theater-menu-divider" role="separator" />
+                  <a className="theater-menu-item" role="menuitem" href={studioHref} onClick={go(studioHref)}>
+                    <PixelIcon name="wrench" size={15} />
+                    <span className="btn-label">{t('gamePage.openStudio')}</span>
+                  </a>
+                </>
+              ) : null}
+            </nav>
+            {menuOpen ? (
+              <details className="game-landing-legal">
+                <summary>{t('footer.legalNav')}</summary>
+                <SiteLegalLinks />
+                <p>{t('footer.aiDisclosure')}</p>
+              </details>
             ) : null}
-          </nav>
+          </div>
         </div>
         <iframe
           ref={frameRef}

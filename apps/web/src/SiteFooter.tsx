@@ -9,9 +9,8 @@ import { currentVisitId } from './visitTelemetry.js';
  * The site footer, and the one legally load-bearing piece of chrome on the page.
  *
  * It carries the provider identity UŚUDE art. 5 requires to be published, the links
- * to both legal documents, and the AI-generation disclosure from AI Act art. 50. It
- * renders on every route including the closed-beta splash, because an anonymous
- * visitor is exactly the person these disclosures are written for.
+ * to both legal documents, and the AI-generation disclosure from AI Act art. 50.
+ * Standalone landings put the same information in their menu.
  *
  * Contact opens the in-app form. Full company data lives in the terms.
  */
@@ -20,21 +19,7 @@ export function SiteFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
-      <div className="site-footer__inner">
-        <div className="site-footer__identity">
-          {/* Name only; it links to the full company data in the terms. */}
-          <p className="site-footer__brand">
-            <a href={legalPath('terms', 'uslugodawca')}>{OPERATOR_SHORT_NAME}</a>
-          </p>
-        </div>
-
-        <nav className="site-footer__links" aria-label={t('footer.legalNav')}>
-          <a href={legalPath('terms')}>{t('legal.terms')}</a>
-          <a href={legalPath('privacy')}>{t('legal.privacy')}</a>
-          <a href={legalPath('terms', 'zglaszanie')}>{t('footer.reportIllegal')}</a>
-          <a href={contactPath()}>{t('footer.contact')}</a>
-        </nav>
-      </div>
+      <SiteLegalLinks />
 
       {/* The project half of the footer. Read at render time rather than in an effect so
           the link always carries the id of the visit the reporter is actually in. */}
@@ -52,5 +37,26 @@ export function SiteFooter() {
       <p className="site-footer__ai">{t('footer.aiDisclosure')}</p>
       <p className="site-footer__copy">© {year} gamedev.pl</p>
     </footer>
+  );
+}
+
+export function SiteLegalLinks() {
+  const { t } = useTranslation();
+  return (
+    <div className="site-footer__inner">
+      <div className="site-footer__identity">
+        {/* Name only; it links to the full company data in the terms. */}
+        <p className="site-footer__brand">
+          <a href={legalPath('terms', 'uslugodawca')}>{OPERATOR_SHORT_NAME}</a>
+        </p>
+      </div>
+
+      <nav className="site-footer__links" aria-label={t('footer.legalNav')}>
+        <a href={legalPath('terms')}>{t('legal.terms')}</a>
+        <a href={legalPath('privacy')}>{t('legal.privacy')}</a>
+        <a href={legalPath('terms', 'zglaszanie')}>{t('footer.reportIllegal')}</a>
+        <a href={contactPath()}>{t('footer.contact')}</a>
+      </nav>
+    </div>
   );
 }

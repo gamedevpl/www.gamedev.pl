@@ -50,7 +50,7 @@ Members of the game see a landing before visitors do:
   the same CSP and bootstrap, `no-store`. Everyone else gets 404.
 - `/:handle/:slug?landing=preview[&version=<v>]` shows any signed-in member (owner or
   editor) that preview on the real page, with a "preview" mark next to the menu icon. The page asks the
-  preview API; for anyone else it 404s and the default page stays.
+  preview API. For anyone else it returns 404 and the site falls back to the default page.
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
@@ -64,11 +64,11 @@ its creator's address. Landing status reports `pagePath: /games/<slug>` for allo
 
 ## Page chrome
 
-While a landing is shown, the site header is hidden and the site footer shrinks to one
-line: operator, legal links, the illegal-content report route and the AI notice stay, the
-project links go. The player's ☰ icon floats over the landing's top-right corner; its menu holds a link
-home, "Game details" and, for the owner, "Open in Studio". All of it is CSS on `.app--game:has(...)`,
-so the pending and fallback states keep the normal page.
+Game pages use a neutral loading screen while the site checks the session, fetches the
+page and waits for the frame. The landing fills the viewport without the site header or
+footer. The ☰ menu links home and offers the owner "Open in Studio". Its expandable
+legal section keeps the operator, legal links, illegal-content reporting, contact and
+AI notice available without a second scroll area below the landing.
 
 ## How it is served
 
@@ -77,11 +77,11 @@ so the pending and fallback states keep the normal page.
 - `GET /api/games/:slug/landing?v=<sha256 of the published file>&lang=pl|en` returns the document with
   `GAME_LANDING_CSP_HEADER` (sandbox, no network, `frame-ancestors 'self'`). The beta wall
   treats it like `/page`.
-- The web app loads it hidden, in an iframe with `GAME_LANDING_SANDBOX`, and keeps the default
-  page on screen until the document says `ready` on its port. No `ready` within 8 s (or 3 s after load)
-  means the default page stays. A language change loads a fresh document, which must say
-  `ready` again. Once shown, it fills the viewport; the ☰ menu
-  links to the default page (`?view=details`) and, for the owner, to Studio. Link previews still come from the game's SPEC and media.
+- The web app loads a hidden iframe with `GAME_LANDING_SANDBOX` and reveals it when the
+  document sends `ready` on its port. If no signal arrives within 8 s of mounting or 3 s of
+  loading, whichever comes first, the app shows the default game page. A language change
+  loads a fresh document that must signal readiness again. Link previews still come from
+  the game's SPEC and media.
 
 ## What a landing can ask of the site
 
@@ -98,7 +98,6 @@ the site):
 gamedevLanding.send({ type: 'ready' }); // after the page is drawn; commands before it are ignored
 gamedevLanding.send({ type: 'play' }); // open the game
 gamedevLanding.send({ type: 'play-together' }); // party mode, if the game has it
-gamedevLanding.send({ type: 'details' }); // the default page
 gamedevLanding.send({ type: 'navigate', path: '/privacy' });
 gamedevLanding.send({ type: 'open', url: 'https://apps.apple.com/app/id…' });
 ```

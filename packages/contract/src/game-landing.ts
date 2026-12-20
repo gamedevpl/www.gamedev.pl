@@ -77,7 +77,6 @@ export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
-  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'details' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'open'; url: string };
 
@@ -109,7 +108,6 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
     case 'ready':
     case 'play':
     case 'play-together':
-    case 'details':
       return { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type };
     case 'navigate':
       return typeof raw.path === 'string' && raw.path.length <= 512 && LANDING_NAVIGATE_PATH.test(raw.path)
