@@ -54,6 +54,14 @@ Members of the game see a landing before visitors do:
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
+## Page chrome
+
+While a landing is shown, the site header is hidden and the site footer shrinks to one
+line: operator, legal links, the illegal-content report route and the AI notice stay, the
+project links go. A small pill floats over the landing's top-right corner with a link home,
+"Game details" and, for the owner, "Open in Studio". All of it is CSS on `.app--game:has(...)`,
+so the pending and fallback states keep the normal page.
+
 ## How it is served
 
 - `GET /api/games/:slug/page` carries `landing: { version }` when the game is published and

@@ -8243,33 +8243,84 @@ button.builder-mode-selector:disabled {
 .game-landing-frame {
   display: block;
   width: 100%;
-  height: calc(100dvh - var(--game-landing-offset, 72px));
+  height: calc(100dvh - var(--game-landing-offset, 0px));
   min-height: 420px;
   border: 0;
   background: #000;
 }
 
+/* A shown landing owns the viewport: no site header, a one-line legal footer. */
+.app--game:has(.game-landing:not(.game-landing--pending)) > .app-header,
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__project {
+  display: none;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) > .site-footer {
+  margin-top: 0;
+  padding-block: 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__inner {
+  align-items: center;
+  gap: 0.4rem 1.5rem;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__brand {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__ai,
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__copy {
+  margin-top: 0.3rem;
+}
+
+/* Floats over the landing so the page needs no bar of its own. */
 .game-landing-bar {
+  position: absolute;
+  top: calc(0.6rem + env(safe-area-inset-top));
+  right: clamp(0.6rem, 2vw, 1.25rem);
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.35rem clamp(0.75rem, 3vw, 1.75rem);
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: rgba(14, 18, 24, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.game-landing-bar .secondary-btn {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
+.game-landing-home {
+  padding: 0.35rem 0.7rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.game-landing-home span {
+  color: var(--turquoise);
+  font-weight: 300;
 }
 
 /* Only a member previewing a build sees this. */
 .game-landing-preview {
-  margin-right: auto;
+  padding-inline: 0.5rem;
   align-self: center;
   color: var(--warning, #ffb454);
   font-weight: 600;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .game-landing-bar {
-    padding-block: 0.15rem;
-  }
-
   .game-landing-frame {
     min-height: 0;
   }

@@ -304,6 +304,22 @@ describe('GamePage with a custom landing', () => {
     landing.port.close();
   });
 
+  it('floats a way home over the landing, since the site header is hidden', async () => {
+    const onNavigate = vi.fn();
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+    await renderPage({ onNavigate });
+    const frame = landingFrame()!;
+    await act(async () => frame.dispatchEvent(new Event('load')));
+    const landing = await connect(frame);
+    await landing.send('ready');
+
+    const home = container.querySelector<HTMLAnchorElement>('.game-landing-bar a.game-landing-home')!;
+    expect(home.getAttribute('href')).toBe('/');
+    await act(async () => home.click());
+    expect(onNavigate).toHaveBeenCalledWith('/');
+    landing.port.close();
+  });
+
   it('keeps the details view when the handle is corrected', async () => {
     window.history.replaceState(null, '', '/somebody_else/neon-courier?view=details#shots');
     const onCanonicalPath = vi.fn();

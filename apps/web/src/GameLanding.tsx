@@ -103,6 +103,16 @@ export function GameLanding({
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
         <nav className="game-landing-bar" aria-label={t('gamePage.actions')}>
+          <a
+            className="game-landing-home"
+            href="/"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigate('/');
+            }}
+          >
+            gamedev<span>.pl</span>
+          </a>
           {preview ? (
             <span className="game-landing-preview" data-testid="game-landing-preview">
               {t('gamePage.landingPreview')}
