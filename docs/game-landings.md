@@ -8,10 +8,10 @@ its creator wants (animated scenes from the game, store badges, a section for pa
 
 An approved game can deliver two optional files beside `LANDING.html`.
 
-| Source | Dimensions | Purpose |
-| --- | --- | --- |
-| `OG.png` | 1200 × 600 | Open Graph and X large-image cards |
-| `FAVICON.png` | 64 × 64 | Tab icon while the published landing is visible |
+| Source        | Dimensions | Purpose                                         |
+| ------------- | ---------- | ----------------------------------------------- |
+| `OG.png`      | 1200 × 600 | Open Graph and X large-image cards              |
+| `FAVICON.png` | 64 × 64    | Tab icon while the published landing is visible |
 
 Use raw PNG files in the checkout. The CLI and Kit transport them as base64.
 Each counts toward the source budget. The server validates the pixels and rejects
@@ -86,7 +86,9 @@ its creator's address. Landing status reports `pagePath: /games/<slug>` for allo
 
 Game pages use a neutral loading screen while the site checks the session, fetches the
 page and waits for the frame. The landing fills the viewport without the site header or
-footer. The ☰ menu links home and offers the owner "Open in Studio". Its expandable
+footer. The ☰ menu links home and offers the owner "Open in Studio". The PL / EN
+switch next to the gamedev.pl link saves the site language and reloads the landing
+with the selected `lang` in its URL. This also works in member previews. The expandable
 legal section keeps the operator, legal links, illegal-content reporting, contact and
 AI notice available without a second scroll area below the landing.
 

@@ -100,13 +100,7 @@ async function renderPage(props: Partial<Parameters<typeof GamePage>[0]> = {}) {
   root = createRoot(container);
   await act(async () => {
     root!.render(
-      createElement(GamePage, {
-        handle: 'nightshift',
-        slug: 'neon-courier',
-        onNavigate: vi.fn(),
-        onPlay: playAction,
-        ...props,
-      }),
+      <GamePage handle="nightshift" slug="neon-courier" onNavigate={vi.fn()} onPlay={playAction} {...props} />,
     );
   });
   await act(async () => {
@@ -146,13 +140,11 @@ async function connect(frame: HTMLIFrameElement, nonce = frameNonce(frame)) {
   return { send, port: channel.port1 };
 }
 
-async function renderLanding() {
+async function renderLanding(props: Parameters<typeof renderPage>[0] = {}) {
   fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
-  await renderPage();
+  await renderPage(props);
   const frame = landingFrame()!;
-  await act(async () => {
-    frame.dispatchEvent(new Event('load'));
-  });
+  await act(async () => frame.dispatchEvent(new Event('load')));
   return frame;
 }
 
@@ -343,13 +335,25 @@ describe('GamePage with a custom landing', () => {
     expect(landingFrame()).toBeNull();
   });
 
-  it('ignores the old document after a language change', async () => {
+  it('switches language from the site menu and ignores the old document', async () => {
     const frame = await renderLanding();
     const old = await connect(frame);
     await old.send('ready');
+    const trigger = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
+    await act(async () => trigger.click());
+    const languages = () => [
+      ...container.querySelectorAll<HTMLButtonElement>('.game-landing-bar [role="menuitemradio"]'),
+    ];
+    expect(languages().map((button) => button.textContent)).toEqual(['PL', 'EN']);
+    expect(languages().map((button) => button.getAttribute('aria-checked'))).toEqual(['false', 'true']);
     await act(async () => {
-      await i18n.changeLanguage('pl');
+      const changed = new Promise<string>((resolve) => i18n.once('languageChanged', resolve));
+      languages()[0]!.click();
+      await changed;
     });
+    expect(localStorage.getItem('gamedevpl:lang')).toBe('pl');
+    expect(container.querySelector('.game-landing-menu.is-open')).toBeNull();
+    expect(fetchGamePage).toHaveBeenCalledTimes(1);
     const next = landingFrame()!;
     expect(next).not.toBe(frame);
     expect(next.getAttribute('src')).toContain('&lang=pl#');
@@ -367,6 +371,10 @@ describe('GamePage with a custom landing', () => {
     const fresh = await connect(next);
     await fresh.send('ready');
     expect(container.querySelector('.game-landing--pending')).toBeNull();
+    await fresh.send('menu-trigger', { visible: true });
+    await fresh.send('menu');
+    expect(languages().map((button) => button.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    expect(languages()[1]?.getAttribute('aria-label')).toBe('Angielski');
     old.port.close();
     fresh.port.close();
   });
@@ -405,11 +413,7 @@ describe('GamePage with a custom landing', () => {
 
   it('puts a way home in the floating menu, since the site header is hidden', async () => {
     const onNavigate = vi.fn();
-    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
-    await renderPage({ onNavigate });
-    const frame = landingFrame()!;
-    await act(async () => frame.dispatchEvent(new Event('load')));
-    const landing = await connect(frame);
+    const landing = await connect(await renderLanding({ onNavigate }));
     await landing.send('ready');
 
     const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;

@@ -8324,6 +8324,38 @@ button.builder-mode-selector:disabled {
   gap: 2px;
 }
 
+.game-landing-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-landing-bar .language-switcher {
+  gap: 0;
+  background: linear-gradient(var(--panel-border), var(--panel-border)) center / 1px 14px no-repeat;
+}
+
+.game-landing-bar .language-switcher button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+}
+
+.game-landing-bar .language-switcher button.active {
+  background: transparent;
+  color: var(--turquoise);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+.game-landing-bar .language-switcher button:hover,
+.game-landing-bar .language-switcher button:focus-visible {
+  background: rgba(0, 228, 172, 0.12);
+}
+
 .game-landing-legal {
   padding: 0 12px;
   color: var(--muted);
