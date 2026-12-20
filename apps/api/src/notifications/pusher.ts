@@ -9,6 +9,7 @@
 // is client + manifest work only, no change to this file.
 
 import webpush from 'web-push';
+import { ExpoPusher, RoutingPusher } from './expo-push.js';
 import { isAllowedPushEndpoint } from './push-endpoint.js';
 
 // The browser's PushSubscription, as serialized by `subscription.toJSON()` on the
@@ -92,15 +93,16 @@ export class NoopPusher implements Pusher {
 }
 
 /**
- * Pick a pusher from the environment. With a full VAPID keypair we send for real;
- * otherwise push is simply off (returns undefined) — the same "degrade for
- * availability" posture as the mailer, so a deploy without keys stays green and
- * push is dark until the secret exists.
+ * Pick a pusher from the environment: Web Push with a VAPID keypair, Expo with
+ * EXPO_PUSH_ENABLED=true (EXPO_ACCESS_TOKEN optional). Neither ⇒ push is off.
  */
 export function createPusherFromEnv(env: NodeJS.ProcessEnv = process.env): Pusher | undefined {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = env.VAPID_PRIVATE_KEY?.trim();
-  if (!publicKey || !privateKey) return undefined;
   const subject = env.VAPID_SUBJECT?.trim() || 'mailto:noreply@mail.gamedev.pl';
-  return new WebPushPusher({ publicKey, privateKey, subject });
+  const web = publicKey && privateKey ? new WebPushPusher({ publicKey, privateKey, subject }) : undefined;
+  const accessToken = env.EXPO_ACCESS_TOKEN?.trim();
+  const expo = env.EXPO_PUSH_ENABLED === 'true' ? new ExpoPusher(accessToken ? { accessToken } : {}) : undefined;
+  if (!web && !expo) return undefined;
+  return new RoutingPusher({ web, expo });
 }

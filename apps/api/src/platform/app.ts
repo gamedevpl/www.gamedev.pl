@@ -100,6 +100,7 @@ import { emitProposalNotification, emitReviewSweep, emitTransferOfferedNotificat
 import { registerPlayerFeedbackRoutes, type PlayerFeedbackRoutesOptions } from '../community/player-feedback.js';
 import { registerAgentPlayRoutes } from '../community/agent-play-routes.js';
 import { registerReviewRoutes, type ReviewRoutesOptions } from '../community/review.js';
+import { registerExpoPushRoutes } from '../notifications/expo-push-routes.js';
 import { registerPushRoutes } from '../notifications/push-routes.js';
 import { registerDigestRoutes, type DigestRoutesOptions } from './digest.js';
 import { parseBatchSize, registerHealthSweepRoutes, type HealthSweepRoutesOptions } from '../catalog/game-health.js';
@@ -608,6 +609,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await registerNotificationRoutes(app, { store });
 
   await registerPushRoutes(app, { store, vapidPublicKey: process.env.VAPID_PUBLIC_KEY?.trim() });
+  await registerExpoPushRoutes(app, { store });
 
   await registerEmailRoutes(app, { store, unsubscribeSecret: process.env.UNSUBSCRIBE_SECRET ?? options.sessionSecret });
 

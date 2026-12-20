@@ -231,6 +231,7 @@ declare module 'fastify' {
      */
     authMethod: 'session' | 'token' | 'oauth' | null;
     sessionTokenId: string | null;
+    oauthGrant: { clientId: string; viaPat: boolean } | null;
   }
 }
 
@@ -401,6 +402,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
   app.decorateRequest('needsSessionRenewal', false);
   app.decorateRequest('authMethod', null);
   app.decorateRequest('sessionTokenId', null);
+  app.decorateRequest('oauthGrant', null);
 
   app.addHook('onRequest', async (request, reply) => {
     if (!isAuthConfigured) return;
@@ -411,6 +413,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
       if (identity) {
         request.user = identity.user;
         request.authMethod = identity.method;
+        request.oauthGrant = identity.grant ?? null;
       }
       return;
     }

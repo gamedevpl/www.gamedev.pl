@@ -1,5 +1,6 @@
 import { looksLikeAsAccessToken, verifyAsAccessToken, type VerifiedAsAccessToken } from './oauth-tokens.js';
 import { cliSurfaceEnabled } from './cli-surface.js';
+import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import type { Store } from './store.js';
 
 export { looksLikeAsAccessToken };
@@ -17,7 +18,16 @@ export function advertisedOAuthScopes(env: NodeJS.ProcessEnv = process.env): OAu
   return cliSurfaceEnabled(env) ? [MCP_SCOPE, CREATOR_SCOPE, OWNERSHIP_SCOPE] : [MCP_SCOPE, OWNERSHIP_SCOPE];
 }
 
-export function parseOAuthScopes(raw: string | undefined, env: NodeJS.ProcessEnv = process.env): OAuthScope[] | null {
+// The app needs `creator` for every Studio route, so it must not hang on the CLI flag.
+export function creatorScopeAllowed(clientId: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return cliSurfaceEnabled(env) || isGamedevStudioAppClient(clientId);
+}
+
+export function parseOAuthScopes(
+  raw: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+  creatorAllowed: boolean = cliSurfaceEnabled(env),
+): OAuthScope[] | null {
   const tokens = (raw ?? MCP_SCOPE).trim().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return null;
   const unique: OAuthScope[] = [];
@@ -25,7 +35,7 @@ export function parseOAuthScopes(raw: string | undefined, env: NodeJS.ProcessEnv
     if (token !== MCP_SCOPE && token !== CREATOR_SCOPE && token !== OWNERSHIP_SCOPE) return null;
     if (!unique.includes(token)) unique.push(token);
   }
-  if (unique.includes(CREATOR_SCOPE) && !cliSurfaceEnabled(env)) return null;
+  if (unique.includes(CREATOR_SCOPE) && !creatorAllowed) return null;
   return unique;
 }
 

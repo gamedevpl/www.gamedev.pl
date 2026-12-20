@@ -12,7 +12,7 @@ import { DEVICE_GRANT_TYPE, exchangeDeviceCode, registerOAuthDeviceRoutes } from
 import { consentHtml, consentToken, consentTokenValid } from './oauth-consent.js';
 import { bindingFields, consentIdentity, tokenBindingLive } from './pat-grant-binding.js';
 import {
-  gamedevCliClient,
+  firstPartyClient,
   gamedevCliGrantLabel,
   isGamedevCliClient,
   sameCliDeviceGrant,
@@ -20,6 +20,7 @@ import {
 } from './oauth-first-party.js';
 import {
   advertisedOAuthScopes,
+  creatorScopeAllowed,
   formatOAuthScope,
   MAX_OAUTH_GRANTS_PER_UID,
   OAUTH_GRANT_CAP_DESCRIPTION,
@@ -29,6 +30,7 @@ import {
 import { redirectUriAllowed } from './oauth-redirect.js';
 import { validCimdRedirect, validDcrRedirect } from './oauth-redirect-policy.js';
 import { verifyPkceS256 } from './oauth-pkce.js';
+import { registerStudioAppLinkRoutes } from './studio-app-links.js';
 import {
   AS_ACCESS_TOKEN_TTL_MS,
   AS_AUTH_CODE_TTL_MS,
@@ -211,7 +213,8 @@ async function resolveOAuthClient(
   fetcher: CimdFetcher,
   options: { uid?: string; network?: boolean } = {},
 ): Promise<OAuthClientRecord | null> {
-  if (isGamedevCliClient(clientId)) return gamedevCliClient();
+  const builtIn = firstPartyClient(clientId);
+  if (builtIn) return builtIn;
   if (clientId.startsWith('https://')) {
     if (!validateCimdUrl(clientId)) return null;
     pruneCimdCache(nowMs);
@@ -229,6 +232,8 @@ function clientLabel(client: OAuthClientRecord, grant?: OAuthGrantRecord, redire
   if (isGamedevCliClient(client.clientId)) {
     return gamedevCliGrantLabel(grant?.deviceName ?? 'this device');
   }
+  // A private-use scheme has no host to show; name a built-in client instead.
+  if (client.registrationType === 'first-party' && client.clientName) return client.clientName;
   if (redirectUri) {
     try {
       return new URL(redirectUri).host;
@@ -305,6 +310,7 @@ export function registerOAuthAuthorizationServerRoutes(
   }
 
   registerOAuthDeviceRoutes(app, { store, sessionSecret, now });
+  registerStudioAppLinkRoutes(app);
 
   app.get(OAUTH_AS_METADATA_PATH, async (_request, reply) => {
     return reply
@@ -385,7 +391,7 @@ export function registerOAuthAuthorizationServerRoutes(
       return { ok: false, status: 400, error: 'invalid_request' };
     }
     const params = parsed.data;
-    const scopes = parseOAuthScopes(params.scope);
+    const scopes = parseOAuthScopes(params.scope, process.env, creatorScopeAllowed(params.client_id));
     if (!scopes) {
       return { ok: false, status: 400, error: 'invalid_scope' };
     }

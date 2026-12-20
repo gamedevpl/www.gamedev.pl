@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { clearSessionCookies } from './session-cookie.js';
 import { runAccountDeletionSweep, scheduleAccountDeletion } from './account-deletion.js';
 import { OperatorAccountDeletionError } from './erase-account.js';
@@ -22,7 +23,10 @@ export function registerAccountDeletionRoutes(app: FastifyInstance, options: Acc
   const { store, adminUids, internalAuthVerifier } = options;
   app.delete('/api/me/account', async (request, reply) => {
     if (!request.user) return reply.status(401).send({ error: 'authentication required' });
-    if (request.authMethod !== 'session') return reply.status(404).send({ error: 'not_found' });
+    // Session, or the Studio app's own grant (App Store 5.1.1(v)); never one a PAT approved.
+    const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
+    const appToken = isGamedevStudioAppClient(grant?.clientId) && grant?.viaPat === false;
+    if (request.authMethod !== 'session' && !appToken) return reply.status(404).send({ error: 'not_found' });
 
     const body = DeleteAccountBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: 'confirmation required' });
