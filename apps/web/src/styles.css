@@ -8287,6 +8287,21 @@ button.builder-mode-selector:disabled {
   gap: 0.5rem;
 }
 
+.game-landing-menu-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.game-landing-menu:has(.game-landing-trigger-space) {
+  pointer-events: none;
+}
+
+.game-landing-trigger-space {
+  width: 44px;
+  height: 44px;
+}
+
 .game-landing-menu .theater-reveal-btn {
   position: static;
 }
@@ -8296,6 +8311,8 @@ button.builder-mode-selector:disabled {
 }
 
 .game-landing-menu .theater-more-panel {
+  pointer-events: auto;
+  max-height: calc(100dvh - var(--game-landing-offset, 0px) - max(12px, env(safe-area-inset-top)) - 64px);
   width: max-content;
   min-width: 0;
   max-width: calc(100vw - 24px);
@@ -8385,8 +8402,10 @@ button.builder-mode-selector:disabled {
 
 /* Only a member previewing a build sees this. */
 .game-landing-preview {
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
+  line-height: 1rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  text-align: center;
   background: rgba(14, 18, 24, 0.8);
   color: var(--warning, #ffb454);
   font-weight: 600;
