@@ -5,6 +5,7 @@ import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandi
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 // Only show the default page when the landing misses its deadline.
 const READY_TIMEOUT_MS = 8_000;
@@ -203,12 +204,15 @@ export function GameLanding({
           )}
           <div className="theater-more-panel">
             <nav role="menu" aria-label={t('gamePage.actions')}>
-              <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
-                <PixelIcon name="globe" size={15} />
-                <span className="btn-label">
-                  gamedev<span>.pl</span>
-                </span>
-              </a>
+              <div className="game-landing-bar" role="none">
+                <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
+                  <PixelIcon name="globe" size={15} />
+                  <span className="btn-label">
+                    gamedev<span>.pl</span>
+                  </span>
+                </a>
+                {menuOpen ? <LanguageSwitcher inMenu /> : null}
+              </div>
               {studioHref ? (
                 <>
                   <span className="theater-menu-divider" role="separator" />
