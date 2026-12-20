@@ -123,6 +123,8 @@ const CREATOR_HANDLE_PATTERN = /^[a-z][a-z0-9_]{2,23}$/;
  * apps/api/src/platform/creator-profile.ts. Reserved against claiming, but a real address.
  */
 export const PLATFORM_HANDLE = 'gamedevpl';
+// `/games/<slug>`, keep aligned with GAMES_PATH_SEGMENT in creator-profile.ts.
+export const GAMES_PATH_SEGMENT = 'games';
 /**
  * Handles nobody can claim — keep aligned with `RESERVED_HANDLES` in
  * apps/api/src/platform/creator-profile.ts (same duplication contract as spa-paths.ts).
@@ -147,6 +149,7 @@ const RESERVED_HANDLE_SEGMENTS = new Set([
   'embed',
   'gamedev',
   'gamedevpl',
+  'games',
   'health',
   'help',
   'invite',
@@ -177,7 +180,7 @@ function isAddressableCreatorHandle(handle: string): boolean {
 }
 
 function isAddressableGameHandle(handle: string): boolean {
-  return handle === PLATFORM_HANDLE || isAddressableCreatorHandle(handle);
+  return handle === PLATFORM_HANDLE || handle === GAMES_PATH_SEGMENT || isAddressableCreatorHandle(handle);
 }
 
 // Canonical play prefix is `/play`. `/ay` and `/ai` are accepted aliases (same view);

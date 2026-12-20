@@ -36,6 +36,9 @@ export function GameLanding({
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<LandingState>('pending');
+  // One icon over the landing, the theater's ☰ menu.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate, onShowDetails });
   handlers.current = { onPlay, onPlayTogether, onNavigate, onShowDetails };
 
@@ -94,6 +97,35 @@ export function GameLanding({
     };
   }, [nonce]);
 
+  // A tap or Escape outside closes the menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    // Next tick, so the opening tap does not close it.
+    const timer = window.setTimeout(() => document.addEventListener('pointerdown', onPointer), 0);
+    document.addEventListener('keydown', onKey);
+    // A tap on the landing itself moves focus into the frame.
+    const onBlur = () => setMenuOpen(false);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const go = (path: string) => (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    setMenuOpen(false);
+    onNavigate(path);
+  };
+
   if (state === 'failed') return <>{fallback}</>;
   const shown = state === 'shown';
 
@@ -102,28 +134,50 @@ export function GameLanding({
       {shown ? null : fallback}
       <article className={shown ? 'game-landing' : 'game-landing game-landing--pending'} aria-hidden={!shown}>
         <h1 className="game-landing-title">{title}</h1>
-        <nav className="game-landing-bar" aria-label={t('gamePage.actions')}>
+        <div className={`game-landing-menu theater-more${menuOpen ? ' is-open' : ''}`} ref={menuRef}>
           {preview ? (
             <span className="game-landing-preview" data-testid="game-landing-preview">
               {t('gamePage.landingPreview')}
             </span>
           ) : null}
-          <button type="button" className="secondary-btn" onClick={onShowDetails}>
-            <PixelIcon name="eye" size={12} /> {t('gamePage.details')}
+          <button
+            type="button"
+            className="theater-reveal-btn theater-more-btn"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-label={t('gamePage.actions')}
+            title={t('gamePage.actions')}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <PixelIcon name="menu" size={15} />
           </button>
-          {studioHref ? (
-            <a
-              className="secondary-btn"
-              href={studioHref}
-              onClick={(event) => {
-                event.preventDefault();
-                onNavigate(studioHref);
+          <nav className="theater-more-panel" role="menu" aria-label={t('gamePage.actions')}>
+            <a className="theater-menu-item game-landing-home" role="menuitem" href="/" onClick={go('/')}>
+              <PixelIcon name="globe" size={13} />
+              <span className="btn-label">
+                gamedev<span>.pl</span>
+              </span>
+            </a>
+            <button
+              type="button"
+              className="theater-menu-item"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onShowDetails();
               }}
             >
-              <PixelIcon name="wrench" size={12} /> {t('gamePage.openStudio')}
-            </a>
-          ) : null}
-        </nav>
+              <PixelIcon name="eye" size={13} />
+              <span className="btn-label">{t('gamePage.details')}</span>
+            </button>
+            {studioHref ? (
+              <a className="theater-menu-item" role="menuitem" href={studioHref} onClick={go(studioHref)}>
+                <PixelIcon name="wrench" size={13} />
+                <span className="btn-label">{t('gamePage.openStudio')}</span>
+              </a>
+            ) : null}
+          </nav>
+        </div>
         <iframe
           ref={frameRef}
           className="game-landing-frame"

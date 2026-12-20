@@ -58,6 +58,7 @@ describe('shareableGameSlug', () => {
     expect(shareableGameSlug('/studio/abc/build')).toBeNull();
     expect(shareableGameSlug('/studio/abc')).toBeNull();
     expect(shareableGameSlug('/gamedevpl/biplane-skirmish')).toBe('biplane-skirmish');
+    expect(shareableGameSlug('/games/cozycraft')).toBe('cozycraft');
   });
 });
 

@@ -49,10 +49,26 @@ Members of the game see a landing before visitors do:
 - `GET /api/games/:slug/landing/preview?version=<v|latest>&lang=` serves that build's file with
   the same CSP and bootstrap, `no-store`. Everyone else gets 404.
 - `/:handle/:slug?landing=preview[&version=<v>]` shows any signed-in member (owner or
-  editor) that preview on the real page, with a "preview" mark in the bar. The page asks the
+  editor) that preview on the real page, with a "preview" mark next to the menu icon. The page asks the
   preview API; for anyone else it 404s and the default page stays.
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
+
+## Address
+
+A game with a shown landing lives at `/games/<slug>`, whoever owns it: the slug is unique,
+so the handle adds nothing. `games` is reserved against handle claims (API
+`RESERVED_HANDLES`, web router). `/<handle>/<slug>` of such a game is replaced with
+`/games/<slug>` once the page loads; `/games/<slug>` of a game without a landing goes to
+its creator's address. Landing status reports `pagePath: /games/<slug>` for allowed games.
+
+## Page chrome
+
+While a landing is shown, the site header is hidden and the site footer shrinks to one
+line: operator, legal links, the illegal-content report route and the AI notice stay, the
+project links go. The player's ☰ icon floats over the landing's top-right corner; its menu holds a link
+home, "Game details" and, for the owner, "Open in Studio". All of it is CSS on `.app--game:has(...)`,
+so the pending and fallback states keep the normal page.
 
 ## How it is served
 
@@ -64,7 +80,7 @@ Members of the game see a landing before visitors do:
 - The web app loads it hidden, in an iframe with `GAME_LANDING_SANDBOX`, and keeps the default
   page on screen until the document says `ready` on its port. No `ready` within 8 s (or 3 s after load)
   means the default page stays. A language change loads a fresh document, which must say
-  `ready` again. Once shown, it fills the viewport under the site header; a slim bar above it
+  `ready` again. Once shown, it fills the viewport; the ☰ menu
   links to the default page (`?view=details`) and, for the owner, to Studio. Link previews still come from the game's SPEC and media.
 
 ## What a landing can ask of the site

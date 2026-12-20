@@ -5,7 +5,7 @@ import type { GamePublisherIdentity } from '@gamedevpl/contract';
 import { catalogEntryFromSpec, type CatalogGameEntry } from '../catalog/github-client.js';
 import { parseGamePublisher } from '../catalog/game-publisher.js';
 import type { GamesStore } from '../delivery/games-store.js';
-import { PLATFORM_HANDLE, RESERVED_HANDLES } from './creator-profile.js';
+import { isGamePageSegment } from './game-page-segment.js';
 import { canonicalAppBaseUrl } from './canonical-app-url.js';
 import { isPublished } from './publication-state.js';
 import { normalizePathname } from './spa-paths.js';
@@ -45,7 +45,7 @@ export function shareableGameSlug(urlOrPath: string): string | null {
   const page = pathname.match(GAME_PAGE_PATH);
   // `/studio/<token>` shares the shape; reserved words are never handles.
   if (!page?.[1] || !page[2]) return null;
-  return page[1] === PLATFORM_HANDLE || !RESERVED_HANDLES.has(page[1]) ? page[2] : null;
+  return isGamePageSegment(page[1]) ? page[2] : null;
 }
 
 // A gameplay capture beats the opening, as on the game page.

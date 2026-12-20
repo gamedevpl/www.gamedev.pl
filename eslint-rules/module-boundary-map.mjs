@@ -185,6 +185,7 @@ const FILE_BUCKET = {
   // Pure vocabulary and formatting for a creator's public identity -- read by every
   // surface that renders a byline, not creation-domain business logic.
   'creator-profile': 'platform',
+  'game-page-segment': 'platform',
   // A tar reader/writer with no domain dependencies at all (node:zlib only), used by
   // four different buckets.
   tar: 'platform',

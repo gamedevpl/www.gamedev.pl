@@ -292,9 +292,13 @@ describe('GamePage with a custom landing', () => {
     const landing = await connect(frame);
     await landing.send('ready');
 
-    const details = [...container.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Game details'),
-    );
+    const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => menu.click());
+    expect(container.querySelector('.game-landing-menu.is-open')).not.toBeNull();
+    const details = [...container.querySelectorAll('.game-landing-menu .theater-menu-item')].find((item) =>
+      item.textContent?.includes('Game details'),
+    ) as HTMLButtonElement;
     await act(async () => {
       details!.click();
     });
@@ -304,13 +308,55 @@ describe('GamePage with a custom landing', () => {
     landing.port.close();
   });
 
+  it('puts a way home in the floating menu, since the site header is hidden', async () => {
+    const onNavigate = vi.fn();
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+    await renderPage({ onNavigate });
+    const frame = landingFrame()!;
+    await act(async () => frame.dispatchEvent(new Event('load')));
+    const landing = await connect(frame);
+    await landing.send('ready');
+
+    const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
+    await act(async () => menu.click());
+    const home = container.querySelector<HTMLAnchorElement>('.game-landing-menu a.game-landing-home')!;
+    expect(home.getAttribute('href')).toBe('/');
+    await act(async () => home.click());
+    expect(onNavigate).toHaveBeenCalledWith('/');
+    expect(container.querySelector('.game-landing-menu.is-open')).toBeNull();
+
+    await act(async () => menu.click());
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(container.querySelector('.game-landing-menu.is-open')).toBeNull();
+    landing.port.close();
+  });
+
   it('keeps the details view when the handle is corrected', async () => {
     window.history.replaceState(null, '', '/somebody_else/neon-courier?view=details#shots');
     const onCanonicalPath = vi.fn();
     fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
     await renderPage({ handle: 'somebody_else', onCanonicalPath });
-    expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier?view=details#shots');
+    expect(onCanonicalPath).toHaveBeenCalledWith('/games/neon-courier?view=details#shots');
     expect(landingFrame()).toBeNull();
+  });
+
+  it('moves a game with a landing to /games/<slug>, and keeps it there', async () => {
+    const onCanonicalPath = vi.fn();
+    fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+    await renderPage({ handle: 'nightshift', onCanonicalPath });
+    expect(onCanonicalPath).toHaveBeenCalledWith('/games/neon-courier');
+
+    act(() => root?.unmount());
+    fetchGamePage.mockClear();
+    onCanonicalPath.mockClear();
+    await renderPage({ handle: 'games', onCanonicalPath });
+    expect(onCanonicalPath).not.toHaveBeenCalled();
+  });
+
+  it('sends /games/<slug> of a game without a landing to its creator', async () => {
+    const onCanonicalPath = vi.fn();
+    await renderPage({ handle: 'games', onCanonicalPath });
+    expect(onCanonicalPath).toHaveBeenCalledWith('/nightshift/neon-courier');
   });
 
   it("shows the owner a build's landing at the game's address with ?landing=preview", async () => {

@@ -8243,33 +8243,101 @@ button.builder-mode-selector:disabled {
 .game-landing-frame {
   display: block;
   width: 100%;
-  height: calc(100dvh - var(--game-landing-offset, 72px));
+  height: calc(100dvh - var(--game-landing-offset, 0px));
   min-height: 420px;
   border: 0;
   background: #000;
 }
 
-.game-landing-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+/* A shown landing owns the viewport: no site header, a one-line legal footer. */
+.app--game:has(.game-landing:not(.game-landing--pending)) > .app-header,
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__project {
+  display: none;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) > .site-footer {
+  margin-top: 0;
+  padding-block: 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__inner {
+  align-items: center;
+  gap: 0.4rem 1.5rem;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__brand {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__ai,
+.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__copy {
+  margin-top: 0.3rem;
+}
+
+/* Floats over the landing so the page needs no bar of its own. */
+/* The theater's ☰ menu, floating over the landing. */
+.game-landing-menu {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
   gap: 0.5rem;
-  padding: 0.35rem clamp(0.75rem, 3vw, 1.75rem);
+}
+
+.game-landing-menu .theater-reveal-btn {
+  position: static;
+}
+
+.game-landing-menu .theater-more-panel .theater-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.game-landing-menu .theater-more-panel .theater-menu-item:hover,
+.game-landing-menu .theater-more-panel .theater-menu-item:focus-visible {
+  background: rgba(0, 228, 172, 0.12);
+  color: var(--turquoise);
+  outline: none;
+}
+
+.game-landing-menu .theater-menu-item > svg {
+  flex: none;
+}
+
+.game-landing-home .btn-label {
+  font-weight: 700;
+}
+
+.game-landing-home .btn-label span {
+  color: var(--turquoise);
+  font-weight: 300;
 }
 
 /* Only a member previewing a build sees this. */
 .game-landing-preview {
-  margin-right: auto;
-  align-self: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(14, 18, 24, 0.8);
   color: var(--warning, #ffb454);
   font-weight: 600;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .game-landing-bar {
-    padding-block: 0.15rem;
-  }
-
   .game-landing-frame {
     min-height: 0;
   }

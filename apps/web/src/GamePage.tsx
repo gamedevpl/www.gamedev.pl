@@ -11,7 +11,7 @@ import { GameLanding } from './GameLanding.js';
 import { gameLandingPreviewSrc, gameLandingSrc } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
-import { creatorPath, gamePath, playPath, studioPath } from './core/router.js';
+import { creatorPath, GAMES_PATH_SEGMENT, gamePath, playPath, studioPath } from './core/router.js';
 import { isPlayVia, type PlayVia } from './visitTelemetry.js';
 import { LiveLink } from './SpectatorLink.js';
 import { VoteWidget } from './VoteWidget.js';
@@ -98,7 +98,8 @@ export function GamePage({
     onGameLoaded?.(page.entry.title);
   }, [page, onGameLoaded]);
 
-  const canonicalHandle = page?.entry.creatorHandle ?? null;
+  // A game with a landing lives at `/games/<slug>`, whoever owns it.
+  const canonicalHandle = page ? (page.landing ? GAMES_PATH_SEGMENT : (page.entry.creatorHandle ?? null)) : null;
   useEffect(() => {
     if (state !== 'ready' || !page || !canonicalHandle) return;
     if (canonicalHandle.toLowerCase() !== handle.toLowerCase()) {

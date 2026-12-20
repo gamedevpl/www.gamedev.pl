@@ -8,6 +8,7 @@ import {
 } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
+import { GAMES_PATH_SEGMENT } from '../platform/game-page-segment.js';
 import type { Store } from '../platform/store.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -58,7 +59,12 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
       latestLandingBuild(slug),
       options.pageHandle?.(slug).catch(() => null) ?? null,
     ]);
-    const pagePath = handle ? `/${encodeURIComponent(handle)}/${slug}` : null;
+    // Allowed games live at `/games/<slug>`; the page redirects there once shown.
+    const pagePath = !handle
+      ? null
+      : allowed
+        ? `/${GAMES_PATH_SEGMENT}/${slug}`
+        : `/${encodeURIComponent(handle)}/${slug}`;
     const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
     return reply.header('cache-control', 'private, no-store').send(status);
   });

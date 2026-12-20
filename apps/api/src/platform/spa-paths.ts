@@ -10,6 +10,7 @@
  */
 
 import { PLATFORM_HANDLE, RESERVED_HANDLES } from './creator-profile.js';
+import { isGamePageSegment } from './game-page-segment.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PLAY_PREFIX_PATTERN = /^\/(play|ay|ai)\/([^/]+)$/;
@@ -132,10 +133,9 @@ export function isKnownSpaShellPath(urlOrPath: string, spectatorRoutes = false):
   if (ROOT_CREATOR_PATTERN.test(pathname))
     return pathname.slice(1) === PLATFORM_HANDLE || !RESERVED_HANDLES.has(pathname.slice(1));
 
-  // Reserved handles are not addresses — except the platform's own, which is where
-  // every game with no creator to name lives (creator-profile.ts PLATFORM_HANDLE).
+  // Reserved handles are not addresses, except gamedevpl and games.
   const gamePageMatch = pathname.match(GAME_PAGE_PATTERN);
-  if (gamePageMatch?.[1]) return gamePageMatch[1] === PLATFORM_HANDLE || !RESERVED_HANDLES.has(gamePageMatch[1]);
+  if (gamePageMatch?.[1]) return isGamePageSegment(gamePageMatch[1]);
 
   return false;
 }

@@ -231,7 +231,7 @@ describe('custom game landings', () => {
         allowed: true,
         published: false,
         latest: { version: 'v4', createdAt: '2026-08-02T00:00:00.000Z' },
-        pagePath: '/nightshift/neon-courier',
+        pagePath: '/games/neon-courier',
       });
     });
 
@@ -256,7 +256,7 @@ describe('custom game landings', () => {
         url: '/api/games/neon-courier/landing/status',
         headers: as('g:editor'),
       });
-      expect(status.json().pagePath).toBe('/nightshift/neon-courier');
+      expect(status.json().pagePath).toBe('/games/neon-courier');
     });
 
     it('hides previews and status from everyone but members', async () => {
