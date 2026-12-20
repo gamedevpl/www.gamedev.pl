@@ -23,6 +23,19 @@ import { memoryStore } from './keychain.js';
 import { CliError } from './exit-codes.js';
 
 describe('checkout', () => {
+  it('round-trips both landing PNGs as raw bytes in legacy and source layouts', () => {
+    const bytes = Buffer.from([137, 80, 78, 71, 0, 255]);
+    const files = ['FAVICON.png', 'OG.png'].map((path) => ({ path, content: bytes.toString('base64') }));
+    for (const binaryRasters of [false, true]) {
+      const dest = mkdtempSync(join(tmpdir(), 'gdpl-png-'));
+      writeGameFiles(dest, 'ghost-roads', files, { binaryRasters });
+      for (const file of files) {
+        expect(readFileSync(join(dest, 'games', 'ghost-roads', file.path))).toEqual(bytes);
+        expect(localGameFiles(dest, 'ghost-roads')).toContainEqual(expect.objectContaining(file));
+      }
+    }
+  });
+
   it('downloads a native checkout without initializing or requiring Git', async () => {
     const dest = mkdtempSync(join(tmpdir(), 'gdpl-co-'));
     const commands: string[] = [];

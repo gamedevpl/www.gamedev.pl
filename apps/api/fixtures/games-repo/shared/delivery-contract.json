@@ -16,7 +16,9 @@
     "game.ts",
     "style.css",
     "sim.ts",
-    "LANDING.html"
+    "LANDING.html",
+    "OG.png",
+    "FAVICON.png"
   ],
   "extraModulePattern": "^[a-z0-9][a-z0-9/-]{0,60}(?:\\.(?:test|spec))?\\.ts$",
   "reservedSegments": ["shared", "tools", "games", "node_modules", "dist", "references", "templates"],

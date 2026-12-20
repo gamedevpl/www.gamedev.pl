@@ -1,3 +1,4 @@
+import { PNG } from 'pngjs';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAME_LANDING_CSP_HEADER, withGameLandingBootstrap } from '@gamedevpl/contract';
@@ -18,10 +19,11 @@ const AT = '2026-08-01T00:00:00.000Z';
 const sha = (html: string) => createHash('sha256').update(html).digest('hex');
 
 // Sources of the published version, LANDING.html swappable per test.
-function gamesStoreWith(files: { landing: string | null }) {
+function gamesStoreWith(files: { landing: string | null; images?: Record<string, string> }) {
   return {
+    getManifest: async () => ({ sourceFiles: ['LANDING.html', ...Object.keys(files.images ?? {})] }),
     getSourceFile: async (_slug: string, _version: string, path: string) =>
-      path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? files.landing : null,
+      path === 'SPEC.md' ? SPEC : path === 'LANDING.html' ? files.landing : (files.images?.[path] ?? null),
     getDerivedArtifact: async () => null,
   } as unknown as GamesStore;
 }
@@ -41,7 +43,11 @@ describe('custom game landings', () => {
     while (apps.length) await apps.pop()!.close();
   });
 
-  async function appWith(store: InMemoryStore, files: { landing: string | null }, clock?: { now: number }) {
+  async function appWith(
+    store: InMemoryStore,
+    files: { landing: string | null; images?: Record<string, string> },
+    clock?: { now: number },
+  ) {
     const gamesStore = gamesStoreWith(files);
     const app = await buildApp({
       store,
@@ -57,6 +63,26 @@ describe('custom game landings', () => {
     (await app.inject({ method: 'GET', url: '/api/games/neon-courier/page' })).json();
   const landing = (app: Awaited<ReturnType<typeof appWith>>, query = '') =>
     app.inject({ method: 'GET', url: `/api/games/neon-courier/landing${query}` });
+
+  it('only serves the published PNGs while the landing is approved', async () => {
+    const store = new InMemoryStore();
+    await publish(store);
+    const card = PNG.sync.write(new PNG({ width: 1200, height: 600 }));
+    const icon = PNG.sync.write(new PNG({ width: 64, height: 64 }));
+    const images = { 'OG.png': card.toString('base64'), 'FAVICON.png': icon.toString('base64') };
+    const app = await appWith(store, { landing: LANDING, images });
+    expect((await landing(app, '/og.png')).statusCode).toBe(404);
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const info = (await page(app)).landing;
+    expect(info).toEqual({ version: sha(LANDING), og: sha('v3'), favicon: sha('v3') });
+    const response = await landing(app, '/og.png?v=' + info.og);
+    expect(response.headers['content-type']).toBe('image/png');
+    expect(response.rawPayload).toEqual(card);
+    expect((await landing(app, '/favicon.png')).rawPayload).toEqual(icon);
+    await store.setLandingPage('neon-courier', false, 'g:operator');
+    expect((await landing(app, '/favicon.png')).statusCode).toBe(404);
+    expect((await landing(app, '/og.png')).statusCode).toBe(404);
+  });
 
   it('ignores a published LANDING.html until the ops allowlist names the game', async () => {
     const store = new InMemoryStore();
@@ -310,13 +336,14 @@ describe('custom game landings', () => {
   });
 
   it('serves an allowed repo-lane game with no GamesStore version', async () => {
+    const favicon = PNG.sync.write(new PNG({ width: 64, height: 64 }));
     const repoFiles: Record<string, string> = {
       'games/neon-courier/SPEC.md': SPEC,
       'games/neon-courier/LANDING.html': LANDING,
     };
     const files: RepoFileSource = {
       readText: async (path) => repoFiles[path] ?? null,
-      readBytes: async () => null,
+      readBytes: async (path) => (path === 'games/neon-courier/FAVICON.png' ? favicon : Buffer.from('broken')),
     };
     const githubClient = createGitHubClient({
       token: 'unused',
@@ -349,7 +376,9 @@ describe('custom game landings', () => {
     apps.push(app);
 
     expect(await store.getPublication('neon-courier')).toBeNull();
-    expect((await page(app)).landing).toEqual({ version: sha(LANDING) });
+    expect((await page(app)).landing).toEqual({ version: sha(LANDING), favicon: expect.any(String) });
+    expect((await landing(app, '/favicon.png')).rawPayload).toEqual(favicon);
+    expect((await landing(app, '/og.png')).statusCode).toBe(404);
     const served = await landing(app, `?v=${sha(LANDING)}`);
     expect(served.statusCode).toBe(200);
     expect(served.body).toBe(withGameLandingBootstrap(LANDING));

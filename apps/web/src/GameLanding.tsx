@@ -16,6 +16,7 @@ type LandingState = 'pending' | 'shown' | 'failed';
 export function GameLanding({
   title,
   src,
+  favicon,
   studioHref,
   preview = false,
   fallback,
@@ -25,6 +26,7 @@ export function GameLanding({
 }: {
   title: string;
   src: string;
+  favicon?: string | undefined;
   studioHref: string | null;
   // A member's preview of a build, not what visitors see.
   preview?: boolean;
@@ -41,6 +43,24 @@ export function GameLanding({
   const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
   handlers.current = { onPlay, onPlayTogether, onNavigate };
+
+  useLayoutEffect(() => {
+    if (state !== 'shown' || preview || !favicon) return;
+    const url = new URL(src, document.baseURI);
+    url.pathname += '/favicon.png';
+    url.search = new URLSearchParams({ v: favicon }).toString();
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/png';
+    icon.href = url.href;
+    const previous = document.head.querySelector('link[rel="icon"]');
+    if (previous) previous.replaceWith(icon);
+    else document.head.append(icon);
+    return () => {
+      if (previous) icon.replaceWith(previous);
+      else icon.remove();
+    };
+  }, [state, preview, src, favicon]);
 
   // The frame fills the viewport under whatever sits above it.
   useLayoutEffect(() => {

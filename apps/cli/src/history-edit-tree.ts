@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   isDeliverablePath,
   isBinarySourcePath,
-  isWasmSourcePath,
+  isRawBinarySourcePath,
   type HistorySourceFile,
   type HistoryVersion,
   type VersionHistoryTree,
@@ -77,7 +77,7 @@ export function localTree(files: TreeFile[]): SourceTree {
 }
 
 export function localBytes(path: string, bytes: Buffer, sourceRepository: boolean): Buffer {
-  return isBinarySourcePath(path) && !sourceRepository && !isWasmSourcePath(path)
+  return isBinarySourcePath(path) && !sourceRepository && !isRawBinarySourcePath(path)
     ? Buffer.from(bytes.toString('base64'))
     : bytes;
 }

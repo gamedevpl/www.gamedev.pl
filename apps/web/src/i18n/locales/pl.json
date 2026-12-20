@@ -1102,7 +1102,7 @@
     },
     "landing": {
       "title": "Landing gry",
-      "intro": "Własna strona gry pod jej adresem: plik LANDING.html obok index.html, wysyłany razem z grą.",
+      "intro": "Dodaj LANDING.html obok index.html. Możesz dołączyć grafikę podglądu linku OG.png (1200 × 600) i ikonę karty FAVICON.png (64 × 64).",
       "allowed": "Gra jest na liście landingów. Opublikowana wersja z LANDING.html pokaże go odwiedzającym.",
       "notAllowed": "Gry nie ma jeszcze na liście landingów. Wysyłka z LANDING.html zostanie odrzucona, dopóki operator jej nie doda.",
       "live": "Odwiedzający widzą teraz landing opublikowanej wersji.",

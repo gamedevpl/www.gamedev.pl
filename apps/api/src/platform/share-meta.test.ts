@@ -150,6 +150,37 @@ describe('injectShareMeta', () => {
 describe('createSharePreviewShell', () => {
   const request = { url: '/play/biplane-skirmish' };
 
+  it('unfurls the approved landing and drops its art on withdrawal, even with cached catalog data', async () => {
+    let allowed = true;
+    const shell = createSharePreviewShell({
+      readIndexHtml: async () => SHELL,
+      getCatalogEntry: async () => entry(),
+      getLanding: async () => (allowed ? { og: 'card' } : undefined),
+      isShareable: async () => true,
+      origin: 'https://gamedev.pl',
+    });
+    const url = '/games/biplane-skirmish';
+    const html = await shell({ url });
+    const image = 'https://gamedev.pl/api/games/biplane-skirmish/landing/og.png?v=card';
+    expect(html).toContain(`property="og:url" content="https://gamedev.pl${url}"`);
+    expect(html).toContain(`property="og:image" content="${image}"`);
+    expect(html).toContain(`name="twitter:image" content="${image}"`);
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('property="og:image:width" content="1200"');
+    allowed = false;
+    const withdrawn = await shell({ url });
+    expect(withdrawn).toContain('/play/biplane-skirmish');
+    expect(withdrawn).toContain('/media/combat.png');
+    expect(withdrawn).not.toContain(image);
+  });
+
+  it('keeps the approved URL when the game uses a screenshot', () => {
+    const { tags } = renderShareMeta({ entry: entry(), origin: 'https://gamedev.pl', landing: {} });
+    expect(tags).toContain('https://gamedev.pl/games/biplane-skirmish');
+    expect(tags).toContain('/media/combat.png');
+    expect(tags).not.toContain('og:image:width');
+  });
+
   it('previews a shareable published game', async () => {
     const shell = createSharePreviewShell({
       readIndexHtml: async () => SHELL,
@@ -258,11 +289,16 @@ describe('createSharePreviewShell', () => {
       '---\ntitle: Sky Duel\nslug: sky-duel\ngenre: flight\ncontrols: keys\nstatus: published\n---\n\nA duel.\n';
     const media = JSON.stringify({ formatVersion: 1, captures: { combat: { file: 'combat.png', frame: 1 } } });
     let repoLooked = false;
+    let requestedVersion: string | undefined;
     const shell = createSharePreviewShell({
       readIndexHtml: async () => SHELL,
       getCatalogEntry: async () => {
         repoLooked = true;
         return null;
+      },
+      getLanding: async (_slug, version) => {
+        requestedVersion = version;
+        return undefined;
       },
       isShareable: async () => true,
       store: {
@@ -283,6 +319,7 @@ describe('createSharePreviewShell', () => {
     expect(html).toContain('<title>Sky Duel — gamedev.pl</title>');
     expect(html).toContain('<meta property="og:description" content="Duel over the clouds." />');
     expect(repoLooked).toBe(true);
+    expect(requestedVersion).toBe('v3');
   });
 
   it('caps storage lookups per minute however many slugs are tried', async () => {

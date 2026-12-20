@@ -1,5 +1,6 @@
 // Public game page client — uncredentialed aggregate read behind `/:handle/:slug`.
 
+import { normalizeLanding } from './landingMessage.js';
 import { normalizeCatalogEntry, type CatalogEntry, type PublishedGame } from './catalog.js';
 import type { PublicCreatorProfile } from './creatorProfileApi.js';
 import { normalizeLocalizedDescription, type LocalizedGameDescription } from './gamePageDescription.js';
@@ -14,7 +15,7 @@ export interface GamePage {
   localizedDescription?: LocalizedGameDescription;
   publisher?: PublishedGame['publisher'];
   // An operator-approved custom landing; version is its content hash.
-  landing?: { version: string };
+  landing?: { version: string; favicon?: string };
 }
 
 export async function fetchGamePage(slug: string): Promise<GamePage> {
@@ -25,6 +26,7 @@ export async function fetchGamePage(slug: string): Promise<GamePage> {
   const entry = normalizeCatalogEntry(body.entry);
   if (!entry) throw Object.assign(new Error('not_found'), { code: 'not_found' });
   const localizedDescription = normalizeLocalizedDescription(body.localizedDescription);
+  const landing = normalizeLanding(body.landing);
   return {
     entry,
     creator: body.creator ?? null,
@@ -32,12 +34,6 @@ export async function fetchGamePage(slug: string): Promise<GamePage> {
     description: typeof body.description === 'string' ? body.description : null,
     ...(localizedDescription ? { localizedDescription } : {}),
     ...(body.publisher ? { publisher: body.publisher } : {}),
-    ...(isLandingVersion(body.landing) ? { landing: { version: body.landing.version } } : {}),
+    ...(landing && { landing }),
   };
-}
-
-function isLandingVersion(value: unknown): value is { version: string } {
-  if (typeof value !== 'object' || value === null) return false;
-  const version = (value as { version?: unknown }).version;
-  return typeof version === 'string' && /^[0-9a-f]{64}$/.test(version);
 }

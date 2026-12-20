@@ -95,6 +95,7 @@ const FILE_BUCKET = {
   'dream-shots': 'platform',
   'dream-source': 'platform',
   'image-size': 'platform',
+  'landing-image': 'platform',
   // PNG/JPEG fixtures; a harness outside a test file imports them.
   'image-size.test': 'platform',
   'canonical-app-url': 'platform',
@@ -675,6 +676,7 @@ const FILE_BUCKET = {
   'game-page-description': 'catalog',
   'game-page-routes': 'catalog',
   'game-landing-route': 'catalog',
+  'game-landing-images': 'catalog',
   'game-landing-preview': 'catalog',
   'game-health': 'catalog',
   'games-repo-client': 'catalog',

@@ -56,3 +56,11 @@ export async function fetchLandingStatus(slug: string): Promise<GameLandingStatu
   if (!response.ok) throw new Error(`landing status ${response.status}`);
   return (await response.json()) as GameLandingStatus;
 }
+
+export function normalizeLanding(value: unknown): { version: string; favicon?: string } | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { version, favicon } = value as { version?: unknown; favicon?: unknown };
+  const valid = (hash: unknown): hash is string => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash);
+  if (!valid(version)) return undefined;
+  return valid(favicon) ? { version, favicon } : { version };
+}
