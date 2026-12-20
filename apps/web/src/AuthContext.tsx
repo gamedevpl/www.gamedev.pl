@@ -108,43 +108,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshUser = async () => {
     try {
-      const [meResult, healthResult] = await Promise.allSettled([
-        fetch('/api/auth/me', { credentials: 'include' }),
-        fetch('/api/health'),
+      const [meRes, healthRes] = await Promise.all([
+        fetch('/api/auth/me', { credentials: 'include' }).catch(() => null),
+        fetch('/api/health').catch(() => null),
       ]);
-
-      if (meResult.status === 'fulfilled' && meResult.value.ok) {
-        try {
-          const data = await meResult.value.json();
-          setUser(data.user);
-        } catch {
-          setUser(null);
-        }
-      } else {
-        setUser(null);
-      }
-
-      if (healthResult.status === 'fulfilled' && healthResult.value.ok) {
-        try {
-          const health = (await healthResult.value.json()) as {
+      const me = meRes?.ok ? ((await meRes.json().catch(() => null)) as { user?: User } | null) : null;
+      setUser(me?.user ?? null);
+      const health = healthRes?.ok
+        ? ((await healthRes.json().catch(() => null)) as {
             privateBeta?: boolean;
             appleSignIn?: boolean;
             publicPlaySlugs?: unknown;
             splashGameSlug?: unknown;
-          };
-          setPrivateBeta(health.privateBeta === true);
-          setAppleSignIn(health.appleSignIn === true);
-          setPublicPlaySlugs(
-            Array.isArray(health.publicPlaySlugs)
-              ? health.publicPlaySlugs.filter((slug): slug is string => typeof slug === 'string')
-              : [],
-          );
-          setSplashGameSlug(
-            typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
-          );
-        } catch {
-          // Keep previous health state if JSON parsing fails transiently.
-        }
+          } | null)
+        : null;
+      if (health) {
+        setPrivateBeta(health.privateBeta === true);
+        setAppleSignIn(health.appleSignIn === true);
+        setPublicPlaySlugs(
+          Array.isArray(health.publicPlaySlugs)
+            ? health.publicPlaySlugs.filter((slug): slug is string => typeof slug === 'string')
+            : [],
+        );
+        setSplashGameSlug(
+          typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
+        );
       }
     } finally {
       setLoading(false);

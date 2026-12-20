@@ -318,11 +318,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       publicPlayCache = { slugs, expiresAt: now + publicPlayTtlMs };
       return slugs;
     } catch {
-      if (publicPlayCache) {
-        publicPlayCache = { slugs: publicPlayCache.slugs, expiresAt: now + Math.min(publicPlayTtlMs, 5_000) };
-        return publicPlayCache.slugs;
-      }
-      return publicPlayFallbackSlugs;
+      if (!publicPlayCache) return publicPlayFallbackSlugs;
+      publicPlayCache = { slugs: publicPlayCache.slugs, expiresAt: now + Math.min(publicPlayTtlMs, 5_000) };
+      return publicPlayCache.slugs;
     }
   };
 
