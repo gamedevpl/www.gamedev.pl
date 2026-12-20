@@ -108,38 +108,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshUser = async () => {
     try {
-      const [meRes, healthRes] = await Promise.all([
+      const [meResult, healthResult] = await Promise.allSettled([
         fetch('/api/auth/me', { credentials: 'include' }),
         fetch('/api/health'),
       ]);
 
-      if (meRes.ok) {
-        const data = await meRes.json();
-        setUser(data.user);
+      if (meResult.status === 'fulfilled' && meResult.value.ok) {
+        try {
+          const data = await meResult.value.json();
+          setUser(data.user);
+        } catch {
+          setUser(null);
+        }
       } else {
         setUser(null);
       }
 
-      if (healthRes.ok) {
-        const health = (await healthRes.json()) as {
-          privateBeta?: boolean;
-          appleSignIn?: boolean;
-          publicPlaySlugs?: unknown;
-          splashGameSlug?: unknown;
-        };
-        setPrivateBeta(health.privateBeta === true);
-        setAppleSignIn(health.appleSignIn === true);
-        setPublicPlaySlugs(
-          Array.isArray(health.publicPlaySlugs)
-            ? health.publicPlaySlugs.filter((slug): slug is string => typeof slug === 'string')
-            : [],
-        );
-        setSplashGameSlug(
-          typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
-        );
+      if (healthResult.status === 'fulfilled' && healthResult.value.ok) {
+        try {
+          const health = (await healthResult.value.json()) as {
+            privateBeta?: boolean;
+            appleSignIn?: boolean;
+            publicPlaySlugs?: unknown;
+            splashGameSlug?: unknown;
+          };
+          setPrivateBeta(health.privateBeta === true);
+          setAppleSignIn(health.appleSignIn === true);
+          setPublicPlaySlugs(
+            Array.isArray(health.publicPlaySlugs)
+              ? health.publicPlaySlugs.filter((slug): slug is string => typeof slug === 'string')
+              : [],
+          );
+          setSplashGameSlug(
+            typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
+          );
+        } catch {
+          // Keep previous health state if JSON parsing fails transiently.
+        }
       }
-    } catch {
-      setUser(null);
     } finally {
       setLoading(false);
     }

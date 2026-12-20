@@ -136,6 +136,36 @@ describe('private beta gate', () => {
     await app.close();
   });
 
+  it('does not poison publicPlaySlugs cache when the store fails on cold start', async () => {
+    const store = new InMemoryStore();
+    await store.upsertUser({ uid: ownerUid });
+    await store.setPublicPlaySlugs(['promo-game'], ownerUid);
+    const originalGet = store.getPublicPlayConfig.bind(store);
+    let failNext = true;
+    store.getPublicPlayConfig = async () => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('transient store failure');
+      }
+      return originalGet();
+    };
+
+    const app = await buildApp({
+      store,
+      sessionSecret,
+      betaAllowedUids: ownerUid,
+      publicPlayTtlMs: 60_000,
+      publicPlaySlugs: 'fallback-game',
+    });
+
+    const first = await app.inject({ method: 'GET', url: '/api/health' });
+    expect(first.json()).toMatchObject({ publicPlaySlugs: ['fallback-game'] });
+
+    const second = await app.inject({ method: 'GET', url: '/api/health' });
+    expect(second.json()).toMatchObject({ publicPlaySlugs: ['promo-game'] });
+    await app.close();
+  });
+
   it('published game preview media is reachable without a session in private-beta mode', async () => {
     const app = await buildApp({ betaAllowedUids: ownerUid });
     const res = await app.inject({ method: 'GET', url: '/api/games/some-slug/media/opening.png?w=1280' });
