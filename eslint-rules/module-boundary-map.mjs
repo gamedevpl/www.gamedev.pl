@@ -120,6 +120,7 @@ const FILE_BUCKET = {
   'oauth-pkce': 'platform',
   'oauth-redirect': 'platform',
   'oauth-scopes': 'platform',
+  'studio-app-links': 'platform',
   'oauth-first-party': 'platform',
   'oauth-request-auth': 'platform',
   'oauth-consent': 'platform',

@@ -11,9 +11,14 @@ describe('generate-app-links', () => {
     expect(assetlinks[0].target.sha256_cert_fingerprints[0]).toMatch(/^(00:)+00$/);
   });
 
-  it('carries the join and status/studio paths every build needs', () => {
+  it('carries the join, status/studio and app sign-in paths every build needs', () => {
     const { appleAppSiteAssociation } = buildAppLinksConfig({});
-    expect(appleAppSiteAssociation.applinks.details[0].paths).toEqual(['/join/*', '/status/*', '/studio/*']);
+    expect(appleAppSiteAssociation.applinks.details[0].paths).toEqual([
+      '/join/*',
+      '/status/*',
+      '/studio/*',
+      '/oauth/app-callback',
+    ]);
   });
 
   it('builds real config once every id is set', () => {

@@ -3,14 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mintAccessTokenFor } from './access-token-service.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from './auth.js';
 import { consentToken } from './oauth-as.js';
-import {
-  GAMEDEV_CLI_CLIENT_ID,
-  GAMEDEV_STUDIO_APP_CLIENT_ID,
-  GAMEDEV_STUDIO_APP_REDIRECT_URI,
-} from './oauth-first-party.js';
+import { GAMEDEV_CLI_CLIENT_ID, GAMEDEV_STUDIO_APP_CLIENT_ID } from './oauth-first-party.js';
+import { studioAppRedirectUri } from './studio-app-links.js';
 import { pkceChallengeS256 } from './oauth-pkce.js';
 import { buildOAuthApp, CLI_VERIFIER, mintCreatorTokens, SESSION_SECRET, sessionCookie } from './oauth-cli-test-app.js';
 import { InMemoryStore } from './store.js';
+
+const APP_REDIRECT = studioAppRedirectUri();
 
 describe('OAuth for the Studio mobile app', () => {
   let app: FastifyInstance | undefined;
@@ -39,7 +38,7 @@ describe('OAuth for the Studio mobile app', () => {
     return mintCreatorTokens(app!, {
       uid: 'g:maker',
       clientId: GAMEDEV_STUDIO_APP_CLIENT_ID,
-      redirectUri: extra.redirectUri ?? GAMEDEV_STUDIO_APP_REDIRECT_URI,
+      redirectUri: extra.redirectUri ?? APP_REDIRECT,
     });
   }
 
@@ -94,7 +93,7 @@ describe('OAuth for the Studio mobile app', () => {
       method: 'GET',
       url:
         `/oauth/authorize?response_type=code&client_id=${GAMEDEV_STUDIO_APP_CLIENT_ID}` +
-        `&redirect_uri=${encodeURIComponent(GAMEDEV_STUDIO_APP_REDIRECT_URI)}` +
+        `&redirect_uri=${encodeURIComponent(APP_REDIRECT)}` +
         `&scope=creator&code_challenge=abc&code_challenge_method=S256`,
     });
     expect(res.statusCode).toBe(302);
@@ -111,7 +110,7 @@ describe('OAuth for the Studio mobile app', () => {
       payload: new URLSearchParams({
         response_type: 'code',
         client_id: GAMEDEV_STUDIO_APP_CLIENT_ID,
-        redirect_uri: GAMEDEV_STUDIO_APP_REDIRECT_URI,
+        redirect_uri: APP_REDIRECT,
         scope: 'creator',
         code_challenge: challenge,
         code_challenge_method: 'S256',
@@ -167,7 +166,7 @@ describe('OAuth for the Studio mobile app', () => {
     const tokens = await mintCreatorTokens(app!, {
       uid: 'g:maker',
       clientId: GAMEDEV_STUDIO_APP_CLIENT_ID,
-      redirectUri: GAMEDEV_STUDIO_APP_REDIRECT_URI,
+      redirectUri: APP_REDIRECT,
       cookie: patCookie,
     });
     expect(tokens.access_token).toBeTruthy();
@@ -187,7 +186,7 @@ describe('OAuth for the Studio mobile app', () => {
       method: 'GET',
       url:
         `/oauth/authorize?response_type=code&client_id=${GAMEDEV_STUDIO_APP_CLIENT_ID}` +
-        `&redirect_uri=${encodeURIComponent(GAMEDEV_STUDIO_APP_REDIRECT_URI)}` +
+        `&redirect_uri=${encodeURIComponent(APP_REDIRECT)}` +
         `&scope=creator&code_challenge=abc&code_challenge_method=S256`,
       headers: { cookie: sessionCookie('g:maker') },
     });

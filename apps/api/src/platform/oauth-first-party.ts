@@ -1,4 +1,5 @@
 import type { OAuthClientRecord } from './store.js';
+import { studioAppRedirectUri } from './studio-app-links.js';
 
 export const GAMEDEV_CLI_CLIENT_ID = 'gamedev-cli';
 
@@ -19,9 +20,8 @@ export function isGamedevCliClient(clientId: string): boolean {
   return clientId === GAMEDEV_CLI_CLIENT_ID;
 }
 
-// Studio mobile app: public PKCE client, reverse-DNS redirect (RFC 8252 §7.1).
+// Studio mobile app: public PKCE client; HTTPS redirect claimed by app links.
 export const GAMEDEV_STUDIO_APP_CLIENT_ID = 'gamedev-studio-app';
-export const GAMEDEV_STUDIO_APP_REDIRECT_URI = 'pl.gamedev.studio:/oauth/callback';
 
 const GAMEDEV_STUDIO_APP_CREATED_AT = '2026-12-20T00:00:00.000Z';
 
@@ -29,7 +29,7 @@ export function gamedevStudioAppClient(): OAuthClientRecord {
   return {
     clientId: GAMEDEV_STUDIO_APP_CLIENT_ID,
     registrationType: 'first-party',
-    redirectUris: [GAMEDEV_STUDIO_APP_REDIRECT_URI],
+    redirectUris: [studioAppRedirectUri()],
     clientName: 'Gamedev.pl Studio app',
     tokenEndpointAuthMethod: 'none',
     createdAt: GAMEDEV_STUDIO_APP_CREATED_AT,

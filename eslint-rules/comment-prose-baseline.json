@@ -276,6 +276,7 @@
     "apps/api/src/platform/spa-paths.ts": 401,
     "apps/api/src/platform/store.test.ts": 394,
     "apps/api/src/platform/store.ts": 625,
+    "apps/api/src/platform/studio-app-links.ts": 55,
     "apps/api/src/platform/submission-status.test.ts": 35,
     "apps/api/src/platform/submission-status.ts": 257,
     "apps/api/src/platform/tar.test.ts": 104,

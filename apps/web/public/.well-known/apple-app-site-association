@@ -7,7 +7,8 @@
         "paths": [
           "/join/*",
           "/status/*",
-          "/studio/*"
+          "/studio/*",
+          "/oauth/app-callback"
         ]
       }
     ]

@@ -9,8 +9,15 @@ The app's own code lives in a separate repository.
 - Client id `gamedev-studio-app`, a built-in public client
   (`apps/api/src/platform/oauth-first-party.ts`), so there is no dynamic registration and a
   reinstall reuses the same client.
-- Redirect URI `pl.gamedev.studio:/oauth/callback` only: the reverse-DNS private-use scheme of
-  RFC 8252 §7.1. Any other redirect is refused.
+- Redirect URI `https://www.gamedev.pl/oauth/app-callback` only (the canonical origin plus
+  `/oauth/app-callback`). The app claims that path through iOS universal links and Android
+  App Links, which the OS verifies against `/.well-known/apple-app-site-association` and
+  `/.well-known/assetlinks.json` (`apps/web/scripts/generate-app-links.mjs`, built from the
+  `IOS_TEAM_ID`, `IOS_BUNDLE_ID`, `ANDROID_PACKAGE_NAME` and
+  `ANDROID_SHA256_CERT_FINGERPRINTS` repository variables). Unlike a custom URL scheme, no
+  other installed app can claim it, so a malicious app cannot start its own PKCE flow as this
+  client and catch the code. If the OS does not open the app, the path serves a plain page
+  that leaves the code out.
 - The app opens `/oauth/authorize?response_type=code&client_id=gamedev-studio-app&scope=creator&…`
   in the system browser sheet (ASWebAuthenticationSession on iOS, Custom Tabs on Android). A
   visitor without a session is sent to `/studio` to sign in with Google or Apple first; the

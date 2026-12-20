@@ -30,6 +30,7 @@ import {
 import { redirectUriAllowed } from './oauth-redirect.js';
 import { validCimdRedirect, validDcrRedirect } from './oauth-redirect-policy.js';
 import { verifyPkceS256 } from './oauth-pkce.js';
+import { registerStudioAppLinkRoutes } from './studio-app-links.js';
 import {
   AS_ACCESS_TOKEN_TTL_MS,
   AS_AUTH_CODE_TTL_MS,
@@ -309,6 +310,7 @@ export function registerOAuthAuthorizationServerRoutes(
   }
 
   registerOAuthDeviceRoutes(app, { store, sessionSecret, now });
+  registerStudioAppLinkRoutes(app);
 
   app.get(OAUTH_AS_METADATA_PATH, async (_request, reply) => {
     return reply

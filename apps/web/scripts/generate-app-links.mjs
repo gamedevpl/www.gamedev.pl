@@ -29,12 +29,19 @@ const PLACEHOLDER_FINGERPRINT =
 
 // The two link shapes App Store 4.7.4 requires today: joining a party room and a
 // game's status/studio page. Kept in step with apps/web/src/core/router.ts.
-const APP_LINK_PATHS = ['/join/*', '/status/*', '/studio/*'];
+// Plus the Studio app's OAuth redirect (apps/api/src/platform/studio-app-links.ts).
+const APP_LINK_PATHS = ['/join/*', '/status/*', '/studio/*', '/oauth/app-callback'];
 
 function readList(env, name, fallback) {
   const raw = env[name]?.trim();
   if (!raw) return { value: [fallback], isPlaceholder: true };
-  return { value: raw.split(',').map((entry) => entry.trim()).filter(Boolean), isPlaceholder: false };
+  return {
+    value: raw
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+    isPlaceholder: false,
+  };
 }
 
 function readValue(env, name, fallback) {
@@ -49,7 +56,10 @@ export function buildAppLinksConfig(env = process.env) {
   const androidFingerprints = readList(env, 'ANDROID_SHA256_CERT_FINGERPRINTS', PLACEHOLDER_FINGERPRINT);
 
   const isPlaceholder =
-    teamId.isPlaceholder || iosBundleId.isPlaceholder || androidPackage.isPlaceholder || androidFingerprints.isPlaceholder;
+    teamId.isPlaceholder ||
+    iosBundleId.isPlaceholder ||
+    androidPackage.isPlaceholder ||
+    androidFingerprints.isPlaceholder;
 
   const appleAppSiteAssociation = {
     applinks: {
