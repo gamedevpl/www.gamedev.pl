@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
+import { AppLoadingScreen } from './AppLoadingScreen.js';
 import { AuthModal } from './AuthModal.js';
 import { catalogMediaUrl, gamePageHandle, type CatalogEntry } from './catalog.js';
 import { fetchGamePage, type GamePage as GamePageData } from './gamePageApi.js';
@@ -59,10 +60,6 @@ export function GamePage({
   const [state, setState] = useState<LoadState>('loading');
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedScreenshotFile, setSelectedScreenshotFile] = useState<string | null>(null);
-  // `?view=details` keeps the default page reachable under a custom landing.
-  const [showDetails, setShowDetails] = useState(
-    () => new URLSearchParams(window.location.search).get('view') === 'details',
-  );
   // `?landing=preview[&version=…]`: a member sees a build's landing here first.
   const [previewVersion] = useState(() => {
     const query = new URLSearchParams(window.location.search);
@@ -103,13 +100,13 @@ export function GamePage({
   useEffect(() => {
     if (state !== 'ready' || !page || !canonicalHandle) return;
     if (canonicalHandle.toLowerCase() !== handle.toLowerCase()) {
-      // Keep `?view=details` and the hash across the handle fix.
+      // Preserve preview parameters and the hash when correcting the handle.
       onCanonicalPath?.(`${gamePath(canonicalHandle, slug)}${window.location.search}${window.location.hash}`);
     }
   }, [state, page, canonicalHandle, handle, slug, onCanonicalPath]);
 
   if (state === 'loading') {
-    return <p className="game-page-state">{t('gamePage.loading')}</p>;
+    return <AppLoadingScreen gamePage />;
   }
   if (state === 'missing') {
     return (
@@ -157,16 +154,7 @@ export function GamePage({
 
   const playTogether = () => onPlayTogether?.(entry, arrivalVia);
 
-  const setDetailsView = (details: boolean) => {
-    setShowDetails(details);
-    const url = new URL(window.location.href);
-    if (details) url.searchParams.set('view', 'details');
-    else url.searchParams.delete('view');
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-    window.scrollTo(0, 0);
-  };
-
-  const detailsPage = (
+  const defaultPage = (
     <article className="game-page">
       <header className="game-page-header">
         <nav className="game-page-breadcrumb" aria-label={t('gamePage.breadcrumbAria')}>
@@ -184,13 +172,6 @@ export function GamePage({
           {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
         </nav>
         <h1>{entry.title}</h1>
-        {(page.landing || (user && previewVersion !== null)) && showDetails ? (
-          <p className="game-page-videos">
-            <a href={gamePath(shareHandle, slug)} onClick={intercept(() => setDetailsView(false))}>
-              {t('gamePage.backToLanding')}
-            </a>
-          </p>
-        ) : null}
         {description ? <p className="game-page-description">{description}</p> : null}
         {social ? (
           <p className="game-page-videos">
@@ -319,13 +300,12 @@ export function GamePage({
     </article>
   );
 
-  // The default page shows until the landing says it is ready.
   const language = i18n.resolvedLanguage ?? i18n.language;
-  // Members preview; the API refuses anyone else, and the default page stays.
-  const preview = Boolean(user) && previewVersion !== null && !showDetails;
+  // The preview API checks membership. A denied preview falls back to the default page.
+  const preview = Boolean(user) && previewVersion !== null;
   const landingSrc = preview
     ? gameLandingPreviewSrc(slug, previewVersion, language)
-    : page.landing && !showDetails
+    : page.landing
       ? gameLandingSrc(slug, page.landing.version, language)
       : null;
 
@@ -338,14 +318,13 @@ export function GamePage({
           src={landingSrc}
           studioHref={isOwner ? studioHref : null}
           preview={preview}
-          fallback={detailsPage}
+          fallback={defaultPage}
           onPlay={play}
           onPlayTogether={entry.multiplayer ? playTogether : null}
           onNavigate={onNavigate}
-          onShowDetails={() => setDetailsView(true)}
         />
       ) : (
-        detailsPage
+        defaultPage
       )}
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </>

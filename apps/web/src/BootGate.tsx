@@ -61,7 +61,7 @@ export function BootGate() {
         </div>
       }
     >
-      <Suspense fallback={<AppLoadingScreen />}>
+      <Suspense fallback={<AppLoadingScreen gamePage={route.view === 'game'} />}>
         {Watch && watch ? <Watch key={watch[1]} id={watch[1]} /> : <App />}
       </Suspense>
     </RouteChunkBoundary>

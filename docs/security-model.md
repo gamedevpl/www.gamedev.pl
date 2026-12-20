@@ -56,9 +56,9 @@ top navigation, and the response repeats that sandbox in its own CSP header with
 as isolated. Commands travel only on a `MessagePort` the served bootstrap offers once per load with the
 shell's per-mount nonce; the port closes when the frame navigates or remounts, and nothing
 but `ready` counts before `ready`. The shell acts only on the few messages `parseGameLandingMessage`
-accepts (ready, play, details, a same-site path, an https store page on `GAME_LANDING_OPEN_HOSTS`
-opened with `noopener`). Until the current document says `ready` the default page stays; a
-document that never does (an error, a script that threw) leaves the default page in place. The operator allows a game, not bytes: the creator publishes the
+accepts (ready, play, play-together, a same-site path, an https store page on `GAME_LANDING_OPEN_HOSTS`
+opened with `noopener`). The loader stays visible until the current document sends `ready`.
+If it times out, the shell displays the default game page. The operator allows a game, not bytes: the creator publishes the
 document like game code, and it carries the same trust as the game itself.
 
 A sandbox cannot stop a frame from navigating itself, and the game document's own CSP has

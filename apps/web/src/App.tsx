@@ -392,7 +392,7 @@ export function App() {
         <NavHeader {...navHeader} />
         <main className="content">
           <GamePage
-            key={`${route.handle}/${route.slug}`}
+            key={route.slug}
             handle={route.handle}
             slug={route.slug}
             onNavigate={navigate}
@@ -442,7 +442,7 @@ export function App() {
   }
 
   if (authLoading) {
-    return <AppLoadingScreen />;
+    return <AppLoadingScreen gamePage={route.view === 'game'} />;
   }
 
   if (route.view === 'invite') {

@@ -2267,9 +2267,7 @@
     "viewScreenshot": "View screenshot {{number}}",
     "breadcrumbAria": "Game location",
     "landingFrameTitle": "{{title}} — game page",
-    "details": "Game details",
-    "landingPreview": "Landing preview (only you see it)",
-    "backToLanding": "Back to the game page"
+    "landingPreview": "Landing preview (only you see it)"
   },
   "propose": {
     "action": "Propose a change",

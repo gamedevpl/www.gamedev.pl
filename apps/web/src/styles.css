@@ -8207,7 +8207,7 @@ button.builder-mode-selector:disabled {
 }
 
 /* —— Published game page —— */
-/* An operator-approved custom landing: the frame is the page, below the site header. */
+/* The custom landing fills the viewport once ready. */
 .content:has(> .game-landing:not(.game-landing--pending)) {
   max-width: none;
   padding: 0;
@@ -8244,38 +8244,40 @@ button.builder-mode-selector:disabled {
   display: block;
   width: 100%;
   height: calc(100dvh - var(--game-landing-offset, 0px));
-  min-height: 420px;
   border: 0;
   background: #000;
 }
 
-/* A shown landing owns the viewport: no site header, a one-line legal footer. */
-.app--game:has(.game-landing:not(.game-landing--pending)) > .app-header,
-.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__project {
+/* Keep the same neutral background from the first paint to the frame's ready signal. */
+.game-page-loading {
+  background: #0f1418;
+}
+
+.game-page-loading .app-loading-screen__spinner {
+  animation:
+    app-loading-spin 0.8s linear infinite,
+    game-loading-reveal 0.15s ease 0.35s backwards;
+}
+
+@keyframes game-loading-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-page-loading .app-loading-screen__spinner {
+    animation: none;
+  }
+}
+
+/* The landing scrolls in its frame. Its menu carries the site's legal links. */
+.app--game:has(.game-landing) > .app-header,
+.app--game:has(.game-landing) > .site-footer,
+#root:has(.game-landing, .game-page-loading) .site-assistant {
   display: none;
 }
 
-.app--game:has(.game-landing:not(.game-landing--pending)) > .site-footer {
-  margin-top: 0;
-  padding-block: 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
-}
-
-.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__inner {
-  align-items: center;
-  gap: 0.4rem 1.5rem;
-}
-
-.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__brand {
-  margin: 0;
-  font-size: 0.82rem;
-}
-
-.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__ai,
-.app--game:has(.game-landing:not(.game-landing--pending)) .site-footer__copy {
-  margin-top: 0.3rem;
-}
-
-/* Floats over the landing so the page needs no bar of its own. */
 /* The theater's ☰ menu, floating over the landing. */
 .game-landing-menu {
   position: absolute;
@@ -8289,23 +8291,76 @@ button.builder-mode-selector:disabled {
   position: static;
 }
 
+.game-landing-menu.is-open .theater-more-btn {
+  background: var(--panel);
+}
+
+.game-landing-menu .theater-more-panel {
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+}
+
+.game-landing-menu [role='menu'] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-landing-legal {
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.game-landing-legal summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+
+.game-landing-legal summary:hover,
+.game-landing-legal summary:focus-visible,
+.game-landing-legal a {
+  color: var(--turquoise);
+}
+
+.game-landing-legal[open] {
+  width: min(18rem, 100vw - 42px);
+}
+
+.game-landing-legal .site-footer__inner,
+.game-landing-legal .site-footer__links {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.game-landing-menu .theater-menu-divider {
+  margin: 2px 12px;
+}
+
 .game-landing-menu .theater-more-panel .theater-menu-item {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.25;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
 }
 
 .game-landing-menu .theater-more-panel .theater-menu-item:hover,
@@ -8316,7 +8371,7 @@ button.builder-mode-selector:disabled {
 }
 
 .game-landing-menu .theater-menu-item > svg {
-  flex: none;
+  color: var(--turquoise);
 }
 
 .game-landing-home .btn-label {
@@ -8335,12 +8390,6 @@ button.builder-mode-selector:disabled {
   background: rgba(14, 18, 24, 0.8);
   color: var(--warning, #ffb454);
   font-weight: 600;
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .game-landing-frame {
-    min-height: 0;
-  }
 }
 
 .game-page {
