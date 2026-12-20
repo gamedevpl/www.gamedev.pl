@@ -109,24 +109,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshUser = async () => {
     try {
       const [meRes, healthRes] = await Promise.all([
-        fetch('/api/auth/me', { credentials: 'include' }),
-        fetch('/api/health'),
+        fetch('/api/auth/me', { credentials: 'include' }).catch(() => null),
+        fetch('/api/health').catch(() => null),
       ]);
-
-      if (meRes.ok) {
-        const data = await meRes.json();
-        setUser(data.user);
-      } else {
-        setUser(null);
-      }
-
-      if (healthRes.ok) {
-        const health = (await healthRes.json()) as {
-          privateBeta?: boolean;
-          appleSignIn?: boolean;
-          publicPlaySlugs?: unknown;
-          splashGameSlug?: unknown;
-        };
+      const me = meRes?.ok ? ((await meRes.json().catch(() => null)) as { user?: User } | null) : null;
+      setUser(me?.user ?? null);
+      const health = healthRes?.ok
+        ? ((await healthRes.json().catch(() => null)) as {
+            privateBeta?: boolean;
+            appleSignIn?: boolean;
+            publicPlaySlugs?: unknown;
+            splashGameSlug?: unknown;
+          } | null)
+        : null;
+      if (health) {
         setPrivateBeta(health.privateBeta === true);
         setAppleSignIn(health.appleSignIn === true);
         setPublicPlaySlugs(
@@ -138,8 +134,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           typeof health.splashGameSlug === 'string' && health.splashGameSlug.trim() ? health.splashGameSlug : null,
         );
       }
-    } catch {
-      setUser(null);
     } finally {
       setLoading(false);
     }
