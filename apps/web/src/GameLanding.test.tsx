@@ -292,9 +292,13 @@ describe('GamePage with a custom landing', () => {
     const landing = await connect(frame);
     await landing.send('ready');
 
-    const details = [...container.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Game details'),
-    );
+    const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => menu.click());
+    expect(container.querySelector('.game-landing-menu.is-open')).not.toBeNull();
+    const details = [...container.querySelectorAll('.game-landing-menu .theater-menu-item')].find((item) =>
+      item.textContent?.includes('Game details'),
+    ) as HTMLButtonElement;
     await act(async () => {
       details!.click();
     });
@@ -304,7 +308,7 @@ describe('GamePage with a custom landing', () => {
     landing.port.close();
   });
 
-  it('floats a way home over the landing, since the site header is hidden', async () => {
+  it('puts a way home in the floating menu, since the site header is hidden', async () => {
     const onNavigate = vi.fn();
     fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
     await renderPage({ onNavigate });
@@ -313,10 +317,17 @@ describe('GamePage with a custom landing', () => {
     const landing = await connect(frame);
     await landing.send('ready');
 
-    const home = container.querySelector<HTMLAnchorElement>('.game-landing-bar a.game-landing-home')!;
+    const menu = container.querySelector<HTMLButtonElement>('.game-landing-menu .theater-more-btn')!;
+    await act(async () => menu.click());
+    const home = container.querySelector<HTMLAnchorElement>('.game-landing-menu a.game-landing-home')!;
     expect(home.getAttribute('href')).toBe('/');
     await act(async () => home.click());
     expect(onNavigate).toHaveBeenCalledWith('/');
+    expect(container.querySelector('.game-landing-menu.is-open')).toBeNull();
+
+    await act(async () => menu.click());
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(container.querySelector('.game-landing-menu.is-open')).toBeNull();
     landing.port.close();
   });
 

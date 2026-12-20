@@ -8276,46 +8276,63 @@ button.builder-mode-selector:disabled {
 }
 
 /* Floats over the landing so the page needs no bar of its own. */
-.game-landing-bar {
+/* The theater's ☰ menu, floating over the landing. */
+.game-landing-menu {
   position: absolute;
-  top: calc(0.6rem + env(safe-area-inset-top));
-  right: clamp(0.6rem, 2vw, 1.25rem);
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
   z-index: 2;
+  gap: 0.5rem;
+}
+
+.game-landing-menu .theater-reveal-btn {
+  position: static;
+}
+
+.game-landing-menu .theater-more-panel .theater-menu-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  padding: 0.3rem;
-  border-radius: 999px;
-  background: rgba(14, 18, 24, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-.game-landing-bar .secondary-btn {
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-}
-
-.game-landing-home {
-  padding: 0.35rem 0.7rem;
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: #fff;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.game-landing-home span {
+.game-landing-menu .theater-more-panel .theater-menu-item:hover,
+.game-landing-menu .theater-more-panel .theater-menu-item:focus-visible {
+  background: rgba(0, 228, 172, 0.12);
+  color: var(--turquoise);
+  outline: none;
+}
+
+.game-landing-menu .theater-menu-item > svg {
+  flex: none;
+}
+
+.game-landing-home .btn-label {
+  font-weight: 700;
+}
+
+.game-landing-home .btn-label span {
   color: var(--turquoise);
   font-weight: 300;
 }
 
 /* Only a member previewing a build sees this. */
 .game-landing-preview {
-  padding-inline: 0.5rem;
-  align-self: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(14, 18, 24, 0.8);
   color: var(--warning, #ffb454);
   font-weight: 600;
 }
