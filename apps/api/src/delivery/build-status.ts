@@ -4,6 +4,7 @@ import type { BuilderKind } from '@gamedevpl/contract';
 import { stripPlaytestContext } from '../platform/playtest-context.js';
 import { detectStall, startedBefore, toSubmissionStatus } from '../creation/job-state.js';
 import { lastMovementAt, statusPollFloorMs, stillBooting } from './status-poll-floor.js';
+import { gateHoldStatus, type GateHeadroom } from '../platform/gate-hold.js';
 import { dreamRunInProgress } from '../store/slices/dream-claim.js';
 import { hydrateRecentBuildSummaries } from '../platform/build-changelog.js';
 import { isStudioOrigin } from '../platform/store.js';
@@ -75,6 +76,7 @@ export interface BuildStatusOptions {
   gamesStore?: GamesStore;
   now: () => number;
   managedAvailabilityGate?: ManagedAvailabilityGate | null;
+  gateRunGate?: GateHeadroom | null;
   // N1: injected so this module has no value-level agent-surface import.
   isPresenceEventText: (text: string, createdAt?: string) => boolean;
 }
@@ -431,6 +433,10 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     });
     if (stall) next.stall = stall;
     else delete next.stall;
+    // Soft: a failed lookup must not 500 the poll.
+    const held = store && viewerOwns ? gateHoldStatus(store, record, options.gateRunGate, now()) : undefined;
+    const gateHold = await held?.catch(() => undefined);
+    if (gateHold) next.gateHold = gateHold;
     // The card lands in the member thread; only members wait.
     const dreamAt = new Date(now()).toISOString();
     const version = record.previewVersion ?? record.deliveredVersion;

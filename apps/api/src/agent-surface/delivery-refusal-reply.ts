@@ -13,6 +13,10 @@ export function deliveryRefusalFields(
       : source === 'latest'
         ? 'The latest delivery stays as it was for another fromLatestDelivery; inline overrides were not kept'
         : 'Files sent inline were not kept; send them again';
+  const held =
+    source === 'staged'
+      ? ' If nothing was sent inline, call end now: Studio tells the creator why the build waits and gives them a button that sends the staged files, so do not ask them to write again.'
+      : '';
   switch (delivery.rejected) {
     case 'stopped':
       return {
@@ -35,8 +39,8 @@ export function deliveryRefusalFields(
         reason: 'gate_capacity',
         retry:
           delivery.gateCapacity === 'paused'
-            ? `An operator has paused gate runs. ${kept}; every submit_sources is refused the same way until gate runs resume.`
-            : `The platform’s gate runs for today are spent; the allowance resets at 00:00 UTC. ${kept}; every submit_sources before then is refused the same way.`,
+            ? `An operator has paused gate runs. ${kept}; every submit_sources is refused the same way until gate runs resume.${held}`
+            : `The platform’s gate runs for today are spent; the allowance resets at 00:00 UTC. ${kept}; every submit_sources before then is refused the same way.${held}`,
       };
     case 'content_rejected':
       return {

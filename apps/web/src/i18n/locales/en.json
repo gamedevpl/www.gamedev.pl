@@ -618,6 +618,7 @@
         "commandBack": "Back to thread"
       },
       "deliverContentRejected": "Not published — the wording in SPEC.md or GAME.json is not publishable here. Rewrite the title, description or how-to-play and publish again. Your code was not read.",
+      "deliverGateCapacity": "Not published — game checks are on hold on our side right now. Your files are saved; try again later.",
       "deliverModerationUnavailable": "Not published — the platform content check is down, not your game. Your files are saved; try again in about a minute."
     },
     "editor": {
@@ -1000,6 +1001,7 @@
       "checkingKicker": "Checking",
       "endedTitle": "The agent finished this round.",
       "stall": {
+        "held": "The version is saved and waiting for its check. Send it with the button in the chat.",
         "ended": "No playable build landed this round — send a note in the thread to start another.",
         "quiet": "No recent progress updates. The agent may still be coding or testing.",
         "awaiting_input": "The agent is waiting on you — answer in the thread to keep the build moving.",
@@ -1454,6 +1456,18 @@
       "gate_red": "Automatic checks failed, so this build can't go live yet.",
       "self_build_delivery_cap": "This round hit its delivery limit, so your agent can't submit another build until you start a new round. Send a short note below to continue — your progress so far is safe.",
       "generic": "This build round ended with an error. Your progress is safe — send feedback below to start another round."
+    },
+    "gateHold": {
+      "paused": "The new version is finished and saved, but game checks are on hold on our side. We don't know yet when they resume. This message changes by itself once you can send it.",
+      "daily_cap": "The new version is finished and saved, but the platform has used up today's game checks. They reset {{time}}.",
+      "ready": "Game checks are running again. You can send the saved version without involving the agent.",
+      "retry": "Try again",
+      "send": "Send the saved version",
+      "sending": "Sending…",
+      "sent": "Sent. The check usually takes a few minutes.",
+      "notStarted": "The version was accepted, but its check has not started yet. That's on our side.",
+      "stillHeld": "Checks are still on hold. Your files are safe.",
+      "error": "Could not send it. Your files are saved; try again in a minute."
     },
     "stall": {
       "awaiting_input": "The agent is waiting for your input — reply below to keep the build moving.",

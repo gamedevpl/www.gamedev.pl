@@ -261,6 +261,8 @@ export interface SubmissionRecord {
   roundTypecheckPreflightRefusals?: number;
   // Grouped diagnostics when accepting past that cap.
   roundTypecheckPreflightBypassErrors?: string;
+  // Staged files a closed gate refused; cleared by the next delivery.
+  gateHold?: { at: string; roundGeneration: number };
   // When this round opened (ISO); used for ms-to-first-accept.
   roundStartedAt?: string;
   // Submit attempts this round (refusals + accepts).

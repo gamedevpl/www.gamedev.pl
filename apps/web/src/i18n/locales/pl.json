@@ -624,6 +624,7 @@
         "commandBack": "Wróć do wątku"
       },
       "deliverContentRejected": "Nie opublikowano — tekst w SPEC.md lub GAME.json nie nadaje się do publikacji. Popraw tytuł, opis albo instrukcję i opublikuj ponownie. Twój kod nie był czytany.",
+      "deliverGateCapacity": "Nie opublikowano — sprawdzanie gier jest teraz wstrzymane po stronie platformy. Pliki są zapisane; spróbuj ponownie później.",
       "deliverModerationUnavailable": "Nie opublikowano — sprawdzanie treści nie działa po stronie platformy, nie z powodu Twojej gry. Pliki są zapisane; spróbuj za około minutę."
     },
     "editor": {
@@ -1010,6 +1011,7 @@
       "checkingKicker": "Sprawdzanie",
       "endedTitle": "Agent zakończył tę rundę.",
       "stall": {
+        "held": "Wersja jest zapisana i czeka na sprawdzenie. Wyślesz ją przyciskiem w czacie.",
         "ended": "W tej rundzie nie powstała grywalna wersja — napisz w wątku, aby zacząć kolejną.",
         "quiet": "Brak nowych informacji o postępie. Agent może nadal pisać kod lub testować.",
         "awaiting_input": "Agent czeka na Ciebie — odpowiedz w wątku, aby budowa ruszyła dalej.",
@@ -1464,6 +1466,18 @@
       "gate_red": "Automatyczne testy nie przeszły, więc ta wersja nie może jeszcze zostać opublikowana.",
       "self_build_delivery_cap": "Ta runda wyczerpała limit dostarczeń, więc Twój agent nie może wysłać kolejnej wersji, dopóki nie zaczniesz nowej rundy. Wyślij poniżej krótką uwagę, aby kontynuować — dotychczasowe postępy są bezpieczne.",
       "generic": "Ta runda budowania zakończyła się błędem. Postępy są bezpieczne — wyślij poniżej uwagi, aby rozpocząć kolejną rundę."
+    },
+    "gateHold": {
+      "paused": "Nowa wersja jest gotowa i zapisana, ale sprawdzanie gier jest chwilowo wstrzymane po naszej stronie. Nie znamy godziny wznowienia. Ten komunikat zmieni się sam, gdy będzie można ją wysłać.",
+      "daily_cap": "Nowa wersja jest gotowa i zapisana, ale dzisiejszy limit sprawdzeń gier na platformie się skończył. Odnowi się {{time}}.",
+      "ready": "Sprawdzanie gier znów działa. Możesz wysłać zapisaną wersję, bez angażowania agenta.",
+      "retry": "Spróbuj ponownie",
+      "send": "Wyślij zapisaną wersję",
+      "sending": "Wysyłam…",
+      "sent": "Wysłano. Sprawdzenie zwykle trwa kilka minut.",
+      "notStarted": "Wersja została przyjęta, ale sprawdzanie jeszcze nie ruszyło. To po naszej stronie.",
+      "stillHeld": "Sprawdzanie nadal jest wstrzymane. Pliki są bezpieczne.",
+      "error": "Nie udało się wysłać. Pliki są zapisane, spróbuj za minutę."
     },
     "stall": {
       "awaiting_input": "Agent czeka na Twoją odpowiedź — napisz poniżej, aby budowa ruszyła dalej.",

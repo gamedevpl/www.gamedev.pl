@@ -39,6 +39,7 @@ import { BuildHeartbeat } from './BuildHeartbeat.js';
 import { isManagedStop, presenceThought, presenceThoughtLabel } from './presenceThought.js';
 import { ThreadStream } from './ThreadStream.js';
 import { ThreadContextBar } from './ThreadContextBar.js';
+import { GateHoldNotice } from './GateHoldNotice.js';
 import { AbandonControl } from './AbandonControl.js';
 import { PlayCard } from './PlayCard.js';
 
@@ -838,7 +839,14 @@ export function SubmissionStatusView({
                     the conversation. Gate-green is Done — no connect, no stale quiet chip.
                     Delivery-cap is a failure sentence. When the connect card is up, skip
                     the quiet chip — the card lead already says it. */}
-                {status.failure ? (
+                {status.gateHold ? (
+                  <GateHoldNotice
+                    key={status.gateHold.since}
+                    hold={status.gateHold}
+                    slug={status.codeSurface?.available ? status.slug : undefined}
+                    onSettled={() => pokeStudioStatus(token, i18n.language)}
+                  />
+                ) : status.failure ? (
                   <ThreadStatusChip
                     key={`failure:${status.failure.reason}`}
                     chipKey={`failure:${status.failure.reason}`}

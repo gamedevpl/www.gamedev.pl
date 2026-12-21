@@ -190,6 +190,7 @@ export interface SubmissionStatusResponseBase {
   playable?: BuildPlayableItem[];
   // Why the build looks stuck; absent means progressing normally.
   stall?: JobStall;
+  gateHold?: import('./gate-hold-status.js').GateHoldStatus;
   // When the self agent called MCP end.
   agentEndedAt?: string;
   // Who owns the current round, when known.
@@ -206,12 +207,7 @@ export interface SubmissionStatusResponseBase {
   openedBy?: 'creator' | 'agent';
   // Older jobs on the same slug, oldest first.
   priorRounds?: PriorRoundHistory[];
-  // Read-only capability probe for the Code surface.
-  codeSurface?: {
-    available: boolean;
-    readOnly: boolean;
-    reason?: 'agent_round' | 'killed';
-  };
+  codeSurface?: import('./code-surface-status.js').CodeSurfaceStatus;
   // Last few delivered versions, newest first.
   recentBuilds?: RecentBuild[];
   // Total number of recorded build versions for this game.

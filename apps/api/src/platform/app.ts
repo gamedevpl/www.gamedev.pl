@@ -429,11 +429,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerPublicKitRoutes(app, { objectStore, enabled: publicKitDownloadEnabled() });
   // Wrapped once here so every entry point — delivery, editor, proposals,
   // re-gate and the health sweep — starts builds through the same daily ceiling.
+  const logWarn = (payload: Record<string, unknown>, msg: string) => app.log.warn(payload, msg);
+  const gateRunGate = createGateRunGate({ store, ttlMs: options.submissionRoutes?.creationLimitsTtlMs, logWarn });
   const gateTrigger = withGateRunCeiling(
     options.submissionRoutes?.agentChannel?.onSourcesDelivered ??
       createCloudBuildGateTrigger(gateTriggerOptionsFromEnv(), app.log),
-    createGateRunGate({ store, logWarn: (payload, msg) => app.log.warn(payload, msg) }),
-    { logWarn: (payload, msg) => app.log.warn(payload, msg) },
+    gateRunGate,
+    { logWarn },
   );
   // Off unless KNOWLEDGE_SEARCH_ENGINE_ID is set — see knowledge-search.ts.
   const knowledgeSearch =
@@ -913,6 +915,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         store,
         gamesStore,
         kitFileStore: creatorKitFileStore,
+        gateRunGate,
         contentChecker,
         onSourcesDelivered: gateTrigger,
         onEvent: (jobId) => submissionSeams.scheduleStagedPreview?.(jobId),

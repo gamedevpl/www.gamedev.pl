@@ -46,7 +46,7 @@ export function StudioStageCard({ status }: { status?: SubmissionStatus | null }
         : t('studioPanel.stage.assembling');
 
   // `statusView.stall.*` says "reply below"; the thread is beside this card, not below.
-  const stall = status?.stall && !gate && !awaitingGate ? status.stall : null;
+  const stall = status?.stall && !gate && !awaitingGate ? (status.gateHold ? 'held' : status.stall) : null;
   const hint = stall
     ? t(`studioPanel.stage.stall.${stall}`, { defaultValue: t(`statusView.stall.${stall}`) })
     : working

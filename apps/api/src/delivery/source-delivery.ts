@@ -517,6 +517,7 @@ export function createSourceDeliveryService(options: SourceDeliveryServiceOption
         await options.store.setSubmissionDeliveredVersion(input.jobId, version, roundGeneration);
       }
       await options.store.incrementRoundDeliveryCount(input.jobId, roundGeneration);
+      if (record.gateHold) await options.store.setGateHold(input.jobId, null, roundGeneration);
 
       if (deliveryLog) {
         const latest = (await options.store.getSubmission(input.jobId)) ?? record;

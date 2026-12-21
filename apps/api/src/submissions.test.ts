@@ -6093,6 +6093,18 @@ describe('a session that finishes without delivering', () => {
     expect((await store.getSubmission(job.jobId))?.state).toBe('dispatched');
     await app.close();
   });
+  it('does not send it back while a closed gate holds the delivery', async () => {
+    const { app, store, job, briefs, clock, token } = await jobWithFinishedSession();
+    await store.setGateHold(job.jobId, new Date(clock.t).toISOString(), 1);
+    const before = briefs.length;
+
+    clock.t += 3 * 60 * 1000;
+    await app.inject({ method: 'GET', url: `/api/submissions/${token}`, headers: getAuthHeaders() });
+
+    expect(briefs.length).toBe(before);
+    expect((await store.getSubmission(job.jobId))?.state).toBe('building');
+    await app.close();
+  });
   it('keeps the branch holding the undelivered work', async () => {
     // Every other round deletes the previous workspace, because the store has the
     // truth. Here it does not — deleting would destroy what the new round was sent

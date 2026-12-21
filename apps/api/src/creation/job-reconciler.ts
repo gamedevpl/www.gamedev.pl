@@ -11,6 +11,7 @@ import {
   logDeliveryGateVerdict,
   type DeliveryGateStatus,
 } from '../platform/delivery-metrics.js';
+import { activeGateHold } from '../platform/gate-hold.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { hasPendingGateRepair } from '../platform/gate-repair-sweep.js';
 import { canTransition, reconcileAgentObservation, type JobState, type JobTransition } from './job-state.js';
@@ -241,12 +242,8 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
         return reconcileGateVerdict(fresh);
       }
 
-      // Finished but uploaded nothing is the one failure worth answering.
-
-      // Every other ending would just be bought twice by sending it back.
-
-      // Here the work likely exists, and only the upload is missing.
-
+      // A closed gate refused it: another session would be refused too.
+      if (result.reason === 'task_completed_without_delivery' && activeGateHold(fresh)) return null;
       // Judged from our own record, never from what the session claims.
       if (result.reason === 'task_completed_without_delivery' && (record.deliveryNudges ?? 0) < maxDeliveryNudges) {
         const nudges = await store.recordDeliveryNudge(record.jobId);

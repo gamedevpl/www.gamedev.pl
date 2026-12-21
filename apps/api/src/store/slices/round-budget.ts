@@ -49,6 +49,9 @@ export interface RoundBudgetStore {
   // Stores or clears bypass diagnostics after the refusal cap.
   setRoundTypecheckPreflightBypassErrors(jobId: number, message: string | null, generation?: number): Promise<void>;
 
+  // Remembers (or forgets) staged files refused for gate capacity.
+  setGateHold(jobId: number, at: string | null, generation?: number): Promise<void>;
+
   // Bumps submit attempts -- every deliver call that reaches preflight.
   incrementRoundSubmitAttempts(jobId: number, generation?: number): Promise<number>;
 
@@ -118,6 +121,16 @@ export class InMemoryRoundBudgetStore implements RoundBudgetStore {
       return;
     }
     this.submissions.set(jobId, { ...sub, roundTypecheckPreflightBypassErrors: message });
+  }
+
+  async setGateHold(jobId: number, at: string | null, generation?: number): Promise<void> {
+    const sub = this.submissions.get(jobId);
+    assertAgentRound(sub, generation);
+    if (!sub) return;
+    const next = { ...sub };
+    if (at === null) delete next.gateHold;
+    else next.gateHold = { at, roundGeneration: generation ?? sub.roundGeneration ?? 1 };
+    this.submissions.set(jobId, next);
   }
 
   async reserveVisualTarget(jobId: number, generation: number, max: number): Promise<number | null> {
@@ -251,6 +264,13 @@ export class FirestoreRoundBudgetStore implements RoundBudgetStore {
     }
     await writeAgentRoundDocuments(this.db, jobId, generation, [
       { ref, data: { roundTypecheckPreflightBypassErrors: message }, merge: true },
+    ]);
+  }
+
+  async setGateHold(jobId: number, at: string | null, generation?: number): Promise<void> {
+    const gateHold = at === null ? FieldValue.delete() : { at, roundGeneration: generation ?? 1 };
+    await writeAgentRoundDocuments(this.db, jobId, generation, [
+      { ref: this.ref(jobId), data: { gateHold }, merge: true },
     ]);
   }
 

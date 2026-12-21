@@ -79,6 +79,7 @@ import './code-actions-menu.css';
 const DELIVER_REFUSAL_KEYS: Record<string, string> = {
   content_rejected: 'studioPanel.code.deliverContentRejected',
   moderation_unavailable: 'studioPanel.code.deliverModerationUnavailable',
+  gate_capacity: 'studioPanel.code.deliverGateCapacity',
 };
 
 function deliverRefusalKey(rejected: string): string {

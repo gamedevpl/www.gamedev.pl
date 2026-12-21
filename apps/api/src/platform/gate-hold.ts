@@ -1,0 +1,34 @@
+import { gameOwnerUid } from './game-access-resolve.js';
+import type { SubmissionStatusResponse } from './submission-status.js';
+import type { Store, SubmissionRecord } from './store.js';
+
+export interface GateHeadroom {
+  peek(uid: string, dateStr: string): Promise<{ allowed: boolean; reason?: string }>;
+}
+
+// The hold only describes staging the current round can still deliver.
+export function activeGateHold(record: SubmissionRecord | null | undefined): SubmissionRecord['gateHold'] {
+  const hold = record?.gateHold;
+  return hold && hold.roundGeneration === (record.roundGeneration ?? 1) ? hold : undefined;
+}
+
+function nextUtcMidnight(at: number): string {
+  const date = new Date(at);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)).toISOString();
+}
+
+// Asked live, so the page flips by itself when checks resume.
+export async function gateHoldStatus(
+  store: Store,
+  record: SubmissionRecord,
+  gate: GateHeadroom | null | undefined,
+  at: number,
+): Promise<SubmissionStatusResponse['gateHold']> {
+  const hold = activeGateHold(record);
+  // Until the agent ends, the refusal is still its own to handle.
+  if (!hold || !record.agentEndedAt || !gate) return undefined;
+  const headroom = await gate.peek(await gameOwnerUid(store, record), new Date(at).toISOString().slice(0, 10));
+  if (headroom.allowed) return { state: 'ready', since: hold.at };
+  if (headroom.reason === 'paused') return { state: 'paused', since: hold.at };
+  return { state: 'daily_cap', since: hold.at, resetsAt: nextUtcMidnight(at) };
+}
