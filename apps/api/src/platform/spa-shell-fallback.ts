@@ -32,7 +32,7 @@ export function registerSpaShellFallback(
   const { store } = options;
   const creatorStatus = store ? createCreatorShellStatus(store) : async () => null;
   app.setNotFoundHandler(async (request, reply) => {
-    if (request.method !== 'GET' || request.url.startsWith('/api')) {
+    if ((request.method !== 'GET' && request.method !== 'HEAD') || request.url.startsWith('/api')) {
       return reply.status(404).send({ error: 'not found' });
     }
     if (looksLikeStaticAsset(request.url)) {
@@ -48,15 +48,17 @@ export function registerSpaShellFallback(
     if ((await creatorStatus(request)) === CREATOR_NOT_FOUND) {
       return reply.status(404).type('text/html').sendFile('index.html');
     }
+    // sendFile handles HEAD itself. Match GET headers for rendered HTML.
+    const sendHtml = (html: string) => {
+      reply.status(200).type('text/html; charset=utf-8').header('cache-control', 'no-cache');
+      if (request.method === 'HEAD') return reply.header('content-length', Buffer.byteLength(html)).send();
+      return reply.send(html);
+    };
     // Policy and terms carry their text for script-less readers.
     const legal = await legalShell(request);
     if (legal) {
-      return reply
-        .status(200)
-        .type('text/html')
-        .header('cache-control', 'no-cache')
-        .header('vary', 'Accept-Language')
-        .send(legal);
+      reply.header('vary', 'Accept-Language');
+      return sendHtml(legal);
     }
     const preview = await previewShell(request);
     if (preview === GAME_NOT_FOUND) {
@@ -65,9 +67,7 @@ export function registerSpaShellFallback(
     if (preview === GAME_WALLED) {
       return reply.status(200).type('text/html').header('x-robots-tag', 'noindex').sendFile('index.html');
     }
-    if (preview) {
-      return reply.status(200).type('text/html').header('cache-control', 'no-cache').send(preview);
-    }
+    if (preview) return sendHtml(preview);
     return reply.status(200).type('text/html').sendFile('index.html');
   });
 }
