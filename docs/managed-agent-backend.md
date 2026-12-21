@@ -110,7 +110,8 @@ one consultation, for a plan, as the opening step right after the first progress
 game, and the system prompt allows none later, on a revision or on a gate repair. With the rule in
 the system prompt alone the builder skipped it, and it skipped a numbered step too while that step
 waited on the creator's images and the kickoff framed the time limit as a race; the kickoff now
-calls a long limit a safety net. The advice reaches the
+calls a long limit a safety net. The advisor plans before anyone has opened the kit, so both prompts
+call its plan a starting point that the brief, the kit and the captured frames outrank. The advice reaches the
 client as `redacted`, and the usage ledger records the session's tokens under the builder's
 model, advisor tokens included.
 

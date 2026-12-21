@@ -50,7 +50,7 @@ const KNOWLEDGE_STEP =
 
 // 2026-11-16: left to the system prompt, this was skipped.
 const ADVISOR_STEP =
-  'Consult your advisor now, before you open any kit or game file: ask for a concise plan covering the core risk-reward loop and GameKit genre/camera/pacing helpers, the visual direction and bespoke menu/HUD plan, and what `CAPTURE.json` proves about winning and losing, then build to its answer. It answers in seconds and is the only consultation of the round. If no advisor answers, plan it yourself and go on.';
+  'Consult your advisor now, before you open any kit or game file: ask what would make this game fun and good-looking, and how `CAPTURE.json` can show it being won and lost. It answers in seconds and is the only consultation of the round. Use its plan as a starting point; the brief, the kit and what you see in the running game outrank it. If no advisor answers, plan it yourself and go on.';
 
 // 2026-11-17: the advisor planned before seeing references.
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
