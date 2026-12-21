@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GAME_LANDING_BOOTSTRAP_SCRIPT,
+  gameLandingBootstrapScript,
   GAME_LANDING_CSP_HEADER,
   GAME_LANDING_SANDBOX,
   gameLandingPortOffer,
@@ -85,10 +85,10 @@ describe('game landing contract', () => {
   it('puts the channel bootstrap ahead of the landing scripts', () => {
     const html = '<!doctype html><html><head><title>x</title><script>go()</script></head></html>';
     const served = withGameLandingBootstrap(html);
-    expect(served.startsWith('<!doctype html><html><head>' + GAME_LANDING_BOOTSTRAP_SCRIPT)).toBe(true);
-    expect(withGameLandingBootstrap('<!doctype html><p>x')).toBe(
-      '<!doctype html>' + GAME_LANDING_BOOTSTRAP_SCRIPT + '<p>x',
-    );
+    const script = gameLandingBootstrapScript();
+    expect(script).toContain("type:'scroll-depth'");
+    expect(served.startsWith('<!doctype html><html><head>' + script)).toBe(true);
+    expect(withGameLandingBootstrap('<!doctype html><p>x')).toBe('<!doctype html>' + script + '<p>x');
   });
 
   it('accepts a port offer only with the expected nonce', () => {

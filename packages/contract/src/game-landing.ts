@@ -1,3 +1,4 @@
+import { LANDING_DEPTHS, type LandingDepth } from './landing-stats.js';
 import { RELEASE_STORES, type ReleaseStore, type StoreListings } from './store-releases.js';
 
 // The delivered file, next to index.html.
@@ -49,15 +50,34 @@ export const GAME_LANDING_MESSAGE_SOURCE = 'gamedev-landing';
 export const GAME_LANDING_NONCE_KEY = 'gdpl-landing';
 
 // Served first: one nonce-bound port per load; docs/game-landings.md.
-export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
+export function gameLandingBootstrapScript() {
+  return `<script>(function(){
   var m=/[#&]gdpl-landing=([A-Za-z0-9_-]{16,64})(?:&|$)/.exec(location.hash);
   if(!m||parent===window)return;
   var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
   Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
     var data=assign({},message,{source:'gamedev-landing'});
-    if(data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')post(data);
+    if(data.type!=='scroll-depth'&&data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')post(data);
   }}),writable:false,configurable:false});
   var button,heartbeat,releaseButton;
+  var depth=0,scheduled=false,steps=${JSON.stringify(LANDING_DEPTHS)};
+  document.addEventListener('scroll',function(){
+    if(scheduled||depth===100||document.hidden)return;
+    scheduled=true;
+    requestAnimationFrame(function(){
+      scheduled=false;
+      var root=document.scrollingElement,range=root&&root.scrollHeight-root.clientHeight;
+      if(!root||range<=0||root.scrollTop<=0)return;
+      var percent=root.scrollTop>=range-1?100:100*root.scrollTop/range;
+      for(var i=steps.length-1;i>=0;i--){
+        if(percent>=steps[i]&&steps[i]>depth){
+          depth=steps[i];
+          post({source:'gamedev-landing',type:'scroll-depth',depth:depth});
+          break;
+        }
+      }
+    });
+  },{passive:true});
   function setSaved(b,saved){
     var label=b.querySelector('[data-release-label]');
     if(label){
@@ -192,12 +212,13 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
   parent.postMessage({source:'gamedev-landing',type:'port',nonce:m[1]},'*',[channel.port2]);
   if(document.currentScript)document.currentScript.remove();
 })();</script>`;
+}
 
 // The stored document with the bootstrap ahead of its own scripts.
 export function withGameLandingBootstrap(html: string): string {
   const head = /<head\b[^>]*>/i.exec(html);
   const at = head ? head.index + head[0].length : (/^<!doctype html[^>]*>/i.exec(html)?.[0].length ?? 0);
-  return html.slice(0, at) + GAME_LANDING_BOOTSTRAP_SCRIPT + html.slice(at);
+  return html.slice(0, at) + gameLandingBootstrapScript() + html.slice(at);
 }
 
 // The offered port, only when it carries the expected nonce.
@@ -209,6 +230,7 @@ export function gameLandingPortOffer(data: unknown, ports: readonly MessagePort[
 }
 
 export type GameLandingMessage =
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'scroll-depth'; depth: LandingDepth }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu-trigger'; visible: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu' }
@@ -243,6 +265,10 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
   const raw = data as Record<string, unknown>;
   if (raw.source !== GAME_LANDING_MESSAGE_SOURCE) return null;
   switch (raw.type) {
+    case 'scroll-depth':
+      return LANDING_DEPTHS.some((step) => raw.depth === step)
+        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type, depth: raw.depth as LandingDepth }
+        : null;
     case 'release-alert':
       return typeof raw.store === 'string' && Object.hasOwn(RELEASE_STORES, raw.store)
         ? {

@@ -1,3 +1,4 @@
+import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
@@ -100,7 +101,6 @@ import type {
   ResolveModerationFlagInput,
   ResolveModerationFlagResult,
 } from './slices/moderation-flags.js';
-
 import { InMemoryRoundBudgetStore, type DreamClaimRef, type DreamClaimResult } from './slices/round-budget.js';
 import { InMemoryRoundsStore } from './slices/rounds.js';
 import { InMemorySocialStore } from './slices/social.js';
@@ -233,6 +233,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   private accessStore = new InMemoryAccessStore();
   private telemetryStore = new InMemoryTelemetryStore();
   private discoveryJournalStore = new InMemoryDiscoveryJournalStore();
+  readonly landingStats = new LandingStatsStore();
   readonly releaseAlerts = new ReleaseAlerts();
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
@@ -277,7 +278,6 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async getUserByHandle(handle: string): Promise<User | null> {
     return this.identityStore.getUserByHandle(handle);
   }
-
   async getHandleReservation(handle: string): Promise<HandleRecord | null> {
     return this.identityStore.getHandleReservation(handle);
   }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { landingMetrics } from './landingMetrics.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { GamePageLoading } from './GamePageLoading.js';
@@ -58,6 +59,7 @@ export function GamePage({
     const raw = new URLSearchParams(window.location.search).get('via');
     return isPlayVia(raw) ? raw : undefined;
   });
+  const metrics = useMemo(() => landingMetrics(slug), [slug]);
   const [page, setPage] = useState<GamePageData | null>(null);
   const refreshLanding = useCallback((next: GamePageData) => {
     setPage((current) =>
@@ -342,6 +344,7 @@ export function GamePage({
           favicon={preview ? undefined : page.landing?.favicon}
           studioHref={isOwner ? studioHref : null}
           preview={preview}
+          metrics={preview ? undefined : metrics}
           fallback={defaultPage}
           onPlay={play}
           onPlayTogether={entry.multiplayer ? playTogether : null}

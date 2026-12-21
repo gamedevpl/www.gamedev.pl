@@ -177,7 +177,7 @@ export {
   type GameLandingStatus,
 } from './game-landing.js';
 export * from './store-releases.js';
-
+export * from './landing-stats.js';
 export * from './play-journal.js';
 export { PLAY_JOURNAL_RECORDER } from './play-journal-recorder.js';
 export { gameTypeScriptEntry, type HotGameDeclaration } from './hot-game-entry.js';

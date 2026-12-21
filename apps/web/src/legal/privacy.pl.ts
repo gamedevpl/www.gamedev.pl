@@ -361,19 +361,16 @@ export const privacyPl: LegalDocument = {
           kind: 'p',
           text:
             'Serwis nie używa plików cookie do celów analitycznych, marketingowych ani profilujących. Nie korzystamy ' +
-            'z Google Analytics ani żadnego innego zewnętrznego narzędzia śledzącego. Dlatego nie wyświetlamy Ci ' +
-            'banera zgody na cookies — nie ma na co się zgadzać.',
+            'z Google Analytics ani innych zewnętrznych narzędzi śledzących. Na stronach promocyjnych gier ' +
+            'liczymy odsłony, wizyty, kliknięcia, przewinięcia i kampanie UTM. Zespół gry widzi zbiorcze wyniki.',
         },
-        {
-          kind: 'p',
-          text: 'Używamy wyłącznie tego, co jest niezbędne do działania Serwisu:',
-        },
+        { kind: 'p', text: 'W przeglądarce używamy następujących mechanizmów.' },
         {
           kind: 'ul',
           items: [
-            'jednego pliku cookie sesji, ustawianego po zalogowaniu, który utrzymuje Twoje zalogowanie;',
-            'pamięci lokalnej przeglądarki (localStorage), w której trzymamy wybrany język interfejsu oraz listę ' +
-              'Twoich zgłoszeń, żebyś mógł/mogła do nich wrócić na tym urządzeniu.',
+            'W pamięci karty (sessionStorage) zapisujemy czas otwarcia strony gry. Po 30 minutach kolejne otwarcie liczy się jako nowa wizyta.',
+            'Plik cookie sesji utrzymuje Twoje zalogowanie.',
+            'Pamięć lokalna (localStorage) przechowuje wybrany język interfejsu i listę Twoich zgłoszeń.',
           ],
         },
         {

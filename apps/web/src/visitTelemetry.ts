@@ -1,5 +1,6 @@
 import {
   PLAY_VIAS,
+  gameEntryTags,
   type AppleLinkStep,
   type AssistStep,
   type BetaWelcomeStep,
@@ -255,14 +256,7 @@ export function playHandoffHref(slug: string, search: string): string {
   return query ? `${playPath(slug)}?${query}` : playPath(slug);
 }
 
-/**
- * The current route's kind, read through the app's own router.
- *
- * Deliberately delegating to `parsePathRoute` rather than matching the path here:
- * routing has already changed shape once (hash fragments → real paths), and an
- * analytics module with its own private copy of the URL grammar is exactly the thing
- * that keeps reporting `home` for months after such a move without anyone noticing.
- */
+// Keep route classification in sync with the app router.
 export function currentRouteKind(): VisitRouteKind {
   return routeKind(parsePathRoute(window.location.pathname, window.location.hash).view);
 }
@@ -705,12 +699,14 @@ export function startVisitTracking(options: StartVisitTrackingOptions = {}): () 
   recordedStudioSteps = new Set();
 
   if (identity.isNew) {
+    const entry = currentRouteKind();
+    const tags = utmFields(window.location.search);
     const referrer = referrerDomain(document.referrer ?? '', window.location.hostname);
     session.record({
       type: 'visit_started',
-      entry: currentRouteKind(),
+      entry,
       ...(referrer === undefined ? {} : { referrer }),
-      ...utmFields(window.location.search),
+      ...(entry === 'game' ? gameEntryTags(tags) : tags),
     });
     // Sent immediately rather than batched: a visit nobody hears about is a hole in the
     // denominator of every ratio downstream, and a bounced tab runs no cleanup.

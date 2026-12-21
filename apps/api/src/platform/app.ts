@@ -133,6 +133,7 @@ import { registerSubmissionRoutes, type SubmissionRoutesOptions } from '../submi
 import { mintToken } from './submission-token.js';
 import { loadReviewCandidate } from '../community/review-candidate.js';
 import { registerTelemetryRoutes, type TelemetryRoutesOptions } from '../telemetry/telemetry.js';
+import { registerLandingStats } from '../telemetry/landing-telemetry.js';
 import { registerVisitTelemetryRoutes } from '../telemetry/visit-telemetry.js';
 import { registerDiscoveryJournalRoutes, type DiscoveryJournalRoutesOptions } from '../telemetry/discovery-journal.js';
 import { registerCliSurfaceRoutes } from './cli-surface.js';
@@ -331,12 +332,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       .filter(Boolean),
   );
 
-  const reviewerUids = new Set(
-    (options.reviewerUids ?? process.env.REVIEWER_UIDS ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
+  const reviewerUids = csvSet(options.reviewerUids ?? process.env.REVIEWER_UIDS);
+  const publicLanding = async (slug: string) =>
+    (await playableAnonymously(slug)) && Boolean(await gamePageRoute.shareLanding(slug));
 
   // Count moderation before capping it.
   const contentChecker =
@@ -355,8 +353,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     sessionSecret: relayOnly ? randomBytes(32).toString('hex') : options.sessionSecret,
     sessionSecretPrev: options.sessionSecretPrev,
     enabled: !relayOnly,
-    canRequestRelease: async (slug) =>
-      (await playableAnonymously(slug)) && Boolean(await gamePageRoute.shareLanding(slug)),
+    canRequestRelease: publicLanding,
     googleClientId: options.googleClientId,
     googleAuthVerifier: options.googleAuthVerifier,
     appleAuthVerifier: options.appleAuthVerifier,
@@ -637,12 +634,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   // Exempt from the beta wall: first-minute arrivals. keepsVisit is ladder rung 2.
-  await registerVisitTelemetryRoutes(app, {
-    store,
-    reviewerUids,
-    adminUids,
-    keepsVisit: (id) => loadShed.keepsVisitTelemetry(id),
-  });
+  const keepsVisit = (id: string) => loadShed.keepsVisitTelemetry(id);
+  const intake = { store, reviewerUids, adminUids, keepsVisit };
+  await registerVisitTelemetryRoutes(app, intake);
+  registerLandingStats(app, { ...intake, available: publicLanding });
   await registerCliSurfaceRoutes(app);
   // Thumbs up/down (docs/improvement-loop-plan.md, signal source #2). Casting or
   // clearing a vote needs a session (request.user), same as push subscriptions; the
@@ -1142,7 +1137,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // Guest controllers prove their room token in the first frame.
     if (request.url.startsWith('/api/mp/ws')) return;
     // Pre-login arrivals stay public; role flags contain no account identifiers.
-    if (request.url.startsWith('/api/telemetry/visit')) return;
+    if (request.url.startsWith('/api/telemetry/visit') || request.url === '/api/telemetry/landing') return;
     // Unlisted npm kit tarball; 404 unless PUBLIC_KIT_DOWNLOAD is on.
     if (!closedByRung && request.url.startsWith(PUBLIC_KIT_ROUTE_PREFIX)) return;
     if (request.url === '/api/csp-report') return; // browser-posted, mostly before sign-in

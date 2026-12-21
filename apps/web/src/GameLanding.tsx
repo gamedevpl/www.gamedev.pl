@@ -12,6 +12,7 @@ import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandi
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
+import type { LandingMetrics } from './landingMetrics.js';
 import { useReleaseButtons } from './useReleaseButtons.js';
 import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
@@ -36,6 +37,7 @@ export function GameLanding({
   favicon,
   studioHref,
   preview = false,
+  metrics,
   signedIn,
   refreshPaused,
   onRefresh,
@@ -55,6 +57,7 @@ export function GameLanding({
   studioHref: string | null;
   // A member's preview of a build, not what visitors see.
   preview?: boolean;
+  metrics?: LandingMetrics | undefined;
   signedIn: boolean;
   refreshPaused: boolean;
   onRefresh: (page: GamePage) => void;
@@ -75,6 +78,9 @@ export function GameLanding({
     paused: preview || refreshPaused || menuOpen || alertStore !== null,
     onRefresh,
   });
+  useEffect(() => {
+    if (state === 'shown' && !preview) return metrics?.show();
+  }, [metrics, preview, state]);
   const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
   handlers.current = { onPlay, onPlayTogether, onNavigate };
@@ -161,6 +167,10 @@ export function GameLanding({
       }
       // Commands count only from a document that said ready.
       if (!ready) return;
+      if (message.type === 'scroll-depth') {
+        metrics?.scroll(message.depth);
+        return;
+      }
       if (message.type === 'release-alert') {
         const market = message.store;
         if ((markets ?? upcomingStores(slug)).includes(market)) {
@@ -168,9 +178,11 @@ export function GameLanding({
           const liveUrl = message.wishlist ? wishlistUrls?.[market] : storeUrls?.[market];
           if (message.wishlist && !liveUrl) return;
           if (liveUrl) {
+            metrics?.mark('stores');
             window.open(liveUrl, '_blank', 'noopener,noreferrer');
             return;
           }
+          metrics?.mark('notify');
           setAlertStore((current) => current ?? market);
         }
         return;
@@ -184,14 +196,19 @@ export function GameLanding({
         return;
       }
       const current = handlers.current;
-      if (message.type === 'play') current.onPlay();
-      else if (message.type === 'play-together') current.onPlayTogether?.();
-      else if (
+      if (message.type === 'play') {
+        metrics?.mark('plays');
+        current.onPlay();
+      } else if (message.type === 'play-together' && current.onPlayTogether) {
+        metrics?.mark('plays');
+        current.onPlayTogether();
+      } else if (
         message.type === 'open' &&
         [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
-      )
+      ) {
+        metrics?.mark('stores');
         window.open(message.url, '_blank', 'noopener,noreferrer');
-      else if (message.type === 'navigate') current.onNavigate(message.path);
+      } else if (message.type === 'navigate') current.onNavigate(message.path);
     };
     const onMessage = (event: MessageEvent) => {
       if (port.current) return;
@@ -207,7 +224,7 @@ export function GameLanding({
       port.current?.close();
       port.current = null;
     };
-  }, [nonce, slug, storeUrls, openLabel, wishlistUrls, markets]);
+  }, [nonce, slug, storeUrls, openLabel, wishlistUrls, markets, metrics]);
 
   useLayoutEffect(() => {
     if (!customTrigger) return;
