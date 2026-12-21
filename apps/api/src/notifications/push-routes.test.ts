@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
+import { enableStores, slug } from './release-listings.fixture.js';
 import { InMemoryStore } from '../platform/store.js';
 
 const sessionSecret = 'dev-session-secret-change-me';
@@ -54,22 +55,9 @@ describe('push routes', () => {
           payload: { endpoint: subscription.endpoint },
         })
       ).json();
-    const key = 'sample-game.steam';
-    await store.releaseAlerts.updateListing(key, {
-      action: 'edit',
-      by: 'g:owner',
-      at: Date.now(),
-      revision: 0,
-      mode: 'upcoming',
-      url: null,
-    });
-    const reminder = await store.releaseAlerts.save(
-      key,
-      'g:me',
-      { locale: 'pl', email: null, push: subscription },
-      Date.now(),
-    );
-    expect(reminder).not.toBeNull();
+    await enableStores(store, Date.now(), ['steam']);
+    const contact = { locale: 'pl', email: null, push: subscription } as const;
+    expect(await store.releaseAlerts.save(slug + '.steam', 'g:me', contact, Date.now())).not.toBeNull();
     expect(await check('g:me')).toEqual({ subscribed: false });
     await store.savePushSubscription('g:me', subscription);
     expect(await check('g:me')).toEqual({ subscribed: true });

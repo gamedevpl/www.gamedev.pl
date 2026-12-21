@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { releaseMarkets, type StoreRelease } from '@gamedevpl/contract';
+import type { StoreRelease } from '@gamedevpl/contract';
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import { FirestoreStore, InMemoryStore } from '../platform/store.js';
 import { fakeFirestore } from '../store/fake-firestore.js';
 import { deliverStoreReleases } from './release-delivery.js';
+import { enableStores, slug } from './release-listings.fixture.js';
 import { NoopPusher } from './pusher.js';
 
 const secret = 'test-release-secret';
-const slug = 'sample-game';
 const market = 'steam';
 const key = 'sample-game.steam';
 const release: StoreRelease & { url: string } = {
@@ -47,24 +47,9 @@ afterEach(async () => {
   while (apps.length) await apps.pop()!.close();
 });
 
-async function enableStores(store: InMemoryStore | FirestoreStore, markets = releaseMarkets) {
-  for (const market of markets) {
-    expect(
-      await store.releaseAlerts.updateListing(slug + '.' + market, {
-        action: 'edit',
-        by: 'g:owner',
-        at: now,
-        revision: 0,
-        mode: 'upcoming',
-        url: null,
-      }),
-    ).toMatchObject({ revision: 1 });
-  }
-}
-
 async function fixture() {
   const store = new InMemoryStore();
-  await enableStores(store);
+  await enableStores(store, now);
   await store.setLandingPage(slug, true, 'g:owner');
   vi.stubEnv('VAPID_PUBLIC_KEY', 'test-key');
   vi.stubEnv('VAPID_PRIVATE_KEY', 'test-private');
@@ -216,7 +201,7 @@ describe.each([
     expect(await alerts.targets()).toEqual([]);
     expect(await alerts.published(slug)).toEqual({});
     expect(await alerts.save(key, 'g:visitor', contact, now)).toBeNull();
-    await enableStores(store, [market]);
+    await enableStores(store, now, [market]);
     expect(await alerts.targets()).toEqual([{ slug, title: release.title, store: market }]);
     expect(await alerts.published(slug)).toEqual({ markets: [market] });
     expect(await alerts.published('another-game')).toEqual({});
@@ -245,7 +230,7 @@ describe.each([
   });
   it('forgets pending contacts on erasure and ignores a stale batch', async () => {
     const store = create();
-    await enableStores(store, ['steam', 'epic']);
+    await enableStores(store, now, ['steam', 'epic']);
     await store.upsertUser({ uid: 'g:gone', email });
     const row = await store.releaseAlerts.save(key, 'g:gone', contact, now);
     await store.releaseAlerts.save('sample-game.epic', 'g:gone', contact, now);
@@ -256,7 +241,7 @@ describe.each([
   });
   it('sends only for a reviewed launch and deduplicates overlapping sweeps', async () => {
     const store = create();
-    await enableStores(store, ['steam', 'epic']);
+    await enableStores(store, now, ['steam', 'epic']);
     const send = vi.fn().mockResolvedValue({ provider: 'test' });
     const deps = { store, now: () => now, mailer: { name: 'fake', send }, pusher: new NoopPusher() };
     await store.upsertUser({ uid: 'g:a', email });
@@ -282,7 +267,7 @@ describe.each([
   });
   it('retries failed mail without repeating push, and removes contact on cancellation', async () => {
     const store = create();
-    await enableStores(store, ['steam', 'epic']);
+    await enableStores(store, now, ['steam', 'epic']);
     const send = vi.fn().mockRejectedValueOnce(Error('down')).mockResolvedValue({ provider: 'test' });
     const deps = { store, now: () => now, mailer: { name: 'fake', send }, pusher: new NoopPusher() };
     await store.releaseAlerts.save(key, 'a:guest', contact, now);
@@ -297,7 +282,7 @@ describe.each([
   });
   it('does not restore a cancellation after claiming a batch', async () => {
     const store = create();
-    await enableStores(store, ['steam', 'epic']);
+    await enableStores(store, now, ['steam', 'epic']);
     const row = await store.releaseAlerts.save(key, 'g:b', contact, now);
     const claim = await store.releaseAlerts.claim(key, row!, now);
     await store.releaseAlerts.cancel(key, 'g:b');
