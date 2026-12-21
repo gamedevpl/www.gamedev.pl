@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { ignoredGameFiles, localGameFiles } from './checkout.js';
 import { createPlayScriptClient } from './play-script-client.js';
@@ -31,20 +31,25 @@ it.skipIf(process.platform === 'win32')(
     const game = join(root, 'games', 'demo');
     mkdirSync(game, { recursive: true });
     writeFileSync(join(game, 'game.ts'), 'export const game = 1;');
-    const setup = await createPlayScriptClient({
-      cwd: game,
-      call: vi.fn(),
-      signal: new AbortController().signal,
-      maxCalls: 5,
-      timeoutMs: 60000,
-      release: vi.fn(),
-    });
     try {
-      expect(setup.modulePath.startsWith(game + '/')).toBe(true);
-      expect(localGameFiles(root, 'demo').map((file) => file.path)).toEqual(['game.ts']);
+      const setup = await createPlayScriptClient({
+        cwd: game,
+        call: vi.fn(),
+        signal: new AbortController().signal,
+        maxCalls: 5,
+        timeoutMs: 60000,
+        release: vi.fn(),
+      });
+      try {
+        expect(setup.modulePath.startsWith(game + '/')).toBe(true);
+        expect(existsSync(setup.modulePath)).toBe(true);
+        expect(localGameFiles(root, 'demo').map((file) => file.path)).toEqual(['game.ts']);
+      } finally {
+        setup.close();
+      }
+      // The macOS helper must exit before the parent can remove this directory.
+      await vi.waitFor(() => expect(existsSync(dirname(setup.modulePath))).toBe(false), { timeout: 5000 });
     } finally {
-      setup.close();
-      expect(existsSync(setup.modulePath)).toBe(false);
       rmSync(root, { recursive: true, force: true });
     }
   },
