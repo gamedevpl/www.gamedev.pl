@@ -274,7 +274,7 @@ npm run managed:probe -w @gamedevpl/api -- --vendor anthropic --wait \
   --wait-seconds 120 --budget-usd 1
 ```
 
-The probe uses `ANTHROPIC_API_KEY` for this vendor and defaults to `claude-sonnet-5-5`;
+The probe uses `ANTHROPIC_API_KEY` for this vendor and defaults to `claude-sonnet-5-6`;
 `MANAGED_AGENT_API_KEY` or `--model` overrides either value. `MANAGED_AGENT_ID` and
 `MANAGED_AGENT_ENVIRONMENT_ID` identify the preconfigured Anthropic resources.
 `MANAGED_AGENT_MCP_URL` makes the adapter create a round-scoped vault containing the build

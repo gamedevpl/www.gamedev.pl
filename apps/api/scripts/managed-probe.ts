@@ -102,7 +102,7 @@ const model =
       ? process.env.MANAGED_AGENT_GEMINI_MODEL?.trim()
       : process.env.MANAGED_AGENT_MODEL?.trim()) ??
   (vendor === 'anthropic'
-    ? 'claude-sonnet-5-5'
+    ? 'claude-sonnet-5-6'
     : vendor === 'gemini'
       ? 'gemini-3.8-flash'
       : undefined);
