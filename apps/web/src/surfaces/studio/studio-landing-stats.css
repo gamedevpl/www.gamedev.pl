@@ -1,0 +1,205 @@
+.landing-stats {
+  --ls-accent: var(--turquoise, #00e4ac);
+  --ls-note: var(--text-muted, #a0a0b8);
+  --ls-line: var(--panel-border, #34404a);
+  min-width: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  border-radius: 10px;
+  border: 1px solid var(--ls-line);
+}
+.landing-stats summary {
+  padding: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.landing-stats summary::marker {
+  color: var(--ls-accent);
+}
+.ls-body,
+.ls-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ls-body {
+  padding: 0 12px 12px;
+}
+.ls-group {
+  gap: 7px;
+  border-top: 1px solid var(--ls-line);
+  padding-top: 12px;
+}
+.ls-period,
+.ls-dates,
+.ls-chart,
+.ls-campaign-row > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ls-period button {
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--ls-line);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border-radius: 6px;
+  min-height: 40px;
+  flex: 1;
+  padding: 2px;
+}
+.ls-period button:last-child {
+  font-size: 1.2rem;
+  flex: 0 0 40px;
+}
+.ls-period button[aria-pressed='true'] {
+  color: var(--ls-accent);
+  border-color: currentColor;
+  background: rgba(0, 228, 172, 0.08);
+}
+.ls-period button:hover {
+  border-color: var(--ls-accent);
+}
+.ls-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ls-counts > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.ls-counts strong {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--ls-accent);
+}
+.ls-chart {
+  height: 56px;
+  align-items: end;
+  gap: 3px;
+}
+.ls-chart button {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  height: 100%;
+  min-width: 0;
+  background: none;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.ls-chart button[aria-pressed='true'] span,
+.ls-chart button:hover span {
+  background: currentColor;
+  color: var(--text, #e6effc);
+}
+.ls-chart span {
+  flex: 1;
+  background: var(--ls-accent);
+  border-radius: 3px 3px 0 0;
+}
+.ls-dates {
+  margin-top: 5px;
+}
+.ls-dates,
+.ls-body p,
+.ls-campaign-row > div {
+  color: var(--ls-note);
+  font-size: 0.78rem;
+}
+.ls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) auto minmax(24px, 1fr) 4ch;
+  align-items: center;
+  text-align: right;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+.ls-row > span:first-child {
+  text-align: left;
+}
+.ls-meter,
+.ls-meter > span {
+  display: block;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--ls-line);
+}
+.ls-meter > span {
+  background: var(--ls-accent);
+}
+.ls-campaign-row {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.ls-campaign-row > strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.ls-campaign-row > div {
+  flex-wrap: wrap;
+  justify-content: start;
+  column-gap: 12px;
+}
+.landing-campaign {
+  border-top: 1px solid var(--ls-line);
+}
+.landing-campaign summary {
+  padding: 10px 0 0;
+  color: var(--ls-accent);
+}
+.landing-campaign label,
+.landing-campaign > input {
+  display: block;
+  margin: 10px 0;
+}
+.landing-campaign input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  background: rgba(127, 153, 172, 0.06);
+  border: 1px solid var(--ls-line);
+  border-radius: 6px;
+  padding: 8px;
+  margin-top: 3px;
+}
+.landing-campaign [role='status'],
+.landing-campaign p {
+  display: block;
+  margin-top: 8px;
+}
+.landing-campaign [role='alert'] {
+  color: var(--warning, #ffb454);
+}
+
+.landing-campaign select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  font: inherit;
+  background: var(--panel, #1d242b);
+  color: inherit;
+  border: 1px solid var(--ls-line);
+}
+.landing-campaign .ls-remove {
+  display: block;
+  cursor: pointer;
+  color: var(--ls-note);
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  padding: 10px 0 0;
+  font: inherit;
+}

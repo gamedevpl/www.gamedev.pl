@@ -195,6 +195,16 @@ for enabled markets missing from the HTML. Without a group it inserts a compact 
 above the footer. The parent owns approved URLs, confirmation and message templates.
 Studio sends the listing revision with each edit. Concurrent changes require a refresh.
 
+## Landing analytics
+
+Open **Studio → Landing → Landing analytics** to see today, seven days or thirty days, including the current UTC day. The owner saves a campaign in Studio before sharing its link with `utm_source`, `utm_medium` and `utm_campaign`. Use short public labels, never personal information. For example, `/games/cozycraft?utm_source=x&utm_medium=social&utm_campaign=demo`.
+
+A public landing counts when its frame has reported ready and the tab is visible. A new game page counts another view. Language switches, refreshed store metadata and sign-in can reload the frame without counting another view. A visit starts on the first opening of that game in the tab or after a 30-minute gap between openings. With storage disabled each opening counts as a visit. Visits estimate sessions, not distinct people. Tags describe the opening URL. Reloads and later links can contribute views without starting another visit.
+
+The bootstrap reports the highest fraction of scrollable distance reached. The host batches each threshold and action at most once per view. Play and store clicks measure intent. Notify counts opening the dialog. See Stores for actual pending reminders.
+
+Only daily counts and bounded campaign groups are stored. No raw landing event collection, shared visit or play ID, account identifier, IP, full URL or referrer goes into the aggregate. The random per-view key is used in memory for sampling and duplicate suppression. The API filters known bots and reviewers, checks public landing availability and limits writes. The browser skips automation, previews and fallback pages. Collection is best effort. A missed send, sampling or a blocked browser can reduce counts. Only an exact match against the game's saved source, medium and campaign can name a row. Other tagged traffic shares one bucket. The saved spelling comes from the owner's list (up to 32 entries). Removing a campaign preserves its previous totals. Game entries in the separate site-wide visit stream keep only fixed source and medium categories. UTM links are public and can be copied, so attribution is an estimate. The Studio report reads up to 30 daily documents and one configuration document on demand.
+
 ## Local preview
 
 `DEV_LANDINGS=cozycraft=/abs/path/landing.html npm run dev` allows the slug in the in-memory

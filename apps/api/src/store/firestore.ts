@@ -1,3 +1,4 @@
+import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
@@ -91,7 +92,6 @@ import type {
   ResolveModerationFlagInput,
   ResolveModerationFlagResult,
 } from './slices/moderation-flags.js';
-
 import { FirestoreRoundBudgetStore, type DreamClaimRef, type DreamClaimResult } from './slices/round-budget.js';
 import { FirestoreRoundsStore } from './slices/rounds.js';
 import { FirestoreSocialStore } from './slices/social.js';
@@ -109,6 +109,7 @@ import { createGuardedFirestore, FieldValue, Firestore, type GuardedFirestore } 
 export class FirestoreStore extends PlayJournalFacade implements Store {
   readonly gameTrash: FirestoreGameTrash;
   private db: GuardedFirestore;
+  readonly landingStats: LandingStatsStore;
   readonly releaseAlerts: ReleaseAlerts;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
@@ -155,6 +156,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     super();
     this.db = createGuardedFirestore(db ?? new Firestore());
     this.gameTrash = new FirestoreGameTrash(this.db);
+    this.landingStats = new LandingStatsStore(this.db);
     this.releaseAlerts = new ReleaseAlerts(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
@@ -199,11 +201,9 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   }
 
   getUser = (uid: string) => this.identityStore.getUser(uid);
-
   async getUserByHandle(handle: string): Promise<User | null> {
     return this.identityStore.getUserByHandle(handle);
   }
-
   async getHandleReservation(handle: string): Promise<HandleRecord | null> {
     return this.identityStore.getHandleReservation(handle);
   }

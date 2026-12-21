@@ -12,6 +12,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   await i18n.changeLanguage('en');
   host = document.createElement('div');
   document.body.append(host);
@@ -49,7 +50,7 @@ describe('Studio landing pane', () => {
       listings: { steam: initial, epic: initial },
       releaseCounts: { steam: 1 },
     });
-    const [steam, epic] = host.querySelectorAll('details');
+    const [steam, epic] = host.querySelectorAll('details.studio-store');
     expect(steam!.querySelector<HTMLInputElement>('input[value=hidden]')?.disabled).toBe(true);
     await act(async () => epic!.querySelector<HTMLInputElement>('input[value=hidden]')!.click());
     fetchMock.mockResolvedValueOnce(Response.json({ ...initial, revision: 3, mode: 'hidden' }));
@@ -63,6 +64,48 @@ describe('Studio landing pane', () => {
     );
     expect(epic!.querySelector('summary')!.textContent).toContain('Hidden');
     expect(steam!.querySelector('summary')!.textContent).toContain('Coming soon');
+  });
+  it('loads analytics on demand, calculates rates and shows the right campaign', async () => {
+    const { fetchMock } = await show({ allowed: true, published: true, latest: null, pagePath: '/games/neon-courier' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const report = {
+      totals: {
+        views: 8,
+        visits: 6,
+        plays: 3,
+        notify: 1,
+        stores: 0,
+        scroll25: 6,
+        scroll50: 5,
+        scroll75: 2,
+        scroll90: 1,
+        scroll100: 0,
+      },
+      daily: [
+        { day: '2026-02-28', views: 0, visits: 0 },
+        { day: '2026-03-01', views: 8, visits: 6 },
+      ],
+      campaigns: [{ utmSource: 'x', utmMedium: 'post', utmCampaign: 'launch', views: 8, visits: 6, plays: 3 }],
+    };
+    fetchMock.mockResolvedValueOnce(Response.json(report));
+    const details = host.querySelector<HTMLDetailsElement>('.landing-stats')!;
+    await act(async () => {
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/games/neon-courier/landing/stats?days=7',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+    expect(details.textContent).toContain('x / post / launch');
+    await act(async () => details.querySelectorAll<HTMLButtonElement>('.ls-chart button')[1]!.click());
+    expect(details.querySelector('.ls-dates')!.textContent).toContain('Views 8');
+    expect(details.querySelector('.ls-row')!.textContent).toContain('38%');
+    fetchMock.mockResolvedValueOnce(Response.json({ ...report, totals: { views: 0 } }));
+    await act(async () => details.querySelectorAll<HTMLButtonElement>('.ls-period button')[2]!.click());
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/games/neon-courier/landing/stats?days=30', expect.anything());
+    expect(details.textContent).toContain('No views');
+    expect(details.textContent).not.toContain('x / post / launch');
   });
   it('previews the newest build landing and opens it at the game address', async () => {
     const { fetchMock, onNavigate } = await show({

@@ -21,6 +21,7 @@ import {
   SHARE_STEPS,
   STUDIO_STEP_DETAILS,
   STUDIO_STEPS,
+  gameEntryTags,
   VISIT_ROUTE_KINDS,
   BUILDERS,
   WAITLIST_STEPS,
@@ -248,9 +249,13 @@ export async function registerVisitTelemetryRoutes(
             type: event.type,
             entry: event.entry,
             ...(event.referrer === undefined ? {} : { referrer: event.referrer }),
-            ...(event.utmSource === undefined ? {} : { utmSource: event.utmSource }),
-            ...(event.utmMedium === undefined ? {} : { utmMedium: event.utmMedium }),
-            ...(event.utmCampaign === undefined ? {} : { utmCampaign: event.utmCampaign }),
+            ...(event.entry === 'game'
+              ? gameEntryTags(event)
+              : {
+                  ...(event.utmSource === undefined ? {} : { utmSource: event.utmSource }),
+                  ...(event.utmMedium === undefined ? {} : { utmMedium: event.utmMedium }),
+                  ...(event.utmCampaign === undefined ? {} : { utmCampaign: event.utmCampaign }),
+                }),
           };
         case 'route_viewed':
           return { ...base, type: event.type, route: event.route };

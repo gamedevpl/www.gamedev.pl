@@ -1,0 +1,133 @@
+import type { FastifyInstance } from 'fastify';
+import { LANDING_TAG, LANDING_SIGNALS, type LandingSignal } from '@gamedevpl/contract';
+import { z } from 'zod';
+import { rememberBounded } from '../platform/bounded-map.js';
+import { canActOnSlug } from '../platform/game-access-permissions.js';
+import { isReviewer } from '../platform/reviewer-role.js';
+import type { Store } from '../platform/store.js';
+import { isBotUserAgent } from './bot-agent.js';
+import { isVisitTelemetryRateLimited } from './visit-telemetry-limit.js';
+
+const tag = z
+  .string()
+  .max(40)
+  .regex(/^[a-z0-9._-]+$/)
+  .optional();
+const slugSchema = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const body = z
+  .object({
+    slug: slugSchema,
+    viewId: z.uuid(),
+    tags: z.object({ utmSource: tag, utmMedium: tag, utmCampaign: tag }).strict().nullable(),
+    signals: z.array(z.enum(LANDING_SIGNALS)).min(1).max(LANDING_SIGNALS.length),
+  })
+  .strict();
+
+const field = z.string().regex(LANDING_TAG);
+const campaign = z
+  .object({
+    action: z.enum(['add', 'remove']),
+    tags: z
+      .object({
+        utmSource: field,
+        utmMedium: field.optional(),
+        utmCampaign: field.optional(),
+      })
+      .strict(),
+  })
+  .strict();
+
+interface Options {
+  store: Store;
+  available: (slug: string) => Promise<boolean>;
+  keepsVisit: (id: string) => Promise<boolean>;
+  reviewerUids: Set<string>;
+  adminUids: Set<string>;
+  now?: () => number;
+}
+export function registerLandingStats(app: FastifyInstance, options: Options) {
+  const { store, now = Date.now } = options;
+  const limits = new Map<string, number[]>();
+  const pages = new Map<string, { day: string; seen: Set<LandingSignal> }>();
+  app.post('/api/telemetry/landing', { bodyLimit: 1024 }, async (request, reply) => {
+    const at = now();
+    if (isVisitTelemetryRateLimited(limits, request.clientIp, at)) return reply.code(429).send();
+    const result = body.safeParse(request.body);
+    if (!result.success) return reply.code(400).send({ error: 'invalid landing metrics' });
+    const { viewId, slug, tags, signals } = result.data;
+    const uid = request.user?.uid;
+    if (
+      isBotUserAgent(request.headers['user-agent']) ||
+      uid?.startsWith('bot:') ||
+      request.user?.tier === 'blocked' ||
+      isReviewer(uid, options.reviewerUids, options.adminUids) ||
+      !(await options.keepsVisit(viewId)) ||
+      !(await options.available(slug))
+    )
+      return reply.code(202).send({ accepted: 0 });
+    const key = slug + ':' + viewId;
+    const page = pages.get(key) ?? { day: new Date(at).toISOString().slice(0, 10), seen: new Set<LandingSignal>() };
+    const fresh = [...new Set(signals)].filter((signal) => !page.seen.has(signal));
+    if (fresh.includes('visits') && !fresh.includes('views'))
+      return reply.code(400).send({ error: 'visit requires view' });
+    if (fresh.length) {
+      for (const signal of fresh) page.seen.add(signal);
+      rememberBounded(pages, key, page, 5000);
+      await store.landingStats.record(slug, page.day, tags, fresh);
+    }
+    return reply.code(202).send({ accepted: fresh.length });
+  });
+  app.put(
+    '/api/games/:slug/landing/campaigns',
+    { bodyLimit: 1024, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
+    async (request, reply) => {
+      reply.header('Cache-Control', 'private, no-store');
+      const slug = slugSchema.safeParse((request.params as { slug: string }).slug);
+      const user = request.user;
+      if (
+        !slug.success ||
+        !user ||
+        request.authMethod !== 'session' ||
+        user.tier === 'blocked' ||
+        user.uid.startsWith('bot:') ||
+        !(await canActOnSlug(store, slug.data, user.uid, 'publish')) ||
+        !(await store.getLandingPagesConfig())?.pages[slug.data]
+      )
+        return reply.code(403).send({ error: 'not allowed' });
+      const checked = campaign.safeParse(request.body);
+      if (!checked.success) return reply.code(400).send({ error: 'invalid campaign' });
+      const list = await store.landingStats.configure(slug.data, checked.data.action, checked.data.tags);
+      return list ? reply.send({ registered: list }) : reply.code(409).send({ error: 'campaign limit' });
+    },
+  );
+  app.get(
+    '/api/games/:slug/landing/stats',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      reply.header('Cache-Control', 'private, no-store');
+      const slug = slugSchema.safeParse((request.params as { slug: string }).slug);
+      const user = request.user;
+      if (
+        !slug.success ||
+        !user ||
+        user.tier === 'blocked' ||
+        !(await canActOnSlug(store, slug.data, user.uid, 'read'))
+      )
+        return reply.code(404).send({ error: 'not_found' });
+      const query = z
+        .object({ days: z.enum(['1', '7', '30']).default('7') })
+        .strict()
+        .safeParse(request.query);
+      if (!query.success) return reply.code(400).send({ error: 'invalid period' });
+      const days = query.data.days;
+      const [report, registered] = await Promise.all([
+        store.landingStats.report(slug.data, days === '1' ? 1 : days === '7' ? 7 : 30, now()),
+        store.landingStats.campaigns(slug.data),
+      ]);
+      return reply.send({ ...report, registered });
+    },
+  );
+}

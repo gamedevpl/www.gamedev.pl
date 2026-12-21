@@ -355,16 +355,16 @@ export const privacyEn: LegalDocument = {
           kind: 'p',
           text:
             'The Service uses no analytics, marketing or profiling cookies. We do not use Google Analytics or any ' +
-            'other third-party tracker. That is why you never see a cookie consent banner here — there is nothing ' +
-            'to consent to.',
+            'other third-party tracker. We count game landing views, visits, clicks, scroll depth and UTM campaigns. ' +
+            'Game teams see aggregate statistics.',
         },
-        { kind: 'p', text: 'We use only what the Service needs to work:' },
+        { kind: 'p', text: 'We use the following browser features.' },
         {
           kind: 'ul',
           items: [
-            'one session cookie, set after you sign in, which keeps you signed in;',
-            'browser local storage, holding your chosen interface language and the list of your submissions so you ' +
-              'can return to them on this device.',
+            'Tab storage (sessionStorage) records when a game landing opens. Reopening it after 30 minutes begins another visit.',
+            'A session cookie keeps you signed in.',
+            'Local storage holds your language choice and your list of submissions.',
           ],
         },
         {

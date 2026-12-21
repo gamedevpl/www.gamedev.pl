@@ -301,10 +301,10 @@ export interface Store
     GameQuotaStore,
     OAuthStore,
     CliChatStore {
+  readonly landingStats: import('../store/slices/landing-stats.js').LandingStatsStore;
   readonly releaseAlerts: import('../store/slices/release-alerts.js').ReleaseAlerts;
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
 }
 
-// Keep both store implementations available through their original import.
 export { InMemoryStore } from '../store/in-memory.js';
 export { FirestoreStore } from '../store/firestore.js';
