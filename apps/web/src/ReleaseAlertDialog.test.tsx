@@ -140,6 +140,26 @@ describe('release alert dialog', () => {
       push: subscription,
     });
   });
+  it('restores the saved state even if the visitor dismisses the dialog unchanged', async () => {
+    saved = true;
+    const report = vi.fn();
+    await act(async () =>
+      root.render(
+        <ReleaseAlertDialog
+          slug="cozycraft"
+          title="Cozycraft"
+          market="appStore"
+          preview={false}
+          close={close}
+          onSavedChange={report}
+        />,
+      ),
+    );
+    expect(report).toHaveBeenCalledWith(true);
+    await click('button');
+    expect(close).toHaveBeenCalledWith(true);
+    expect(calls).toHaveLength(1);
+  });
   it('lets an existing subscriber cancel without a permission prompt', async () => {
     saved = true;
     await render();

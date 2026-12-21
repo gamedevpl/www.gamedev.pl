@@ -19,9 +19,10 @@ interface Props {
   market: ReleaseStore;
   preview: boolean;
   close: (saved?: boolean) => void;
+  onSavedChange?: (saved: boolean) => void;
 }
 
-export default function ReleaseAlertDialog({ slug, title, market, preview, close }: Props) {
+export default function ReleaseAlertDialog({ slug, title, market, preview, close, onSavedChange }: Props) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -114,7 +115,11 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
       setBusy(false);
     }
   };
-  const finish = () => close(result ? result !== 'removed' : undefined);
+  const saved = result ? result !== 'removed' : status?.saved;
+  useEffect(() => {
+    if (saved !== undefined) onSavedChange?.(saved);
+  }, [saved, onSavedChange]);
+  const finish = () => close(saved);
   const canSubmit = !!status && (status.saved || email || (showPush && push));
   return (
     <dialog

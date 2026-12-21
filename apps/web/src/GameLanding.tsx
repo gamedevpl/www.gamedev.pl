@@ -5,6 +5,7 @@ import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandi
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
+import { useReleaseButtons } from './useReleaseButtons.js';
 import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
@@ -25,6 +26,7 @@ export function GameLanding({
   favicon,
   studioHref,
   preview = false,
+  signedIn,
   refreshPaused,
   onRefresh,
   fallback,
@@ -40,6 +42,7 @@ export function GameLanding({
   studioHref: string | null;
   // A member's preview of a build, not what visitors see.
   preview?: boolean;
+  signedIn: boolean;
   refreshPaused: boolean;
   onRefresh: (page: GamePage) => void;
   fallback: ReactNode;
@@ -101,6 +104,13 @@ export function GameLanding({
   // One nonce per mount; only its echo gets the port.
   const [nonce] = useState(newLandingNonce);
   const port = useRef<MessagePort | null>(null);
+  const reportSaved = useReleaseButtons({
+    port,
+    slug,
+    signedIn,
+    active: state === 'shown' && !preview,
+    alertStore,
+  });
 
   useEffect(() => {
     let ready = false;
@@ -272,6 +282,7 @@ export function GameLanding({
               slug={slug}
               title={title}
               market={alertStore}
+              onSavedChange={reportSaved}
               preview={preview}
               close={(saved) => {
                 setAlertStore(null);

@@ -322,7 +322,8 @@ export function GamePage({
     <>
       {landingSrc ? (
         <GameLanding
-          key={JSON.stringify([landingSrc, preview ? undefined : page.landing?.storeUrls])}
+          key={JSON.stringify([landingSrc, preview ? undefined : page.landing?.storeUrls, user?.uid])}
+          signedIn={Boolean(user)}
           refreshPaused={pauseLandingUpdates || authOpen}
           onRefresh={refreshLanding}
           slug={slug}
