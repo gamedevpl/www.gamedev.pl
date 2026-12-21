@@ -4,6 +4,7 @@ import { catalogMediaUrl, defaultScreenshotIndex, type CatalogEntry } from './ca
 import { connectPath } from './core/router.js';
 import { Mascot } from './Mascot.js';
 import { PixelIcon } from './PixelIcon.js';
+import { useCliSurfaceEnabled } from './useCliSurfaceEnabled.js';
 import type { PlayVia } from './visitTelemetry.js';
 
 function gameThumb(entry: CatalogEntry, width: number): string | undefined {
@@ -38,6 +39,7 @@ export function CreateWorkshopSide({
   onNavigate?: (path: string) => void;
 }) {
   const { t } = useTranslation();
+  const cliOn = useCliSurfaceEnabled();
 
   const handleNav = useCallback(
     (path: string) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -66,12 +68,14 @@ export function CreateWorkshopSide({
         </span>
         <aside className="create-agent-callout create-cli-card" aria-label={t('create.agentCalloutAria')}>
           <h2 className="create-cli-title">{t('create.bringAgentTitle')}</h2>
-          <code className="create-cli-cmd">
-            <span className="create-cli-prompt" aria-hidden="true">
-              $
-            </span>{' '}
-            npx gamedevpl init
-          </code>
+          {cliOn ? (
+            <code className="create-cli-cmd">
+              <span className="create-cli-prompt" aria-hidden="true">
+                $
+              </span>{' '}
+              {`curl -fsSL ${window.location.origin}/install.sh | bash`}
+            </code>
+          ) : null}
           <div className="create-cli-pills">
             <span>{t('connect.clients.claudeCode')}</span>
             <span>{t('connect.clients.cursor')}</span>

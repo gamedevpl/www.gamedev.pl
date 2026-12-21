@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { CatalogEntry } from '../../catalog.js';
 import { getRecentPlays } from '../../recentPlays.js';
 import { RAIL_CARD_LIMIT } from './CatalogRail.js';
+import { hasVerifiedTouch, isMobilePlayable } from './catalogCardMeta.js';
 import { categorizeCatalogEntry } from './catalogCategory.js';
 import { similarCatalogEntries } from './catalogSimilarity.js';
 import { pickNextGames } from './nextGames.js';
@@ -13,6 +14,30 @@ export type HomeBentoSelection = {
 };
 
 const SPOTLIGHT_LIMIT = 5;
+
+function isTouchDevice(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
+// Portrait-ready touch games first, then any touch game, then the rest.
+function touchTiers(entries: CatalogEntry[]): CatalogEntry[][] {
+  return [
+    entries.filter(isMobilePlayable),
+    entries.filter((entry) => hasVerifiedTouch(entry) && !isMobilePlayable(entry)),
+    entries.filter((entry) => !hasVerifiedTouch(entry)),
+  ];
+}
+
+// The hero's daily rotation, plus pools ordered for this device.
+export function pickHeroPools(flagships: CatalogEntry[], order: CatalogEntry[], touchDevice: boolean) {
+  if (!touchDevice) return { daily: flagships, flagships, order };
+  const [portrait = [], landscape = [], rest = []] = touchTiers(flagships);
+  const touchOrder = touchTiers(order);
+  // No touch flagship: lead with the best-ranked touch game instead.
+  const standIn = [...(touchOrder[0] ?? []), ...(touchOrder[1] ?? [])].slice(0, 1);
+  const daily = [portrait, landscape, standIn, rest].find((tier) => tier.length > 0) ?? [];
+  return { daily, flagships: [...portrait, ...landscape, ...rest], order: touchOrder.flat() };
+}
 
 function pickSpotlightEntries(
   featuredEntry: CatalogEntry | null,
@@ -120,17 +145,22 @@ export function useCuratedCatalogLists({
     });
   }, [catalogEntries, featuredPool]);
 
+  const heroPools = useMemo(
+    () => pickHeroPools(flagshipEntries, desiredOrder, isTouchDevice()),
+    [flagshipEntries, desiredOrder],
+  );
+
   const featuredEntry = useMemo(() => {
-    if (flagshipEntries.length > 0) {
-      const dayIndex = Math.floor(Date.now() / 86_400_000) % flagshipEntries.length;
-      return flagshipEntries[dayIndex];
+    if (heroPools.daily.length > 0) {
+      const dayIndex = Math.floor(Date.now() / 86_400_000) % heroPools.daily.length;
+      return heroPools.daily[dayIndex];
     }
-    return desiredOrder[0] ?? null;
-  }, [flagshipEntries, desiredOrder]);
+    return heroPools.order[0] ?? null;
+  }, [heroPools]);
 
   const spotlightEntries = useMemo(
-    () => pickSpotlightEntries(featuredEntry, flagshipEntries, desiredOrder),
-    [featuredEntry, flagshipEntries, desiredOrder],
+    () => pickSpotlightEntries(featuredEntry, heroPools.flagships, heroPools.order),
+    [featuredEntry, heroPools],
   );
 
   const bentoSelection = useMemo(

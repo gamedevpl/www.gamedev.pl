@@ -28,9 +28,9 @@ export function CatalogSearchBar({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const [query, setQuery] = useState('');
-  const [vectorState, setVectorState] = useState<{ query: string; match: CatalogEntry | null }>({
+  const [vectorState, setVectorState] = useState<{ query: string; slug: string | null }>({
     query: '',
-    match: null,
+    slug: null,
   });
 
   const trimmed = query.trim();
@@ -46,27 +46,27 @@ export function CatalogSearchBar({
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { match?: CatalogEntry | null; score?: number } | null) => {
           if (data?.match && typeof data.score === 'number' && data.score >= 0.55) {
-            const full = entries.find((item) => item.slug === data.match?.slug);
-            setVectorState({ query: trimmed, match: full ? { ...full, ...data.match } : data.match });
+            setVectorState({ query: trimmed, slug: data.match.slug });
             return;
           }
-          setVectorState({ query: trimmed, match: null });
+          setVectorState({ query: trimmed, slug: null });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setVectorState({ query: trimmed, match: null });
+          if (!controller.signal.aborted) setVectorState({ query: trimmed, slug: null });
         });
     }, 220);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [trimmed, entries, needsVector]);
+  }, [trimmed, needsVector]);
 
   const results = useMemo(() => {
     if (localMatches.length > 0) return localMatches;
-    if (needsVector && vectorState.query === trimmed && vectorState.match) return [vectorState.match];
-    return [];
-  }, [localMatches, needsVector, vectorState, trimmed]);
+    if (!needsVector || vectorState.query !== trimmed || !vectorState.slug) return [];
+    // Semantic hits ignore filters; keep only games still listed.
+    return entries.filter((entry) => entry.slug === vectorState.slug);
+  }, [localMatches, needsVector, vectorState, trimmed, entries]);
 
   const showPanel = trimmed.length >= 2;
 

@@ -232,7 +232,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.35rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--panel-border);
   border-radius: 6px;
@@ -345,6 +345,24 @@
 
 /* Loads after the base rules above so this always wins the cascade. */
 @media (max-width: 768px) {
+  /* One swipeable row, bled to the screen edge so the cut chip hints at more. */
+  .catalog-jumpbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(50% - 50vw);
+    padding: 4px calc(50vw - 50%);
+    scrollbar-width: none;
+  }
+
+  .catalog-jumpbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jump-chip {
+    flex: none;
+    min-height: 44px;
+  }
+
   .catalog-toolbar {
     max-width: min(100%, 22rem);
   }
