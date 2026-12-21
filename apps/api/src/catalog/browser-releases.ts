@@ -37,7 +37,7 @@ export const browserReleases: readonly BrowserRelease[] = [
       pl: 'Dowodzisz szturmem na F2 w demie taktycznej gry czasu rzeczywistego. Wyślij mechy do wsparcia piechoty albo na polowanie. Zdobądź okop i utrzymaj go przez 15 sekund.',
     },
     hashes: {
-      'bundle.html': 'c23afed11b06f14b416b40fbe88d40864aeb9b585f03582304d6e8830c2f99af',
+      'bundle.html': 'c268c424c2680aa00cc2e3ac8f93d44d7af544977399f046c8e5c31cb76ba257',
       'LANDING.html': '1b2d32ef9a6f939c6570a93039428cabc0219bc7a953d6a4328037529e8e8cad',
       'OG.png': '8b87a432b567e7603e95f45a85c615df3bf6e3d9bec3f62a97f992ac4a5dde7c',
       'FAVICON.png': '50c35026d5fd649b4ed0f07164b2ca0b4bbe7783b9399e4e96696b3076c30ff8',
