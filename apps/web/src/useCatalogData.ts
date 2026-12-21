@@ -23,6 +23,9 @@ export type UseCatalogDataResult = {
   handlePullToRefresh: () => Promise<void>;
 };
 
+// Game pages need it for similar games and the theater's Next.
+const CATALOG_VIEWS: ReadonlySet<AppRoute['view']> = new Set(['home', 'play', 'game', 'create', 'party']);
+
 // Give the catalog effect a beat before the pull indicator dismisses.
 const PULL_TO_REFRESH_SETTLE_MS = 450;
 
@@ -49,8 +52,7 @@ export function useCatalogData({
     if (publicPlayAllowed) return;
     // Private beta gates /api/catalog on a session; an anonymous fetch 401s.
     if (privateBeta && !user) return;
-    // Home, /play, /create, and /party all need the catalog loaded.
-    if (routeView !== 'home' && routeView !== 'play' && routeView !== 'create' && routeView !== 'party') return;
+    if (!CATALOG_VIEWS.has(routeView)) return;
 
     let cancelled = false;
     // Soft refreshes keep the last-good grid; only cold loads show loading.
