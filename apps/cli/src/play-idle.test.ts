@@ -3,16 +3,24 @@ import { once } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createSessionController } from './session-controller.js';
 import { startSessionBrowser } from './session-browser-server.js';
-import { PLAY_IDLE_MS } from './play-presence.js';
+import * as presence from './play-presence.js';
+
+const { PLAY_IDLE_MS } = presence;
 
 const cleanup: Array<() => Promise<void>> = [];
 afterEach(async () => {
   await Promise.all(cleanup.splice(0).map((close) => close()));
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 async function fixture(detached = true, canStop?: () => boolean) {
   const session = createSessionController('');
+  const factory = vi.spyOn(presence, 'playPresence');
   const server = await startSessionBrowser(session, { detached, canStop });
+  const tracker = factory.mock.results[0]!.value as ReturnType<typeof presence.playPresence>;
+  factory.mockRestore();
+  // The client's close event can precede the server recording emptySince.
+  const waitUntilEmpty = () => vi.waitFor(() => expect(tracker.connected).toBe(false), { timeout: 5000 });
   const url = new URL(server.url);
   const headers = { Authorization: `Bearer ${url.hash.slice(1)}` };
   cleanup.push(async () => {
@@ -31,7 +39,7 @@ async function fixture(detached = true, canStop?: () => boolean) {
     cleanup.push(close);
     return close;
   };
-  return { session, server, url, headers, open };
+  return { session, server, url, headers, open, waitUntilEmpty };
 }
 
 it('authenticates upgrades and rejects cross-origin or opaque-origin sockets', async () => {
@@ -57,6 +65,7 @@ it('excludes CLI health probes and unauthenticated clients from keeping a detach
   expect((await fetch(`${f.url.origin}/presence`)).status).toBe(401);
   const disconnect = await f.open();
   await disconnect();
+  await f.waitUntilEmpty();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + PLAY_IDLE_MS + 1000);
   expect((await fetch(`${f.url.origin}/state`, { headers: f.headers })).status).toBe(200);
@@ -77,6 +86,7 @@ it('keeps another tab and active work alive, then gracefully ends after both are
   expect(f.session.acceptInput('', -1)).toBe(false);
   expect(f.session.get().lines).not.toContain('No Play tabs connected for 60 seconds. Ending session.');
   await last();
+  await f.waitUntilEmpty();
   vi.setSystemTime(Date.now() + 2 * PLAY_IDLE_MS);
   await new Promise((r) => setTimeout(r, 1100));
   expect(f.session.get().lines).not.toContain('No Play tabs connected for 60 seconds. Ending session.');
@@ -89,6 +99,7 @@ it('does not close a terminal-owned session when its browser panel disconnects',
   const prompt = f.session.prompt();
   const disconnect = await f.open();
   await disconnect();
+  await f.waitUntilEmpty();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + 2 * PLAY_IDLE_MS);
   await new Promise((r) => setTimeout(r, 1100));
