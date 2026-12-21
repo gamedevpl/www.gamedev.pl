@@ -118,9 +118,15 @@ describe('Studio landing pane', () => {
     const frame = host.querySelector('iframe')!;
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame.getAttribute('src')).toBe('/api/games/neon-courier/landing/preview?version=v9&lang=en');
-    expect(host.textContent).toContain('Newest build with a landing: v9');
+    const details = host.querySelector<HTMLDetailsElement>('.studio-landing-meta')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toContain('Not published');
+    expect(details.querySelector('code')?.textContent).toBe('v9');
+    expect(host.querySelector('time')?.dateTime).toBe('2026-12-19T10:00:00.000Z');
 
     const open = host.querySelector<HTMLAnchorElement>('a.studio-landing-open')!;
+    expect(open.textContent?.trim()).toBe('Preview');
+    expect(open.closest('.studio-landing-preview')?.querySelector('iframe')).toBe(frame);
     expect(open.getAttribute('href')).toBe('/nightshift/neon-courier?landing=preview&version=v9');
     await act(async () => open.click());
     expect(onNavigate).toHaveBeenCalledWith('/nightshift/neon-courier?landing=preview&version=v9');
@@ -151,9 +157,33 @@ describe('Studio landing pane', () => {
     expect(frame.getAttribute('tabindex')).toBe('-1');
   });
 
+  it('shows setup instructions immediately when a first landing is needed', async () => {
+    await show({ allowed: true, published: false, latest: null, pagePath: null }, false);
+    const details = host.querySelector<HTMLDetailsElement>('.studio-landing-meta')!;
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain('LANDING.html');
+    expect(details.querySelector('code')).toBeNull();
+    expect(host.querySelector('.studio-landing-preview')).toBeNull();
+  });
+
+  it('keeps the thumbnail without a preview link before the game goes live', async () => {
+    await show(
+      {
+        allowed: true,
+        published: false,
+        latest: { version: 'v1', createdAt: '2026-12-19T10:00:00.000Z' },
+        pagePath: '/nightshift/neon-courier',
+      },
+      false,
+    );
+    expect(host.querySelector('.studio-landing-preview iframe')).not.toBeNull();
+    expect(host.querySelector('.studio-landing-open')).toBeNull();
+  });
+
   it('says a game off the list cannot deliver a landing', async () => {
     await show({ allowed: false, published: false, latest: null, pagePath: null }, false);
-    expect(host.textContent).toContain('not on the landing list');
+    expect(host.querySelector('.studio-landing-state')?.textContent).toBe('Landing disabled');
+    expect(host.querySelector('.studio-landing-warning')?.textContent).toContain('An operator');
     expect(host.querySelector('iframe')).toBeNull();
     expect(host.querySelector('a.studio-landing-open')).toBeNull();
   });
