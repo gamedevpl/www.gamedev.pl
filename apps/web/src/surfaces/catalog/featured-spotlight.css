@@ -258,6 +258,21 @@
   transition: transform 0.35s ease;
 }
 
+/* Crops fall under the copy, never through on-screen text at the top. */
+.featured-collage-card img {
+  object-position: top;
+}
+
+/* Near-square cards show the full frame; copy sits below it. */
+@media (min-width: 1025px) {
+  .featured-collage-slot .featured-collage-card img {
+    inset: 0 0 auto;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+}
+
 .featured-collage-card:hover img {
   transform: scale(1.06);
 }

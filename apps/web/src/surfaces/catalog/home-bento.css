@@ -92,6 +92,22 @@
   transition: transform 0.36s ease;
 }
 
+/* Crops fall under the copy, never through on-screen text at the top. */
+.bento-card--tall .bento-media,
+.bento-card--compact .bento-media {
+  object-position: top;
+}
+
+/* Taller than any capture: show the full frame, copy sits below it. */
+@media (min-width: 961px) {
+  .bento-card--tall .bento-media {
+    inset: 0 0 auto;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+}
+
 .bento-media-fallback {
   display: grid;
   place-items: center;
