@@ -11,7 +11,7 @@ const BRIEF: BuildBrief = {
 };
 
 describe('buildPrompt for a new game on the shell lane', () => {
-  const check = 'Before the first submit, do one quick visual check';
+  const check = 'Before the first submit, look at the game';
   const rough = 'even if you can see things you would rather improve';
 
   // 2026-11-27: builders end after one submit.
@@ -20,29 +20,24 @@ describe('buildPrompt for a new game on the shell lane', () => {
     for (const brief of [BRIEF, create]) {
       const shell = buildPrompt(brief, { shell: true });
       expect(shell).toContain(check);
-      expect(shell).toContain('comparing against any reference image');
-      expect(shell).toContain('GameKit.artDirection');
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(check));
       expect(spriteAdvice).toContain('docs/draw-surface.md');
       expect(spriteAdvice).toContain('docs/shell-scenes.md');
-      expect(spriteAdvice).toContain('bespoke `.menu({ scene(draw, view) })` (never `GameKit.createHeroScene`)');
-      expect(spriteAdvice).toContain('ALL HUD/tool bars in `.hud(...)`');
-      expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
+      expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots/menu.png');
       expect(spriteAdvice).not.toMatch(/draw\.sprite\(["']|GameKit includes/);
       expect(shell).not.toContain(rough);
       expect(shell).toContain('Emit zero text after `end`');
     }
   });
 
-  it('keeps the plain submit line for feedback, gate repair, a retry and the MCP lane', () => {
+  it('keeps the plain submit line for gate repair, a retry and the MCP lane', () => {
     const later = [
-      { ...BRIEF, feedback: 'Make the comets bigger.' },
       { ...BRIEF, gateRepair: { version: 'v1', report: 'typecheck failed' } },
       { ...BRIEF, undelivered: true, previewVersion: 'v1' },
     ];
     for (const brief of later) expect(buildPrompt(brief, { shell: true })).toContain(rough);
-    expect(buildPrompt({ ...BRIEF, feedback: 'Make it pixel art.' }, { shell: true })).toContain(
-      'upgrade the rendering layer (`render.ts`/`art.ts`)',
+    expect(buildPrompt({ ...BRIEF, feedback: 'Make it pixel art.' }, { shell: true })).toMatch(
+      /change the rendering layer \(`render\.ts`\/`art\.ts`\).*once the request is met/,
     );
     expect(buildPrompt({ ...BRIEF, gateRepair: { version: 'v1', report: 'smoke failed' } }, { shell: true })).toContain(
       'without stripping or downgrading the creator’s requested artDirection',

@@ -15,7 +15,7 @@ describe('builderSystemPrompt', () => {
 
   it('keeps one edit path per file on the shell lane only', () => {
     expect(builderSystemPrompt({ shell: true })).toContain('Change each file through one path only');
-    expect(builderSystemPrompt({ shell: true })).toContain('Do not change anything over MCP');
+    expect(builderSystemPrompt({ shell: true })).toContain('then deliver those exact edits');
     expect(builderSystemPrompt({ shell: false })).not.toContain('Change each file through one path only');
     expect(builderSystemPrompt({ shell: false })).toContain('Prefer patching single files');
     expect(builderSystemPrompt({ shell: true })).not.toContain('Prefer patching single files');
@@ -36,11 +36,11 @@ describe('builderSystemPrompt', () => {
 
   it('captures visual requests on the shell lane only, once for 3D', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('npm run --silent capture -- <slug> --stills --out /tmp/shots-after');
-    expect(shell).toContain('compare two of its PNGs taken seconds apart');
-    expect(shell).toContain('SwiftShader and takes one to three minutes, so capture it once, after your edit');
-    expect(shell).toContain('If no browser starts, do not try to install one');
-    expect(shell).toContain('revise it and capture again before you submit');
+    expect(shell).toContain('npm run --silent capture -- <slug> --stills --out /tmp/shots');
+    expect(shell).toContain('compare two frames taken seconds apart');
+    expect(shell).toContain('takes one to three minutes, so capture a 3D revision once, after your edit');
+    expect(shell).toContain('If no browser starts, do not install one');
+    expect(shell).toContain('fix what a player would notice');
     expect(builderSystemPrompt({ shell: false })).not.toContain('npm run --silent capture');
   });
 
@@ -48,55 +48,45 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('send `patch_source_file` with the same old/new text you applied locally');
     expect(shell).toContain('(up to 50 per call), then PUT them all from one bash loop');
-    expect(shell).toContain('Do not change anything over MCP that you did not change and typecheck locally');
   });
 
   // 2026-11-27: no builder ever sent a second preview.
-  it('gives a new game one visual check before its first preview, on the shell lane only', () => {
+  it('has a new game looked at before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('A new game gets one quick visual check before its first preview');
-    expect(shell).toContain('Read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit');
-    expect(shell).toContain('GameKit’s genre physics, AI, camera, and pacing helpers');
-    expect(shell).toContain('GameKit.artDirection(...)');
-    expect(shell).toContain('GameKit.spriteDefaults(...)');
-    expect(shell).toContain('bespoke `.menu({ scene(draw, view) })` (never `GameKit.createHeroScene(...)`)');
-    expect(shell).toContain('put ALL HUD and tool/action bars inside `.hud(...)` (never inside `.render(...)`)');
-    expect(shell).toContain('draw.plaque');
-    expect(shell).toContain('draw.icon');
-    expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots-art/menu.png');
-    expect(shell).toContain('Draw at native canvas resolution');
-    expect(shell).toContain('rather than patching flat `draw.rect`/`draw.poly` primitives');
-    expect(shell).toContain('`read` every PNG it writes (not just one)');
-    expect(shell).not.toContain('no `.github/` directory');
+    expect(shell).toContain('and before a new game’s first preview');
+    expect(shell).toContain('read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit first');
+    expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots/menu.png');
+    expect(shell).toContain('`read` every PNG');
+    expect(shell).toContain('One round of fixes is normally enough');
     expect(shell).toContain('stop immediately with zero assistant text');
-    expect(shell).toContain('max two captures total');
-    expect(shell).toContain('never let extra checks block shipping a playable build');
-    expect(shell).toContain('the language of the brief');
-    expect(shell).toContain('never placeholder text');
-    expect(shell).toContain('every kind of object the brief names on screen');
-    expect(shell).toContain('objects enter below it');
-    expect(shell).toContain('staging the same `CAPTURE.json` you just ran');
-    expect(shell).toContain('capture only for a visual request or a new game’s first preview');
-    expect(shell).not.toContain('second preview');
-    expect(builderSystemPrompt({ shell: false })).not.toContain('visual check');
+    expect(builderSystemPrompt({ shell: false })).not.toContain('PNG');
+  });
+
+  // 2026-12-22: the bar stays; the recipe went.
+  it('states what a good game is and leaves the way there open', () => {
+    const shell = builderSystemPrompt({ shell: true });
+    expect(shell).toContain('What a good game is here');
+    expect(shell).toContain('How you get there is your decision');
+    expect(shell).toContain('painted in `.hud(...)`, not in `.render(...)`');
+    expect(shell).toContain('not the stock `GameKit.createHeroScene(...)`');
+    expect(shell).toContain('real values in the language of the brief');
+    expect(shell.length).toBeLessThan(13_500);
   });
 
   // 2026-10-24: the kit-browse rule was read as covering knowledge_query.
   it('keeps knowledge_query and the first report_progress in the shell round order', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toMatch(
-      /`get_brief`.*one `knowledge_query`.*one `report_progress` saying what you will change, before you open any kit or game file → the unpacked kit/s,
-    );
-    expect(shell).toContain('That never covers `get_brief`');
-    expect(shell).toContain('`knowledge_query` is not a kit-browse tool and this rule does not cover it');
-    expect(shell).toContain('are required, every one of them, even when the round is on a clock');
+    expect(shell).toContain('`get_brief`, `get_sources`, one `knowledge_query` and one `report_progress`');
+    expect(shell).toContain('`get_brief` is never one of those');
+    expect(shell).toContain('`knowledge_query` is not one of those: it also searches skills and example games');
+    expect(shell).toContain('The opening steps are required, also on a clock');
     expect(builderSystemPrompt({ shell: false })).not.toContain('one `knowledge_query`');
   });
 
   // 2026-11-16: answer named createDirtLand; builder hand-rolled its terrain.
   it('tells the builder to use a GameKit helper the knowledge answer names', () => {
     expect(builderSystemPrompt({ shell: true })).toMatch(
-      /When the answer names a GameKit helper.*grep `shared\/game-kit\.d\.ts`.*select its module in `GAME\.json` before writing that mechanism yourself/s,
+      /answer names a GameKit helper.*`shared\/game-kit\.d\.ts`.*select its module in `GAME\.json`; prefer it to writing the same/s,
     );
   });
 
@@ -104,12 +94,11 @@ describe('builderSystemPrompt', () => {
   it('consults the advisor once, before the first edit of a new game, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain(
-      'the kickoff numbers one consultation among its opening steps, and it is required like the others',
+      'the kickoff numbers one consultation among its opening steps, before you open any kit or game file',
     );
-    expect(shell).toContain(
-      'right after your opening `report_progress`, before you open any kit or game file. Ask it for a concise plan',
-    );
-    expect(shell).toContain('Do not consult it again in the round, and not at all on a revision or a gate repair');
+    expect(shell).toContain('Do not consult it again in the round, nor on a revision or a gate repair');
+    // 2026-12-22: the advisor plans before anyone has opened the kit.
+    expect(shell).toContain('Its plan is a starting point, not an order');
     expect(builderSystemPrompt({ shell: false })).not.toContain('advisor');
   });
 
