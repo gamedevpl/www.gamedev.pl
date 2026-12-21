@@ -1,3 +1,4 @@
+import type { GameSnapshotReader } from './game-snapshot.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -46,10 +47,10 @@ export interface GamePageResponse {
 }
 
 export interface GamePageRoutesOptions {
+  releaseFiles?: GameSnapshotReader['releaseFiles'];
   store: Store;
   gamesStore?: GamesStore | null;
   getRepoPublishedCatalogEntry?: (slug: string) => Promise<CatalogGameEntry | null>;
-  /** Repo reads for migrated games (SPEC.md off the published ref). */
   githubClient?: GitHubClient | null;
   publishedRef?: string;
   now?: () => number;
@@ -70,6 +71,9 @@ export async function registerGamePageRoutes(
 ): Promise<GamePageRoutesHandle> {
   const { store, gamesStore, getRepoPublishedCatalogEntry, githubClient } = options;
   const publishedRef = options.publishedRef ?? 'main';
+  const pageFiles = (slug: string) =>
+    options.releaseFiles?.(slug) ??
+    (githubClient ? (path: string) => githubClient.getGameFile(publishedRef, slug, path) : undefined);
   const now = options.now ?? Date.now;
   const cacheTtlMs = options.cacheTtlMs ?? 60_000;
   const cache = new Map<string, { value: GamePageResponse; expiresAt: number }>();
@@ -122,7 +126,8 @@ export async function registerGamePageRoutes(
     const record = await store.getPublication(slug);
     if (isPublished(record) && gamesStore && files)
       return storedLanding(gamesStore, slug, record.currentVersion, files);
-    return githubClient ? repoLanding((path) => githubClient.getGameFile(publishedRef, slug, path)) : null;
+    const read = pageFiles(slug);
+    return read ? repoLanding(read) : null;
   }
 
   async function buildGamePage(slug: string): Promise<GamePageResponse | null> {
@@ -159,13 +164,9 @@ export async function registerGamePageRoutes(
       }
     }
 
-    if (repoEntry && githubClient && !specMd) {
-      [specMd, gameJson] = await Promise.all([
-        githubClient.getGameFile(publishedRef, slug, 'SPEC.md'),
-        gameJson ? Promise.resolve(gameJson) : githubClient.getGameFile(publishedRef, slug, 'GAME.json'),
-      ]);
-    } else if (repoEntry && githubClient && !storePublished && !gameJson) {
-      gameJson = await githubClient.getGameFile(publishedRef, slug, 'GAME.json');
+    if (repoEntry && !specMd) {
+      const read = pageFiles(slug);
+      if (read) [specMd, gameJson] = await Promise.all([read('SPEC.md'), gameJson ?? read('GAME.json')]);
     }
 
     if (!entry) return null;

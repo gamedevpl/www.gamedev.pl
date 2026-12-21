@@ -997,9 +997,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         : undefined,
   });
 
-  // Publish-gated public identity. Building needs none of this; catalog bylines and
-  // `/:handle` need the claimed handle. gamesStore is the same instance the
-  // delivery path writes to, so a profile page never lists a game from a different bucket.
+  // Profiles and delivery must always read the same games bucket.
   await registerCreatorProfileRoutes(app, {
     store,
     gamesStore,
@@ -1012,6 +1010,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await registerRecipientCodeRoutes(app, { store });
 
   const gamePageRoute = await registerGamePageRoutes(app, {
+    releaseFiles: snapshotReader?.releaseFiles,
     store,
     gamesStore,
     getRepoPublishedCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,

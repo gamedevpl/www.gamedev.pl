@@ -1,3 +1,4 @@
+import { browserReleases, releaseReader, type BrowserRelease } from './browser-releases.js';
 import { GoogleAuth } from 'google-auth-library';
 import type { CatalogGameEntry } from './github-client.js';
 import { retrySnapshotWrite } from './snapshot-write-retry.js';
@@ -5,31 +6,18 @@ import { retrySnapshotWrite } from './snapshot-write-retry.js';
 /**
  * Published games as immutable, pre-assembled objects in Cloud Storage.
  *
- * Until now every play of a published game rebuilt it from scratch on the request
- * path: a fan-out of authenticated GitHub reads for the game's sources and the
- * GameKit modules it selects, an esbuild bundle, then assembly. That made GitHub
- * API availability and quota a hard dependency of the *play* route — the one route
- * that must never be down — and it had already cost one rate-limit outage (the
- * reason `getCatalog` moved to batched GraphQL, see github-client.ts).
- *
- * The work is the same either way; the question is only whether it happens once per
- * merge or once per cache miss per instance. This module makes it once per merge:
- * `publishSnapshot` bakes every published game into a self-contained document and
- * writes it here, and the serve routes read the result.
+ * The snapshot is baked on merge. Reviewed standalone builds are pinned by
+ * digest outside the rotating snapshot and never assembled on the play path.
  *
  * ## Layout
  *
+ *   browser-releases/<slug>/<sha256>          → reviewed demo assets
  *   current.json                              → the pointer (small, mutable)
  *   snapshots/<id>/catalog.json               → CatalogGameEntry[]
  *   snapshots/<id>/games/<slug>.json          → { slug, title, html }
  *   snapshots/<id>/media/<slug>[/w<width>]/<f>  → screenshot (.png beside .webp), video
  *
- * Snapshot prefixes are immutable and content-addressed by publish; only
- * `current.json` is ever overwritten. Three things fall out of that:
- * publishing is atomic (a half-uploaded snapshot is invisible until the pointer
- * moves), rollback is a pointer rewrite rather than a rebuild, and every object
- * under `snapshots/` is safe to cache forever — so putting a CDN in front later
- * is a configuration change, not a redesign.
+ * Only current.json changes. Publish and rollback atomically switch that pointer.
  */
 
 /** Points at the snapshot the site should currently serve. */
@@ -85,6 +73,8 @@ export class SnapshotIncompleteError extends Error {
  * failure — they do not fall back to GitHub.
  */
 export interface GameSnapshotReader {
+  // A pinned release owns its page files too. Undefined delegates to the repo.
+  releaseFiles?(slug: string): ((path: string) => Promise<string | null>) | undefined;
   getPointer(): Promise<SnapshotPointer | null>;
   getCatalog(): Promise<CatalogGameEntry[] | null>;
 
@@ -168,6 +158,7 @@ function assertSafeSnapshotId(snapshotId: string): void {
 }
 
 export interface GcsSnapshotStoreOptions {
+  releases?: readonly BrowserRelease[];
   bucket: string;
   fetchImpl?: typeof fetch;
   /**
@@ -337,7 +328,11 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
   let pointerCache: { value: SnapshotPointer | null; expiresAt: number } | null = null;
   let pointerRefresh: Promise<SnapshotPointer | null> | null = null;
 
+  const pinned = releaseReader(options.releases ?? [], readObject);
   return {
+    releaseFiles(slug) {
+      return pinned.has(slug) ? (path) => pinned.pageFile(slug, path) : undefined;
+    },
     async getPointer() {
       if (pointerCache && pointerCache.expiresAt > now()) {
         return pointerCache.value;
@@ -365,7 +360,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getCatalog() {
       const pointer = await this.getPointer();
       if (!pointer) return null;
-      return readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId));
+      return pinned.catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
     },
 
     async getCatalogFresh() {
@@ -373,11 +368,12 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
       const pointer = await readJson<SnapshotPointer>(POINTER_OBJECT);
       pointerCache = { value: pointer, expiresAt: now() + pointerTtlMs };
       if (!pointer) return null;
-      return readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId));
+      return pinned.catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
     },
 
     async getGame(slug) {
       assertSafeSlug(slug);
+      if (pinned.has(slug)) return pinned.game(slug);
       const pointer = await this.getPointer();
       if (!pointer) return null;
       return readJson<SnapshotGame>(gameObject(pointer.snapshotId, slug));
@@ -386,6 +382,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getMediaObjectName(slug, filename, width) {
       assertSafeSlug(slug);
       assertSafeMediaFilename(filename);
+      if (pinned.has(slug)) return null;
       const pointer = await this.getPointer();
       if (!pointer) return null;
 
@@ -397,6 +394,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getMedia(slug, filename, width) {
       assertSafeSlug(slug);
       assertSafeMediaFilename(filename);
+      if (pinned.has(slug)) return pinned.media(slug, filename);
       const pointer = await this.getPointer();
       if (!pointer) return null;
       const body = await readObject(mediaObject(pointer.snapshotId, slug, filename, width));
@@ -462,5 +460,5 @@ async function safeBodyText(response: Response): Promise<string> {
 export function createSnapshotReaderFromEnv(env: NodeJS.ProcessEnv = process.env): GameSnapshotReader | null {
   const bucket = env.GAMES_SNAPSHOT_BUCKET?.trim();
   if (!bucket) return null;
-  return createGcsSnapshotStore({ bucket });
+  return createGcsSnapshotStore({ bucket, releases: browserReleases });
 }
