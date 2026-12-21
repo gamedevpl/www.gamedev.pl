@@ -37,7 +37,8 @@
     "settings",
     "inspect",
     "wasm",
-    "auth"
+    "auth",
+    "links"
   ],
   "authorBudgetBytes": 1437696,
   "platformCeilingBytes": 410000,

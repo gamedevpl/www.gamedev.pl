@@ -20,6 +20,7 @@ import {
   type HowToPlayVia,
   type ImageExportStep,
   type VideoExportStep,
+  type GameLinkStep,
   type InviteStep,
   type PartyStep,
   type TransferStep,
@@ -123,6 +124,7 @@ export type VisitEvent =
   | { type: 'embed_step'; step: EmbedStep }
   | { type: 'image_export_step'; step: ImageExportStep }
   | { type: 'video_export_step'; step: VideoExportStep }
+  | { type: 'game_link_step'; step: GameLinkStep }
   | { type: 'invite_step'; step: InviteStep }
   // Party lifecycle; no slug or room code. `seat` is phone or keyboard.
   | { type: 'party_step'; step: PartyStep; via?: PartyVia }
@@ -430,23 +432,21 @@ export function recordEmbedStep(step: EmbedStep): void {
   if (step === 'open_on_site') currentSession.flush();
 }
 
-let recordedImageExportSteps = new Set<ImageExportStep>();
+let recordedFrameSteps = new Set<string>();
 
-// Game photo prompt outcomes; never the filename or image.
-export function recordImageExportStep(step: ImageExportStep): void {
-  if (!currentSession || recordedImageExportSteps.has(step)) return;
-  recordedImageExportSteps.add(step);
-  currentSession.record({ type: 'image_export_step', step });
+// Outcomes of game-raised prompts; never a filename, address or game.
+function recordFrameStep(
+  event: Extract<VisitEvent, { type: `${'image_export' | 'video_export' | 'game_link'}_step` }>,
+) {
+  const key = `${event.type}:${event.step}`;
+  if (!currentSession || recordedFrameSteps.has(key)) return;
+  recordedFrameSteps.add(key);
+  currentSession.record(event);
 }
 
-let recordedVideoExportSteps = new Set<VideoExportStep>();
-
-// Game video prompt outcomes; never the filename or video.
-export function recordVideoExportStep(step: VideoExportStep): void {
-  if (!currentSession || recordedVideoExportSteps.has(step)) return;
-  recordedVideoExportSteps.add(step);
-  currentSession.record({ type: 'video_export_step', step });
-}
+export const recordImageExportStep = (step: ImageExportStep) => recordFrameStep({ type: 'image_export_step', step });
+export const recordVideoExportStep = (step: VideoExportStep) => recordFrameStep({ type: 'video_export_step', step });
+export const recordGameLinkStep = (step: GameLinkStep) => recordFrameStep({ type: 'game_link_step', step });
 
 let recordedTransferSteps = new Set<TransferStep>();
 
@@ -641,8 +641,7 @@ export function setVisitSessionForTesting(session: VisitSession | null): void {
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
-  recordedImageExportSteps = new Set();
-  recordedVideoExportSteps = new Set();
+  recordedFrameSteps = new Set();
   recordedBetaInviteSteps = new Set();
   recordedBetaWelcomeSteps = new Set();
   recordedAppleLinkSteps = new Set();
@@ -691,8 +690,7 @@ export function startVisitTracking(options: StartVisitTrackingOptions = {}): () 
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
-  recordedImageExportSteps = new Set();
-  recordedVideoExportSteps = new Set();
+  recordedFrameSteps = new Set();
   recordedBetaInviteSteps = new Set();
   recordedBetaWelcomeSteps = new Set();
   recordedAppleLinkSteps = new Set();

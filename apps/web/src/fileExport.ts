@@ -3,7 +3,7 @@ import { BRIDGE_NAMESPACE, PROTOCOL_VERSION } from './mp/protocol.js';
 import { bindGameFrameReply, isFromGameFrame } from './frameMessage.js';
 import { useFrameDocument } from './frameLifecycle.js';
 
-// Game asks; the player saves from a shell prompt.
+// Game asks; the player decides on a shell prompt.
 
 export const FILE_EXPORT_INTERVAL_MS = 1500;
 export const FILE_EXPORT_PROMPT_MS = 60_000;
@@ -20,15 +20,23 @@ export interface FileExportRequest {
   bytes: Uint8Array<ArrayBuffer>;
 }
 
-export interface FileExportKind {
+export interface FrameAskKind<R extends { id: number }> {
   // Message types: request, then pending and done replies.
   request: string;
   pending: string;
   done: string;
-  // Null unless a valid file under the size cap.
-  parse(raw: unknown): FileExportRequest | null;
-  record(step: FileExportStep): void;
+  // Null unless the request is valid.
+  parse(raw: unknown): R | null;
+  // What the prompt names.
+  subject(request: R): string;
+  // Runs only inside the player's click.
+  perform(request: R): void;
+  record(step: 'requested' | 'accepted' | 'dismissed' | 'failed' | 'rejected'): void;
 }
+
+export type FileExportKind = Pick<FrameAskKind<FileExportRequest>, 'request' | 'pending' | 'done' | 'parse'> & {
+  record(step: FileExportStep): void;
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -72,55 +80,64 @@ function downloadFile({ filename, mime, bytes }: FileExportRequest): void {
   }
 }
 
-export interface FileExportPrompt {
-  filename: string;
-  // Only ever called from the Save button's click handler.
-  save: () => void;
+export interface FrameAskPrompt {
+  subject: string;
+  // Only ever called from the accept button's click handler.
+  accept: () => void;
   dismiss: () => void;
 }
 
 // One prompt per frame across kinds, so cards never stack.
 const busyFrames = new WeakSet<object>();
 
-interface Pending {
-  request: FileExportRequest;
+interface Pending<R> {
+  request: R;
   finish: (ok: boolean) => void;
   timer: ReturnType<typeof setTimeout>;
 }
 
-export function useFileExportBridge(
+export function fileExportKind({ record, ...kind }: FileExportKind): FrameAskKind<FileExportRequest> {
+  return {
+    ...kind,
+    subject: ({ filename }) => filename,
+    perform: downloadFile,
+    record: (step) => record(step === 'accepted' ? 'saved' : step),
+  };
+}
+
+export function useFrameAsk<R extends { id: number }>(
   frameRef: MutableRefObject<HTMLIFrameElement | null>,
-  kind: FileExportKind,
+  kind: FrameAskKind<R>,
   enabled = true,
-): FileExportPrompt | null {
-  const [filename, setFilename] = useState<string | null>(null);
-  const settleRef = useRef<((save: boolean) => void) | null>(null);
+): FrameAskPrompt | null {
+  const [subject, setSubject] = useState<string | null>(null);
+  const settleRef = useRef<((accept: boolean) => void) | null>(null);
   const documentEpoch = useFrameDocument(frameRef);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     let lastRequestAt = -Infinity;
-    let pending: Pending | null = null;
+    let pending: Pending<R> | null = null;
 
-    const settle = (save: boolean) => {
+    const settle = (accept: boolean) => {
       const current = pending;
       if (!current) return;
       pending = null;
       busyFrames.delete(frameRef);
       clearTimeout(current.timer);
-      setFilename(null);
+      setSubject(null);
       let ok = false;
-      if (save) {
+      if (accept) {
         try {
-          downloadFile(current.request);
+          kind.perform(current.request);
           ok = true;
         } catch {
           ok = false;
         }
       }
       current.finish(ok);
-      kind.record(ok ? 'saved' : save ? 'failed' : 'dismissed');
+      kind.record(ok ? 'accepted' : accept ? 'failed' : 'dismissed');
     };
     settleRef.current = settle;
 
@@ -150,7 +167,7 @@ export function useFileExportBridge(
         finish: (ok) => send({ t: kind.done, ok }),
         timer: setTimeout(() => settle(false), FILE_EXPORT_PROMPT_MS),
       };
-      setFilename(request.filename);
+      setSubject(kind.subject(request));
       send({ t: kind.pending });
       kind.record('requested');
     }
@@ -165,11 +182,11 @@ export function useFileExportBridge(
       }
       pending = null;
       settleRef.current = null;
-      setFilename(null);
+      setSubject(null);
     };
   }, [frameRef, kind, enabled, documentEpoch]);
 
-  const save = useCallback(() => settleRef.current?.(true), []);
+  const accept = useCallback(() => settleRef.current?.(true), []);
   const dismiss = useCallback(() => settleRef.current?.(false), []);
-  return filename === null ? null : { filename, save, dismiss };
+  return subject === null ? null : { subject, accept, dismiss };
 }

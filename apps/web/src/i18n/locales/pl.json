@@ -2620,6 +2620,10 @@
     "save": "Zapisz",
     "notNow": "Nie teraz"
   },
+  "gameLink": {
+    "prompt": "Ta gra chce otworzyć swoją stronę w nowej karcie: {{store}}.",
+    "open": "Otwórz {{store}}"
+  },
   "studioPerformance": {
     "title": "Wydajność na urządzeniach graczy",
     "cohort": "Sesje",

@@ -3,12 +3,12 @@ import {
   FILE_EXPORT_ARM_MS,
   FILE_EXPORT_INTERVAL_MS,
   FILE_EXPORT_PROMPT_MS,
+  fileExportKind,
   isFileExportMessage,
   readFileExportId,
   sanitizeFileName,
-  useFileExportBridge,
-  type FileExportKind,
-  type FileExportPrompt,
+  useFrameAsk,
+  type FrameAskPrompt,
   type FileExportRequest,
 } from './fileExport.js';
 import { recordImageExportStep } from './visitTelemetry.js';
@@ -23,7 +23,7 @@ export const IMAGE_EXPORT_ARM_MS = FILE_EXPORT_ARM_MS;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 export type ImageExportRequest = FileExportRequest;
-export type ImageExportPrompt = FileExportPrompt;
+export type ImageExportPrompt = FrameAskPrompt;
 
 export function sanitizeImageName(raw: unknown): string {
   return sanitizeFileName(raw, 'png', 'photo');
@@ -60,17 +60,17 @@ export function parseImageExportMessage(raw: unknown): ImageExportRequest | null
   return bytes ? { id, filename: sanitizeImageName(name), mime: 'image/png', bytes } : null;
 }
 
-const IMAGE_EXPORT: FileExportKind = {
+const IMAGE_EXPORT = fileExportKind({
   request: 'image:export',
   pending: 'image:export-pending',
   done: 'image:exported',
   parse: parseImageExportMessage,
   record: recordImageExportStep,
-};
+});
 
 export function useImageExportBridge(
   frameRef: MutableRefObject<HTMLIFrameElement | null>,
   enabled = true,
 ): ImageExportPrompt | null {
-  return useFileExportBridge(frameRef, IMAGE_EXPORT, enabled);
+  return useFrameAsk(frameRef, IMAGE_EXPORT, enabled);
 }
