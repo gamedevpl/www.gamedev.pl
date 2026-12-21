@@ -232,6 +232,11 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
       // Stale: a handoff already dispatched a newer ref.
       if (fresh?.dispatch?.refs.at(-1) !== lastRef) return null;
 
+      // A closed gate refused it: end the session, unlocking creator delivery.
+      if (result.reason === 'task_completed_without_delivery' && activeGateHold(fresh)) {
+        if (!fresh.agentEndedAt) await store.markAgentEnded(record.jobId, undefined, 'end', fresh.roundGeneration ?? 1);
+        return null;
+      }
       const deliveredThisRound = (fresh?.roundDeliveryCount ?? record.roundDeliveryCount ?? 0) > 0;
       // A preview is not publish readiness; its own gate verdict decides.
       if (result.reason === 'task_completed_without_delivery' && deliveredThisRound) {
@@ -241,9 +246,6 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
       if (result.to === 'failed' && deliveredThisRound && fresh && endedExplicitly(fresh)) {
         return reconcileGateVerdict(fresh);
       }
-
-      // A closed gate refused it: another session would be refused too.
-      if (result.reason === 'task_completed_without_delivery' && activeGateHold(fresh)) return null;
       // Judged from our own record, never from what the session claims.
       if (result.reason === 'task_completed_without_delivery' && (record.deliveryNudges ?? 0) < maxDeliveryNudges) {
         const nudges = await store.recordDeliveryNudge(record.jobId);

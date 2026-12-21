@@ -6103,6 +6103,11 @@ describe('a session that finishes without delivering', () => {
 
     expect(briefs.length).toBe(before);
     expect((await store.getSubmission(job.jobId))?.state).toBe('building');
+    // The session never called end; the poll records it, which unlocks delivery.
+    expect((await store.getSubmission(job.jobId))?.agentEndedAt).toBeTruthy();
+    clock.t += 3 * 60 * 1000;
+    const status = await app.inject({ method: 'GET', url: `/api/submissions/${token}`, headers: getAuthHeaders() });
+    expect(status.json().gateHold).toMatchObject({ since: expect.any(String) });
     await app.close();
   });
   it('keeps the branch holding the undelivered work', async () => {

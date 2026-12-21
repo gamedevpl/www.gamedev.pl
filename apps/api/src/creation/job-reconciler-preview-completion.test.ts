@@ -107,6 +107,14 @@ describe('a manually delivered preview without an agent session', () => {
     expect(await poll()).toMatchObject({ to: green ? 'ready_for_review' : 'needs_changes' });
   });
 
+  it('ends a finished session that never called end while its version is held', async () => {
+    const { store, resumeBuild, poll } = await setup({ green: true });
+    await store.setGateHold(9, AT, 1);
+    expect(await poll()).toBeNull();
+    expect(await store.getSubmission(9)).toMatchObject({ state: 'building', agentEndedBy: 'end' });
+    expect(resumeBuild).not.toHaveBeenCalled();
+  });
+
   it('refuses to close a newer round from an older green preview', async () => {
     const { store, reconciler } = await setup({ green: true }, 0, false, null);
     const evaluated = (await store.getSubmission(9))!;
