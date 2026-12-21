@@ -5,6 +5,8 @@ import { FieldValue } from '@google-cloud/firestore';
 import type { GuardedFirestore } from '../shelf-guard-firestore.js';
 import type { SubmissionRecord } from '../records/submission.js';
 
+export type GateHoldMode = NonNullable<SubmissionRecord['gateHold']>['mode'];
+
 // Which of the three refused, so a caller never guesses between them.
 export type DreamClaimRefusedBy = 'round' | 'claim' | 'version';
 
@@ -48,6 +50,9 @@ export interface RoundBudgetStore {
 
   // Stores or clears bypass diagnostics after the refusal cap.
   setRoundTypecheckPreflightBypassErrors(jobId: number, message: string | null, generation?: number): Promise<void>;
+
+  // Remembers (or forgets) staged files refused for gate capacity.
+  setGateHold(jobId: number, at: string | null, generation?: number, mode?: GateHoldMode): Promise<void>;
 
   // Bumps submit attempts -- every deliver call that reaches preflight.
   incrementRoundSubmitAttempts(jobId: number, generation?: number): Promise<number>;
@@ -118,6 +123,16 @@ export class InMemoryRoundBudgetStore implements RoundBudgetStore {
       return;
     }
     this.submissions.set(jobId, { ...sub, roundTypecheckPreflightBypassErrors: message });
+  }
+
+  async setGateHold(jobId: number, at: string | null, generation?: number, mode?: GateHoldMode): Promise<void> {
+    const sub = this.submissions.get(jobId);
+    assertAgentRound(sub, generation);
+    if (!sub) return;
+    const next = { ...sub };
+    if (at === null) delete next.gateHold;
+    else next.gateHold = { at, roundGeneration: generation ?? sub.roundGeneration ?? 1, mode: mode ?? 'preview' };
+    this.submissions.set(jobId, next);
   }
 
   async reserveVisualTarget(jobId: number, generation: number, max: number): Promise<number | null> {
@@ -251,6 +266,14 @@ export class FirestoreRoundBudgetStore implements RoundBudgetStore {
     }
     await writeAgentRoundDocuments(this.db, jobId, generation, [
       { ref, data: { roundTypecheckPreflightBypassErrors: message }, merge: true },
+    ]);
+  }
+
+  async setGateHold(jobId: number, at: string | null, generation?: number, mode?: GateHoldMode): Promise<void> {
+    const gateHold =
+      at === null ? FieldValue.delete() : { at, roundGeneration: generation ?? 1, mode: mode ?? 'preview' };
+    await writeAgentRoundDocuments(this.db, jobId, generation, [
+      { ref: this.ref(jobId), data: { gateHold }, merge: true },
     ]);
   }
 

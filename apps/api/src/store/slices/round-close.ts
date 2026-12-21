@@ -74,6 +74,7 @@ export function clearRoundSignals(next: SubmissionRecord): void {
   delete next.roundTypecheckPreflightBypassErrors;
   delete next.roundLastGateMetricKey;
   delete next.receiptRound;
+  delete next.gateHold;
 }
 
 // Remembers which round a state transition closed, and its delivery.

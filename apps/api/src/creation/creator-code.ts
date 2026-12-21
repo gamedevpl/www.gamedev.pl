@@ -16,6 +16,8 @@ import { isActiveBuildRound } from './builder.js';
 import { codeSurfaceEnabled, isLiveAgentRound, isOpenAgentRound } from './code-surface.js';
 import type { GcsObjectStore } from '../delivery/gcs-sign.js';
 import type { GamesStore, SourceFile, StagedSourceEntry } from '../delivery/games-store.js';
+import { canonicalGameManifest } from '../platform/canonical-game-manifest.js';
+import { activeGateHold } from '../platform/gate-hold.js';
 import { DELIVERY_MAX_FILES } from '../platform/games-repo-contract.js';
 import {
   STAGE_JSON_BODY_LIMIT_BYTES,
@@ -1047,12 +1049,18 @@ export async function registerCreatorCodeRoutes(
           if (entry.content !== null) baseFiles.set(entry.path, entry.content);
         }
       }
+      // A held first build may have staged only edits to its seed.
+      if (!baseManifest && activeGateHold(record)) {
+        for (const entry of record.seed?.files ?? []) baseFiles.set(entry.path, entry.content);
+      }
       const staged = await gamesStore.getStagedSourceFiles({ slug, jobId: record.jobId, roundGeneration });
       for (const entry of staged) {
         if (entry.deleted) baseFiles.delete(entry.path);
         else baseFiles.set(entry.path, entry.content);
       }
-      const files: SourceFile[] = [...baseFiles.entries()].map(([path, content]) => ({ path, content }));
+      const files: SourceFile[] = [...baseFiles.entries()].map(([path, content]) =>
+        canonicalGameManifest({ path, content }),
+      );
       if (files.length === 0) {
         return reply.status(400).send({ error: 'nothing to deliver — stage at least one file first' });
       }

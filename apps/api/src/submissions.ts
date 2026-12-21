@@ -1147,7 +1147,16 @@ export async function registerSubmissionRoutes(
     statusCacheEpoch.set(jobId, (statusCacheEpoch.get(jobId) ?? 0) + 1);
   }
 
+  const gateRunGate = store
+    ? createGateRunGate({
+        store,
+        now,
+        ttlMs: options.creationLimitsTtlMs,
+        logWarn: (payload, message) => app.log.warn(payload, message),
+      })
+    : null;
   const buildStatus = createBuildStatusAssembler({
+    gateRunGate,
     readAgentActivity: async (backend, ref, since) =>
       (await backendByStoredName(backend)?.readActivity?.(ref, since)) ?? null,
     store,
@@ -1851,12 +1860,7 @@ export async function registerSubmissionRoutes(
           stagedPreviews: stagedPreviews ?? undefined,
           now,
           maxSubmitsPerWindow: options.agentChannel?.maxSubmitsPerWindow,
-          gateRunGate: createGateRunGate({
-            store,
-            now,
-            ttlMs: options.creationLimitsTtlMs,
-            logWarn: (payload, message) => app.log.warn(payload, message),
-          }),
+          gateRunGate,
           contentChecker,
           onSourcesDelivered: options.agentChannel?.onSourcesDelivered,
           onEvent: invalidateDeliveryCaches,

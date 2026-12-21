@@ -81,6 +81,17 @@ describe('observe errors respect the latest job authority', () => {
     for (let i = 0; i < 2; i++) await reconciler.reconcileNativeJob((await store.getSubmission(9))!);
     expect((await store.getSubmission(9))?.state).toBe('needs_changes');
   });
+  it('keeps a held round open and ends its session after repeated errors', async () => {
+    const { store, reconciler } = await setup();
+    await store.setGateHold(9, AT, 1);
+    for (let i = 0; i < 2; i++) await reconciler.reconcileNativeJob((await store.getSubmission(9))!);
+    expect(await store.getSubmission(9)).toMatchObject({
+      state: 'building',
+      roundGeneration: 1,
+      gateHold: { at: AT },
+      agentEndedBy: 'end',
+    });
+  });
   it.each(['memory', 'firestore'])('atomically refuses a state change after the last read: %s', async (kind) => {
     const store: Store = kind === 'memory' ? new InMemoryStore() : new FirestoreStore(fakeFirestore().db);
     await store.createSubmission(9, 'g:owner', 'Game');

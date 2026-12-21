@@ -167,6 +167,27 @@
   background: rgba(251, 191, 36, 0.12);
 }
 
+.studio-gate-hold {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The keyboard leaves no room: scroll the notice, keep the composer. */
+@media (max-height: 560px) {
+  .studio-gate-hold {
+    max-height: 64px;
+    overflow-y: auto;
+  }
+}
+
+.studio-gate-hold p {
+  margin: 0;
+}
+
+.studio-gate-hold p + p {
+  margin-top: 6px;
+}
+
 .status-retry {
   display: inline-flex;
   align-items: center;

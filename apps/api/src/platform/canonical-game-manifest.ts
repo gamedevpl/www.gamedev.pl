@@ -1,4 +1,4 @@
-import { GAME_KIT_MODULES } from '../platform/games-repo-contract.js';
+import { GAME_KIT_MODULES } from './games-repo-contract.js';
 
 // Builders append modules; the gate's assembler needs canonical order.
 export function canonicalGameManifest(file: { path: string; content: string }): { path: string; content: string } {

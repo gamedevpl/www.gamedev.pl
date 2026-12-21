@@ -96,6 +96,47 @@ describe('a manually delivered preview without an agent session', () => {
     expect(sealRefusal((await store.getSubmission(9))!)).toBeNull();
   });
 
+  it.each([true, false])('keeps the round open for a held version, older preview green: %s', async (green) => {
+    const { store, resumeBuild, poll } = await setup({ green });
+    await store.setGateHold(9, AT, 1);
+    await store.markAgentEnded(9, AT, 'end', 1);
+    expect(await poll()).toBeNull();
+    expect(await store.getSubmission(9)).toMatchObject({ state: 'building', roundGeneration: 1, gateHold: { at: AT } });
+    expect(resumeBuild).not.toHaveBeenCalled();
+    await store.setGateHold(9, null, 1);
+    expect(await poll()).toMatchObject({ to: green ? 'ready_for_review' : 'needs_changes' });
+  });
+
+  it.each(
+    (['completed', 'failed', 'timed_out'] as const).flatMap((state) => [
+      { state, delivered: true },
+      { state, delivered: false },
+    ]),
+  )('keeps a held round open and ends its session: $state, delivered $delivered', async ({ state, delivered }) => {
+    const { store, agent, resumeBuild, poll } = await setup({ green: true });
+    if (!delivered) await store.bumpRoundGeneration(9);
+    const generation = (await store.getSubmission(9))!.roundGeneration ?? 1;
+    await store.setGateHold(9, AT, generation);
+    agent.state = state;
+    expect(await poll()).toBeNull();
+    expect(await poll()).toBeNull();
+    expect(await store.getSubmission(9)).toMatchObject({
+      state: 'building',
+      roundGeneration: generation,
+      roundDeliveryCount: delivered ? 1 : 0,
+      gateHold: { at: AT },
+      agentEndedBy: 'end',
+    });
+    expect(resumeBuild).not.toHaveBeenCalled();
+  });
+
+  it('still closes a held round when its session is cancelled', async () => {
+    const { store, agent, poll } = await setup({ green: true });
+    await store.setGateHold(9, AT, 1);
+    agent.state = 'cancelled';
+    expect(await poll()).toMatchObject({ to: 'canceled' });
+  });
+
   it('refuses to close a newer round from an older green preview', async () => {
     const { store, reconciler } = await setup({ green: true }, 0, false, null);
     const evaluated = (await store.getSubmission(9))!;

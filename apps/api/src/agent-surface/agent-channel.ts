@@ -64,7 +64,7 @@ import { logKnowledgeQuery } from '../platform/knowledge-metrics.js';
 import type { KnowledgeMode, KnowledgeScope, QueryKnowledgeFn } from '../creation/knowledge-search.js';
 import { largeSourceFileHint } from '../creation/module-size.js';
 import { stagedFileHint } from './staged-file-hint.js';
-import { canonicalGameManifest } from './canonical-game-manifest.js';
+import { canonicalGameManifest } from '../platform/canonical-game-manifest.js';
 import { winProofProblem } from './win-proof-hint.js';
 import { resolveAuthorizedRoundBaseVersion, resolveRoundBaseVersion } from '../platform/round-base-version.js';
 import type { StageAdvisories, StageAdvisoriesSubject } from '../delivery/stage-hints.js';
@@ -1848,6 +1848,7 @@ export async function registerAgentChannelRoutes(
           roundGeneration,
           ...(paths?.length ? { paths } : {}),
         });
+        if (record.gateHold) await store!.setGateHold(jobId, null, roundGeneration);
         return reply.send({ accepted: true, cleared });
       } catch (error) {
         if (error instanceof InvalidUploadError) {
@@ -2082,6 +2083,10 @@ export async function registerAgentChannelRoutes(
           ...(actorUid ? { actorUid, actorRevision } : {}),
         });
         if (!delivery.accepted) {
+          // Inline files are gone, so only a pure staged delivery can wait.
+          if (delivery.rejected === 'gate_capacity' && parsed.data.fromStaged && !parsed.data.files?.length) {
+            await store?.setGateHold(jobId, new Date(now()).toISOString(), roundGeneration, mode);
+          }
           return reply.send({
             accepted: false,
             rejected: delivery.rejected,
