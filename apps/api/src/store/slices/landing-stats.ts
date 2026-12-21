@@ -1,4 +1,5 @@
 import type { Firestore } from '@google-cloud/firestore';
+import { filterLandingSignals, type LandingView, type ReplayFilter } from './landing-replay.js';
 import {
   LANDING_SIGNALS,
   type LandingCampaign,
@@ -11,6 +12,7 @@ import {
 interface Daily {
   totals: LandingTotals;
   campaigns: LandingCampaign[];
+  recent?: ReplayFilter;
 }
 function empty(): Daily {
   return {
@@ -86,23 +88,37 @@ export class LandingStatsStore {
       return items;
     });
   }
-  async record(slug: string, day: string, input: LandingTags | null, signals: LandingSignal[]) {
+  async record(slug: string, view: LandingView, input: LandingTags | null, signals: LandingSignal[]) {
+    const day = new Date(view.issued).toISOString().slice(0, 10);
     // Only copy labels from this game's owner-maintained list.
     let tags: LandingTags | null = null;
     if (input && !input.utmSource && !input.utmMedium && !input.utmCampaign) tags = {};
-    else if (input && (signals.includes('views') || signals.includes('plays'))) {
+    else if (input) {
       const key = campaignKey(input);
       tags = (await this.campaigns(slug)).find((candidate) => campaignKey(candidate) === key) ?? null;
     }
     const key = slug + '.' + day;
+    const update = (data: Daily) => {
+      const recent = data.recent ?? {};
+      const fresh = filterLandingSignals(recent, view, tags ? campaignKey(tags) : 'other', signals);
+      if (fresh.length) {
+        data.recent = recent;
+        apply(data, tags, fresh);
+      }
+      return fresh.length;
+    };
     if (!this.db) {
-      this.days.set(key, apply(this.days.get(key) ?? empty(), tags, signals));
-      return;
+      const data = this.days.get(key) ?? empty();
+      const count = update(data);
+      if (count) this.days.set(key, data);
+      return count;
     }
     const ref = this.db.collection('landingDaily').doc(key);
-    await this.db.runTransaction(async (tx) => {
-      const data = (await tx.get(ref)).data() as Daily | undefined;
-      tx.set(ref, apply(data ?? empty(), tags, signals));
+    return this.db.runTransaction(async (tx) => {
+      const data = ((await tx.get(ref)).data() as Daily | undefined) ?? empty();
+      const count = update(data);
+      if (count) tx.set(ref, data);
+      return count;
     });
   }
   async report(slug: string, days: 1 | 7 | 30, now: number): Promise<LandingReport> {

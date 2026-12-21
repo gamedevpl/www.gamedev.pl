@@ -16,6 +16,7 @@ export interface GamePage {
   publisher?: PublishedGame['publisher'];
   // An operator-approved custom landing; version is its content hash.
   landing?: ReturnType<typeof normalizeLanding>;
+  landingTicket?: string;
 }
 
 export async function fetchGamePage(slug: string, signal?: AbortSignal): Promise<GamePage> {
@@ -37,6 +38,6 @@ export async function fetchGamePage(slug: string, signal?: AbortSignal): Promise
     description: typeof body.description === 'string' ? body.description : null,
     ...(localizedDescription ? { localizedDescription } : {}),
     ...(body.publisher ? { publisher: body.publisher } : {}),
-    ...(landing && { landing }),
+    ...(landing && { landing, landingTicket: body.landingTicket }),
   };
 }

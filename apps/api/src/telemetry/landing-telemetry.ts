@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
-import { LANDING_TAG, LANDING_SIGNALS, type LandingSignal } from '@gamedevpl/contract';
+import { LANDING_TAG, LANDING_SIGNALS } from '@gamedevpl/contract';
 import { z } from 'zod';
-import { rememberBounded } from '../platform/bounded-map.js';
+import { landingTickets } from './landing-ticket.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
 import { isReviewer } from '../platform/reviewer-role.js';
 import type { Store } from '../platform/store.js';
@@ -20,7 +20,7 @@ const slugSchema = z
 const body = z
   .object({
     slug: slugSchema,
-    viewId: z.uuid(),
+    ticket: z.string().max(100),
     tags: z.object({ utmSource: tag, utmMedium: tag, utmCampaign: tag }).strict().nullable(),
     signals: z.array(z.enum(LANDING_SIGNALS)).min(1).max(LANDING_SIGNALS.length),
   })
@@ -41,6 +41,7 @@ const campaign = z
   .strict();
 
 interface Options {
+  secret: string;
   store: Store;
   available: (slug: string) => Promise<boolean>;
   keepsVisit: (id: string) => Promise<boolean>;
@@ -51,34 +52,32 @@ interface Options {
 export function registerLandingStats(app: FastifyInstance, options: Options) {
   const { store, now = Date.now } = options;
   const limits = new Map<string, number[]>();
-  const pages = new Map<string, { day: string; seen: Set<LandingSignal> }>();
+  const openings = new Map<string, number[]>();
+  const tickets = landingTickets(options.secret, now);
   app.post('/api/telemetry/landing', { bodyLimit: 1024 }, async (request, reply) => {
     const at = now();
     if (isVisitTelemetryRateLimited(limits, request.clientIp, at)) return reply.code(429).send();
     const result = body.safeParse(request.body);
     if (!result.success) return reply.code(400).send({ error: 'invalid landing metrics' });
-    const { viewId, slug, tags, signals } = result.data;
+    const { ticket, slug, tags, signals } = result.data;
+    const view = tickets.verify(slug, ticket);
+    if (!view) return reply.code(202).send({ accepted: 0 });
+    if (signals.includes('visits') && !signals.includes('views'))
+      return reply.code(400).send({ error: 'visit requires view' });
+    if (signals.includes('views') && isVisitTelemetryRateLimited(openings, request.clientIp + ':' + slug, at, 15))
+      return reply.code(429).send();
     const uid = request.user?.uid;
     if (
       isBotUserAgent(request.headers['user-agent']) ||
       uid?.startsWith('bot:') ||
       request.user?.tier === 'blocked' ||
       isReviewer(uid, options.reviewerUids, options.adminUids) ||
-      !(await options.keepsVisit(viewId)) ||
+      !(await options.keepsVisit(view.id)) ||
       !(await options.available(slug))
     )
       return reply.code(202).send({ accepted: 0 });
-    const key = slug + ':' + viewId;
-    const page = pages.get(key) ?? { day: new Date(at).toISOString().slice(0, 10), seen: new Set<LandingSignal>() };
-    const fresh = [...new Set(signals)].filter((signal) => !page.seen.has(signal));
-    if (fresh.includes('visits') && !fresh.includes('views'))
-      return reply.code(400).send({ error: 'visit requires view' });
-    if (fresh.length) {
-      for (const signal of fresh) page.seen.add(signal);
-      rememberBounded(pages, key, page, 5000);
-      await store.landingStats.record(slug, page.day, tags, fresh);
-    }
-    return reply.code(202).send({ accepted: fresh.length });
+    const accepted = await store.landingStats.record(slug, view, tags, signals);
+    return reply.code(202).send({ accepted });
   });
   app.put(
     '/api/games/:slug/landing/campaigns',
@@ -130,4 +129,5 @@ export function registerLandingStats(app: FastifyInstance, options: Options) {
       return reply.send({ ...report, registered });
     },
   );
+  return tickets.issue;
 }
