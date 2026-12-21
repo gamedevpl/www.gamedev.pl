@@ -29,9 +29,12 @@ export function publicPlayRequestSlug(request: FastifyRequest): string | null {
       : null;
   }
 
-  if (request.method !== 'GET') return null;
-  const match = path.match(/^\/api\/games\/([^/]+)(?:\/(votes|world|presence|page|landing(?:\/(?:og|favicon)\.png)?))?\/?$/);
+  const match = path.match(
+    /^\/api\/games\/([^/]+)(?:\/(votes|world|presence|page|landing(?:\/(?:og|favicon)\.png)?))?\/?$/,
+  );
   if (!match?.[1]) return null;
+  const imageProbe = request.method === 'HEAD' && (match[2] === 'landing/og.png' || match[2] === 'landing/favicon.png');
+  if (request.method !== 'GET' && !imageProbe) return null;
 
   try {
     return decodeURIComponent(match[1]);
