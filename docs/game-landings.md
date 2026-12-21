@@ -172,7 +172,7 @@ The host owns the dialog, the account and browser permissions. Visitors can veri
 
 1. Open **Studio → Landing → Stores** as the owner of an approved landing.
    Members can read counts. Only the owner in a browser session may save changes.
-   A store starts hidden unless the existing release catalog enables it.
+   New store listings start hidden. Manage them in Studio. The landing only receives the stores published by the API.
    **Coming soon** enables reminders. **Hidden** removes the card when nobody is waiting.
    A pending reminder blocks hiding so players can still cancel.
 2. Optionally propose a direct product URL with **Coming soon** or choose **Available**

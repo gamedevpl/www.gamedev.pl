@@ -13,19 +13,6 @@ export type StoreRelease = {
   store: ReleaseStore;
 };
 
-const planned = (slug: string, title: string, stores: ReleaseStore[]): StoreRelease[] =>
-  stores.map((store) => ({ slug, title, store }));
-
-export const STORE_RELEASES: readonly StoreRelease[] = [
-  ...planned('cozycraft', 'Cozycraft', ['appStore', 'googlePlay', 'epic', 'steam']),
-  ...planned('trenchline-command', 'Trenchline Command', ['googlePlay', 'steam']),
-  ...planned('winter-command', 'Winter Command', ['appStore', 'googlePlay', 'steam', 'epic']),
-];
-
-export function upcomingStores(slug: string): ReleaseStore[] {
-  return STORE_RELEASES.filter((item) => item.slug === slug).map((item) => item.store);
-}
-
 export type StoreUrls = Partial<Record<ReleaseStore, string>>;
 
 export function storeProductUrl(market: ReleaseStore, value: unknown): string | null {

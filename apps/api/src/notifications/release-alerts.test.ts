@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StoreRelease } from '@gamedevpl/contract';
+import { releaseMarkets, type StoreRelease } from '@gamedevpl/contract';
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import { FirestoreStore, InMemoryStore } from '../platform/store.js';
@@ -8,12 +8,12 @@ import { deliverStoreReleases } from './release-delivery.js';
 import { NoopPusher } from './pusher.js';
 
 const secret = 'test-release-secret';
-const slug = 'cozycraft';
+const slug = 'sample-game';
 const market = 'steam';
-const key = 'cozycraft.steam';
+const key = 'sample-game.steam';
 const release: StoreRelease & { url: string } = {
   slug,
-  title: 'Cozycraft',
+  title: 'Sample Game',
   store: market,
   url: 'https://store.steampowered.com/app/1234',
 };
@@ -26,10 +26,10 @@ async function publishLink(store: InMemoryStore | FirestoreStore) {
       url: launch.url,
       by: 'g:operator',
       at: launch.startedAt,
-      revision: 0,
+      revision: 1,
       productId: '1234',
     }),
-  ).toMatchObject({ revision: 1 });
+  ).toMatchObject({ revision: 2 });
 }
 const push = {
   endpoint: 'https://fcm.googleapis.com/fcm/send/browser',
@@ -47,8 +47,24 @@ afterEach(async () => {
   while (apps.length) await apps.pop()!.close();
 });
 
+async function enableStores(store: InMemoryStore | FirestoreStore, markets = releaseMarkets) {
+  for (const market of markets) {
+    expect(
+      await store.releaseAlerts.updateListing(slug + '.' + market, {
+        action: 'edit',
+        by: 'g:owner',
+        at: now,
+        revision: 0,
+        mode: 'upcoming',
+        url: null,
+      }),
+    ).toMatchObject({ revision: 1 });
+  }
+}
+
 async function fixture() {
   const store = new InMemoryStore();
+  await enableStores(store);
   await store.setLandingPage(slug, true, 'g:owner');
   vi.stubEnv('VAPID_PUBLIC_KEY', 'test-key');
   vi.stubEnv('VAPID_PRIVATE_KEY', 'test-private');
@@ -93,7 +109,7 @@ describe('landing release alerts across the beta wall', () => {
     expect(await store.getUser('g:known')).toBeNull();
     expect(await store.getWaitlistEntry('g:known')).toBeNull();
     expect((await app.inject({ url: '/api/push/config' })).statusCode).toBe(401);
-    expect((await app.inject({ url: '/api/games/cozycraft/landing/status' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/games/sample-game/landing/status' })).statusCode).toBe(401);
     await post({ proof: google });
     expect(await store.releaseAlerts.count(key)).toBe(1);
     const status = await post({ proof: google, action: 'status' });
@@ -107,7 +123,7 @@ describe('landing release alerts across the beta wall', () => {
   });
   it('restores only the signed-in visitor’s pending stores without contact details', async () => {
     const { app, store, post } = await fixture();
-    const path = '/api/me/games/cozycraft/release-alerts';
+    const path = '/api/me/games/sample-game/release-alerts';
     await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com', emailVerified: true });
     const headers = { cookie: SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret) };
     const read = () => app.inject({ url: path, headers });
@@ -121,7 +137,7 @@ describe('landing release alerts across the beta wall', () => {
     expect(response.headers['cache-control']).toBe('private, no-store');
     expect(response.json()).toEqual({ saved: ['appStore', 'steam'] });
     await publishLink(store);
-    await store.releaseAlerts.launch(key, launch, 1);
+    await store.releaseAlerts.launch(key, launch, 2);
     expect((await read()).json()).toEqual({ saved: ['appStore'] });
     await post({ store: 'appStore', action: 'cancel' }, headers.cookie);
     expect((await read()).json()).toEqual({ saved: [] });
@@ -134,9 +150,9 @@ describe('landing release alerts across the beta wall', () => {
     const cookie = SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret);
     expect((await post({}, cookie)).statusCode).toBe(200);
     expect(await store.releaseAlerts.count(key)).toBe(2);
-    const path = '/api/games/cozycraft/landing/status';
+    const path = '/api/games/sample-game/landing/status';
     expect((await app.inject({ url: path, headers: { cookie } })).statusCode).toBe(404);
-    await store.createSubmission(7, 'g:owner', 'Cozycraft');
+    await store.createSubmission(7, 'g:owner', 'Sample Game');
     await store.setSubmissionSlug(7, slug);
     const report = await app.inject({ url: path, headers: { cookie } });
     expect(report.statusCode).toBe(200);
@@ -151,7 +167,7 @@ describe('landing release alerts across the beta wall', () => {
     expect((await post({ proof: google, action: 'status' })).json()).toMatchObject({ saved: true, closed: true });
     expect((await post({ proof: apple })).statusCode).toBe(404);
     expect((await store.releaseAlerts.published(slug)).awaitingRelease).toEqual(['steam']);
-    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(true);
+    expect(await store.releaseAlerts.launch(key, launch, 2)).toBe(true);
     expect((await post({ proof: apple })).statusCode).toBe(404);
     expect(await store.releaseAlerts.links(slug)).toEqual({ steam: release.url });
     expect((await post({ proof: google, action: 'cancel' })).statusCode).toBe(200);
@@ -182,8 +198,8 @@ describe('landing release alerts across the beta wall', () => {
       (await post({ proof: google, push: { ...push, keys: { auth: 'invalid', p256dh: 'invalid' } } })).statusCode,
     ).toBe(400);
     expect((await post({ proof: google, email: false })).statusCode).toBe(400);
-    expect((await post({ proof: google, slug: 'winter-command' })).statusCode).toBe(404);
-    expect((await post({ proof: google, slug: 'trenchline-command', store: 'appStore' })).statusCode).toBe(404);
+    expect((await post({ proof: google, slug: 'not-listed' })).statusCode).toBe(404);
+    expect((await post({ proof: google, slug: 'missing-game', store: 'appStore' })).statusCode).toBe(404);
     expect((await post({ proof: google, email: 'other@example.com' })).statusCode).toBe(400);
     expect((await post({ proof: google, push: { ...push, endpoint: 'https://example.com/no' } })).statusCode).toBe(400);
     expect(await store.releaseAlerts.count(key)).toBe(0);
@@ -194,17 +210,29 @@ describe.each([
   ['memory', () => new InMemoryStore()],
   ['firestore', () => new FirestoreStore(fakeFirestore().db)],
 ] as const)('%s one-shot delivery', (_, create) => {
+  it('opens signups only for stores explicitly enabled for this game', async () => {
+    const store = create();
+    const alerts = store.releaseAlerts;
+    expect(await alerts.targets()).toEqual([]);
+    expect(await alerts.published(slug)).toEqual({});
+    expect(await alerts.save(key, 'g:visitor', contact, now)).toBeNull();
+    await enableStores(store, [market]);
+    expect(await alerts.targets()).toEqual([{ slug, title: release.title, store: market }]);
+    expect(await alerts.published(slug)).toEqual({ markets: [market] });
+    expect(await alerts.published('another-game')).toEqual({});
+    expect(await alerts.save(slug + '.epic', 'g:visitor', contact, now)).toBeNull();
+  });
   it('reviews product IDs, keeps drafts private and expires pending signups', async () => {
     const store = create(),
       alerts = store.releaseAlerts;
     const link = launch.url;
     const edit = { by: 'g:owner', revision: 0, at: now, action: 'edit' as const, mode: 'upcoming' as const, url: link };
     expect(await alerts.updateListing(key, edit)).toMatchObject({ revision: 1, url: null });
-    expect((await alerts.published('cozycraft')).wishlistUrls).toBeUndefined();
+    expect((await alerts.published('sample-game')).wishlistUrls).toBeUndefined();
     const review = { ...edit, by: 'g:operator', revision: 1, action: 'approve' as const, productId: '1234' };
     expect(await alerts.updateListing(key, { ...review, productId: '4321' })).toBeNull();
     expect(await alerts.updateListing(key, review)).toMatchObject({ revision: 2, url: link });
-    expect((await alerts.published('cozycraft')).wishlistUrls?.steam).toBe(link);
+    expect((await alerts.published('sample-game')).wishlistUrls?.steam).toBe(link);
     expect(await alerts.launch(key, launch, 2)).toBe(false);
     await alerts.save(key, 'g:owner', contact, now);
     const hide = { ...edit, mode: 'hidden' as const, revision: 2, url: null };
@@ -217,25 +245,27 @@ describe.each([
   });
   it('forgets pending contacts on erasure and ignores a stale batch', async () => {
     const store = create();
+    await enableStores(store, ['steam', 'epic']);
     await store.upsertUser({ uid: 'g:gone', email });
     const row = await store.releaseAlerts.save(key, 'g:gone', contact, now);
-    await store.releaseAlerts.save('cozycraft.epic', 'g:gone', contact, now);
+    await store.releaseAlerts.save('sample-game.epic', 'g:gone', contact, now);
     await store.deleteAccountIdentity('g:gone', new Date(now).toISOString());
     expect(await store.releaseAlerts.get(key, 'g:gone')).toBeNull();
-    expect(await store.releaseAlerts.get('cozycraft.epic', 'g:gone')).toBeNull();
+    expect(await store.releaseAlerts.get('sample-game.epic', 'g:gone')).toBeNull();
     expect(await store.releaseAlerts.claim(key, row!, now)).toBeNull();
   });
   it('sends only for a reviewed launch and deduplicates overlapping sweeps', async () => {
     const store = create();
+    await enableStores(store, ['steam', 'epic']);
     const send = vi.fn().mockResolvedValue({ provider: 'test' });
     const deps = { store, now: () => now, mailer: { name: 'fake', send }, pusher: new NoopPusher() };
     await store.upsertUser({ uid: 'g:a', email });
     await store.releaseAlerts.save(key, 'g:a', contact, now);
-    await store.releaseAlerts.save('cozycraft.epic', 'g:a', contact, now);
+    await store.releaseAlerts.save('sample-game.epic', 'g:a', contact, now);
     await deliverStoreReleases(deps);
     await publishLink(store);
-    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(true);
-    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(false);
+    expect(await store.releaseAlerts.launch(key, launch, 2)).toBe(true);
+    expect(await store.releaseAlerts.launch(key, launch, 2)).toBe(false);
     expect(await store.releaseAlerts.save(key, 'g:late', contact, now)).toBeNull();
     expect(send).not.toHaveBeenCalled();
     await Promise.all([deliverStoreReleases(deps), deliverStoreReleases(deps)]);
@@ -248,15 +278,16 @@ describe.each([
     expect(deps.pusher.sent).toHaveLength(1);
     expect(await store.listNotifications('g:a')).toHaveLength(1);
     expect(await store.releaseAlerts.count(key)).toBe(0);
-    expect(await store.releaseAlerts.count('cozycraft.epic')).toBe(1);
+    expect(await store.releaseAlerts.count('sample-game.epic')).toBe(1);
   });
   it('retries failed mail without repeating push, and removes contact on cancellation', async () => {
     const store = create();
+    await enableStores(store, ['steam', 'epic']);
     const send = vi.fn().mockRejectedValueOnce(Error('down')).mockResolvedValue({ provider: 'test' });
     const deps = { store, now: () => now, mailer: { name: 'fake', send }, pusher: new NoopPusher() };
     await store.releaseAlerts.save(key, 'a:guest', contact, now);
     await publishLink(store);
-    await store.releaseAlerts.launch(key, launch, 1);
+    await store.releaseAlerts.launch(key, launch, 2);
     await deliverStoreReleases(deps);
     await deliverStoreReleases({ ...deps, now: () => now + 180000 });
     expect(send).toHaveBeenCalledTimes(2);
@@ -266,6 +297,7 @@ describe.each([
   });
   it('does not restore a cancellation after claiming a batch', async () => {
     const store = create();
+    await enableStores(store, ['steam', 'epic']);
     const row = await store.releaseAlerts.save(key, 'g:b', contact, now);
     const claim = await store.releaseAlerts.claim(key, row!, now);
     await store.releaseAlerts.cancel(key, 'g:b');

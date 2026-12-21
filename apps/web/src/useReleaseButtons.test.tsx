@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { releaseMarkets, type ReleaseStore } from '@gamedevpl/contract';
 import { useReleaseButtons } from './useReleaseButtons.js';
 
 let root: Root;
@@ -12,13 +13,13 @@ let report: (saved: boolean) => void;
 function Controls({
   active = true,
   signedIn = true,
-  slug = 'cozycraft',
+  markets,
 }: {
   active?: boolean;
   signedIn?: boolean;
-  slug?: string;
+  markets?: ReleaseStore[];
 }) {
-  report = useReleaseButtons({ port, slug, active, signedIn, alertStore: 'appStore' });
+  report = useReleaseButtons({ port, slug: 'sample-game', markets, active, signedIn, alertStore: 'appStore' });
   return null;
 }
 beforeEach(() => {
@@ -34,9 +35,9 @@ afterEach(() => {
 });
 it('restores only registered markets and never forwards account data', async () => {
   vi.mocked(fetch).mockResolvedValue(Response.json({ saved: ['appStore', 'unknown'], email: 'private@example.test' }));
-  await act(async () => root.render(<Controls />));
+  await act(async () => root.render(<Controls markets={releaseMarkets} />));
   expect(fetch).toHaveBeenCalledWith(
-    '/api/me/games/cozycraft/release-alerts',
+    '/api/me/games/sample-game/release-alerts',
     expect.objectContaining({ cache: 'no-store', credentials: 'include' }),
   );
   expect(postMessage).toHaveBeenCalledWith({
@@ -51,7 +52,7 @@ it('does not undo a confirmed cancellation if the initial read arrives late', as
       done = r;
     }),
   );
-  await act(async () => root.render(<Controls />));
+  await act(async () => root.render(<Controls markets={releaseMarkets} />));
   report(false);
   await act(async () => done(Response.json({ saved: ['appStore', 'steam'] })));
   expect(postMessage).toHaveBeenLastCalledWith({
@@ -60,7 +61,8 @@ it('does not undo a confirmed cancellation if the initial read arrives late', as
   });
 });
 it('restores guest choices only in this tab and clears them after cancellation or sign in', async () => {
-  const guest = async (key: string) => act(async () => root.render(<Controls key={key} signedIn={false} />));
+  const guest = async (key: string) =>
+    act(async () => root.render(<Controls markets={releaseMarkets} key={key} signedIn={false} />));
   await guest('a');
   report(true);
   await guest('b');
@@ -71,19 +73,20 @@ it('restores guest choices only in this tab and clears them after cancellation o
   expect(fetch).not.toHaveBeenCalled();
   report(true);
   vi.mocked(fetch).mockResolvedValue(Response.json({ saved: [] }));
-  await act(async () => root.render(<Controls key="signed" />));
+  await act(async () => root.render(<Controls markets={releaseMarkets} key="signed" />));
   await guest('d');
   expect(postMessage.mock.lastCall?.[0].saved.appStore).toBe(false);
 });
 it('skips previews and games without upcoming stores', async () => {
-  await act(async () => root.render(<Controls active={false} />));
-  await act(async () => root.render(<Controls slug="neon-grand-prix" />));
+  await act(async () => root.render(<Controls markets={releaseMarkets} active={false} />));
+  await act(async () => root.render(<Controls />));
+  await act(async () => root.render(<Controls markets={[]} />));
   expect(fetch).not.toHaveBeenCalled();
   expect(postMessage).not.toHaveBeenCalled();
 });
 it('ignores a failed read and still allows a confirmed update', async () => {
   vi.mocked(fetch).mockRejectedValue(new Error('offline'));
-  await act(async () => root.render(<Controls />));
+  await act(async () => root.render(<Controls markets={releaseMarkets} />));
   expect(postMessage).not.toHaveBeenCalled();
   report(true);
   expect(postMessage).toHaveBeenCalledWith({ type: 'release-state', saved: { appStore: true } });

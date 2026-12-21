@@ -54,12 +54,22 @@ describe('push routes', () => {
           payload: { endpoint: subscription.endpoint },
         })
       ).json();
-    await store.releaseAlerts.save(
-      'cozycraft.steam',
+    const key = 'sample-game.steam';
+    await store.releaseAlerts.updateListing(key, {
+      action: 'edit',
+      by: 'g:owner',
+      at: Date.now(),
+      revision: 0,
+      mode: 'upcoming',
+      url: null,
+    });
+    const reminder = await store.releaseAlerts.save(
+      key,
       'g:me',
       { locale: 'pl', email: null, push: subscription },
       Date.now(),
     );
+    expect(reminder).not.toBeNull();
     expect(await check('g:me')).toEqual({ subscribed: false });
     await store.savePushSubscription('g:me', subscription);
     expect(await check('g:me')).toEqual({ subscribed: true });
