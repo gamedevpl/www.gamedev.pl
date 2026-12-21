@@ -333,7 +333,6 @@ export function GameLanding({
               <details className="game-landing-legal">
                 <summary>{t('footer.legalNav')}</summary>
                 <SiteLegalLinks />
-                <p>{t('footer.aiDisclosure')}</p>
               </details>
             ) : null}
           </div>
