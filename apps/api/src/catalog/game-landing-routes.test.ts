@@ -84,6 +84,40 @@ describe('custom game landings', () => {
     expect((await landing(app, '/og.png')).statusCode).toBe(404);
   });
 
+  it('lets visitors probe public landing images without opening other beta routes', async () => {
+    const store = new InMemoryStore();
+    await publish(store);
+    const card = PNG.sync.write(new PNG({ width: 1200, height: 600 }));
+    const icon = PNG.sync.write(new PNG({ width: 64, height: 64 }));
+    const images = { 'OG.png': card.toString('base64'), 'FAVICON.png': icon.toString('base64') };
+    const gamesStore = gamesStoreWith({ landing: LANDING, images });
+    const app = await buildApp({
+      store,
+      sessionSecret,
+      betaAllowedUids: 'g:operator',
+      publicPlaySlugs: 'neon-courier',
+      gamePageRoutes: { cacheTtlMs: 0, gamesStore },
+      submissionRoutes: { agentChannel: { gamesStore } },
+    });
+    apps.push(app);
+    const probe = (path: string) => app.inject({ method: 'HEAD', url: '/api/games/' + path });
+    const url = 'neon-courier/landing/og.png?v=card';
+    expect((await probe(url)).statusCode).toBe(404);
+    await store.setLandingPage('neon-courier', true, 'g:operator');
+    const head = await probe(url);
+    expect(head.statusCode).toBe(200);
+    expect(head.headers['content-type']).toBe('image/png');
+    expect(Number(head.headers['content-length'])).toBe(card.length);
+    expect(head.body).toBe('');
+    expect((await probe('neon-courier/landing/favicon.png')).statusCode).toBe(200);
+    expect((await probe('private-game/landing/og.png')).statusCode).toBe(401);
+    expect((await probe('neon-courier/landing/preview')).statusCode).toBe(401);
+    expect((await probe('neon-courier')).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: '/api/games/' + url })).statusCode).toBe(401);
+    await store.setLandingPage('neon-courier', false, 'g:operator');
+    expect((await probe(url)).statusCode).toBe(404);
+  });
+
   it('ignores a published LANDING.html until the ops allowlist names the game', async () => {
     const store = new InMemoryStore();
     await publish(store);
