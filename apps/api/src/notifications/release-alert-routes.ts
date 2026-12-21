@@ -54,6 +54,25 @@ async function identify(options: Options, proof: z.infer<typeof proofSchema>) {
 
 export function registerReleaseAlerts(app: FastifyInstance, options: Options) {
   const { store } = options;
+  app.get('/api/me/games/:slug/release-alerts', async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
+    const { slug } = request.params as { slug: string };
+    const user = request.user;
+    if (!user) return reply.code(401).send({ error: 'verification required' });
+    if (user.tier === 'blocked' || user.uid.startsWith('bot:') || (await store.getAccountErasure(user.uid)))
+      return reply.code(403).send({ error: 'blocked' });
+    const targets = STORE_RELEASES.filter((t) => t.slug === slug);
+    if (!targets.length || !(await options.available(slug))) return reply.code(404).send({ error: 'not available' });
+    const matches = await Promise.all(
+      targets.map(async (target) => {
+        const key = releaseKey(target);
+        const pending = await store.releaseAlerts.get(key, user.uid);
+        return pending && !(await store.releaseAlerts.hasLaunched(key)) ? target.store : null;
+      }),
+    );
+    return reply.send({ saved: matches.filter((market) => market !== null) });
+  });
+
   app.post(
     '/api/auth/release-alert',
     { bodyLimit: 16_384, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },

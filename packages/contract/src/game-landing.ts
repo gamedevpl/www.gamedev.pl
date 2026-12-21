@@ -56,6 +56,15 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
     if(data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')post(data);
   }}),writable:false,configurable:false});
   var button,heartbeat,releaseButton;
+  function setSaved(b,saved){
+    var label=b.querySelector('[data-release-label]');
+    if(label){
+      if(label.dataset.original===undefined)label.dataset.original=label.textContent;
+      label.textContent=saved?label.dataset.releaseLabel:label.dataset.original;
+    }
+    b.toggleAttribute('data-saved',saved);
+  }
+  var alerts=[];
   function enableAlerts(stores,live,openLabel){
     document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
       var store=b.getAttribute('data-gamedev-release');
@@ -66,7 +75,10 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
         if(label)label.textContent=openLabel;
         var icon=b.querySelector('svg');
         if(icon)icon.remove();
-      }else b.setAttribute('aria-haspopup','dialog');
+      }else{
+        alerts.push({button:b,store:store});
+        b.setAttribute('aria-haspopup','dialog');
+      }
       b.addEventListener('click',function(e){
         if(!e.isTrusted||b.disabled)return;
         releaseButton=b;
@@ -87,15 +99,12 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
     var data=event.data;
     if(data.type==='release-init'){
       enableAlerts(data.stores,data.live,data.openLabel);
+    }else if(data.type==='release-state'){
+      alerts.forEach(function(a){
+        if(typeof data.saved[a.store]==='boolean')setSaved(a.button,data.saved[a.store]);
+      });
     }else if(data.type==='release-close'&&releaseButton){
-      if(typeof data.saved==='boolean'){
-        var label=releaseButton.querySelector('[data-release-label]');
-        if(label){
-          if(!label.dataset.original)label.dataset.original=label.textContent;
-          label.textContent=data.saved?label.dataset.releaseLabel:label.dataset.original;
-        }
-        releaseButton.toggleAttribute('data-saved',data.saved);
-      }
+      if(typeof data.saved==='boolean')setSaved(releaseButton,data.saved);
       releaseButton.focus({preventScroll:true});
       releaseButton=null;
     }else if(data.type==='menu-init'&&!button){

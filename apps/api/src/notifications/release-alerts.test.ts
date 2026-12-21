@@ -92,6 +92,26 @@ describe('landing release alerts across the beta wall', () => {
     expect((await post({ proof: google, action: 'cancel' })).statusCode).toBe(200);
     expect(await store.releaseAlerts.count(key)).toBe(0);
   });
+  it('restores only the signed-in visitor’s pending stores without contact details', async () => {
+    const { app, store, post } = await fixture();
+    const path = '/api/me/games/cozycraft/release-alerts';
+    await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com' });
+    const headers = { cookie: SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret) };
+    const read = () => app.inject({ url: path, headers });
+    expect((await app.inject({ url: path })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/me/games/unlisted/release-alerts', headers })).statusCode).toBe(404);
+    await post({ store: 'epic', proof: google });
+    expect((await read()).json()).toEqual({ saved: [] });
+    await post({ store: 'appStore' }, headers.cookie);
+    await post({}, headers.cookie);
+    const response = await read();
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.json()).toEqual({ saved: ['appStore', 'steam'] });
+    await store.releaseAlerts.launch(key, launch);
+    expect((await read()).json()).toEqual({ saved: ['appStore'] });
+    await post({ store: 'appStore', action: 'cancel' }, headers.cookie);
+    expect((await read()).json()).toEqual({ saved: [] });
+  });
   it('accepts verified Apple relay mail and sessions, and permits owner-only counts', async () => {
     const { post, store, app } = await fixture();
     expect((await post({ proof: apple })).statusCode).toBe(200);
