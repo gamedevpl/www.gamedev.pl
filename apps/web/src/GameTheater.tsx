@@ -438,7 +438,7 @@ export function GameTheater({
   // — would have had the bar copy hidden by CSS and no menu to fall back to, and the
   // control would have vanished entirely.
   const shellMenu = player.shellMenu;
-  const gameLanguage = useGameLanguage(reportSlug, frameRef, player.languages);
+  const gameLanguage = useGameLanguage('slug' in source ? source.slug : reportSlug, frameRef, player.languages);
   const gameLinks = useGameLinks(reportSlug, links);
   const social = reportSlug ? gameSocialLinks(reportSlug, gameLinks, 'player_menu') : null;
   const showMoreMenu =

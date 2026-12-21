@@ -944,9 +944,10 @@ describe('GameTheater game language', () => {
     expect(frame().dataset.language).toBe('pl');
   });
 
-  it('opens the game in the remembered language', async () => {
+  it('opens in the remembered language, also without a report slug as in Studio', async () => {
     localStorage.setItem(KEY, 'de');
-    await draw();
+    root = createRoot(container);
+    act(() => root!.render(<GameTheater title="Game" source={{ slug: 'brick-storm' }} onExit={() => undefined} />));
     expect(frame().dataset.language).toBe('de');
   });
 });
