@@ -58,12 +58,20 @@ async function ensureRegistration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register('/sw.js');
 }
 
-/** True if this browser already holds an active push subscription. */
+// Only an account subscription enables the main bell.
 export async function isSubscribed(): Promise<boolean> {
   if (!isPushSupported()) return false;
   const reg = await navigator.serviceWorker.getRegistration('/sw.js');
   if (!reg) return false;
-  return Boolean(await reg.pushManager.getSubscription());
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return false;
+  const response = await fetch(`${API_BASE}/api/push/status`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  });
+  return response.ok && (await response.json()).subscribed === true;
 }
 
 /**
@@ -77,8 +85,22 @@ export async function subscribeToPush(): Promise<PushPermission> {
   const config = await fetchPushConfig();
   if (!config.enabled || !config.vapidPublicKey) return 'unsupported';
 
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return permission as PushPermission;
+  const subscription = await requestBrowserPush(config.vapidPublicKey);
+  if (!subscription) return pushPermission();
+  const res = await fetch(`${API_BASE}/api/push/subscribe`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+  if (!res.ok) throw new Error(`push subscribe failed (${res.status})`);
+  return 'granted';
+}
+
+// Release alerts use the same local subscription without enabling account-wide push.
+export async function requestBrowserPush(publicKey: string): Promise<PushSubscription | null> {
+  if (!isPushSupported() || Notification.permission === 'denied') return null;
+  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return null;
 
   const reg = await ensureRegistration();
   await navigator.serviceWorker.ready;
@@ -88,18 +110,9 @@ export async function subscribeToPush(): Promise<PushPermission> {
     existing ??
     (await reg.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
     }));
-
-  const res = await fetch(`${API_BASE}/api/push/subscribe`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ subscription: subscription.toJSON() }),
-  });
-  if (!res.ok) throw new Error(`push subscribe failed (${res.status})`);
-
-  return 'granted';
+  return subscription;
 }
 
 export interface PushUiState {

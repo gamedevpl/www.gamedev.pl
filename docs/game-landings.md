@@ -146,6 +146,26 @@ The sandbox has no popups and no top navigation, so a landing cannot open links 
 `open` opens an https page in a new tab with `noopener`, only on `GAME_LANDING_OPEN_HOSTS`
 (App Store, Google Play, Epic Games Store). The `lang` query parameter carries the site language.
 
+## Store release alerts
+
+A landing can offer one reminder per upcoming store. Add a hidden button to each relevant row before sending `ready`. Give the button an accessible name that includes the store. Keep the existing “coming soon” text visible as a fallback until the host enables the button.
+
+```html
+<button type="button" hidden data-gamedev-release="steam">
+  Steam <span data-release-label="Saved">Notify me</span>
+</button>
+```
+
+Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. After a successful change it updates the label and `data-saved` for this visit. A preview never subscribes.
+
+The host owns the dialog, the account and browser permissions. Visitors can verify a Google or Apple identity without joining the beta or its waitlist. Existing sessions work directly. A second confirmation selects email, Web Push on this browser, or both. The bell opens the same dialog to cancel. The frame receives no credentials, address or push endpoint. Studio members see pending totals per store.
+
+### Releasing to a store
+
+1. Review the game and market in `packages/contract/src/store-releases.ts`. Deploy the site before updating the landing. Old hosts keep the buttons hidden.
+2. When the game is live, check the exact product URL. An operator previews the alert and confirms one launch for that game and market. The service only accepts store product URLs. A game build alone cannot send alerts.
+3. The next page refresh after the cache expires replaces the reminder with the store link. The notification sweep processes up to 25 pending contacts per released market. An existing account also receives an inbox item. Email uses a provider idempotency key and includes the product URL. Push and inbox open the public game page. A cancelled, completed or exhausted reminder is deleted. Delivery needs the existing mail and Web Push configuration.
+
 ## Local preview
 
 `DEV_LANDINGS=cozycraft=/abs/path/landing.html npm run dev` allows the slug in the in-memory

@@ -21,6 +21,7 @@ import {
 } from './session-cookie.js';
 export { readSessionCookie, SESSION_COOKIE_NAME } from './session-cookie.js';
 import { createMailerFromEnv } from '../notifications/mailer.js';
+import { registerReleaseAlerts } from '../notifications/release-alert-routes.js';
 import { emitWaitlistJoined } from '../notifications/notify.js';
 import { createPusherFromEnv } from '../notifications/pusher.js';
 import { withActiveDay, type Store, type User } from './store.js';
@@ -236,6 +237,7 @@ declare module 'fastify' {
 }
 
 export interface AuthPluginOptions {
+  canRequestRelease?: (slug: string) => Promise<boolean>;
   store: Store;
   sessionSecret?: string;
   sessionSecretPrev?: string;
@@ -372,6 +374,18 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
     isRateLimited(authAttemptsByIp, ip, Date.now(), maxAuthRequestsPerWindow, authRateLimitWindowMs);
 
   await app.register(cookie);
+  if (options.canRequestRelease)
+    registerReleaseAlerts(app, {
+      store,
+      now,
+      available: options.canRequestRelease,
+      ...(isAuthConfigured ? { google: verifier } : {}),
+      ...(isAppleConfigured ? { apple: appleVerifier } : {}),
+      emailEnabled: Boolean(process.env.RESEND_API_KEY?.trim()) || !isProd,
+      ...(process.env.VAPID_PRIVATE_KEY?.trim() && process.env.VAPID_PUBLIC_KEY?.trim()
+        ? { vapidKey: process.env.VAPID_PUBLIC_KEY.trim() }
+        : {}),
+    });
 
   const getSessionUser = async (
     request: FastifyRequest,

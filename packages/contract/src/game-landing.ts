@@ -1,4 +1,4 @@
-// A game's own landing HTML, sandboxed like a game.
+import { RELEASE_STORES, type ReleaseStore } from './store-releases.js';
 
 // The delivered file, next to index.html.
 export const GAME_LANDING_SOURCE_FILE = 'LANDING.html';
@@ -23,6 +23,7 @@ export interface GameLandingStatus {
   latest: { version: string; createdAt: string } | null;
   // Public address under the owner's handle, or null.
   pagePath: string | null;
+  releaseCounts?: Partial<Record<ReleaseStore, number>>;
 }
 
 // Ceiling for one landing document.
@@ -52,9 +53,27 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
   var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
   Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
     var data=assign({},message,{source:'gamedev-landing'});
-    if(data.type!=='menu'&&data.type!=='menu-trigger')post(data);
+    if(data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')post(data);
   }}),writable:false,configurable:false});
-  var button,heartbeat;
+  var button,heartbeat,releaseButton;
+  function enableAlerts(stores,live,openLabel){
+    document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
+      var store=b.getAttribute('data-gamedev-release');
+      if(stores.indexOf(store)<0)return;
+      b.hidden=false;
+      if(live&&live.indexOf(store)>=0){
+        var label=b.querySelector('[data-release-label]');
+        if(label)label.textContent=openLabel;
+        var icon=b.querySelector('svg');
+        if(icon)icon.remove();
+      }else b.setAttribute('aria-haspopup','dialog');
+      b.addEventListener('click',function(e){
+        if(!e.isTrusted||b.disabled)return;
+        releaseButton=b;
+        post({source:'gamedev-landing',type:'release-alert',store:store});
+      });
+    });
+  }
   function report(){
     var r=button.getBoundingClientRect(),style=getComputedStyle(button);
     var visible=button.isConnected&&!button.matches(':disabled')&&button.tabIndex>=0&&
@@ -66,7 +85,20 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
   }
   port.onmessage=function(event){
     var data=event.data;
-    if(data.type==='menu-init'&&!button){
+    if(data.type==='release-init'){
+      enableAlerts(data.stores,data.live,data.openLabel);
+    }else if(data.type==='release-close'&&releaseButton){
+      if(typeof data.saved==='boolean'){
+        var label=releaseButton.querySelector('[data-release-label]');
+        if(label){
+          if(!label.dataset.original)label.dataset.original=label.textContent;
+          label.textContent=data.saved?label.dataset.releaseLabel:label.dataset.original;
+        }
+        releaseButton.toggleAttribute('data-saved',data.saved);
+      }
+      releaseButton.focus({preventScroll:true});
+      releaseButton=null;
+    }else if(data.type==='menu-init'&&!button){
       button=document.querySelector('button[type="button"][data-gamedev-menu]');
       if(!button)return;
       button.addEventListener('click',function(e){
@@ -108,6 +140,7 @@ export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu-trigger'; visible: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu' }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'release-alert'; store: ReleaseStore }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
@@ -138,6 +171,10 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
   const raw = data as Record<string, unknown>;
   if (raw.source !== GAME_LANDING_MESSAGE_SOURCE) return null;
   switch (raw.type) {
+    case 'release-alert':
+      return typeof raw.store === 'string' && Object.hasOwn(RELEASE_STORES, raw.store)
+        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type, store: raw.store as ReleaseStore }
+        : null;
     case 'menu-trigger':
       return typeof raw.visible === 'boolean'
         ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'menu-trigger', visible: raw.visible }

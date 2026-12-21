@@ -1,3 +1,4 @@
+import { ReleaseAlerts } from './slices/release-alerts.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
 import { InMemoryShelfStore } from './slices/shelf.js';
@@ -232,6 +233,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   private accessStore = new InMemoryAccessStore();
   private telemetryStore = new InMemoryTelemetryStore();
   private discoveryJournalStore = new InMemoryDiscoveryJournalStore();
+  readonly releaseAlerts = new ReleaseAlerts();
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
   private reviewStore = new InMemoryReviewStore();
@@ -298,6 +300,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: a writer racing this erasure is refused, not scrubbed afterwards.
     await this.gameAccessStore.beginAccountErasure(uid, at);
+    await this.releaseAlerts.erase(uid);
     const user = this.identityStore.users.get(uid);
     const owned = [...this.submissions.values()].filter((submission) => submission.ownerUid === uid);
     const publishedSlugs = owned
@@ -1250,6 +1253,9 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   }
   async savePushSubscription(uid: string, subscription: Omit<PushSubscriptionRecord, 'createdAt'>): Promise<void> {
     return this.notificationsStore.savePushSubscription(uid, subscription);
+  }
+  async hasPushSubscription(uid: string, endpoint: string): Promise<boolean> {
+    return this.notificationsStore.hasPushSubscription(uid, endpoint);
   }
   async listPushSubscriptions(uid: string): Promise<PushSubscriptionRecord[]> {
     return this.notificationsStore.listPushSubscriptions(uid);

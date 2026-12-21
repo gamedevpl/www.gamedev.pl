@@ -15,7 +15,7 @@ export interface GamePage {
   localizedDescription?: LocalizedGameDescription;
   publisher?: PublishedGame['publisher'];
   // An operator-approved custom landing; version is its content hash.
-  landing?: { version: string; favicon?: string };
+  landing?: ReturnType<typeof normalizeLanding>;
 }
 
 export async function fetchGamePage(slug: string): Promise<GamePage> {

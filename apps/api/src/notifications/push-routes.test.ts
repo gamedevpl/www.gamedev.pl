@@ -25,6 +25,7 @@ describe('push routes', () => {
     const app = await buildApp({ store, sessionSecret });
     for (const [method, url] of [
       ['GET', '/api/push/config'],
+      ['POST', '/api/push/status'],
       ['POST', '/api/push/subscribe'],
       ['POST', '/api/push/unsubscribe'],
     ] as const) {
@@ -39,6 +40,31 @@ describe('push routes', () => {
     const res = await app.inject({ method: 'GET', url: '/api/push/config', headers: authHeaders('g:me') });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ enabled: false, vapidPublicKey: null });
+    await app.close();
+  });
+
+  it('keeps reminder-only subscriptions out of the account bell', async () => {
+    const app = await buildApp({ store, sessionSecret });
+    const check = async (uid: string) =>
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/push/status',
+          headers: authHeaders(uid),
+          payload: { endpoint: subscription.endpoint },
+        })
+      ).json();
+    await store.releaseAlerts.save(
+      'cozycraft.steam',
+      'g:me',
+      { locale: 'pl', email: null, push: subscription },
+      Date.now(),
+    );
+    expect(await check('g:me')).toEqual({ subscribed: false });
+    await store.savePushSubscription('g:me', subscription);
+    expect(await check('g:me')).toEqual({ subscribed: true });
+    await store.upsertUser({ uid: 'g:other' });
+    expect(await check('g:other')).toEqual({ subscribed: false });
     await app.close();
   });
 

@@ -120,6 +120,7 @@
       }
     },
     "game": {
+      "store_release": { "title": "Premiera w {{store}}", "body": "Gra „{{title}}” jest już dostępna." },
       "new_version": {
         "title": "Nowa wersja gry, którą obserwujesz",
         "body": "„{{title}}” ma nową wersję."
@@ -2263,6 +2264,29 @@
     "empty": "Nie masz jeszcze osobistych tokenów dostępu.",
     "revoke": "Unieważnij",
     "revokeError": "Nie udało się unieważnić tego tokenu. Spróbuj za chwilę."
+  },
+  "release": {
+    "manage": "To jednorazowe powiadomienie. Aby je wyłączyć, wróć do dzwonka przy tym sklepie.",
+    "signIn": "Potwierdź przez Google lub Apple, żeby ustawić jednorazowe powiadomienie o premierze. Nie potrzebujesz dostępu do bety.",
+    "choose": "Jak dać Ci znać o premierze w tym sklepie?",
+    "email": "E-mail z linkiem do gry",
+    "desktop": "Powiadomienie na tym urządzeniu",
+    "confirm": "Powiadom mnie",
+    "cancel": "Wyłącz",
+    "close": "Zamknij",
+    "back": "Anuluj",
+    "saving": "Zapisuję…",
+    "loading": "Sprawdzam zapis…",
+    "preview": "To podgląd. Zapis na premierę będzie dostępny na publicznej stronie gry.",
+    "saved": "Zapisano. Damy Ci znać raz, gdy gra pojawi się w tym sklepie.",
+    "active": "Masz już włączone powiadomienie o premierze w tym sklepie.",
+    "emailOnly": "Zapisano e-mail. Powiadomienia na tym urządzeniu są niedostępne.",
+    "removed": "Powiadomienie wyłączone.",
+    "error": "Nie udało się potwierdzić zapisu. Zamknij okno i spróbuj ponownie.",
+    "authError": "Nie udało się potwierdzić tożsamości. Spróbuj ponownie.",
+    "pushError": "Nie udało się włączyć powiadomień na tym urządzeniu.",
+    "unavailable": "Brak dostępnego sposobu powiadomienia. Sprawdź ustawienia przeglądarki lub użyj konta ze zweryfikowanym e-mailem.",
+    "counts": "Czekają na premierę"
   },
   "gamePage": {
     "loading": "Wczytywanie strony gry…",

@@ -301,6 +301,7 @@ export interface Store
     GameQuotaStore,
     OAuthStore,
     CliChatStore {
+  readonly releaseAlerts: import('../store/slices/release-alerts.js').ReleaseAlerts;
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
 }
 

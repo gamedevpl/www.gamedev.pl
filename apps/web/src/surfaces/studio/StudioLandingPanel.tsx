@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GAME_LANDING_SANDBOX, type GameLandingStatus } from '@gamedevpl/contract';
+import { GAME_LANDING_SANDBOX, RELEASE_STORES, upcomingStores, type GameLandingStatus } from '@gamedevpl/contract';
 import { fetchLandingStatus, gameLandingPreviewSrc } from '../../landingMessage.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import './studio-landing.css';
@@ -87,6 +87,16 @@ export function StudioLandingPanel({
       </p>
       <p>{t(status.published ? 'studioPanel.landing.live' : 'studioPanel.landing.notLive')}</p>
       <p>{latest ? t('studioPanel.landing.latest', { version: latest.version }) : t('studioPanel.landing.none')}</p>
+      {status.releaseCounts ? (
+        <div>
+          <strong>{t('release.counts')}</strong>
+          {upcomingStores(slug).map((market) => (
+            <div key={market}>
+              {RELEASE_STORES[market]} · {status.releaseCounts?.[market] ?? 0}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {latest ? (
         <ScaledLandingFrame
           title={t('studioPanel.landing.frameTitle')}

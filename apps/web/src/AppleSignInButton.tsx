@@ -17,13 +17,14 @@ import { platform } from './platform/index.js';
 
 interface AppleSignInButtonProps {
   onSuccess?: () => void;
+  onCredential?: (idToken: string) => void;
   inviteCode?: string;
   // Mirrors GoogleSignInButton: the token travels with the error so a caller can offer
   // the waitlist without making a rejected user authenticate a second time.
   onError?: (err: string, idToken?: string, code?: 'apple_link_required') => void;
 }
 
-export function AppleSignInButton({ onSuccess, onError, inviteCode }: AppleSignInButtonProps) {
+export function AppleSignInButton({ onSuccess, onError, inviteCode, onCredential }: AppleSignInButtonProps) {
   const { t } = useTranslation();
   const { signInWithAppleToken, appleSignIn } = useAuth();
   const [ready, setReady] = useState(false);
@@ -73,6 +74,7 @@ export function AppleSignInButton({ onSuccess, onError, inviteCode }: AppleSignI
         return;
       }
 
+      if (onCredential) return onCredential(idToken);
       const first = response.user?.name?.firstName ?? '';
       const last = response.user?.name?.lastName ?? '';
       const name = `${first} ${last}`.trim();
@@ -96,7 +98,7 @@ export function AppleSignInButton({ onSuccess, onError, inviteCode }: AppleSignI
     } finally {
       setBusy(false);
     }
-  }, [busy, inviteCode, onError, onSuccess, signInWithAppleToken, t]);
+  }, [busy, inviteCode, onCredential, onError, onSuccess, signInWithAppleToken, t]);
 
   if (!enabled) return null;
 

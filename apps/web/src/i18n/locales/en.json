@@ -120,6 +120,7 @@
       }
     },
     "game": {
+      "store_release": { "title": "Now on {{store}}", "body": "{{title}} is available now." },
       "new_version": {
         "title": "A game you follow was updated",
         "body": "“{{title}}” has a new version."
@@ -2249,6 +2250,29 @@
     "empty": "No personal access tokens yet.",
     "revoke": "Revoke",
     "revokeError": "We couldn't revoke that token. Try again in a moment."
+  },
+  "release": {
+    "manage": "We’ll let you know once. To cancel, return to the bell next to this store.",
+    "signIn": "Continue with Google or Apple to set a one-time release alert. You don’t need beta access.",
+    "choose": "How should we tell you when the game launches in this store?",
+    "email": "Email with a link to the game",
+    "desktop": "Notification on this device",
+    "confirm": "Notify me",
+    "cancel": "Turn off",
+    "close": "Close",
+    "back": "Cancel",
+    "saving": "Saving…",
+    "loading": "Checking your alert…",
+    "preview": "This is a preview. Release alerts will be available on the public game page.",
+    "saved": "You’re on the list. We’ll notify you once when the game launches in this store.",
+    "active": "Your release alert for this store is already on.",
+    "emailOnly": "Email alert saved. Notifications are unavailable on this device.",
+    "removed": "Release alert turned off.",
+    "error": "We couldn’t confirm your alert. Close this window and try again.",
+    "authError": "We couldn’t verify your identity. Please try again.",
+    "pushError": "Couldn’t enable notifications on this device.",
+    "unavailable": "No notification options available. Check your browser settings or use an account with a verified email.",
+    "counts": "Waiting for release"
   },
   "gamePage": {
     "loading": "Loading the game page…",

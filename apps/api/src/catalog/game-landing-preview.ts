@@ -5,8 +5,10 @@ import {
   gameLandingProblem,
   withGameLandingBootstrap,
   type GameLandingStatus,
+  upcomingStores,
 } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
+import { releaseKey } from '../store/slices/release-alerts.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
 import { GAMES_PATH_SEGMENT } from '../platform/game-page-segment.js';
 import type { Store } from '../platform/store.js';
@@ -66,6 +68,13 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
         ? `/${GAMES_PATH_SEGMENT}/${slug}`
         : `/${encodeURIComponent(handle)}/${slug}`;
     const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
+    const markets = upcomingStores(slug);
+    if (allowed && markets.length)
+      status.releaseCounts = Object.fromEntries(
+        await Promise.all(
+          markets.map(async (market) => [market, await store.releaseAlerts.count(releaseKey({ slug, store: market }))]),
+        ),
+      );
     return reply.header('cache-control', 'private, no-store').send(status);
   });
 

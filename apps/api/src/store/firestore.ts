@@ -1,3 +1,4 @@
+import { ReleaseAlerts } from './slices/release-alerts.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
 import { FirestoreShelfStore } from './slices/shelf.js';
@@ -108,6 +109,7 @@ import { createGuardedFirestore, FieldValue, Firestore, type GuardedFirestore } 
 export class FirestoreStore extends PlayJournalFacade implements Store {
   readonly gameTrash: FirestoreGameTrash;
   private db: GuardedFirestore;
+  readonly releaseAlerts: ReleaseAlerts;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
   listTelemetryEventsAcross?: TelemetryStore['listTelemetryEventsAcross'];
@@ -153,6 +155,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     super();
     this.db = createGuardedFirestore(db ?? new Firestore());
     this.gameTrash = new FirestoreGameTrash(this.db);
+    this.releaseAlerts = new ReleaseAlerts(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
     this.discoveryJournalStore = discoveryJournalStoreFor();
@@ -223,6 +226,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: every access writer reads it transactionally and refuses after this.
     await this.gameAccessStore.beginAccountErasure(uid, at);
+    await this.releaseAlerts.erase(uid);
     // Uncached: another instance's cache can hold a pre-rotation code for 30s.
     const userSnap = await this.db.collection('users').doc(uid).get();
     const user = userSnap.exists ? (userSnap.data() as User) : null;
@@ -1239,6 +1243,9 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     return this.notificationsStore.savePushSubscription(uid, subscription);
   }
 
+  async hasPushSubscription(uid: string, endpoint: string): Promise<boolean> {
+    return this.notificationsStore.hasPushSubscription(uid, endpoint);
+  }
   async listPushSubscriptions(uid: string): Promise<PushSubscriptionRecord[]> {
     return this.notificationsStore.listPushSubscriptions(uid);
   }

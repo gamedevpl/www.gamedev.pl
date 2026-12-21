@@ -314,8 +314,10 @@ export function GamePage({
       {landingSrc ? (
         <GameLanding
           key={landingSrc}
+          slug={slug}
           title={entry.title}
           src={landingSrc}
+          storeUrls={preview ? undefined : page.landing?.storeUrls}
           favicon={preview ? undefined : page.landing?.favicon}
           studioHref={isOwner ? studioHref : null}
           preview={preview}
