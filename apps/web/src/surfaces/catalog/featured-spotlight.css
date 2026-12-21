@@ -1,0 +1,414 @@
+/* Die-cut angled stickers, staggered 3-card hero collage, and mascot cameo. */
+
+.featured-sticker {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 2px solid #070b0f;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #070b0f;
+  pointer-events: none;
+}
+
+.featured-sticker--genre {
+  top: 22px;
+  left: -10px;
+  background: #ffd54a;
+  color: #091015;
+  transform: rotate(-4deg);
+}
+
+.featured-sticker--promise {
+  top: 16px;
+  right: -10px;
+  background: var(--turquoise);
+  color: #06211a;
+  transform: rotate(3.5deg);
+}
+
+.featured-sticker--coral {
+  top: -10px;
+  right: -8px;
+  background: #ff6b81;
+  color: #12080c;
+  transform: rotate(5deg);
+}
+
+.featured-sticker--party {
+  top: -10px;
+  right: -6px;
+  background: var(--turquoise);
+  color: #06211a;
+  transform: rotate(4deg);
+}
+
+.featured-game-preview-toggle {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(6, 10, 14, 0.68);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.featured-game-preview-toggle:hover,
+.featured-game-preview-toggle:focus-visible {
+  border-color: var(--turquoise);
+  color: var(--turquoise);
+  background: rgba(6, 10, 14, 0.92);
+}
+
+.featured-game-preview-toggle.is-playing {
+  bottom: 16px;
+  right: 18px;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: 34px;
+  height: 34px;
+  background: rgba(6, 10, 14, 0.68);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.featured-game-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.featured-game-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 228, 172, 0.16);
+  border: 1px solid rgba(0, 228, 172, 0.4);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--turquoise);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.featured-game-new {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #07201a;
+  background: var(--turquoise);
+}
+
+.featured-stage-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+
+.featured-stage-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  cursor: pointer;
+  transition:
+    width 0.18s ease,
+    background 0.18s ease;
+}
+
+.featured-stage-dot.is-active {
+  width: 22px;
+  background: var(--turquoise);
+}
+
+/* Staggered right-side 3-card hero collage with peeking mascot and tilted card. */
+.featured-collage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.featured-collage-top-wrap {
+  position: relative;
+  flex: 1.05 1 0;
+  display: flex;
+}
+
+.featured-collage-mascot {
+  position: absolute;
+  top: -28px;
+  right: 12px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: flex-start;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+
+.featured-collage-bang {
+  margin-right: -4px;
+  margin-top: -2px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f5fbf8;
+  border: 2px solid #070b0f;
+  color: #009973;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.1;
+  box-shadow: 2px 2px 0 #070b0f;
+}
+
+.featured-collage-bottom {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.featured-collage-slot {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+
+/* Creative irregularity: inner bottom card tilts slightly and overlaps hero edge. */
+.featured-collage-slot.is-tilted {
+  z-index: 4;
+  transform: rotate(-2.2deg) translate(-12px, -4px);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.featured-collage-slot.is-tilted:hover,
+.featured-collage-slot.is-tilted:focus-within {
+  transform: rotate(0deg) translate(-6px, -6px);
+}
+
+.featured-collage-card {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 185px;
+  padding: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0c1218;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.featured-collage-card:hover,
+.featured-collage-card:focus-visible {
+  border-color: var(--turquoise);
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(0, 228, 172, 0.35);
+  outline: none;
+}
+
+.featured-collage-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.featured-collage-card:hover img {
+  transform: scale(1.06);
+}
+
+.featured-collage-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(0deg, rgba(6, 10, 15, 0.92) 0%, rgba(6, 10, 15, 0.38) 46%, rgba(6, 10, 15, 0) 80%);
+}
+
+.featured-collage-copy {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  right: 48px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.featured-collage-genre {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(226, 236, 245, 0.78);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.featured-collage-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.015em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.featured-collage-play {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(6, 10, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.featured-collage-card:hover .featured-collage-play {
+  background: var(--turquoise);
+  border-color: var(--turquoise);
+  color: #06211a;
+}
+
+@media (max-width: 1024px) {
+  .featured-collage {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-top: 12px;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .featured-collage-top-wrap,
+  .featured-collage-slot {
+    flex: 0 0 240px;
+  }
+
+  .featured-collage-bottom {
+    display: flex;
+    gap: 12px;
+  }
+
+  .featured-collage-slot.is-tilted,
+  .featured-collage-slot.is-tilted:hover {
+    transform: none;
+  }
+
+  .featured-collage-card {
+    min-height: 136px;
+  }
+
+  .featured-collage-mascot {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .featured-sticker--genre {
+    top: 10px;
+    left: 10px;
+    transform: none;
+    font-size: 0.64rem;
+    padding: 3px 8px;
+  }
+
+  .featured-sticker--promise {
+    top: 10px;
+    right: 10px;
+    transform: none;
+    font-size: 0.64rem;
+    padding: 3px 8px;
+  }
+
+  .featured-sticker--coral,
+  .featured-sticker--party {
+    top: 8px;
+    left: 8px;
+    right: auto;
+    transform: none;
+    font-size: 0.6rem;
+    padding: 3px 7px;
+  }
+
+  .featured-collage {
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .featured-collage-top-wrap,
+  .featured-collage-slot {
+    flex: 0 0 188px;
+  }
+
+  .featured-collage-card {
+    min-height: 112px;
+    border-radius: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-collage-slot.is-tilted,
+  .featured-collage-card,
+  .featured-collage-card img {
+    transition: none;
+    transform: none;
+  }
+}

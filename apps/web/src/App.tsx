@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useEffect, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCatalogData } from './useCatalogData.js';
 import { NavHeader } from './NavHeader.js';
-import { HeroPromptSection } from './HeroPromptSection.js';
+import { HomeCreatorSection } from './HomeCreatorSection.js';
 import { BawidevBreach } from './BawidevBreach.js';
 import { ArcadeCatalog } from './surfaces/catalog/ArcadeCatalog.js';
+import { pickNextGames } from './surfaces/catalog/nextGames.js';
 import { UnpublishedPlayView } from './UnpublishedPlayView.js';
 import { CreatorQA } from './CreatorQA.js';
 import { resolveCreateInitialPrompt } from './createInitialPrompt.js';
@@ -39,6 +40,7 @@ import { resolveDocumentTitle } from './pageTitle.js';
 import { useDocumentTitle } from './useDocumentTitle.js';
 import { useActiveBuildCount } from './activeBuilds.js';
 import { getSavedSpecs, type SavedSpec } from './mySpecs.js';
+import { getRecentPlays } from './recentPlays.js';
 import { useAuth } from './AuthContext.js';
 import { AuthModal } from './AuthModal.js';
 import { BottomCta } from './BottomCta.js';
@@ -48,6 +50,8 @@ import { AppLoadingScreen } from './AppLoadingScreen.js';
 import { GamePageLoading } from './GamePageLoading.js';
 import { ControllerView } from './surfaces/party/ControllerView.js';
 import { navigateToOAuthReturn, parseOAuthReturnParam } from './oauthRedirect.js';
+import type { CatalogEntry } from './catalog.js';
+import type { PlayVia } from './visitTelemetry.js';
 
 // Deferred: an anonymous player playing a published game never has to pay for the
 // weight of the studio (and everything it drags in — the code
@@ -71,11 +75,8 @@ export function App() {
   const [recommendationsRefreshKey, setRecommendationsRefreshKey] = useState(0);
   // Set by Studio's retry-concept flow; scrolled once home renders it.
   const [pendingScrollTarget, setPendingScrollTarget] = useState<string | null>(null);
-  // Idea loaded into the hero prompt by "try this again" on a failed/abandoned build.
-  // A failed build usually needs an edit before it is worth another submission, so
-  // this prefills rather than resubmitting.
   const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
-  // /party's Build-a-game seed — a ref, read by exactly one mount.
+  const [lastExitedGame, setLastExitedGame] = useState<CatalogEntry | null>(null);
   const partySeedRef = useRef<string | null>(null);
   // Consumed by the render above; gone before any second read reaches it.
   useEffect(() => {
@@ -219,22 +220,16 @@ export function App() {
 
   useDocumentTitle(documentTitle);
 
-  // Drop the previous creator's display name as soon as the handle in the URL changes,
-  // so the tab title falls back to the handle until the next profile loads.
   const creatorRouteHandle = route.view === 'creator' ? route.handle : null;
   useEffect(() => {
     setCreatorName(null);
   }, [creatorRouteHandle]);
 
-  // Same for the game page: title falls back to the humanized slug between games.
   const gameRouteSlug = route.view === 'game' ? route.slug : null;
   useEffect(() => {
     setGameTitle(null);
   }, [gameRouteSlug]);
 
-  // Menu navigation is scroll-to-section, but the sections only exist on the home
-  // route — from a status page we have to go home first and scroll once the target
-  // has mounted (the Games gallery may still be loading).
   useEffect(() => {
     if (!pendingScrollTarget || route.view !== 'home') return;
 
@@ -244,7 +239,6 @@ export function App() {
       if (element) {
         element.scrollIntoView?.({ behavior: 'smooth' });
       }
-      // Give a still-loading section a moment to appear, then stop either way.
       if (element || (attempts += 1) > 20) {
         window.clearInterval(timer);
         setPendingScrollTarget(null);
@@ -254,8 +248,7 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [pendingScrollTarget, route.view]);
 
-  // MCP OAuth: `/oauth/authorize` redirects here when the browser has no session.
-  // After sign-in, resume the authorize URL so the agent gets its PKCE code.
+  // MCP OAuth: resume /oauth/authorize after sign-in.
   useEffect(() => {
     if (authLoading) return;
     const oauthReturn = parseOAuthReturnParam(window.location.search);
@@ -267,17 +260,12 @@ export function App() {
     navigateToOAuthReturn(oauthReturn, window.location);
   }, [authLoading, user]);
 
-  // Unpublished `/play/<slug>` uses UnpublishedPlayView's own theater (not `stageContent`),
-  // so hide Up the same way — Close / the error home link own escape there.
-  // Only after the catalog is ready: a catalog *error* must keep GameDetailPage's
-  // retry UI, not look like a missing draft.
   const playCatalogGame =
     route.view === 'play' ? (playableEntries.find((game) => game.slug === route.slug) ?? null) : null;
   const unpublishedPlayTheater =
     route.view === 'play' && catalogStatus === 'ready' && !playCatalogGame && !unlistedLoading;
 
-  // Header Up chevron — Android-style parent path, never history.back(). Hidden
-  // while a theater owns the viewport (`stageContent`, unpublished play, studio playtest).
+  // Header Up chevron — Android-style parent path, never history.back().
   const headerUp = useMemo(() => {
     if (stageContent || unpublishedPlayTheater) return null;
     const target = navUpTarget(route);
@@ -298,27 +286,41 @@ export function App() {
     onUp: navigate,
   };
 
+  const handlePlayCatalogGame = (game: CatalogEntry, via?: PlayVia) => {
+    setLastExitedGame(null);
+    handlePlayGame(game, via);
+  };
+
+  const handleExitCatalogWithLoop = () => {
+    if (stageContent?.type === 'catalog') setLastExitedGame(stageContent.game);
+    handleExitCatalogTheater();
+  };
+
+  const theaterNextGames = useMemo(
+    () =>
+      stageContent?.type === 'catalog' ? pickNextGames(stageContent.game, playableEntries, getRecentPlays(), 4) : [],
+    [stageContent, playableEntries],
+  );
+
   // Rendered from every branch that can open it, so a game-page Play covers the page.
   const stageOverlay = (
     <StageOverlay
       stageContent={stageContent}
-      onExitCatalogTheater={handleExitCatalogTheater}
+      nextGames={theaterNextGames}
+      onPlayNext={handlePlayCatalogGame}
+      onExitCatalogTheater={handleExitCatalogWithLoop}
       onExitPartyTheater={handleExitPartyTheater}
       showBetaWelcome={Boolean(showBetaWelcome && user)}
       onDismissBetaWelcome={dismissBetaWelcome}
     />
   );
 
-  // A phone that scanned a lobby QR is anonymous by design: it has no session and
-  // never will, so the controller route is checked BEFORE the auth gates. It is
-  // useless without a valid room token, which only an allowlisted host can mint.
+  // Controller route is anonymous by design (QR scan).
   if (route.view === 'join') {
     return <ControllerView code={route.code} token={route.token} />;
   }
 
-  // Dedicated external-embed route: account-free by construction (zero login UI,
-  // zero nav chrome), framed via CSP `frame-ancestors *`. The API still decides
-  // which slugs are publicly playable vs 401 behind closed beta.
+  // Dedicated external-embed route: account-free, zero nav chrome.
   if (route.view === 'embed') {
     return <EmbeddedPlayView slug={route.slug} onTitle={setUnpublishedPlayTitle} />;
   }
@@ -327,10 +329,7 @@ export function App() {
     return <FramedPlayInterstitial slug={route.slug} />;
   }
 
-  // Ahead of both the loading screen and the beta gate on purpose. The privacy policy
-  // has to be readable by someone who has not signed in and is deciding whether to —
-  // that decision is the moment of collection GDPR art. 13 is about, and the terms
-  // are what they would be agreeing to. A legal page behind a login is not published.
+  // Legal stays readable before sign-in (GDPR art. 13).
   if (route.view === 'legal') {
     return (
       <div className="app app--legal">
@@ -397,11 +396,12 @@ export function App() {
             handle={route.handle}
             slug={route.slug}
             onNavigate={navigate}
-            onPlay={handlePlayGame}
+            onPlay={handlePlayCatalogGame}
             onPlayTogether={handlePlayTogether}
             onCanonicalPath={(path) => navigate(path, { replace: true })}
             onGameLoaded={setGameTitle}
             pauseLandingUpdates={Boolean(stageContent || isAuthModalOpen)}
+            catalogEntries={catalogEntries}
           />
         </main>
         {stageOverlay}
@@ -412,9 +412,7 @@ export function App() {
     );
   }
 
-  // The proposer's tracker. Behind the ordinary chrome rather than the open-chrome
-  // posture legal and contact take: this is signed-in territory, and the API answers 401
-  // to anyone else, so there is nothing to show a visitor who is not.
+  // Signed-in proposer tracker.
   if (route.view === 'proposals') {
     return (
       <div className="app app--proposals">
@@ -427,8 +425,6 @@ export function App() {
     );
   }
 
-  // Same early exit as legal: a typo'd URL should not bounce anonymous visitors into
-  // the closed-beta splash (or the home catalog) and pretend the path was valid.
   if (route.view === 'notFound') {
     return (
       <div className="app app--not-found">
@@ -453,14 +449,12 @@ export function App() {
     );
   }
 
-  // Closed beta: no session → branded splash (sign-in + waitlist). The shell still loads so
-  // the Google button can appear; every data route is walled on the API side.
+  // Closed beta: anonymous visitors see splash; allowlisted play stays open.
   if (publicPlayAllowed && route.view === 'play') {
     return <PublicPlayView slug={route.slug} onExit={exitOverlay} />;
   }
 
   if (privateBeta && !user) {
-    // The API lets unlisted links past the wall; others 401 back here.
     if (route.view === 'play') {
       return <PublicPlayView slug={route.slug} onExit={exitOverlay} unauthorizedFallback={<ClosedBetaSplash />} />;
     }
@@ -566,28 +560,14 @@ export function App() {
                     catalogStatus={catalogStatus}
                     catalogError={catalogError}
                     catalogEntries={catalogEntries}
-                    onPlayGame={handlePlayGame}
+                    onPlayGame={handlePlayCatalogGame}
                     onPlayTogether={(game, via) => void handlePlayTogether(game, via)}
                     onRetryCatalog={handleRetryCatalog}
                     onCreateCustom={handlePartyCreateNav}
                     partyError={partyError}
                   />
                 ) : (
-                  <div id="hero-prompt">
-                    <BawidevBreach onOpen={navigate} paused={Boolean(stageContent || pendingSpec || isAuthModalOpen)} />
-                    <HeroPromptSection
-                      key={retryPrompt ?? 'blank'}
-                      initialPrompt={retryPrompt ?? ''}
-                      catalogEntries={catalogEntries}
-                      onPlayGame={handlePlayGame}
-                      submissionStatus={submissionStatus}
-                      submissionError={submissionError}
-                      onSubmitSpec={(concept, referenceImages) =>
-                        void handleSubmitSpec(concept, undefined, referenceImages)
-                      }
-                      onPlatformBuilderAvailability={setPlatformBuilderAvailability}
-                    />
-                  </div>
+                  <BawidevBreach onOpen={navigate} paused={Boolean(stageContent || pendingSpec || isAuthModalOpen)} />
                 )}
 
                 {/* Gated on the pending spec, same as before /create existed; portals itself. */}
@@ -616,25 +596,39 @@ export function App() {
 
                 {partyError && route.view !== 'party' && <p className="error party-error">{partyError}</p>}
 
-                {/* The gallery is home content; game pages have their own compact surface. */}
                 {route.view === 'home' && (
                   <ArcadeCatalog
                     catalogStatus={catalogStatus}
                     catalogError={catalogError}
                     catalogEntries={catalogEntries}
-                    onPlayGame={handlePlayGame}
+                    onPlayGame={handlePlayCatalogGame}
                     onPlayTogether={(game, via) => void handlePlayTogether(game, via)}
                     onRetryCatalog={handleRetryCatalog}
                     recommendationsRefreshKey={recommendationsRefreshKey}
                     creatorGamesRefreshKey={myGamesRefreshKey}
                     activeBuildCount={activeBuildCount}
+                    lastExitedGame={lastExitedGame}
+                    onDismissPostPlay={() => setLastExitedGame(null)}
+                    onNavigate={navigate}
                   />
                 )}
 
-                {/* Both pages' real content can run shorter than the viewport, leaving a
-                bare gap above the sticky footer — fill it with a reason to scroll back up.
-                Gated on the catalog on both: /create's showcase rail is catalog data too. */}
-                {(route.view === 'home' || route.view === 'create') && catalogStatus === 'ready' && <BottomCta />}
+                {route.view === 'home' && (catalogStatus === 'ready' || retryPrompt !== null) && (
+                  <HomeCreatorSection
+                    retryKey={retryPrompt ?? 'blank'}
+                    initialPrompt={retryPrompt ?? ''}
+                    catalogEntries={catalogEntries}
+                    onPlayGame={handlePlayCatalogGame}
+                    submissionStatus={submissionStatus}
+                    submissionError={submissionError}
+                    onSubmitSpec={(concept, referenceImages) =>
+                      void handleSubmitSpec(concept, undefined, referenceImages)
+                    }
+                    onPlatformBuilderAvailability={setPlatformBuilderAvailability}
+                    onNavigate={navigate}
+                  />
+                )}
+                {route.view === 'create' && catalogStatus === 'ready' && <BottomCta />}
               </>
             )}
           </Suspense>

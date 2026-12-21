@@ -1,26 +1,24 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import './catalog-toolbar.css';
 import './catalog.css';
 import { useAuth } from '../../AuthContext.js';
 import { type CatalogEntry } from '../../catalog.js';
 import { CatalogCard } from './CatalogCard.js';
-import { similarCatalogEntries } from './catalogSimilarity.js';
 import { buildCatalogPageTokens } from './catalogPagination.js';
 import { catalogSortNeedsSignals } from './catalogSort.js';
-import { RAIL_CARD_LIMIT } from './CatalogRail.js';
 import { ArcadeCategoryShelves } from './ArcadeCategoryShelves.js';
 import { ArcadeCuratedRails } from './ArcadeCuratedRails.js';
 import { ArcadeToolbar } from './ArcadeToolbar.js';
 import { MascotMoment } from '../../Mascot.js';
 import { PixelIcon } from '../../PixelIcon.js';
-import { getRecentPlays } from '../../recentPlays.js';
 import { watchCatalogScrollIdle } from './catalogScrollIdle.js';
 import { useCatalogBrowsing } from './useCatalogBrowsing.js';
 import { useCatalogOrdering } from './useCatalogOrdering.js';
 import { useCatalogSortAndFilters } from './useCatalogSortAndFilters.js';
 import { useCatalogSortSignals } from './useCatalogSortSignals.js';
 import { useCreatorShelf } from './useCreatorShelf.js';
+import { useCuratedCatalogLists } from './useCuratedCatalogLists.js';
 import { useFeaturedPool } from './useFeaturedPool.js';
 import type { PlayVia } from '../../visitTelemetry.js';
 
@@ -37,6 +35,9 @@ type ArcadeCatalogProps = {
   creatorGamesRefreshKey?: number;
   // Builds in flight; a change re-reads the shelf.
   activeBuildCount?: number;
+  lastExitedGame?: CatalogEntry | null;
+  onDismissPostPlay?: () => void;
+  onNavigate?: (path: string) => void;
 };
 
 export function ArcadeCatalog({
@@ -49,6 +50,9 @@ export function ArcadeCatalog({
   recommendationsRefreshKey = 0,
   creatorGamesRefreshKey = 0,
   activeBuildCount = 0,
+  lastExitedGame = null,
+  onDismissPostPlay,
+  onNavigate,
 }: ArcadeCatalogProps) {
   const { t, i18n } = useTranslation();
   const { user, loading: authLoading } = useAuth();
@@ -74,7 +78,8 @@ export function ArcadeCatalog({
   const showControls = hasCatalog;
   const yourGamesOnly = canFilterYourGames && filters.has('your_games');
   const notPlayedOnly = filters.has('not_played');
-  const filtersActive = yourGamesOnly || notPlayedOnly;
+  const mobileOnly = filters.has('mobile');
+  const filtersActive = yourGamesOnly || notPlayedOnly || mobileOnly;
 
   const awaitingSignals =
     catalogStatus === 'ready' && catalogEntries.length > 0 && catalogSortNeedsSignals(sortMode) && !signalsReady;
@@ -108,60 +113,23 @@ export function ArcadeCatalog({
     changeBrowsePage,
   } = useCatalogBrowsing({ displayedEntries, userOrderKey });
 
-  // Curated surfaces above the grid, gated on layoutReady like the grid.
-
-  const flagshipEntries = useMemo(() => {
-    const bySlug = new Map(catalogEntries.map((entry) => [entry.slug, entry]));
-    // Order preserved; an unpublished slug is silently dropped.
-    return featuredPool.flatMap((slug) => {
-      const entry = bySlug.get(slug);
-      return entry ? [entry] : [];
-    });
-  }, [catalogEntries, featuredPool]);
-
-  // Rotates daily, never two variants; falls back to top recommended.
-  const featuredEntry = useMemo(() => {
-    if (flagshipEntries.length > 0) {
-      const dayIndex = Math.floor(Date.now() / 86_400_000) % flagshipEntries.length;
-      return flagshipEntries[dayIndex];
-    }
-    return desiredOrder[0] ?? null;
-  }, [flagshipEntries, desiredOrder]);
-
-  const startHereEntries = useMemo(
-    () => flagshipEntries.filter((entry) => entry.slug !== featuredEntry?.slug).slice(0, RAIL_CARD_LIMIT),
-    [flagshipEntries, featuredEntry],
-  );
-
-  const featuredMoreLikeThis = useMemo(
-    () => (featuredEntry ? similarCatalogEntries(featuredEntry, desiredOrder) : []),
-    [featuredEntry, desiredOrder],
-  );
-
-  // Not memoized — recomputes every render, cheap and always fresh.
-  const continuePlayingBySlug = new Map(catalogEntries.map((entry) => [entry.slug, entry]));
-  const continuePlayingEntries = getRecentPlays()
-    .flatMap((slug) => {
-      const entry = continuePlayingBySlug.get(slug);
-      return entry ? [entry] : [];
-    })
-    .slice(0, RAIL_CARD_LIMIT);
-
-  const partyEntries = useMemo(
-    () => catalogEntries.filter((entry) => entry.multiplayer).slice(0, RAIL_CARD_LIMIT),
-    [catalogEntries],
-  );
-
-  // No recency window; "this week" reads empty on a thin catalog.
-  const recentlyAddedEntries = useMemo(() => {
-    const bySlug = new Map(catalogEntries.map((entry) => [entry.slug, entry]));
-    return signals.newest
-      .flatMap((slug) => {
-        const entry = bySlug.get(slug);
-        return entry ? [entry] : [];
-      })
-      .slice(0, RAIL_CARD_LIMIT);
-  }, [catalogEntries, signals.newest]);
+  const {
+    featuredEntry,
+    spotlightEntries,
+    bentoSelection,
+    featuredMoreLikeThis,
+    startHereEntries,
+    continuePlayingEntries,
+    partyEntries,
+    recentlyAddedEntries,
+    postPlayNextGames,
+  } = useCuratedCatalogLists({
+    catalogEntries,
+    featuredPool,
+    desiredOrder,
+    newestSlugs: signals.newest,
+    lastExitedGame,
+  });
 
   // Also wait for the pool, or the rail shifts after it loads.
   const showCurated = layoutReady && hasCatalog && featuredPoolReady;
@@ -184,23 +152,37 @@ export function ArcadeCatalog({
       {showCurated && (
         <ArcadeCuratedRails
           featuredEntry={featuredEntry}
+          spotlightEntries={spotlightEntries}
+          bentoSelection={bentoSelection}
           featuredMoreLikeThis={featuredMoreLikeThis}
+          allEntries={desiredOrder}
+          shelfCategories={shelfCategories}
+          onJumpToAll={jumpToAll}
+          onScrollToShelf={scrollToShelf}
           startHereEntries={startHereEntries}
           continuePlayingEntries={continuePlayingEntries}
           partyEntries={partyEntries}
           recentlyAddedEntries={recentlyAddedEntries}
+          lastExitedGame={lastExitedGame}
+          postPlayNextGames={postPlayNextGames}
+          onDismissPostPlay={onDismissPostPlay}
+          mobileOnly={mobileOnly}
+          onToggleMobile={() => toggleFilter('mobile')}
+          statsMap={signals.stats}
+          newThisWeek={signals.newThisWeek}
           onPlayGame={onPlayGame}
           onPlayTogether={onPlayTogether}
+          onNavigate={onNavigate}
         />
       )}
       {showCurated && shelfCategories.length > 0 && (
         <ArcadeCategoryShelves
           shelfCategories={shelfCategories}
-          onJumpToAll={jumpToAll}
-          onScrollToShelf={scrollToShelf}
           onSeeAll={seeAllInCategory}
           onPlayGame={onPlayGame}
           onPlayTogether={onPlayTogether}
+          statsMap={signals.stats}
+          newThisWeek={signals.newThisWeek}
         />
       )}
       <section id="arcade" className={`arcade-section${catalogPending ? ' is-pending' : ''}`}>
@@ -213,6 +195,7 @@ export function ArcadeCatalog({
               canFilterYourGames={canFilterYourGames}
               yourGamesOnly={yourGamesOnly}
               notPlayedOnly={notPlayedOnly}
+              mobileOnly={mobileOnly}
               onToggleFilter={toggleFilter}
               sortMode={sortMode}
               sortMenuOpen={sortMenuOpen}
@@ -278,6 +261,8 @@ export function ArcadeCatalog({
                   key={entry.slug}
                   entry={entry}
                   isYours={mySlugs.has(entry.slug)}
+                  stats={signals.stats?.get(entry.slug)}
+                  isNewThisWeek={signals.newThisWeek?.has(entry.slug)}
                   onPlayGame={(game) => onPlayGame(game, 'grid')}
                   onPlayTogether={(game) => onPlayTogether(game, 'grid')}
                 />

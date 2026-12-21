@@ -146,14 +146,18 @@ export function renderShareMeta({ entry, origin, publisher = null, landing }: Sh
   return { title, tags: metaTags.join('\n    ') };
 }
 
-// Replaces the shell title with the game's, then adds tags.
+// Strips default home meta so game pages avoid duplicate tags.
+const DEFAULT_SHARE_META = /\s*<meta\b[^>]*\b(?:name="(?:description|twitter:[^"]+)"|property="og:[^"]+")[^>]*\/?>/gi;
+
+// Replaces the shell title and default meta with the game's.
 export function injectShareMeta(indexHtml: string, meta: { title: string; tags: string }): string {
+  const cleaned = indexHtml.replace(DEFAULT_SHARE_META, '');
   const block = `<title>${escapeHtml(meta.title)}</title>\n    ${meta.tags}`;
-  if (/<title>[\s\S]*?<\/title>/.test(indexHtml)) {
-    return indexHtml.replace(/<title>[\s\S]*?<\/title>/, () => block);
+  if (/<title>[\s\S]*?<\/title>/.test(cleaned)) {
+    return cleaned.replace(/<title>[\s\S]*?<\/title>/, () => block);
   }
-  if (indexHtml.includes('</head>')) return indexHtml.replace('</head>', () => `${block}\n  </head>`);
-  return indexHtml;
+  if (cleaned.includes('</head>')) return cleaned.replace('</head>', () => `${block}\n  </head>`);
+  return cleaned;
 }
 
 export interface SharePreviewShellOptions {

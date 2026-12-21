@@ -5,13 +5,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from './i18n/index.js';
 
-/**
- * The widget's whole job is: show the up-count to anyone, and only let a signed-in
- * caller change it. Signed-out clicks open the sign-in modal rather than looking
- * greyed-out-and-broken. Clicking an already-cast up vote un-votes it, and a vote
- * action never blanks the count that was already on screen.
- */
-
 const authState = vi.hoisted(() => ({ user: null as { uid: string } | null }));
 vi.mock('./AuthContext', () => ({
   useAuth: () => ({ ...authState, signInWithGoogleToken: vi.fn(), logout: vi.fn() }),
@@ -65,6 +58,13 @@ describe('VoteWidget', () => {
     await draw();
     expect(container.textContent).toContain('4');
     expect(container.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it('hides the numeric counter when likes are below the honest display floor', async () => {
+    votesApi.fetchVotes.mockResolvedValue({ up: 0, down: 0, mine: null });
+    await draw();
+    expect(container.querySelector('.vote-count')).toBeNull();
+    expect(container.textContent?.trim()).toBe('');
   });
 
   it('shows the real count to a signed-out visitor and opens sign-in on click', async () => {

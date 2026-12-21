@@ -4,6 +4,7 @@ import type { CatalogLinks, GamePublisherIdentity } from '@gamedevpl/contract';
 import {
   gamePageHandle,
   isPlatformAuthor,
+  type CatalogEntry,
   type CatalogOrientation,
   type CatalogTouch,
   type PublishedGame,
@@ -24,6 +25,8 @@ import { PlayerFeedbackWidget } from './PlayerFeedbackWidget.js';
 import { PlayerGameReport } from './PlayerGameReport.js';
 import { ProposeChangeWidget } from './ProposeChangeWidget.js';
 import { ShareGameButton } from './ShareGameButton.js';
+import { TheaterNextAction, TheaterUpNext } from './TheaterUpNext.js';
+import { TheaterRotatePrompt } from './TheaterRotatePrompt.js';
 import { VoteWidget } from './VoteWidget.js';
 import { postGameHostMessage, useGamePlayer } from './gamePlayer.js';
 import { gameSocialLinks } from './gameVideos.js';
@@ -115,10 +118,10 @@ type GameTheaterProps = {
    * never fetched. This still covers a game whose document reports nothing.
    */
   controls?: string;
-  /** Catalog touch support; `none` adds the keyboard-only line to the panel. */
   touch?: CatalogTouch | null;
-  // Which home page surface launched this play, if it did.
   via?: PlayVia;
+  nextGames?: CatalogEntry[];
+  onPlayNext?: (game: CatalogEntry, via?: PlayVia) => void;
 };
 
 // Long enough that the bar never reacts like a hover tooltip, short enough to clear
@@ -147,6 +150,8 @@ export function GameTheater({
   controls,
   touch = null,
   via,
+  nextGames = [],
+  onPlayNext,
 }: GameTheaterProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -171,9 +176,8 @@ export function GameTheater({
   const [chromeIdle, setChromeIdle] = useState(false);
   const [chromeFocused, setChromeFocused] = useState(false);
   const [chromeManuallyHidden, setChromeManuallyHidden] = useState(false);
-  // Per theater mount, not per visit: opening once in game A and once in game B is not
-  // a "card did not answer" signal. The theater remounts when the slug changes (`key`),
-  // so this resets with each published play without needing a game identity on the wire.
+  const [upNextOpen, setUpNextOpen] = useState(false);
+  const upNextOpenedAtRef = useRef(0);
   const howToOpenedOnceRef = useRef(false);
 
   // Playing is the one thing you do here without touching the screen for minutes at
@@ -184,27 +188,15 @@ export function GameTheater({
   const effectiveOrientation: CatalogOrientation = orientation !== 'any' ? orientation : (loadedOrientation ?? 'any');
   const rotateHint = useOrientationMismatch(effectiveOrientation);
 
-  // Callers routinely pass a fresh `onExit` closure on every render (and the status
-  // view re-renders every few seconds while a build polls). Keeping it in a ref lets
-  // the mount effect below stay mount-only: if it re-ran on each new identity it
-  // would yank focus off the game and back onto the chrome mid-play.
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
 
   const requestExit = useCallback(() => {
-    // While fullscreen, Escape is the browser's own "leave fullscreen" gesture —
-    // let it do just that and keep the game up. A second Escape then exits.
     if (document.fullscreenElement) return;
     onExitRef.current();
   }, []);
-  // A tap inside the sandboxed game never bubbles to the document — the bridge
-  // relays pointerdown so overlays like More can dismiss without covering the
-  // playfield (which would steal that first tap from the game).
   const dismissMore = useCallback(() => setMoreOpen(false), []);
 
-  // Escape while the How-to-play card is up must close the card, not throw the player
-  // out of the game. Overlay state is read through refs so these callbacks keep a
-  // stable identity and the listener below does not need re-binding on every toggle.
   const publisherCard = usePublisherCard(publisher, frameRef, dismissMore);
   const { closeIfOpen: closePublisherIfOpen } = publisherCard;
   const gameAuth = useGameAuthBridge(frameRef);
@@ -216,9 +208,11 @@ export function GameTheater({
   const moreOpenRef = useRef(moreOpen);
   moreOpenRef.current = moreOpen;
 
-  // Play input starts the hide clock but never brings faded chrome back.
   const notePlayerActivity = useCallback(() => {
     setPlayerEngaged(true);
+    if (Date.now() - upNextOpenedAtRef.current > 700) {
+      setUpNextOpen(false);
+    }
   }, []);
 
   const revealChrome = useCallback(() => {
@@ -227,12 +221,17 @@ export function GameTheater({
     setChromeIdle(false);
   }, []);
 
-  const notePlayerEnd = useCallback(() => {
-    // A terminal screen is another orientation moment: surface exit/feedback
-    // controls and keep them there until the next round begins with fresh input.
-    setPlayerEngaged(false);
-    if (!chromeManuallyHidden) setChromeIdle(false);
-  }, [chromeManuallyHidden]);
+  const notePlayerEnd = useCallback(
+    (outcome?: 'won' | 'lost' | 'quit') => {
+      setPlayerEngaged(false);
+      if (!chromeManuallyHidden) setChromeIdle(false);
+      if (outcome !== 'quit' && nextGames.length > 0 && onPlayNext) {
+        upNextOpenedAtRef.current = Date.now();
+        setUpNextOpen(true);
+      }
+    },
+    [chromeManuallyHidden, nextGames.length, onPlayNext],
+  );
 
   const hideChrome = useCallback(() => {
     setChromeManuallyHidden(true);
@@ -316,38 +315,12 @@ export function GameTheater({
   const hasControls =
     controlRows.length > 0 || Boolean(player.controls?.pad) || (player.controls?.padButtons.length ?? 0) > 0;
 
-  // Published slug only: drafts change save formats (persistent-world-plan P1).
   useGameSaveBridge(frameRef, reportSlug);
-
-  // Shared worlds, for the games that declare one (P2). Keyed on the published slug
-  // for the same reason and one more: a world is *shared*, so entries a draft wrote
-  // against a shape it is about to change would be visible to every other player as
-  // something the game can no longer render.
   useWorldBridge(frameRef, reportSlug);
-
-  // And who is walking that world right now (P2.5). Mounted beside the world bridge
-  // rather than inside it because the two answer different questions on different
-  // clocks: a world changes when somebody acts, a roster changes when somebody arrives
-  // or stops looking. A game that never asks for a roster costs this nothing.
   usePresenceBridge(frameRef, reportSlug);
-
-  // Authoritative real-time zones (P3). Published slug again, and here the reason is
-  // sharpest of the three: the host runs the *same* sim.ts the client predicts with, and
-  // a draft's sim is rebuilt commit by commit — a client predicting with rules the
-  // arbiter no longer has is a desync on the first tick.
   useZoneBridge(frameRef, reportSlug);
-
-  // Loudness mic for shout games (voice-on-phones Layer 0). Opaque sandboxed iframes
-  // cannot call getUserMedia; the theater header owns the gesture and relays levels.
-  // Quiet until createVoiceMeter posts voice:hello.
   const voiceMeter = useVoiceMeterBridge(frameRef);
-
-  // Device tilt for games that ask for it (games-repo camera-ar-platform Phase 0). Not
-  // keyed on a slug: it touches no API and reads nothing durable — the shell relays
-  // orientation readings into the frame, and the readings never leave the browser. On
-  // iOS the sensor needs a real gesture on our own chrome, hence the bar control below.
   const sensing = useSensingBridge(frameRef);
-
   useGamepadSpike(frameRef);
 
   // The game reports its own (localized) title over the bridge. Prefer it: on a
@@ -569,6 +542,16 @@ export function GameTheater({
       </button>
     ) : null;
 
+  const nextGamePrimary = nextGames[0] ?? null;
+  const handlePlayNext = useCallback(
+    (game: CatalogEntry, nextVia?: PlayVia) => {
+      setMoreOpen(false);
+      setUpNextOpen(false);
+      onPlayNext?.(game, nextVia);
+    },
+    [onPlayNext],
+  );
+
   const fullscreenControl = (className: string) =>
     canFullscreen ? (
       <button
@@ -638,8 +621,12 @@ export function GameTheater({
             {player.meta?.desc ? <span className="theater-desc">{player.meta.desc}</span> : meta}
           </div>
           <div className="game-theater-actions">
-            {/* Thumbs are first-class: the one signal people expect without hunting. */}
             {reportSlug ? <VoteWidget slug={reportSlug} /> : null}
+            <TheaterNextAction
+              nextGame={nextGamePrimary}
+              onPlayNext={onPlayNext ? handlePlayNext : undefined}
+              variant="bar"
+            />
             {/* iOS only: motion needs a permission that must be requested from a real
                 gesture on the shell's own chrome. Disappears once granted; on Android
                 and desktop it never appears at all. */}
@@ -739,6 +726,11 @@ export function GameTheater({
                   {micSwitchControl('theater-menu-item mic-menu')}
                   {soundControl('theater-menu-item theater-mobile-chrome')}
                   {fullscreenControl('theater-menu-item theater-mobile-chrome')}
+                  <TheaterNextAction
+                    nextGame={nextGamePrimary}
+                    onPlayNext={onPlayNext ? handlePlayNext : undefined}
+                    variant="menu"
+                  />
                   {reportSlug && (
                     <>
                       <div className="theater-menu-divider theater-mobile-chrome" role="separator" />
@@ -853,22 +845,15 @@ export function GameTheater({
               : null}
           </div>
         ) : null}
-        {/* A nudge, not a gate: the game stays playable and running underneath, and
-            the hint clears itself the moment the device is turned. */}
-        {rotateHint &&
-          (canFullscreen && canOrientationLock && !fullscreen ? (
-            <button type="button" className="theater-rotate-hint is-action" onClick={enterFullscreenAndLock}>
-              <PixelIcon name="expand" size={16} />
-              <span>{effectiveOrientation === 'landscape' ? t('player.lockLandscape') : t('player.lockPortrait')}</span>
-            </button>
-          ) : (
-            <div className="theater-rotate-hint" role="status">
-              <PixelIcon name="phone" size={20} />
-              <span>
-                {effectiveOrientation === 'landscape' ? t('player.rotateLandscape') : t('player.rotatePortrait')}
-              </span>
-            </div>
-          ))}
+        {upNextOpen && onPlayNext && nextGames.length > 0 ? (
+          <TheaterUpNext nextGames={nextGames} onPlayNext={handlePlayNext} onDismiss={() => setUpNextOpen(false)} />
+        ) : null}
+        <TheaterRotatePrompt
+          rotateHint={rotateHint}
+          effectiveOrientation={effectiveOrientation}
+          canLock={canFullscreen && canOrientationLock && !fullscreen}
+          onLock={enterFullscreenAndLock}
+        />
       </div>
       {/* After the iframe in DOM order + high z-index so it isn't buried under the
           game surface. Escape still exits fullscreen via the browser. */}

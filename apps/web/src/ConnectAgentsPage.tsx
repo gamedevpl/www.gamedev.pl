@@ -1,8 +1,10 @@
 import { ConnectAgentPlugins } from './ConnectAgentPlugins.js';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Mascot } from './Mascot.js';
 import { PixelIcon } from './PixelIcon.js';
 import { useCliSurfaceEnabled } from './useCliSurfaceEnabled.js';
+import './connect-page-ac.css';
 
 const MCP_PATH = '/api/mcp';
 const CLAUDE_PLUGIN = 'https://github.com/gamedevpl/www.gamedev.pl/tree/master/listings/mcp/claude-plugin';
@@ -29,13 +31,22 @@ export function ConnectAgentsPage({ onBack, onStudio }: { onBack: () => void; on
 
   return (
     <article className="connect-page">
-      <header className="contact-header">
-        <button type="button" className="secondary-btn contact-back" onClick={onBack}>
-          <PixelIcon name="close" size={12} /> {t('connectAgents.back')}
-        </button>
-        <h1 className="contact-title">{t('connectAgents.title')}</h1>
-        <p className="contact-intro">{t('connectAgents.intro')}</p>
-      </header>
+      <div className="connect-hero-shell">
+        <span className="connect-hero-sticker" aria-hidden="true">
+          MCP &amp; CLI
+        </span>
+        <span className="connect-hero-mascot" aria-hidden="true">
+          <span className="connect-hero-bang">!</span>
+          <Mascot emotion="happy" size={44} />
+        </span>
+        <header className="contact-header">
+          <button type="button" className="secondary-btn contact-back" onClick={onBack}>
+            <PixelIcon name="close" size={12} /> {t('connectAgents.back')}
+          </button>
+          <h1 className="contact-title">{t('connectAgents.title')}</h1>
+          <p className="contact-intro">{t('connectAgents.intro')}</p>
+        </header>
+      </div>
 
       <nav className="connect-jump" aria-label={t('connectAgents.jump')}>
         {cliOn && <a href="#plugins">{t('connectAgents.plugins.nav')}</a>}

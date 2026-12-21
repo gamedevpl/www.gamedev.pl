@@ -10,13 +10,20 @@ import { pickGamePageDescription } from './gamePageDescription.js';
 import { gameSocialLinks } from './gameVideos.js';
 import { EmbedCodeButton } from './EmbedCodeButton.js';
 import { GameLanding } from './GameLanding.js';
+import { GamePageLinksRow, GamePageMediaStage, GamePagePublisherSection } from './GamePageMediaStage.js';
 import { gameLandingPreviewSrc, gameLandingSrc } from './landingMessage.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { creatorPath, GAMES_PATH_SEGMENT, gamePath, playPath, studioPath } from './core/router.js';
 import { isPlayVia, type PlayVia } from './visitTelemetry.js';
 import { LiveLink } from './SpectatorLink.js';
+import { Mascot } from './Mascot.js';
+import { CatalogRail } from './surfaces/catalog/CatalogRail.js';
+import { inferInputModes, isMobilePlayable } from './surfaces/catalog/catalogCardMeta.js';
+import { localizeGenre } from './surfaces/catalog/catalogGenreLocale.js';
+import { pickNextGames } from './surfaces/catalog/nextGames.js';
 import { VoteWidget } from './VoteWidget.js';
+import './game-page-ac.css';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -42,6 +49,7 @@ export function GamePage({
   onGameLoaded,
   onPlay,
   onPlayTogether,
+  catalogEntries = [],
 }: {
   handle: string;
   slug: string;
@@ -51,6 +59,7 @@ export function GamePage({
   onGameLoaded?: (title: string) => void;
   onPlay?: (game: CatalogEntry, via?: PlayVia) => void;
   onPlayTogether?: (game: CatalogEntry, via?: PlayVia) => void;
+  catalogEntries?: CatalogEntry[];
 }) {
   const { t, i18n } = useTranslation();
   const { user, privateBeta, publicPlaySlugs } = useAuth();
@@ -164,148 +173,141 @@ export function GamePage({
   };
 
   const playTogether = () => onPlayTogether?.(entry, arrivalVia);
+  const similarGames = catalogEntries.length > 1 ? pickNextGames(entry, catalogEntries, [], 6) : [];
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const genreLabel = entry.genre ? localizeGenre(entry.genre, locale) : '';
+  const inputLabel = inferInputModes(entry)
+    .map((mode) => t(`catalog.input.${mode}`))
+    .join(' · ');
+  const mobilePlayable = isMobilePlayable(entry);
+  const ambientUrl = screenshot ? catalogMediaUrl(slug, screenshot.file, 640) : null;
 
   const defaultPage = (
     <article className="game-page">
-      <header className="game-page-header">
-        <nav className="game-page-breadcrumb" aria-label={t('gamePage.breadcrumbAria')}>
-          {authorPath ? (
-            <a href={authorPath} onClick={intercept(() => onNavigate(authorPath))}>
-              {authorLabel}
-            </a>
-          ) : (
-            <a href="/" onClick={intercept(() => onNavigate('/'))}>
-              {authorLabel}
-            </a>
-          )}
-          <span aria-hidden="true"> / </span>
-          <span className="game-page-breadcrumb-slug">{slug}</span>
-          {entry.genre ? <span className="game-page-genre">{entry.genre}</span> : null}
-        </nav>
-        <h1>{entry.title}</h1>
-        {description ? <p className="game-page-description">{description}</p> : null}
-        {social ? (
-          <p className="game-page-videos">
-            <PixelIcon name="play" size={12} /> {t('gamePage.videos')}{' '}
-            {social.youtube ? (
-              <>
-                <a href={social.youtube} target="_blank" rel="noreferrer noopener">
-                  YouTube
-                </a>
-                {' · '}
-              </>
-            ) : null}
-            <a href={social.x} target="_blank" rel="noreferrer noopener">
-              X
-            </a>
-          </p>
-        ) : null}
-        {entry.links?.source ? (
-          <p className="game-page-videos">
-            <PixelIcon name="code" size={12} />{' '}
-            <a href={entry.links.source} target="_blank" rel="noreferrer noopener">
-              {t('gamePage.source')}
-            </a>
-          </p>
-        ) : null}
-        <div className="game-page-actions" role="group" aria-label={t('gamePage.actions')}>
-          <button type="button" className="primary-btn" onClick={play}>
-            <PixelIcon name="play" size={13} /> {t('gamePage.play')}
-          </button>
-          {import.meta.env.MODE === 'spectator' && slug === 'knights' && <LiveLink />}
-          {entry.multiplayer ? (
-            <button type="button" className="secondary-btn party-btn" onClick={playTogether}>
-              <PixelIcon name="phone" size={13} /> {t('party.playTogether')}
-            </button>
-          ) : null}
-          <VoteWidget slug={slug} />
-          {isOwner ? (
-            <a
-              className="secondary-btn game-page-studio"
-              href={studioHref}
-              onClick={intercept(() => onNavigate(studioHref))}
-            >
-              <PixelIcon name="wrench" size={13} /> {t('gamePage.openStudio')}
-            </a>
-          ) : null}
-          <ShareGameButton slug={slug} title={entry.title} path={gamePath(shareHandle, slug)} />
-          <EmbedCodeButton slug={slug} title={entry.title} />
-        </div>
-      </header>
-
-      <button
-        type="button"
-        className="game-page-preview"
-        onClick={play}
-        aria-label={t('gamePage.playPreview', { title: entry.title })}
-      >
-        {screenshot ? (
-          <img src={catalogMediaUrl(slug, screenshot.file, 1280)} alt="" decoding="async" />
-        ) : entry.media?.video ? (
-          <video
-            src={catalogMediaUrl(slug, entry.media.video)}
-            muted
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
+      <div className="game-page-stage-wrap">
+        {ambientUrl ? <img className="game-page-ambient" src={ambientUrl} alt="" aria-hidden="true" /> : null}
+        <div className="game-page-split">
+          <GamePageMediaStage
+            slug={slug}
+            entry={entry}
+            genreLabel={genreLabel}
+            screenshot={screenshot}
+            screenshots={screenshots}
+            onPlay={play}
+            onSelectScreenshot={setSelectedScreenshotFile}
           />
-        ) : (
-          <span className="game-page-preview-empty" aria-hidden="true">
-            <PixelIcon name="play" size={28} />
-          </span>
-        )}
-        <span className="game-page-preview-cta">
-          <PixelIcon name="play" size={14} /> {t('gamePage.openTheater')}
-        </span>
-      </button>
 
-      {screenshots.length > 1 ? (
-        <section className="game-page-screenshots" aria-labelledby="game-page-screenshots-title">
-          <h2 id="game-page-screenshots-title">{t('gamePage.screenshots')}</h2>
-          <div className="game-page-screenshot-grid">
-            {screenshots.map((candidate, index) => (
-              <button
-                key={candidate.file}
-                type="button"
-                className={`game-page-screenshot${candidate.file === screenshot?.file ? ' is-selected' : ''}`}
-                onClick={() => setSelectedScreenshotFile(candidate.file)}
-                aria-label={t('gamePage.viewScreenshot', { number: index + 1 })}
-                aria-pressed={candidate.file === screenshot?.file}
-              >
-                <img
-                  src={catalogMediaUrl(slug, candidate.file, 320)}
-                  alt=""
-                  width={320}
-                  height={180}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </button>
-            ))}
+          <div className="game-page-dock-shell">
+            <span className="game-page-dock-mascot" aria-hidden="true">
+              <span className="game-page-dock-bang">!</span>
+              <Mascot emotion="happy" size={44} />
+            </span>
+
+            <div className="game-page-dock">
+              <header className="game-page-header">
+                <nav className="game-page-breadcrumb" aria-label={t('gamePage.breadcrumbAria')}>
+                  {authorPath ? (
+                    <a href={authorPath} onClick={intercept(() => onNavigate(authorPath))}>
+                      {authorLabel}
+                    </a>
+                  ) : (
+                    <a href="/" onClick={intercept(() => onNavigate('/'))}>
+                      {authorLabel}
+                    </a>
+                  )}
+                  <span aria-hidden="true"> / </span>
+                  <span className="game-page-breadcrumb-slug">{slug}</span>
+                  {genreLabel ? <span className="game-page-genre">{genreLabel}</span> : null}
+                </nav>
+
+                <h1>{entry.title}</h1>
+                {description ? <p className="game-page-description">{description}</p> : null}
+
+                <div className="game-page-facts">
+                  {inputLabel ? (
+                    <span className="game-page-fact">
+                      <PixelIcon name="gamepad" size={11} /> {inputLabel}
+                    </span>
+                  ) : null}
+                  {mobilePlayable ? (
+                    <span className="game-page-fact is-accent">
+                      <PixelIcon name="phone" size={11} /> {t('catalog.mobileBadge')}
+                    </span>
+                  ) : null}
+                  {entry.multiplayer ? (
+                    <span className="game-page-fact is-accent">
+                      <PixelIcon name="phone" size={11} />{' '}
+                      {t('party.playersBadge', { max: entry.multiplayer.maxPlayers })}
+                    </span>
+                  ) : null}
+                </div>
+
+                <span className="game-page-jump-note" aria-hidden="true">
+                  <svg viewBox="0 0 36 22" width="28" height="18" fill="none">
+                    <path d="M32 3 C 24 4, 15 9, 8 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path
+                      d="M6 11 L 7 19 L 15 16"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>{t('gamePage.jumpInNote')}</span>
+                </span>
+
+                <div className="game-page-actions" role="group" aria-label={t('gamePage.actions')}>
+                  <button type="button" className="primary-btn" onClick={play}>
+                    <PixelIcon name="play" size={15} /> {t('gamePage.play')}
+                  </button>
+                  <p className="game-page-promise">
+                    <PixelIcon name="bolt" size={11} /> {t('catalog.noInstallNoSignUp')}
+                  </p>
+                  {import.meta.env.MODE === 'spectator' && slug === 'knights' && <LiveLink />}
+                  {entry.multiplayer ? (
+                    <button type="button" className="secondary-btn party-btn" onClick={playTogether}>
+                      <PixelIcon name="phone" size={13} /> {t('party.playTogether')}
+                    </button>
+                  ) : null}
+                  <VoteWidget slug={slug} />
+                  {isOwner ? (
+                    <a
+                      className="secondary-btn game-page-studio"
+                      href={studioHref}
+                      onClick={intercept(() => onNavigate(studioHref))}
+                    >
+                      <PixelIcon name="wrench" size={13} /> {t('gamePage.openStudio')}
+                    </a>
+                  ) : null}
+                  <ShareGameButton slug={slug} title={entry.title} path={gamePath(shareHandle, slug)} />
+                  <EmbedCodeButton slug={slug} title={entry.title} />
+                </div>
+
+                <GamePageLinksRow social={social} source={entry.links?.source} />
+              </header>
+
+              {entry.controls.trim() ? (
+                <section className="game-page-controls" aria-labelledby="game-page-controls-title">
+                  <h2 id="game-page-controls-title">{t('gamePage.controlsLabel')}</h2>
+                  <p>{entry.controls}</p>
+                </section>
+              ) : null}
+            </div>
           </div>
-        </section>
-      ) : null}
+        </div>
+      </div>
 
-      {entry.controls.trim() ? (
-        <section className="game-page-controls" aria-labelledby="game-page-controls-title">
-          <h2 id="game-page-controls-title">{t('player.howToPlay')}</h2>
-          <p>{entry.controls}</p>
-        </section>
-      ) : null}
+      {publisher ? <GamePagePublisherSection publisher={publisher} /> : null}
 
-      {publisher ? (
-        <section className="game-page-controls" aria-labelledby="game-page-publisher-title">
-          <h2 id="game-page-publisher-title">{t('player.publisher.title')}</h2>
-          <dl className="game-page-publisher">
-            <dt>{t('player.publisher.legalName')}</dt>
-            <dd>{publisher.legalName}</dd>
-            <dt>{t('player.publisher.legalNameEn')}</dt>
-            <dd>{publisher.legalNameEn}</dd>
-            <dt>{t('player.publisher.registrationNumber')}</dt>
-            <dd>{publisher.registrationNumber}</dd>
-            <dt>{t('player.publisher.registeredAddress')}</dt>
-            <dd>{publisher.registeredAddress}</dd>
-          </dl>
+      {similarGames.length > 0 && onPlay ? (
+        <section className="game-page-more">
+          <CatalogRail
+            heading={t('catalog.moreLikeThis')}
+            entries={similarGames}
+            via="game_page_similar"
+            onPlayGame={onPlay}
+            onPlayTogether={onPlayTogether}
+          />
         </section>
       ) : null}
     </article>

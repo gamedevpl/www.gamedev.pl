@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  catalogMediaUrl,
-  defaultScreenshotIndex,
-  gamePageHandle,
-  isPlatformAuthor,
-  type CatalogEntry,
-} from '../../catalog.js';
+import { catalogMediaUrl, defaultScreenshotIndex, gamePageHandle, type CatalogEntry } from '../../catalog.js';
+import type { GameCommunityStats } from '../../recommendationStats.js';
 import { isCatalogScrolling, whenCatalogScrollIdle } from './catalogScrollIdle.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { creatorPath, gamePath } from '../../core/router.js';
 import { useInView } from '../../useInView.js';
+import {
+  formatLikeCount,
+  formatPlayCount,
+  formatSessionDuration,
+  hasCommunityAuthor,
+  inferInputModes,
+  isMobilePlayable,
+} from './catalogCardMeta.js';
+import { localizeGenre } from './catalogGenreLocale.js';
 
 // Grid card for the catalog: poster, hover preview, badges, play CTAs.
 
@@ -27,15 +31,19 @@ const HOVER_INTENT_MS = 240;
 export function CatalogCard({
   entry,
   isYours = false,
+  stats,
+  isNewThisWeek = false,
   onPlayGame,
   onPlayTogether,
 }: {
   entry: CatalogEntry;
   isYours?: boolean;
+  stats?: GameCommunityStats;
+  isNewThisWeek?: boolean;
   onPlayGame: (game: CatalogEntry) => void;
   onPlayTogether: (game: CatalogEntry) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const hoveringRef = useRef(false);
@@ -201,6 +209,25 @@ export function CatalogCard({
     stopPreview();
   }
 
+  const showAuthor = hasCommunityAuthor(entry);
+  const hasContributors = Boolean(entry.contributorHandles && entry.contributorHandles.length > 0);
+  const mobilePlayable = isMobilePlayable(entry);
+  const inputLabel = inferInputModes(entry)
+    .slice(0, 2)
+    .map((mode) => t(`catalog.input.${mode}`))
+    .join(' · ');
+  const duration = formatSessionDuration(stats);
+  const durationLabel = duration
+    ? duration.key === 'underMinute'
+      ? t('catalog.durationUnderMinute')
+      : duration.key === 'tenPlus'
+        ? t('catalog.durationTenPlus')
+        : t('catalog.durationMinutes', { count: duration.count })
+    : null;
+  const likesCount = formatLikeCount(stats?.votesUp);
+  const playsCount = formatPlayCount(stats?.sessions);
+  const genreLabel = localizeGenre(entry.genre, i18n.resolvedLanguage ?? i18n.language);
+
   return (
     <article className="catalog-card">
       <div
@@ -257,7 +284,7 @@ export function CatalogCard({
         ) : (
           <div className="catalog-preview-fallback" aria-hidden="true">
             <span>{entry.title.charAt(0)}</span>
-            <small>{entry.genre}</small>
+            <small>{genreLabel}</small>
           </div>
         )}
 
@@ -303,6 +330,8 @@ export function CatalogCard({
             </span>
           )}
 
+          {isNewThisWeek ? <span className="new-pill">{t('catalog.newBadge')}</span> : null}
+
           {isYours ? (
             <span className="yours-pill" title={t('catalog.yoursBadge')}>
               <PixelIcon name="user" size={10} /> {t('catalog.yoursBadge')}
@@ -310,7 +339,7 @@ export function CatalogCard({
           ) : null}
         </div>
 
-        <span className="genre-pill">{entry.genre}</span>
+        <span className="genre-pill">{genreLabel}</span>
 
         {showMoments && (
           <div className="catalog-moments" aria-label={t('catalog.gameMoments', { title: entry.title })}>
@@ -337,40 +366,60 @@ export function CatalogCard({
             <h3 className="card-title" title={entry.title}>
               {entry.title}
             </h3>
-            <p className="card-author">
-              {entry.creatorHandle && !isPlatformAuthor(entry.submittedBy) ? (
-                <>
-                  {t('player.byAuthorPrefix')}
-                  <a className="card-author-link" href={creatorPath(entry.creatorHandle)}>
-                    {entry.submittedBy}
-                  </a>
-                </>
-              ) : (
-                t('player.byAuthor', {
-                  author: isPlatformAuthor(entry.submittedBy) ? t('catalog.platformAuthor') : entry.submittedBy,
-                })
-              )}
-              {entry.contributorHandles && entry.contributorHandles.length > 0 ? (
-                <span className="card-contributors">
-                  {' · '}
-                  {t('catalog.withContributions')}{' '}
-                  {entry.contributorHandles.map((handle, index) => (
-                    <span key={handle}>
-                      {index > 0 ? ', ' : null}
-                      <a className="card-author-link" href={creatorPath(handle)}>
-                        @{handle}
+            {showAuthor || hasContributors ? (
+              <p className="card-author">
+                {showAuthor ? (
+                  entry.creatorHandle ? (
+                    <>
+                      {t('player.byAuthorPrefix')}
+                      <a className="card-author-link" href={creatorPath(entry.creatorHandle)}>
+                        {entry.submittedBy}
                       </a>
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </p>
+                    </>
+                  ) : (
+                    t('player.byAuthor', { author: entry.submittedBy })
+                  )
+                ) : null}
+                {hasContributors ? (
+                  <span className="card-contributors">
+                    {showAuthor ? ' · ' : null}
+                    {t('catalog.withContributions')}{' '}
+                    {entry.contributorHandles!.map((handle, index) => (
+                      <span key={handle}>
+                        {index > 0 ? ', ' : null}
+                        <a className="card-author-link" href={creatorPath(handle)}>
+                          @{handle}
+                        </a>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
             <div className="card-capabilities">
               {entry.multiplayer && (
                 <span className="card-party-badge">
                   <PixelIcon name="phone" size={10} /> {t('party.playersBadge', { max: entry.multiplayer.maxPlayers })}
                 </span>
               )}
+              {mobilePlayable && !entry.multiplayer && (
+                <span className="card-meta-badge card-meta-badge--mobile" title={t('catalog.mobileTooltip')}>
+                  <PixelIcon name="phone" size={10} /> {t('catalog.mobileBadge')}
+                </span>
+              )}
+              {inputLabel ? <span className="card-meta-badge">{inputLabel}</span> : null}
+              {durationLabel ? (
+                <span className="card-meta-badge">
+                  <PixelIcon name="clock" size={10} /> {durationLabel}
+                </span>
+              ) : null}
+              {likesCount ? (
+                <span className="card-meta-badge">
+                  <PixelIcon name="thumbUp" size={10} /> {likesCount}
+                </span>
+              ) : playsCount ? (
+                <span className="card-meta-badge">{t('catalog.playsCount', { count: playsCount })}</span>
+              ) : null}
               {entry.saves === 'player' && (
                 <span className="card-saves-badge" title={t('catalog.savesBadge')}>
                   <PixelIcon name="clock" size={10} /> {t('catalog.savesBadge')}

@@ -156,12 +156,16 @@ describe('recommendation routes', () => {
     const body = res.json() as {
       items: Array<{ slug: string; reason: string }>;
       popularity: Array<{ slug: string; sessions: number }>;
+      stats: Array<{ slug: string; sessions: number; votesUp: number; medianPlaySeconds: number | null }>;
       newest: string[];
+      newThisWeek: string[];
       lastPlayed: Array<{ slug: string; lastPlayedAt: string }>;
     };
     expect(body.items[0]).toEqual({ slug: 'arcade-hit', reason: 'popular' });
     expect(body.popularity[0]).toEqual({ slug: 'arcade-hit', sessions: 40 });
+    expect(body.stats[0]).toEqual({ slug: 'arcade-hit', sessions: 40, votesUp: 5, medianPlaySeconds: 30 });
     expect(body.newest[0]).toBe('arcade-hit'); // reverse catalog when no publish dates
+    expect(body.newThisWeek).toEqual([]);
     expect(body.lastPlayed).toEqual([]);
     await server.close();
   });

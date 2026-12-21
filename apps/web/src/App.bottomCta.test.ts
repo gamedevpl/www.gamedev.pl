@@ -62,11 +62,11 @@ describe('BottomCta gated on catalog readiness', () => {
     return catalogGate;
   }
 
-  it('waits for the catalog on home', async () => {
+  it('waits for the catalog on home and renders the creator section at the bottom', async () => {
     const catalogGate = mockApiWithDeferredCatalog();
     const { container, root } = await renderApp();
 
-    expect(container.querySelector('#hero-prompt')).not.toBeNull();
+    expect(container.querySelector('#hero-prompt')).toBeNull();
     expect(container.querySelector('.bottom-cta')).toBeNull();
 
     await act(async () => {
@@ -76,6 +76,7 @@ describe('BottomCta gated on catalog readiness', () => {
     });
 
     expect(container.querySelector('.bottom-cta')).not.toBeNull();
+    expect(container.querySelector('.home-creator-section #hero-prompt')).not.toBeNull();
 
     await act(async () => root.unmount());
   });

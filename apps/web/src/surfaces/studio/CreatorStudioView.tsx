@@ -44,6 +44,7 @@ import { DraftShareControl } from './DraftShareControl.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
 import { StudioEditorInviteInbox } from './StudioEditorInviteInbox.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
+import { StudioEntryHub } from './StudioEntryHub.js';
 import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { healthFor } from './studioHealth.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
@@ -609,16 +610,13 @@ export function CreatorStudioView({
   if (!user) {
     return (
       <section className="studio-panel">
-        <header className="studio-panel-header">
-          <div>
-            <p className="studio-kicker">{t('studioPanel.kicker')}</p>
-            <h1 className="section-title">{t('studioPanel.title')}</h1>
-            <p className="panel-copy">{t('studioPanel.signInHint')}</p>
-          </div>
-          <button type="button" className="primary-btn" onClick={() => setAuthOpen(true)}>
-            <PixelIcon name="user" size={14} /> {t('header.signIn')}
-          </button>
-        </header>
+        <StudioEntryHub
+          mode="signedOut"
+          onSignIn={() => setAuthOpen(true)}
+          onCreateGame={() => onNavigate('/create')}
+          onConnectCli={() => onNavigate('/connect')}
+          onBackHome={() => onNavigate('/')}
+        />
         <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
       </section>
     );
@@ -665,22 +663,25 @@ export function CreatorStudioView({
     />
   );
 
+  const showEmptyHub = !shelfPending && !shelfError && shelfGames.length === 0;
   const theaterSlug = stageSource.origin.kind === 'delivered' ? activeGame?.slug : undefined;
   return (
     <StudioJournalCreatorProvider gameKey={selected}>
       <section
         className={`studio-panel${posture === 'play' ? ' is-playtesting' : ''}${activeGame ? ' is-focused' : ''}`}
       >
-        <header className="studio-panel-header">
-          <div>
-            <p className="studio-kicker">{t('studioPanel.kicker')}</p>
-            <h1 className="section-title">{t('studioPanel.title')}</h1>
-            <p className="panel-copy">{t('studioPanel.subtitle')}</p>
-          </div>
-          <button type="button" className="studio-home-link" onClick={() => onNavigate('/')}>
-            <PixelIcon name="undo" size={12} /> {t('studioPanel.backHome')}
-          </button>
-        </header>
+        {!showEmptyHub ? (
+          <header className="studio-panel-header">
+            <div>
+              <p className="studio-kicker">{t('studioPanel.kicker')}</p>
+              <h1 className="section-title">{t('studioPanel.title')}</h1>
+              <p className="panel-copy">{t('studioPanel.subtitle')}</p>
+            </div>
+            <button type="button" className="studio-home-link" onClick={() => onNavigate('/')}>
+              <PixelIcon name="undo" size={12} /> {t('studioPanel.backHome')}
+            </button>
+          </header>
+        ) : null}
 
         {/* Profile edit lives on /creators/:handle. Studio only claims at publish need. */}
         <ClaimHandleModal isOpen={claimOpen} onClose={() => setClaimOpen(false)} />
@@ -714,14 +715,14 @@ export function CreatorStudioView({
         ) : null}
         {shelfError ? <p className="studio-empty studio-error">{shelfError}</p> : null}
 
-        {!shelfPending && !shelfError && shelfGames.length === 0 ? (
-          <div className="studio-empty-state">
-            <p>{t('studioPanel.empty')}</p>
-            <button type="button" className="primary-btn" onClick={() => onNavigate('/')}>
-              <PixelIcon name="sparkle" size={14} /> {t('studioPanel.createFirst')}
-            </button>
-            {inviteInboxes}
-          </div>
+        {showEmptyHub ? (
+          <StudioEntryHub
+            mode="empty"
+            onCreateGame={() => onNavigate('/create')}
+            onConnectCli={() => onNavigate('/connect')}
+            onBackHome={() => onNavigate('/')}
+            inviteInboxes={inviteInboxes}
+          />
         ) : null}
 
         {!shelfPending && shelfGames.length > 0 ? (
@@ -1060,7 +1061,7 @@ export function CreatorStudioView({
                               onRetryConcept
                                 ? (concept) => {
                                     onRetryConcept(concept);
-                                    onNavigate('/');
+                                    onNavigate('/create');
                                   }
                                 : undefined
                             }

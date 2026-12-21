@@ -1,0 +1,189 @@
+/* A×C polish for public creator profile pages (/:handle). */
+
+.creator-profile-page {
+  width: min(1040px, calc(100% - 2rem));
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.25rem 0 4rem;
+}
+
+.creator-profile-header {
+  position: relative;
+  margin-bottom: 28px;
+  padding: 26px 28px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(circle at 86% 24%, rgba(0, 228, 172, 0.14), transparent 55%),
+    linear-gradient(155deg, #0d151d 0%, #090e13 100%);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.46),
+    0 0 0 1px rgba(0, 228, 172, 0.1);
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px,
+    14px 14px
+  );
+}
+
+.creator-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
+}
+
+.creator-profile-avatar,
+.creator-profile-lettermark {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  border: 2px solid rgba(0, 228, 172, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 228, 172, 0.22);
+}
+
+.creator-profile-lettermark {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(0, 228, 172, 0.22), rgba(14, 24, 34, 0.95));
+  color: var(--turquoise);
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+.creator-profile-name {
+  margin: 0 0 4px;
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.creator-profile-handle {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 228, 172, 0.12);
+  border: 1px solid rgba(0, 228, 172, 0.35);
+  color: var(--turquoise);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.creator-profile-bio {
+  margin: 0 0 8px;
+  max-width: 56ch;
+  color: rgba(214, 228, 240, 0.84);
+}
+
+.creator-profile-games-heading {
+  margin: 0 0 16px;
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.creator-profile-game-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.creator-profile-game {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #111922 0%, #0c1219 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.creator-profile-game:hover {
+  border-color: var(--turquoise);
+  transform: translateY(-2px);
+}
+
+.creator-profile-game-thumb-link {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #080c10;
+}
+
+.creator-profile-game-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.32s ease;
+}
+
+.creator-profile-game:hover .creator-profile-game-thumb {
+  transform: scale(1.05);
+}
+
+.creator-profile-game-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.creator-profile-game-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.creator-profile-game-title a:hover {
+  color: var(--turquoise);
+}
+
+.creator-profile-game-by {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.creator-profile-game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .creator-profile-header {
+    padding: 20px 18px;
+    clip-path: none;
+  }
+
+  .creator-profile-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .creator-profile-game-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

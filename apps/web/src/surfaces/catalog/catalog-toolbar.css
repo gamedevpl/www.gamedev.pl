@@ -53,31 +53,51 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 8px 0 30px;
+  margin: 0 0 26px;
 }
 
 .jump-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  border: 1px solid var(--panel-border);
-  background: var(--panel-card);
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 22, 30, 0.92);
   border-radius: 999px;
-  padding: 7px 14px 7px 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 8px 15px 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
   color: var(--text);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .jump-chip:hover,
 .jump-chip:focus-visible {
   border-color: var(--turquoise);
+  background: rgba(0, 228, 172, 0.1);
+  transform: translateY(-1px);
 }
 
 .jump-chip.is-all {
-  color: var(--turquoise);
-  border-color: rgba(0, 228, 172, 0.35);
+  background: var(--turquoise);
+  color: #06211a;
+  border-color: var(--turquoise);
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(0, 228, 172, 0.28);
+}
+
+.jump-chip.is-all:hover,
+.jump-chip.is-all:focus-visible {
+  background: #24f5c1;
+  color: #06211a;
+  border-color: #24f5c1;
+}
+
+.jump-chip-dot.is-all-dot {
+  background: #06211a;
 }
 
 .jump-chip-dot {

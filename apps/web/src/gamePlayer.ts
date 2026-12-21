@@ -290,8 +290,7 @@ export function useGamePlayer(
   onPointer?: () => void,
   /** Called on discrete player input (keydown / pointerdown) so chrome can idle (job 6). */
   onActivity?: () => void,
-  /** Called when the game reports a terminal round state. */
-  onEnd?: () => void,
+  onEnd?: (outcome?: 'won' | 'lost' | 'quit') => void,
   // A pointer or touch is held down, or released.
   onPointerHeldChange?: (held: boolean) => void,
   onExitGame?: () => void,
@@ -339,6 +338,7 @@ export function useGamePlayer(
         muted?: boolean;
         key?: string;
         held?: boolean;
+        outcome?: 'won' | 'lost' | 'quit';
         loadId?: unknown;
       };
       if (!data || data.source !== PLAYER) return;
@@ -378,7 +378,7 @@ export function useGamePlayer(
       } else if (data.type === 'held') {
         onPointerHeldChangeRef.current?.(Boolean(data.held));
       } else if (data.type === 'end') {
-        onEndRef.current?.();
+        onEndRef.current?.(data.outcome);
       }
     }
     window.addEventListener('message', onMessage);
