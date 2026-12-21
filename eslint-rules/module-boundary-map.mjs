@@ -656,6 +656,7 @@ const FILE_BUCKET = {
   'parse-game-manifest': 'catalog',
   'raster-assets': 'catalog',
   'bake-media': 'catalog',
+  'browser-releases': 'catalog',
   'game-snapshot': 'catalog',
   'snapshot-write-retry': 'catalog',
   'game-snapshot-publish': 'catalog',
