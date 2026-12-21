@@ -23,8 +23,9 @@ function startsVisit(slug: string) {
   }
 }
 
-export function landingMetrics(slug: string) {
-  let viewId: string | undefined;
+export function landingMetrics(slug: string, ticket: string) {
+  let opened = false;
+  let opening = false;
   let tags: LandingTags | null = {};
   const seen = new Set<LandingSignal>();
   const pending = new Set<LandingSignal>();
@@ -32,8 +33,14 @@ export function landingMetrics(slug: string) {
   function flush() {
     window.clearTimeout(timer);
     timer = undefined;
-    if (!viewId || !pending.size) return;
+    if (!opened || !pending.size) return;
+    // An immediate click can reach the server before the opening request.
+    if (opening) {
+      pending.add('views');
+      if (seen.has('visits')) pending.add('visits');
+    }
     const signals = [...pending];
+    if (signals.includes('views')) opening = true;
     pending.clear();
     try {
       void fetch(api + '/api/telemetry/landing', {
@@ -42,14 +49,18 @@ export function landingMetrics(slug: string) {
         keepalive: true,
         referrerPolicy: 'origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug, viewId, signals, tags }),
-      }).catch(() => {});
+        body: JSON.stringify({ slug, ticket, signals, tags }),
+      })
+        .then((response) => {
+          if (response.ok && signals.includes('views')) opening = false;
+        })
+        .catch(() => {});
     } catch {
       // Best effort, including during page teardown.
     }
   }
   function mark(signal: LandingSignal) {
-    if (!viewId || seen.has(signal)) return;
+    if (!opened || seen.has(signal)) return;
     if (document.hidden && signal.startsWith('scroll')) return;
     seen.add(signal);
     pending.add(signal);
@@ -60,8 +71,8 @@ export function landingMetrics(slug: string) {
       flush();
       return;
     }
-    if (viewId || navigator.webdriver || !globalThis.crypto?.randomUUID) return;
-    viewId = crypto.randomUUID();
+    if (opened || navigator.webdriver || !ticket) return;
+    opened = true;
     const params = new URLSearchParams(window.location.search);
     const invalid = ['utm_source', 'utm_medium', 'utm_campaign'].some(
       (key) =>

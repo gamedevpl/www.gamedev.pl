@@ -639,7 +639,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const keepsVisit = (id: string) => loadShed.keepsVisitTelemetry(id);
   const intake = { store, reviewerUids, adminUids, keepsVisit };
   await registerVisitTelemetryRoutes(app, intake);
-  registerLandingStats(app, { ...intake, available: publicLanding });
+  const oauthSessionSecret = resolveSessionSecret(options.sessionSecret);
+  const issueLandingTicket = registerLandingStats(app, {
+    ...intake,
+    available: publicLanding,
+    secret: oauthSessionSecret,
+  });
   await registerCliSurfaceRoutes(app);
   // Thumbs up/down (docs/improvement-loop-plan.md, signal source #2). Casting or
   // clearing a vote needs a session (request.user), same as push subscriptions; the
@@ -1010,6 +1015,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await registerRecipientCodeRoutes(app, { store });
 
   const gamePageRoute = await registerGamePageRoutes(app, {
+    issueLandingTicket,
     releaseFiles: snapshotReader?.releaseFiles,
     store,
     gamesStore,
@@ -1073,7 +1079,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // Domain proof for the ChatGPT/Codex plugin submission. 404s until the portal issues a
   // token and it is configured — see openai-apps-challenge.ts.
   registerOpenAiAppsChallengeRoute(app);
-  const oauthSessionSecret = resolveSessionSecret(options.sessionSecret);
   const oauthSessionSecretPrev = options.sessionSecretPrev ?? process.env.SESSION_SECRET_PREV;
   registerSiteAssistantRoutes(app, { store, sessionSecret: oauthSessionSecret, ...options.siteAssistant });
   registerOAuthAuthorizationServerRoutes(app, {

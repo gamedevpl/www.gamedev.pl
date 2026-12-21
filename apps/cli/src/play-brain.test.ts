@@ -1,7 +1,7 @@
 import { AsyncResource } from 'node:async_hooks';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentEvent, AgentResult, AgentTask, CodingAgent } from 'genaicode/agents';
 import * as agentDrivers from 'genaicode/agents';
@@ -230,7 +230,7 @@ describe('play brain', () => {
       ]);
       const brain = await t.start();
       await brain.turn('Play using a script');
-      expect(existsSync(modulePath)).toBe(false);
+      await vi.waitFor(() => expect(existsSync(dirname(modulePath))).toBe(false), { timeout: 5000 });
     },
   );
 

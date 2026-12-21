@@ -28,9 +28,7 @@ export { extractManifestDescription, extractSpecDescription, type LocalizedGameD
 // Public metadata and attribution. Playing requires a separately gated request.
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const SlugParamsSchema = z.object({
-  slug: z.string().trim().min(1).max(64),
-});
+const SlugParamsSchema = z.object({ slug: z.string().trim().min(1).max(64) });
 
 export interface GamePageResponse {
   entry: CatalogGameEntry;
@@ -47,6 +45,7 @@ export interface GamePageResponse {
 }
 
 export interface GamePageRoutesOptions {
+  issueLandingTicket?: (slug: string) => string;
   releaseFiles?: GameSnapshotReader['releaseFiles'];
   store: Store;
   gamesStore?: GamesStore | null;
@@ -98,9 +97,10 @@ export async function registerGamePageRoutes(
     try {
       const body = await cachedGamePage(slug);
       if (!body) return reply.status(404).send({ error: 'not_found' });
-      // Approval is read per response, never frozen into the page cache.
       const landing = await landings.approvedLanding(slug);
-      return reply.send(landing ? { ...body, landing } : body);
+      if (!landing) return reply.send(body);
+      reply.header('Cache-Control', 'private, no-store');
+      return reply.send({ ...body, landing, landingTicket: options.issueLandingTicket?.(slug) });
     } catch (error) {
       request.log.error({ err: error, slug }, 'failed to build game page');
       return reply.status(502).send({ error: 'failed to load game page' });
