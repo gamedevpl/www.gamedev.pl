@@ -11,6 +11,8 @@ type Proof = { provider: 'google' | 'apple'; idToken: string };
 interface Status {
   saved: boolean;
   canEmail: boolean;
+  verifyEmail?: boolean;
+  closed?: boolean;
   vapidKey: string | null;
 }
 interface Props {
@@ -158,9 +160,12 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
         </>
       ) : status?.saved ? (
         <p>{t('release.active')}</p>
+      ) : status?.closed ? (
+        <p>{t('release.noPending')}</p>
       ) : status ? (
         <>
           <p>{t('release.choose')}</p>
+          {status.verifyEmail ? <p className="release-note">{t('release.verify')}</p> : null}
           <fieldset disabled={busy}>
             {status.canEmail ? (
               <label>
@@ -189,7 +194,7 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
         <button type="button" onClick={finish}>
           {t(busy || result || preview || !status ? 'release.close' : 'release.back')}
         </button>
-        {status && !result ? (
+        {status && (!status.closed || status.saved) && !result ? (
           <button className="release-confirm" type="button" disabled={busy || !canSubmit} onClick={() => void submit()}>
             {t(busy ? 'release.saving' : status.saved ? 'release.cancel' : 'release.confirm')}
           </button>

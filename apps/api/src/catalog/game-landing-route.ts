@@ -1,12 +1,7 @@
+import type { PublishedListings } from '../store/slices/store-listings.js';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import {
-  upcomingStores,
-  type StoreUrls,
-  GAME_LANDING_CSP_HEADER,
-  gameLandingProblem,
-  withGameLandingBootstrap,
-} from '@gamedevpl/contract';
+import { GAME_LANDING_CSP_HEADER, gameLandingProblem, withGameLandingBootstrap } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import type { LandingMetadata, LandingSources } from './game-landing-images.js';
@@ -114,12 +109,11 @@ export function registerGameLandingRoute(
     });
   }
 
-  const storeLinks = new Map<string, { value: StoreUrls; until: number }>();
+  const storeLinks = new Map<string, { value: PublishedListings; until: number }>();
   async function links(slug: string) {
-    if (!upcomingStores(slug).length) return {};
     const cached = storeLinks.get(slug);
     if (cached && cached.until > now()) return cached.value;
-    const value = await store.releaseAlerts.links(slug).catch(() => ({}));
+    const value = await store.releaseAlerts.published(slug).catch(() => ({ markets: [] }));
     storeLinks.set(slug, { value, until: now() + Math.min(60000, ttlMs) });
     return value;
   }
@@ -132,7 +126,7 @@ export function registerGameLandingRoute(
     const storeUrls = await links(slug);
     return {
       version,
-      ...(Object.keys(storeUrls).length && { storeUrls }),
+      ...storeUrls,
       ...(og && { og }),
       ...(favicon && { favicon }),
     };
@@ -142,6 +136,9 @@ export function registerGameLandingRoute(
     store,
     gamesStore: options.gamesStore ?? null,
     isAllowed,
+    invalidateStores: (slug) => {
+      storeLinks.delete(slug);
+    },
     publishedVersion: async (slug) => (await approvedLanding(slug))?.version,
     ...(options.pageHandle ? { pageHandle: options.pageHandle } : {}),
   });
@@ -151,6 +148,8 @@ export function registerGameLandingRoute(
     isAllowed,
     forget: (slug) => {
       allowed = null;
+      if (slug) storeLinks.delete(slug);
+      else storeLinks.clear();
       if (slug) published.delete(slug);
       else published.clear();
     },

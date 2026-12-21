@@ -1,4 +1,4 @@
-import { RELEASE_STORES, type ReleaseStore } from './store-releases.js';
+import { RELEASE_STORES, type ReleaseStore, type StoreListings } from './store-releases.js';
 
 // The delivered file, next to index.html.
 export const GAME_LANDING_SOURCE_FILE = 'LANDING.html';
@@ -23,6 +23,8 @@ export interface GameLandingStatus {
   latest: { version: string; createdAt: string } | null;
   // Public address under the owner's handle, or null.
   pagePath: string | null;
+  listings?: StoreListings;
+  canManageStores?: boolean;
   releaseCounts?: Partial<Record<ReleaseStore, number>>;
 }
 
@@ -61,11 +63,71 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
     if(label){
       if(label.dataset.original===undefined)label.dataset.original=label.textContent;
       label.textContent=saved?label.dataset.releaseLabel:label.dataset.original;
+      if(b.dataset.storeName)b.setAttribute('aria-label',label.textContent+' · '+b.dataset.storeName);
     }
     b.toggleAttribute('data-saved',saved);
   }
   var alerts=[];
-  function enableAlerts(stores,live,openLabel){
+  function enableAlerts(stores,live,openLabel,data){
+    var missing=stores.slice(),groups=[];
+    document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
+      var store=b.getAttribute('data-gamedev-release');
+      var card=b.closest('[data-gamedev-store-card],.where-soon,.telegram.soon')||b;
+      var group=card.closest('[data-gamedev-stores],.where-upcoming,.telegrams .upcoming,#telegrams .upcoming,.markets');
+      if(group&&groups.indexOf(group)<0)groups.push(group);
+      if(stores.indexOf(store)<0){card.style.setProperty('display','none','important');b.hidden=true;return;}
+      missing=missing.filter(function(x){return x!==store;});
+    });
+    function make(tag,text){
+      var el=document.createElement(tag);el.textContent=text;return el;
+    }
+    function secondary(b,store){
+      var link=make('button',data.names[store]+' ↗');
+      link.type='button';
+      link.style.cssText='display:block;background:transparent;color:inherit;text-decoration:underline;border:none;font:inherit;font-weight:bold;cursor:pointer;min-height:44px;padding:4px 0';
+      link.addEventListener('click',function(e){
+        if(e.isTrusted)post({source:'gamedev-landing',type:'release-alert',store:store,wishlist:true});
+      });
+      var name=document.getElementById('market-'+store);
+      if(name&&name.parentElement){name.textContent='';name.appendChild(link);}
+      else if(b.closest('.markets')){
+        var row=make('div','');
+        row.style.cssText='display:flex;align-items:stretch;border:1px solid #42616b;background:var(--ink);padding-left:12px;gap:8px;justify-content:space-between';
+        var title=b.querySelector('span:not([data-release-label])');
+        if(title)title.remove();
+        b.dataset.storeName=data.names[store];b.setAttribute('aria-label',data.notify+' · '+data.names[store]);
+        link.style.fontSize='14px';b.style.padding='10px';
+        b.replaceWith(row);row.append(link,b);
+      }else b.insertAdjacentElement('afterend',link);
+    }
+    if(missing.length&&data.names){
+      var host=document.querySelector('[data-gamedev-stores]');
+      if(!host){
+        host=make('div','');
+        host.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:20px;position:relative;';
+        var footer=document.querySelector('footer');
+        if(footer)footer.insertAdjacentElement('beforebegin',host);
+        else document.body.appendChild(host);
+      }
+      missing.forEach(function(store){
+        var b=make('button',data.names[store]+' · '), label=make('span',data.notify);
+        b.type='button';b.dataset.gamedevRelease=store;
+        b.style.cssText='font:inherit;font-weight:bold;color:inherit;cursor:pointer;background:transparent;border:2px solid currentColor;border-radius:8px;min-height:44px;padding:8px 14px';
+        label.dataset.releaseLabel=data.savedLabel;b.appendChild(label);host.appendChild(b);
+      });
+    }
+    groups.forEach(function(group){
+      var enabled=Array.from(group.querySelectorAll('[data-gamedev-release]')).filter(function(b){
+        return stores.indexOf(b.dataset.gamedevRelease)>=0;
+      });
+      if(!enabled.length){
+        var block=group.matches('.markets')?group.closest('section'):null;
+        (block||group).style.setProperty('display','none','important');
+      }else if(enabled.some(function(b){return live.indexOf(b.dataset.gamedevRelease)>=0;})){
+        var title=group.querySelector(':scope > h3,:scope > .act');
+        if(title)title.textContent=data.storesLabel;
+      }
+    });
     document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
       var store=b.getAttribute('data-gamedev-release');
       if(stores.indexOf(store)<0)return;
@@ -76,6 +138,7 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
         var icon=b.querySelector('svg');
         if(icon)icon.remove();
       }else{
+        if(data.wishlist&&data.wishlist.indexOf(store)>=0)secondary(b,store);
         alerts.push({button:b,store:store});
         b.setAttribute('aria-haspopup','dialog');
       }
@@ -98,7 +161,7 @@ export const GAME_LANDING_BOOTSTRAP_SCRIPT = `<script>(function(){
   port.onmessage=function(event){
     var data=event.data;
     if(data.type==='release-init'){
-      enableAlerts(data.stores,data.live,data.openLabel);
+      enableAlerts(data.stores,data.live||[],data.openLabel,data);
     }else if(data.type==='release-state'){
       alerts.forEach(function(a){
         if(typeof data.saved[a.store]==='boolean')setSaved(a.button,data.saved[a.store]);
@@ -149,7 +212,7 @@ export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu-trigger'; visible: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu' }
-  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'release-alert'; store: ReleaseStore }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'release-alert'; store: ReleaseStore; wishlist?: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
@@ -182,7 +245,12 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
   switch (raw.type) {
     case 'release-alert':
       return typeof raw.store === 'string' && Object.hasOwn(RELEASE_STORES, raw.store)
-        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type, store: raw.store as ReleaseStore }
+        ? {
+            source: GAME_LANDING_MESSAGE_SOURCE,
+            type: raw.type,
+            store: raw.store as ReleaseStore,
+            ...(raw.wishlist === true ? { wishlist: true } : {}),
+          }
         : null;
     case 'menu-trigger':
       return typeof raw.visible === 'boolean'

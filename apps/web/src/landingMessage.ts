@@ -1,4 +1,5 @@
 import {
+  releaseMarkets,
   RELEASE_STORES,
   storeProductUrl,
   type StoreUrls,
@@ -61,21 +62,50 @@ export async function fetchLandingStatus(slug: string): Promise<GameLandingStatu
   return (await response.json()) as GameLandingStatus;
 }
 
-export function normalizeLanding(
-  value: unknown,
-): { version: string; favicon?: string; storeUrls?: StoreUrls } | undefined {
+export function normalizeLanding(value: unknown):
+  | {
+      version: string;
+      favicon?: string;
+      storeUrls?: StoreUrls;
+      wishlistUrls?: StoreUrls;
+      markets?: ReleaseStore[];
+      awaitingRelease?: ReleaseStore[];
+    }
+  | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const {
     version,
     favicon,
     storeUrls: raw,
-  } = value as { version?: unknown; favicon?: unknown; storeUrls?: Record<string, unknown> };
+    wishlistUrls,
+    markets,
+    awaitingRelease,
+  } = value as {
+    version?: unknown;
+    favicon?: unknown;
+    storeUrls?: Record<string, unknown>;
+    wishlistUrls?: Record<string, unknown>;
+    markets?: unknown;
+    awaitingRelease?: unknown;
+  };
   const valid = (hash: unknown): hash is string => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash);
   if (!valid(version)) return undefined;
-  const storeUrls: StoreUrls = {};
+  const storeUrls: StoreUrls = {},
+    wishlist: StoreUrls = {};
   for (const market of Object.keys(RELEASE_STORES) as ReleaseStore[]) {
     const url = storeProductUrl(market, raw?.[market]);
     if (url) storeUrls[market] = url;
+    const link = storeProductUrl(market, wishlistUrls?.[market]);
+    if (!url && link) wishlist[market] = link;
   }
-  return { version, ...(valid(favicon) && { favicon }), ...(Object.keys(storeUrls).length && { storeUrls }) };
+  return {
+    version,
+    ...(Array.isArray(awaitingRelease)
+      ? { awaitingRelease: releaseMarkets.filter((x) => storeUrls[x] && awaitingRelease.includes(x)) }
+      : {}),
+    ...(Array.isArray(markets) ? { markets: releaseMarkets.filter((x) => markets.includes(x)) } : {}),
+    ...(Object.keys(wishlist).length ? { wishlistUrls: wishlist } : {}),
+    ...(valid(favicon) && { favicon }),
+    ...(Object.keys(storeUrls).length && { storeUrls }),
+  };
 }

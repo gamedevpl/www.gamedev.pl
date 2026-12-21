@@ -150,8 +150,9 @@ gamedevLanding.send({ type: 'open', url: 'https://apps.apple.com/app/id…' });
 ```
 
 The sandbox has no popups and no top navigation, so a landing cannot open links itself.
-`open` opens an https page in a new tab with `noopener`, only on `GAME_LANDING_OPEN_HOSTS`
-(App Store, Google Play, Epic Games Store). The `lang` query parameter carries the site language.
+The host accepts `open` only for an exact, approved product URL for this game on
+a supported host. Live links embedded in the Trenchline Command and Neon Grand Prix
+landings remain pinned in `embeddedProducts`. The `lang` query carries the site language.
 
 ## Store release alerts
 
@@ -169,9 +170,30 @@ The host owns the dialog, the account and browser permissions. Visitors can veri
 
 ### Releasing to a store
 
-1. Review the game and market in `packages/contract/src/store-releases.ts`. Deploy the site before updating the landing. Old hosts keep the buttons hidden.
-2. When the game is live, check the exact product URL. An operator previews the alert and confirms one launch for that game and market. The service only accepts store product URLs. A game build alone cannot send alerts.
-3. The next page refresh after the cache expires replaces the reminder with the store link. The notification sweep processes up to 25 pending contacts per released market. An existing account also receives an inbox item. Email uses a provider idempotency key and includes the product URL. Push and inbox open the public game page. A cancelled, completed or exhausted reminder is deleted. Delivery needs the existing mail and Web Push configuration.
+1. Open **Studio → Landing → Stores** as the owner of an approved landing.
+   Members can read counts. Only the owner in a browser session may save changes.
+   A store starts hidden unless the existing release catalog enables it.
+   **Coming soon** enables reminders. **Hidden** removes the card when nobody is waiting.
+   A pending reminder blocks hiding so players can still cancel.
+2. Optionally propose a direct product URL with **Coming soon** or choose **Available**
+   and propose the live URL. The server validates the host and product path. The current
+   approved link stays in use during review. An operator checks the publisher and
+   product ID on the store page. A pre-release link keeps the bell, while a live link
+   closes new signups. This step sends no messages. Players can use the landing menu
+   to cancel between link approval and sending. The landing refreshes after its cache expires.
+3. An operator separately previews and confirms delivery for that exact approved product.
+   The sweep handles up to 25 pending contacts per released market. Existing accounts also
+   receive an inbox item. Email uses a provider idempotency key and includes the product URL.
+   Push and inbox open the public game page. Cancelled, completed or exhausted reminders
+   are deleted. Reminders expire after 365 days. The sweep periodically clears expired
+   contacts, including games without a launch date. Old sessions without verified email
+   status must sign in again to select email. Push and cancellation remain available.
+
+For custom layouts, wrap each button in a `data-gamedev-store-card` element and group
+the cards with `data-gamedev-stores`. The host hides inactive cards and supplies a button
+for enabled markets missing from the HTML. Without a group it inserts a compact row
+above the footer. The parent owns approved URLs, confirmation and message templates.
+Studio sends the listing revision with each edit. Concurrent changes require a refresh.
 
 ## Local preview
 

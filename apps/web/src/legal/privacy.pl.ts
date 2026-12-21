@@ -136,7 +136,7 @@ export const privacyPl: LegalDocument = {
               'Identyfikator konta Google lub Apple albo konta w serwisie, gra, sklep, język, czas zapisu i wybrany kontakt (e-mail lub subskrypcja push)',
               'Jednorazowe powiadomienie o premierze w konkretnym sklepie. Twórcy widzą wyłącznie liczbę zapisów.',
               'Zgoda przy zapisie. Aby ją cofnąć, wybierz ponownie dzwonek przy sklepie i użyj tego samego konta.',
-              'Do wycofania zapisu, usunięcia konta w serwisie lub zakończenia prób dostarczenia powiadomienia',
+              'Do wycofania zapisu, usunięcia konta lub zakończenia prób wysyłki. Po 365 dniach zapis wygasa i trafia do usunięcia.',
             ],
             [
               'Powiadomienia w Serwisie i wiadomości e-mail o statusie Twoich zgłoszeń',

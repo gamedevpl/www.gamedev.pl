@@ -38,6 +38,32 @@ async function show(status: GameLandingStatus, live = true) {
 }
 
 describe('Studio landing pane', () => {
+  it('saves one changed store without launching and leaves other stores intact', async () => {
+    const initial = { mode: 'upcoming', revision: 2, url: null, proposal: null } as const;
+    const { fetchMock } = await show({
+      allowed: true,
+      published: true,
+      latest: null,
+      pagePath: '/games/neon-courier',
+      canManageStores: true,
+      listings: { steam: initial, epic: initial },
+      releaseCounts: { steam: 1 },
+    });
+    const [steam, epic] = host.querySelectorAll('details');
+    expect(steam!.querySelector<HTMLInputElement>('input[value=hidden]')?.disabled).toBe(true);
+    await act(async () => epic!.querySelector<HTMLInputElement>('input[value=hidden]')!.click());
+    fetchMock.mockResolvedValueOnce(Response.json({ ...initial, revision: 3, mode: 'hidden' }));
+    await act(async () => epic!.querySelector<HTMLButtonElement>('button[type=submit]')!.click());
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/games/neon-courier/landing/stores',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ store: 'epic', mode: 'hidden', url: null, revision: 2 }),
+      }),
+    );
+    expect(epic!.querySelector('summary')!.textContent).toContain('Hidden');
+    expect(steam!.querySelector('summary')!.textContent).toContain('Coming soon');
+  });
   it('previews the newest build landing and opens it at the game address', async () => {
     const { fetchMock, onNavigate } = await show({
       allowed: true,
