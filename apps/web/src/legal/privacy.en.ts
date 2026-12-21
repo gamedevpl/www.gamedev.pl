@@ -126,9 +126,15 @@ export const privacyEn: LegalDocument = {
             ],
             [
               'Push notification subscription (your browser’s endpoint address and encryption keys)',
-              'Telling you when your game is ready',
+              'Telling you when your game is ready or when a game you selected launches',
               'Art. 6(1)(a) — consent (given in your browser’s prompt)',
               'Until you turn notifications off or the subscription expires',
+            ],
+            [
+              'Google, Apple or service account ID, game, store, language, signup time and selected contact (email or push subscription)',
+              'A one-time alert when a game launches in the selected store. Creators only see counts.',
+              'Consent at signup. To withdraw it, select the store bell again and use the same account.',
+              'Until you cancel, delete your account on the service or we finish attempting delivery',
             ],
             [
               'In-app notifications and status emails about your submissions',

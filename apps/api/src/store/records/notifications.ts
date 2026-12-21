@@ -25,6 +25,7 @@ export type NotificationType =
    * a game someone else owns is.
    */
   | 'game.new_version'
+  | 'game.store_release'
   /**
    * The operator's own queue, delivered instead of waited on
    * (`operator-alerts.ts`). These do not go to the creator: they go to every uid in

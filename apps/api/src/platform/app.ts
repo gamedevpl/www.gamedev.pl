@@ -355,6 +355,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     sessionSecret: relayOnly ? randomBytes(32).toString('hex') : options.sessionSecret,
     sessionSecretPrev: options.sessionSecretPrev,
     enabled: !relayOnly,
+    canRequestRelease: async (slug) =>
+      (await playableAnonymously(slug)) && Boolean(await gamePageRoute.shareLanding(slug)),
     googleClientId: options.googleClientId,
     googleAuthVerifier: options.googleAuthVerifier,
     appleAuthVerifier: options.appleAuthVerifier,

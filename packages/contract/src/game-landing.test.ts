@@ -59,6 +59,16 @@ describe('game landing contract', () => {
     expect(parseGameLandingMessage('play')).toBeNull();
   });
 
+  it('accepts a known market but ignores destinations and identities from a landing', () => {
+    const message = { source: 'gamedev-landing', type: 'release-alert', store: 'steam' };
+    expect(
+      parseGameLandingMessage({ ...message, slug: 'other', email: 'a@example.org', url: 'https://example.org' }),
+    ).toEqual(message);
+    for (const store of [null, 'constructor', '__proto__', 'unknown', ['steam']]) {
+      expect(parseGameLandingMessage({ ...message, store })).toBeNull();
+    }
+  });
+
   it('keeps navigation on the site', () => {
     const source = 'gamedev-landing';
     for (const path of [

@@ -176,6 +176,7 @@ export {
   type GameLandingMessage,
   type GameLandingStatus,
 } from './game-landing.js';
+export * from './store-releases.js';
 
 export * from './play-journal.js';
 export { PLAY_JOURNAL_RECORDER } from './play-journal-recorder.js';

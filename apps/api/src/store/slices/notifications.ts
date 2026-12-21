@@ -46,6 +46,7 @@ export interface NotificationsStore {
 
   // All push subscriptions for a user -- the fan-out target list.
   listPushSubscriptions(uid: string): Promise<PushSubscriptionRecord[]>;
+  hasPushSubscription(uid: string, endpoint: string): Promise<boolean>;
 
   // Remove a subscription (client unsubscribe, or pruning a dead endpoint).
   deletePushSubscription(uid: string, endpoint: string): Promise<void>;
@@ -146,6 +147,10 @@ export class InMemoryNotificationsStore implements NotificationsStore {
       createdAt: new Date().toISOString(),
     });
     this.pushSubs.set(uid, forUser);
+  }
+
+  async hasPushSubscription(uid: string, endpoint: string) {
+    return this.pushSubs.get(uid)?.has(pushSubscriptionId(endpoint)) ?? false;
   }
 
   async listPushSubscriptions(uid: string): Promise<PushSubscriptionRecord[]> {
@@ -292,6 +297,10 @@ export class FirestoreNotificationsStore implements NotificationsStore {
       createdAt: new Date().toISOString(),
     };
     await this.pushSubRef(uid, subscription.endpoint).set(record);
+  }
+
+  async hasPushSubscription(uid: string, endpoint: string) {
+    return (await this.pushSubRef(uid, endpoint).get()).exists;
   }
 
   async listPushSubscriptions(uid: string): Promise<PushSubscriptionRecord[]> {

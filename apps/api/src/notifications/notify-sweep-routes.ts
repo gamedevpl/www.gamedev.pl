@@ -16,6 +16,7 @@ import type { PublicationRecord } from '../delivery/games-store.js';
 import type { SubmissionStatus, SubmissionStatusResponse } from '../platform/submission-status.js';
 import { mintToken } from '../platform/submission-token.js';
 import { emitOperatorAlert, emitSubmissionNotification, notifyOnTransition, type EmitDeps } from './notify.js';
+import { deliverStoreReleases } from './release-delivery.js';
 import { retryPendingNotificationEmails } from './notification-email-retry.js';
 import { detectOperatorAlerts, FEEDBACK_STALL_MS } from './operator-alerts.js';
 import { resolveHealthVerdict } from './health-verdict.js';
@@ -328,6 +329,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
         }
       }
       const shelfRebuild = await runShelfRebuildPass({ store, now });
+      await deliverStoreReleases(buildNotifyDeps()).catch(() => request.log.error('store release sweep failed'));
       const emailRetry = await retryPendingNotificationEmails(buildNotifyDeps(), { nowMs: now() })
         .then((result) => ({ ...result, error: result.failed > 0 && result.sent === 0 }))
         .catch((retryError) => {

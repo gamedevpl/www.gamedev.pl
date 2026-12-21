@@ -5,6 +5,7 @@ import { platform } from './platform/index.js';
 
 interface GoogleSignInButtonProps {
   onSuccess?: () => void;
+  onCredential?: (idToken: string) => void;
   inviteCode?: string;
   // idToken is passed alongside a sign-in error (e.g. private-beta 403) so a
   // caller can offer a follow-up action — like joining the waitlist — that
@@ -41,7 +42,7 @@ function GoogleMark() {
   );
 }
 
-export function GoogleSignInButton({ onSuccess, onError, inviteCode }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredential }: GoogleSignInButtonProps) {
   const { t, i18n } = useTranslation();
   const { signInWithGoogleToken } = useAuth();
   const buttonRef = useRef<HTMLDivElement>(null);
@@ -55,6 +56,8 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode }: GoogleSig
   // after a rejected One Tap). Hold the latest values in refs and init GIS once.
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
+  const credentialRef = useRef(onCredential);
+  credentialRef.current = onCredential;
   const signInRef = useRef(signInWithGoogleToken);
   const inviteCodeRef = useRef(inviteCode);
   onSuccessRef.current = onSuccess;
@@ -85,9 +88,10 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode }: GoogleSig
 
     platform.auth.google.init({
       clientId,
-      autoSelect: true,
+      autoSelect: !credentialRef.current,
       onCredential: async (idToken) => {
         try {
+          if (credentialRef.current) return credentialRef.current(idToken);
           await signInRef.current(idToken, inviteCodeRef.current);
           onSuccessRef.current?.();
         } catch (err) {
@@ -110,7 +114,7 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode }: GoogleSig
       locale,
       width: 240,
     });
-    platform.auth.google.promptOneTap();
+    if (!credentialRef.current) platform.auth.google.promptOneTap();
   }, [scriptLoaded, i18n.language]);
 
   return (

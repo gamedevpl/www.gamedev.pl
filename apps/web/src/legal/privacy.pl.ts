@@ -128,9 +128,15 @@ export const privacyPl: LegalDocument = {
             ],
             [
               'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące)',
-              'Wysłanie Ci powiadomienia, gdy Twoja gra jest gotowa',
+              'Powiadomienia o gotowej grze lub o wybranej premierze',
               'art. 6 ust. 1 lit. a — zgoda (wyrażona w oknie przeglądarki)',
               'Do wyłączenia powiadomień lub wygaśnięcia subskrypcji',
+            ],
+            [
+              'Identyfikator konta Google lub Apple albo konta w serwisie, gra, sklep, język, czas zapisu i wybrany kontakt (e-mail lub subskrypcja push)',
+              'Jednorazowe powiadomienie o premierze w konkretnym sklepie. Twórcy widzą wyłącznie liczbę zapisów.',
+              'Zgoda przy zapisie. Aby ją cofnąć, wybierz ponownie dzwonek przy sklepie i użyj tego samego konta.',
+              'Do wycofania zapisu, usunięcia konta w serwisie lub zakończenia prób dostarczenia powiadomienia',
             ],
             [
               'Powiadomienia w Serwisie i wiadomości e-mail o statusie Twoich zgłoszeń',

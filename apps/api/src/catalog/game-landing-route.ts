@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { GAME_LANDING_CSP_HEADER, gameLandingProblem, withGameLandingBootstrap } from '@gamedevpl/contract';
+import {
+  upcomingStores,
+  type StoreUrls,
+  GAME_LANDING_CSP_HEADER,
+  gameLandingProblem,
+  withGameLandingBootstrap,
+} from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import type { Store } from '../platform/store.js';
 import type { LandingMetadata, LandingSources } from './game-landing-images.js';
@@ -108,12 +114,28 @@ export function registerGameLandingRoute(
     });
   }
 
+  const storeLinks = new Map<string, { value: StoreUrls; until: number }>();
+  async function links(slug: string) {
+    if (!upcomingStores(slug).length) return {};
+    const cached = storeLinks.get(slug);
+    if (cached && cached.until > now()) return cached.value;
+    const value = await store.releaseAlerts.links(slug).catch(() => ({}));
+    storeLinks.set(slug, { value, until: now() + Math.min(60000, ttlMs) });
+    return value;
+  }
+
   // A failed landing read must not take the default page down.
   const approvedLanding = async (slug: string) => {
     const landing = await current(slug).catch(() => null);
     if (!landing) return undefined;
     const { sha256: version, og, favicon } = landing;
-    return { version, ...(og && { og }), ...(favicon && { favicon }) };
+    const storeUrls = await links(slug);
+    return {
+      version,
+      ...(Object.keys(storeUrls).length && { storeUrls }),
+      ...(og && { og }),
+      ...(favicon && { favicon }),
+    };
   };
   const isAllowed = async (slug: string) => (await allowedSlugs()).has(slug);
   registerGameLandingPreview(app, {

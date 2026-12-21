@@ -1,4 +1,8 @@
 import {
+  RELEASE_STORES,
+  storeProductUrl,
+  type StoreUrls,
+  type ReleaseStore,
   GAME_LANDING_NONCE_KEY,
   gameLandingPortOffer,
   parseGameLandingMessage,
@@ -57,10 +61,21 @@ export async function fetchLandingStatus(slug: string): Promise<GameLandingStatu
   return (await response.json()) as GameLandingStatus;
 }
 
-export function normalizeLanding(value: unknown): { version: string; favicon?: string } | undefined {
+export function normalizeLanding(
+  value: unknown,
+): { version: string; favicon?: string; storeUrls?: StoreUrls } | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { version, favicon } = value as { version?: unknown; favicon?: unknown };
+  const {
+    version,
+    favicon,
+    storeUrls: raw,
+  } = value as { version?: unknown; favicon?: unknown; storeUrls?: Record<string, unknown> };
   const valid = (hash: unknown): hash is string => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash);
   if (!valid(version)) return undefined;
-  return valid(favicon) ? { version, favicon } : { version };
+  const storeUrls: StoreUrls = {};
+  for (const market of Object.keys(RELEASE_STORES) as ReleaseStore[]) {
+    const url = storeProductUrl(market, raw?.[market]);
+    if (url) storeUrls[market] = url;
+  }
+  return { version, ...(valid(favicon) && { favicon }), ...(Object.keys(storeUrls).length && { storeUrls }) };
 }

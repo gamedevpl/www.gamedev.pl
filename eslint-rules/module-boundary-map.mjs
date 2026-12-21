@@ -769,6 +769,8 @@ const FILE_BUCKET = {
   notifications: 'notifications',
   'game-follow-notify': 'notifications',
   'game-follow-routes': 'notifications',
+  'release-alert-routes': 'notifications',
+  'release-delivery': 'notifications',
   'email-routes': 'notifications',
   'email-templates': 'notifications',
   'email-templates-share': 'notifications',

@@ -12,7 +12,7 @@ import { isAllowedPushEndpoint } from './push-endpoint.js';
 
 // The client sends `subscription.toJSON()` verbatim. Validate the shape we depend
 // on (endpoint + the two ECDH keys) and ignore any extra fields the browser adds.
-const SubscribeSchema = z.object({
+export const SubscribeSchema = z.object({
   subscription: z.object({
     endpoint: z.string().url().max(2048).refine(isAllowedPushEndpoint, { message: 'unsupported push service' }),
     keys: z.object({
@@ -22,7 +22,7 @@ const SubscribeSchema = z.object({
   }),
 });
 
-const UnsubscribeSchema = z.object({ endpoint: z.string().url().max(2048) });
+const EndpointSchema = z.object({ endpoint: z.string().url().max(2048) });
 
 export interface PushRoutesOptions {
   store: Store;
@@ -43,6 +43,15 @@ export async function registerPushRoutes(app: FastifyInstance, options: PushRout
     return reply.send({ enabled: Boolean(vapidPublicKey), vapidPublicKey: vapidPublicKey ?? null });
   });
 
+  // A local subscription can belong exclusively to a game reminder.
+  app.post('/api/push/status', async (request, reply) => {
+    if (!request.user) return reply.status(401).send({ error: 'authentication required' });
+    const parsed = EndpointSchema.safeParse(request.body);
+    if (!parsed.success) return reply.status(400).send({ error: 'invalid endpoint' });
+    const subscribed = await store.hasPushSubscription(request.user.uid, parsed.data.endpoint);
+    return reply.header('Cache-Control', 'private, no-store').send({ subscribed });
+  });
+
   app.post('/api/push/subscribe', async (request, reply) => {
     if (!request.user) {
       return reply.status(401).send({ error: 'authentication required' });
@@ -59,7 +68,7 @@ export async function registerPushRoutes(app: FastifyInstance, options: PushRout
     if (!request.user) {
       return reply.status(401).send({ error: 'authentication required' });
     }
-    const parsed = UnsubscribeSchema.safeParse(request.body);
+    const parsed = EndpointSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'invalid request' });
     }

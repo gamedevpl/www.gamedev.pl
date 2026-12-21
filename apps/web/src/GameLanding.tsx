@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GAME_LANDING_SANDBOX } from '@gamedevpl/contract';
+import { GAME_LANDING_SANDBOX, upcomingStores, type StoreUrls, type ReleaseStore } from '@gamedevpl/contract';
 import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
@@ -8,6 +8,7 @@ import { PixelIcon } from './PixelIcon.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 // Only show the default page when the landing misses its deadline.
+const ReleaseAlertDialog = lazy(() => import('./ReleaseAlertDialog.js'));
 const READY_TIMEOUT_MS = 8_000;
 const READY_AFTER_LOAD_MS = 3_000;
 
@@ -16,6 +17,8 @@ type LandingState = 'pending' | 'shown' | 'failed';
 // Approved landing, keyed on src; docs/game-landings.md.
 export function GameLanding({
   title,
+  slug,
+  storeUrls,
   src,
   favicon,
   studioHref,
@@ -26,6 +29,8 @@ export function GameLanding({
   onNavigate,
 }: {
   title: string;
+  slug: string;
+  storeUrls?: StoreUrls | undefined;
   src: string;
   favicon?: string | undefined;
   studioHref: string | null;
@@ -36,10 +41,12 @@ export function GameLanding({
   onPlayTogether: (() => void) | null;
   onNavigate: (path: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const openLabel = i18n.language.startsWith('pl') ? 'Otwórz' : 'Open';
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<LandingState>('pending');
   const [customTrigger, setCustomTrigger] = useState(false);
+  const [alertStore, setAlertStore] = useState<ReleaseStore | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
@@ -98,12 +105,28 @@ export function GameLanding({
       if (message.type === 'ready') {
         if (ready) return;
         port.current?.postMessage({ type: 'menu-init' });
+        const stores = upcomingStores(slug);
+        if (stores.length)
+          port.current?.postMessage({ type: 'release-init', stores, live: Object.keys(storeUrls ?? {}), openLabel });
         ready = true;
         setState((current) => (current === 'pending' ? 'shown' : current));
         return;
       }
       // Commands count only from a document that said ready.
       if (!ready) return;
+      if (message.type === 'release-alert') {
+        const market = message.store;
+        if (upcomingStores(slug).includes(market)) {
+          setMenuOpen(false);
+          const liveUrl = storeUrls?.[market];
+          if (liveUrl) {
+            window.open(liveUrl, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          setAlertStore((current) => current ?? market);
+        }
+        return;
+      }
       if (message.type === 'menu-trigger') {
         setTrigger(message.visible);
         return;
@@ -132,7 +155,7 @@ export function GameLanding({
       port.current?.close();
       port.current = null;
     };
-  }, [nonce]);
+  }, [nonce, slug, storeUrls, openLabel]);
 
   useLayoutEffect(() => {
     if (!customTrigger) return;
@@ -232,6 +255,20 @@ export function GameLanding({
             ) : null}
           </div>
         </div>
+        {shown && alertStore ? (
+          <Suspense fallback={null}>
+            <ReleaseAlertDialog
+              slug={slug}
+              title={title}
+              market={alertStore}
+              preview={preview}
+              close={(saved) => {
+                setAlertStore(null);
+                port.current?.postMessage({ type: 'release-close', saved });
+              }}
+            />
+          </Suspense>
+        ) : null}
         <iframe
           ref={frameRef}
           className="game-landing-frame"
@@ -244,6 +281,7 @@ export function GameLanding({
             // The frame navigated itself: its channel is over.
             if (loads.current > 1) {
               setMenuOpen(false);
+              setAlertStore(null);
               setCustomTrigger(false);
               port.current?.close();
               port.current = null;
