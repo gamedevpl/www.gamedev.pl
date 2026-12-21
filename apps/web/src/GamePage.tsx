@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { GamePageLoading } from './GamePageLoading.js';
@@ -37,6 +37,7 @@ export function GamePage({
   slug,
   onNavigate,
   onCanonicalPath,
+  pauseLandingUpdates = false,
   onGameLoaded,
   onPlay,
   onPlayTogether,
@@ -44,6 +45,7 @@ export function GamePage({
   handle: string;
   slug: string;
   onNavigate: (path: string) => void;
+  pauseLandingUpdates?: boolean;
   onCanonicalPath?: (path: string) => void;
   onGameLoaded?: (title: string) => void;
   onPlay?: (game: CatalogEntry, via?: PlayVia) => void;
@@ -57,6 +59,13 @@ export function GamePage({
     return isPlayVia(raw) ? raw : undefined;
   });
   const [page, setPage] = useState<GamePageData | null>(null);
+  const refreshLanding = useCallback((next: GamePageData) => {
+    setPage((current) =>
+      current?.entry.slug === next.entry.slug && JSON.stringify(current.landing) !== JSON.stringify(next.landing)
+        ? next
+        : current,
+    );
+  }, []);
   const [state, setState] = useState<LoadState>('loading');
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedScreenshotFile, setSelectedScreenshotFile] = useState<string | null>(null);
@@ -313,7 +322,9 @@ export function GamePage({
     <>
       {landingSrc ? (
         <GameLanding
-          key={landingSrc}
+          key={JSON.stringify([landingSrc, preview ? undefined : page.landing?.storeUrls])}
+          refreshPaused={pauseLandingUpdates || authOpen}
+          onRefresh={refreshLanding}
           slug={slug}
           title={entry.title}
           src={landingSrc}

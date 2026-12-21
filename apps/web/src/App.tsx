@@ -401,9 +401,9 @@ export function App() {
             onPlayTogether={handlePlayTogether}
             onCanonicalPath={(path) => navigate(path, { replace: true })}
             onGameLoaded={setGameTitle}
+            pauseLandingUpdates={Boolean(stageContent || isAuthModalOpen)}
           />
         </main>
-        {/* Play locks body scrolling, so the public game route also needs the theater. */}
         {stageOverlay}
         {partyError && <p className="error party-error">{partyError}</p>}
         {!stageContent && <SiteFooter />}
