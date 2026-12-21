@@ -34,8 +34,19 @@ vi.mock('./gamePlayer', async () => {
 });
 
 vi.mock('./PublishedGameFrame', () => ({
-  PublishedGameFrame: ({ frameRef }: { frameRef?: { current: HTMLIFrameElement | null } }) => (
-    <iframe className="game-frame" title="game" ref={frameRef as React.Ref<HTMLIFrameElement>} />
+  PublishedGameFrame: ({
+    frameRef,
+    language,
+  }: {
+    frameRef?: { current: HTMLIFrameElement | null };
+    language?: string | null;
+  }) => (
+    <iframe
+      className="game-frame"
+      title="game"
+      data-language={language ?? undefined}
+      ref={frameRef as React.Ref<HTMLIFrameElement>}
+    />
   ),
 }));
 
@@ -879,5 +890,63 @@ describe('GameTheater publisher', () => {
     await draw();
     expect(container.querySelector('.theater-author-button')).toBeNull();
     expect(container.querySelector('.theater-author')?.textContent).toContain('gamedev.pl');
+  });
+});
+
+describe('GameTheater game language', () => {
+  const KEY = 'gamedevpl:game-lang:brick-storm';
+  const picker = () => container.querySelector<HTMLSelectElement>('.theater-language select');
+  const frame = () => container.querySelector('iframe')!;
+
+  async function report(languages: unknown, current: string, live = true) {
+    await act(async () => {
+      window.dispatchEvent(
+        gameMessage({ data: { source: 'gdpl-player', type: 'languages', languages, current, live } }),
+      );
+    });
+  }
+  async function pick(code: string) {
+    await act(async () => {
+      picker()!.value = code;
+      picker()!.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  afterEach(() => localStorage.removeItem(KEY));
+
+  it('offers exactly the languages the game reports, under their own names', async () => {
+    await draw();
+    expect(picker()).toBeNull();
+    await report(['en'], 'en');
+    expect(picker()).toBeNull();
+    await report(['en', 'pl', 'de', '"><b>', 7], 'en');
+    expect([...picker()!.options].map((option) => option.text)).toEqual(['English', 'Polski', 'Deutsch']);
+    expect(picker()!.value).toBe('en');
+  });
+
+  it('switches a live game in place, remembers it, and leaves the site language alone', async () => {
+    await draw();
+    await report(['en', 'pl', 'de'], 'en');
+    const post = vi.spyOn(frame().contentWindow!, 'postMessage');
+    await pick('de');
+    expect(post.mock.calls.map(([message]) => message)).toContainEqual(
+      expect.objectContaining({ source: 'gdpl-host', type: 'setLanguage', language: 'de' }),
+    );
+    expect(frame().dataset.language).toBeUndefined();
+    expect(localStorage.getItem(KEY)).toBe('de');
+    expect(i18n.language).toBe('en');
+  });
+
+  it('rebuilds the document for a kit that cannot switch live', async () => {
+    await draw();
+    await report(['en', 'pl'], 'en', false);
+    await pick('pl');
+    expect(frame().dataset.language).toBe('pl');
+  });
+
+  it('opens the game in the remembered language', async () => {
+    localStorage.setItem(KEY, 'de');
+    await draw();
+    expect(frame().dataset.language).toBe('de');
   });
 });

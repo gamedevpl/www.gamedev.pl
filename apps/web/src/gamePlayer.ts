@@ -1,10 +1,10 @@
-import type { Locale } from '@gamedevpl/contract';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { isPlayTimeAccruing, TelemetrySession, type TelemetryEvent } from './telemetry.js';
 import { readReportedControls, type ReportedControls } from './howToPlay.js';
 import { recordVisitEvent, type PlayVia } from './visitTelemetry.js';
 import { isFromGameFrame, postToGameFrame } from './frameMessage.js';
 import { bindFrameDocumentMessage } from './frameDocument.js';
+import { readReportedLanguages, toGameLanguage, type ReportedLanguages } from './gameLanguage.js';
 
 import { readPlayDevice } from './playDevice.js';
 import { normalizeFramePerformance } from '@gamedevpl/contract';
@@ -61,21 +61,16 @@ export function requestStateRestore(frame: HTMLIFrameElement | null, data: unkno
   return reply;
 }
 
-/** en/pl are the only locales games ship strings for; anything else maps to en. */
-export function toGameLocale(lang: string | undefined | null): Locale {
-  return lang?.toLowerCase().startsWith('pl') ? 'pl' : 'en';
-}
-
 /**
  * Rewrites the assembled game document's `<html lang="…">` so the game's own i18n
  * (games repo `shared/modules/core.ts` → resolveLocale, which reads
  * `document.documentElement.lang`) follows the app's selected language instead of
  * the sandboxed iframe's `navigator.language`. Without this, toggling the app to
  * Polish had no effect inside the game. A no-op when the fragment has no `<html>`
- * tag (e.g. test snippets), and it can only ever set en/pl.
+ * tag. `chosen`, picked in the player menu, wins over the site's en/pl.
  */
-export function withGameLocale(html: string, lang: string | undefined | null): string {
-  const locale = toGameLocale(lang);
+export function withGameLocale(html: string, lang: string | undefined | null, chosen?: string | null): string {
+  const locale = toGameLanguage(chosen) ?? (lang?.toLowerCase().startsWith('pl') ? 'pl' : 'en');
   if (/<html\b[^>]*\slang\s*=/i.test(html)) {
     return html.replace(/(<html\b[^>]*?\slang\s*=\s*)("[^"]*"|'[^']*')/i, `$1"${locale}"`);
   }
@@ -301,6 +296,7 @@ export function useGamePlayer(
   const [controls, setControls] = useState<ReportedControls | null>(null);
   const [muted, setMuted] = useState(false);
   const [shellMenu, setShellMenu] = useState(false);
+  const [languages, setLanguages] = useState<ReportedLanguages | null>(null);
 
   // Held in refs so a caller's inline closures can't resubscribe the listener below.
   const onEscapeRef = useRef(onEscape);
@@ -324,6 +320,7 @@ export function useGamePlayer(
       setControls(null);
       setMuted(false);
       setShellMenu(false);
+      setLanguages(null);
       return;
     }
     let hasShellMenu = false;
@@ -346,6 +343,7 @@ export function useGamePlayer(
         lastLoadId = data.loadId;
         hasShellMenu = false;
         setShellMenu(false);
+        setLanguages(null);
       }
       if (data.type === 'meta') {
         setMeta({ title: String(data.title ?? ''), desc: String(data.desc ?? '') });
@@ -359,6 +357,8 @@ export function useGamePlayer(
         // card mid-play.
         const next = readReportedControls(data);
         if (next) setControls(next);
+      } else if (data.type === 'languages') {
+        setLanguages(readReportedLanguages(data));
       } else if (data.type === 'sound') {
         setMuted(Boolean(data.muted));
       } else if (data.type === 'shell-menu') {
@@ -412,7 +412,7 @@ export function useGamePlayer(
     });
   }, [frameRef]);
 
-  return { meta, controls, muted, toggleSound, shellMenu };
+  return { meta, controls, muted, toggleSound, shellMenu, languages };
 }
 
 /** Instrumentation gathered while a creator playtests inside Studio. */

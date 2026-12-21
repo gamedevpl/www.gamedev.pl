@@ -34,6 +34,7 @@ type PublishedGameFrameProps = {
   // False: defer session open / recent-play writes until a user interacts (e.g. splash backdrop).
   telemetryEnabled?: boolean;
   agentMode?: boolean;
+  language?: string | null;
   onOrientation?: (orientation: CatalogOrientation | null) => void;
   // The legal publisher the loaded game declares, or null.
   onPublisher?: (publisher: GamePublisherIdentity | null) => void;
@@ -59,6 +60,7 @@ export function PublishedGameFrame({
   agentMode = false,
   agentBridge,
   agentBridgePending,
+  language,
   onOrientation,
   onPublisher,
 }: PublishedGameFrameProps) {
@@ -135,6 +137,7 @@ export function PublishedGameFrame({
       embed={embed}
       autoFocus={autoFocus}
       agentBridge={agentBridge}
+      language={language}
     />
   );
 }
