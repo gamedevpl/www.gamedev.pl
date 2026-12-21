@@ -1,6 +1,6 @@
 .landing-stats {
   --ls-accent: var(--turquoise, #00e4ac);
-  --ls-note: var(--text-muted, #a0a0b8);
+  --ls-note: var(--muted);
   --ls-line: var(--panel-border, #34404a);
   min-width: 0;
   font-size: 0.875rem;
@@ -11,11 +11,7 @@
 }
 .landing-stats summary {
   padding: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.landing-stats summary::marker {
-  color: var(--ls-accent);
+  justify-content: space-between;
 }
 .ls-body,
 .ls-group {
@@ -39,30 +35,35 @@
   justify-content: space-between;
   gap: 4px;
 }
+.ls-period {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
 .ls-period button {
   cursor: pointer;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--ls-line);
+  color: var(--muted);
+  background: none;
+  border: 0;
   font: inherit;
   font-weight: 600;
   font-size: 0.8125rem;
   border-radius: 6px;
-  min-height: 40px;
+  min-height: 34px;
   flex: 1;
   padding: 2px;
 }
 .ls-period button:last-child {
-  font-size: 1.2rem;
-  flex: 0 0 40px;
+  font-size: 1.125rem;
+  flex: 0 0 34px;
 }
 .ls-period button[aria-pressed='true'] {
-  color: var(--ls-accent);
-  border-color: currentColor;
-  background: rgba(0, 228, 172, 0.08);
+  color: var(--text);
+  background: var(--panel-border);
 }
 .ls-period button:hover {
-  border-color: var(--ls-accent);
+  color: var(--turquoise);
 }
 .ls-counts {
   display: grid;
@@ -153,8 +154,8 @@
   border-top: 1px solid var(--ls-line);
 }
 .landing-campaign summary {
-  padding: 10px 0 0;
-  color: var(--ls-accent);
+  padding: 6px 0 0;
+  color: var(--text);
 }
 .landing-campaign label,
 .landing-campaign > input {

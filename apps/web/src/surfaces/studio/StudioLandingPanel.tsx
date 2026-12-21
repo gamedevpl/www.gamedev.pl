@@ -81,15 +81,71 @@ export function StudioLandingPanel({
       ? `${status.pagePath}?landing=preview&version=${encodeURIComponent(latest.version)}`
       : null;
 
+  const published = status.allowed && status.published;
+  const created = latest ? Date.parse(latest.createdAt) : NaN;
+  const state = !status.allowed ? 'disabled' : published ? 'live' : 'notLive';
+  const setup = status.allowed && !latest && !published;
+
   return (
     <section className="studio-rail-section studio-landing" data-testid="studio-landing-panel">
-      <p className="studio-landing-intro">{t('studioPanel.landing.intro')}</p>
-      <p className={status.allowed ? 'studio-landing-allowed' : 'studio-landing-blocked'}>
-        {t(status.allowed ? 'studioPanel.landing.allowed' : 'studioPanel.landing.notAllowed')}
-      </p>
-      <p>{t(status.published ? 'studioPanel.landing.live' : 'studioPanel.landing.notLive')}</p>
-      <p>{latest ? t('studioPanel.landing.latest', { version: latest.version }) : t('studioPanel.landing.none')}</p>
-      {status.allowed && status.published && (
+      <details className="studio-landing-meta" open={setup}>
+        <summary>
+          <span className="studio-landing-state" data-state={state}>
+            {t(`studioPanel.landing.${state}`)}
+          </span>
+          <span>{t('studioPanel.landing.details')}</span>
+        </summary>
+        <div className="studio-landing-info">
+          {latest && (
+            <p>
+              {t('studioPanel.landing.version')} <code>{latest.version}</code>
+            </p>
+          )}
+          <p>{t('studioPanel.landing.intro')}</p>
+        </div>
+      </details>
+      {!status.allowed && <p className="studio-landing-warning">{t('studioPanel.landing.notAllowed')}</p>}
+      {latest && (
+        <div className="studio-landing-preview">
+          <ScaledLandingFrame
+            title={t('studioPanel.landing.frameTitle')}
+            src={gameLandingPreviewSrc(slug, latest.version, language)}
+          />
+          <div className="studio-landing-caption">
+            <div>
+              <strong>{t('studioPanel.landing.latest')}</strong>
+              {Number.isFinite(created) && (
+                <time dateTime={latest.createdAt}>
+                  {new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(created)}
+                </time>
+              )}
+            </div>
+            {pageHref && (
+              <a
+                className="studio-landing-open"
+                href={pageHref}
+                onClick={(event) => {
+                  if (
+                    !onNavigate ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  onNavigate(pageHref);
+                }}
+              >
+                <PixelIcon name="eye" size={15} />
+                {t('studioPanel.landing.open')}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+      {published && (
         <StudioLandingStats
           key={'stats-' + slug}
           canManage={status.canManageStores === true}
@@ -108,25 +164,6 @@ export function StudioLandingPanel({
             </div>
           ))}
         </div>
-      ) : null}
-      {latest ? (
-        <ScaledLandingFrame
-          title={t('studioPanel.landing.frameTitle')}
-          src={gameLandingPreviewSrc(slug, latest.version, language)}
-        />
-      ) : null}
-      {pageHref ? (
-        <a
-          className="secondary-btn studio-landing-open"
-          href={pageHref}
-          onClick={(event) => {
-            if (!onNavigate) return;
-            event.preventDefault();
-            onNavigate(pageHref);
-          }}
-        >
-          <PixelIcon name="eye" size={12} /> {t('studioPanel.landing.open')}
-        </a>
       ) : null}
     </section>
   );

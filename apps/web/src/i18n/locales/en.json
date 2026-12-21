@@ -1093,14 +1093,15 @@
     },
     "landing": {
       "title": "Game landing",
-      "intro": "Place LANDING.html next to index.html. You can include a link preview OG.png (1200 × 600) and a tab icon FAVICON.png (64 × 64).",
-      "allowed": "This game is on the landing list. A published version with LANDING.html shows it to visitors.",
-      "notAllowed": "This game is not on the landing list yet. Deliveries with LANDING.html are refused until an operator adds it.",
-      "live": "Visitors see the published version's landing now.",
-      "notLive": "Visitors see the default game page now.",
-      "latest": "Newest build with a landing: {{version}}",
-      "none": "None of the recent builds has a LANDING.html.",
-      "open": "Preview at the game's address",
+      "intro": "Publish a build with LANDING.html next to index.html. You can also add OG.png (1200 × 600) for shared links and FAVICON.png (64 × 64) for the browser tab.",
+      "details": "Details",
+      "disabled": "Landing disabled",
+      "notAllowed": "An operator must enable landings for this game before you can submit LANDING.html.",
+      "live": "Published",
+      "notLive": "Not published",
+      "latest": "Latest build",
+      "version": "Build ID",
+      "open": "Preview",
       "frameTitle": "Landing preview",
       "error": "Could not load the landing status."
     }

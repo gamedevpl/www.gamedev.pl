@@ -1103,14 +1103,15 @@
     },
     "landing": {
       "title": "Landing gry",
-      "intro": "Dodaj LANDING.html obok index.html. Możesz dołączyć grafikę podglądu linku OG.png (1200 × 600) i ikonę karty FAVICON.png (64 × 64).",
-      "allowed": "Gra jest na liście landingów. Opublikowana wersja z LANDING.html pokaże go odwiedzającym.",
-      "notAllowed": "Gry nie ma jeszcze na liście landingów. Wysyłka z LANDING.html zostanie odrzucona, dopóki operator jej nie doda.",
-      "live": "Odwiedzający widzą teraz landing opublikowanej wersji.",
-      "notLive": "Odwiedzający widzą teraz domyślną stronę gry.",
-      "latest": "Najnowszy build z landingiem: {{version}}",
-      "none": "Żaden z ostatnich buildów nie ma LANDING.html.",
-      "open": "Podgląd pod adresem gry",
+      "intro": "Opublikuj wersję z LANDING.html obok index.html. Możesz dodać OG.png (1200 × 600) do podglądu linków i FAVICON.png (64 × 64) jako ikonę karty.",
+      "details": "Szczegóły",
+      "disabled": "Landing wyłączony",
+      "notAllowed": "Operator musi włączyć landingi dla tej gry, zanim wyślesz LANDING.html.",
+      "live": "Opublikowany",
+      "notLive": "Nieopublikowany",
+      "latest": "Najnowsza wersja",
+      "version": "ID wersji",
+      "open": "Podgląd",
       "frameTitle": "Podgląd landingu",
       "error": "Nie udało się wczytać stanu landingu."
     }

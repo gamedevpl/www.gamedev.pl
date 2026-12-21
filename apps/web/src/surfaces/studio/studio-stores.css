@@ -7,7 +7,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .studio-stores {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -80,7 +80,6 @@
   font-weight: 450;
   margin-top: 1px;
 }
-.studio-store small[data-mode='upcoming'],
 .studio-store small[data-mode='available'],
 .studio-store-body a,
 .studio-store [role='status'] {
