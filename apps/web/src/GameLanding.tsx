@@ -5,6 +5,8 @@ import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandi
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
+import { useLandingRefresh } from './useLandingRefresh.js';
+import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 // Only show the default page when the landing misses its deadline.
@@ -23,6 +25,8 @@ export function GameLanding({
   favicon,
   studioHref,
   preview = false,
+  refreshPaused,
+  onRefresh,
   fallback,
   onPlay,
   onPlayTogether,
@@ -36,6 +40,8 @@ export function GameLanding({
   studioHref: string | null;
   // A member's preview of a build, not what visitors see.
   preview?: boolean;
+  refreshPaused: boolean;
+  onRefresh: (page: GamePage) => void;
   fallback: ReactNode;
   onPlay: () => void;
   onPlayTogether: (() => void) | null;
@@ -48,6 +54,11 @@ export function GameLanding({
   const [customTrigger, setCustomTrigger] = useState(false);
   const [alertStore, setAlertStore] = useState<ReleaseStore | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  useLandingRefresh({
+    slug,
+    paused: preview || refreshPaused || menuOpen || alertStore !== null,
+    onRefresh,
+  });
   const menuRef = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlay, onPlayTogether, onNavigate });
   handlers.current = { onPlay, onPlayTogether, onNavigate };

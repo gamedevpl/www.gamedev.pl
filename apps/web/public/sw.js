@@ -93,6 +93,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A public landing can outlive a deployment. Compare its entry with the
+// controlling worker, even if the activation message preceded the page.
+self.addEventListener('message', (event) => {
+  const request = event.data;
+  if (!hasPrecache || request?.type !== 'check-landing-shell' || typeof request.entry !== 'string') return;
+  event.source?.postMessage({
+    type: 'landing-shell',
+    revision: BUILD.revision,
+    current: BUILD.shell.includes(request.entry),
+  });
+});
+
 // Old bundles cannot handle stale_client; refresh only the submitting window.
 const refreshingTransferClients = new Set();
 

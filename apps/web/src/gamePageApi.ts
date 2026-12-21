@@ -18,8 +18,11 @@ export interface GamePage {
   landing?: ReturnType<typeof normalizeLanding>;
 }
 
-export async function fetchGamePage(slug: string): Promise<GamePage> {
-  const response = await fetch(`${API_BASE}/api/games/${encodeURIComponent(slug)}/page`);
+export async function fetchGamePage(slug: string, signal?: AbortSignal): Promise<GamePage> {
+  const response = await fetch(
+    `${API_BASE}/api/games/${encodeURIComponent(slug)}/page`,
+    signal ? { signal } : undefined,
+  );
   if (response.status === 404) throw Object.assign(new Error('not_found'), { code: 'not_found' });
   if (!response.ok) throw new Error(`game page request failed: ${response.status}`);
   const body = (await response.json()) as Omit<GamePage, 'entry'> & { entry: unknown };

@@ -92,6 +92,13 @@ with the selected `lang` in its URL. This also works in member previews. The exp
 legal section keeps the operator, legal links, illegal-content reporting, contact and
 AI notice available without a second scroll area below the landing.
 
+Public landings check for a changed publication or store link when the tab
+returns to the foreground, reconnects, or stays visible for another minute.
+Only changed landing data replaces the frame. If the controlling service
+worker has a different application entry, the page reloads once per update.
+Checks pause during play, sign-in and open landing menus or dialogs.
+Studio previews keep the selected build.
+
 ### A menu button in the style of the game
 
 To replace the floating button, include this element before sending `ready`.
