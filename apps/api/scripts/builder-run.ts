@@ -143,7 +143,7 @@ async function main(): Promise<void> {
       'needs ANTHROPIC_API_KEY (or CLAUDE_API_KEY), MANAGED_AGENT_ID, MANAGED_AGENT_ENVIRONMENT_ID and GAMEDEV_CREATOR_KEY',
     );
   }
-  const model = value('model') ?? process.env.MANAGED_AGENT_MODEL?.trim() ?? 'claude-sonnet-5-5';
+  const model = value('model') ?? process.env.MANAGED_AGENT_MODEL?.trim() ?? 'claude-sonnet-5-6';
   const effort = (value('effort') ?? process.env.MANAGED_AGENT_ANTHROPIC_EFFORT?.trim() ?? 'medium') as
     ManagedAgentEffort | undefined;
   const judgeModel = value('judge-model');
