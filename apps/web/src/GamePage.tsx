@@ -1,5 +1,5 @@
 import { landingMetrics } from './landingMetrics.js';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { GamePageLoading } from './GamePageLoading.js';
@@ -59,7 +59,7 @@ export function GamePage({
     const raw = new URLSearchParams(window.location.search).get('via');
     return isPlayVia(raw) ? raw : undefined;
   });
-  const metrics = useMemo(() => landingMetrics(slug), [slug]);
+  const [metrics, setMetrics] = useState<ReturnType<typeof landingMetrics>>();
   const [page, setPage] = useState<GamePageData | null>(null);
   const refreshLanding = useCallback((next: GamePageData) => {
     setPage((current) =>
@@ -89,6 +89,7 @@ export function GamePage({
     void fetchGamePage(slug)
       .then((loaded) => {
         if (cancelled) return;
+        setMetrics(loaded.landingTicket ? landingMetrics(slug, loaded.landingTicket) : undefined);
         setPage(loaded);
         setState('ready');
       })
