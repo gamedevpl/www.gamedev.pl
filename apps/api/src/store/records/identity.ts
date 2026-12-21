@@ -39,6 +39,7 @@ export function applyChannelPatch(
 }
 
 export interface User {
+  emailVerified?: boolean;
   uid: string;
   email?: string;
   name?: string;

@@ -18,6 +18,19 @@ const release: StoreRelease & { url: string } = {
   url: 'https://store.steampowered.com/app/1234',
 };
 const launch = { url: release.url, startedAt: 1800000000000, startedBy: 'g:operator', audience: 1 };
+async function publishLink(store: InMemoryStore | FirestoreStore) {
+  expect(
+    await store.releaseAlerts.updateListing(key, {
+      action: 'approve',
+      mode: 'available',
+      url: launch.url,
+      by: 'g:operator',
+      at: launch.startedAt,
+      revision: 0,
+      productId: '1234',
+    }),
+  ).toMatchObject({ revision: 1 });
+}
 const push = {
   endpoint: 'https://fcm.googleapis.com/fcm/send/browser',
   keys: { auth: 'a'.repeat(22), p256dh: 'B'.repeat(87) },
@@ -95,7 +108,7 @@ describe('landing release alerts across the beta wall', () => {
   it('restores only the signed-in visitor’s pending stores without contact details', async () => {
     const { app, store, post } = await fixture();
     const path = '/api/me/games/cozycraft/release-alerts';
-    await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com' });
+    await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com', emailVerified: true });
     const headers = { cookie: SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret) };
     const read = () => app.inject({ url: path, headers });
     expect((await app.inject({ url: path })).statusCode).toBe(401);
@@ -107,7 +120,8 @@ describe('landing release alerts across the beta wall', () => {
     const response = await read();
     expect(response.headers['cache-control']).toBe('private, no-store');
     expect(response.json()).toEqual({ saved: ['appStore', 'steam'] });
-    await store.releaseAlerts.launch(key, launch);
+    await publishLink(store);
+    await store.releaseAlerts.launch(key, launch, 1);
     expect((await read()).json()).toEqual({ saved: ['appStore'] });
     await post({ store: 'appStore', action: 'cancel' }, headers.cookie);
     expect((await read()).json()).toEqual({ saved: [] });
@@ -116,7 +130,7 @@ describe('landing release alerts across the beta wall', () => {
     const { post, store, app } = await fixture();
     expect((await post({ proof: apple })).statusCode).toBe(200);
     expect((await store.releaseAlerts.due(key, now, 1))[0]?.email).toBe('visitor@privaterelay.appleid.com');
-    await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com' });
+    await store.upsertUser({ uid: 'g:owner', email: 'owner@example.com', emailVerified: true });
     const cookie = SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret);
     expect((await post({}, cookie)).statusCode).toBe(200);
     expect(await store.releaseAlerts.count(key)).toBe(2);
@@ -132,11 +146,31 @@ describe('landing release alerts across the beta wall', () => {
   it('closes signups and exposes just the product URL after a launch', async () => {
     const { store, post } = await fixture();
     expect((await post({ proof: google })).statusCode).toBe(200);
-    expect(await store.releaseAlerts.launch(key, launch)).toBe(true);
+    await publishLink(store);
+    expect(await store.releaseAlerts.hasLaunched(key)).toBe(false);
+    expect((await post({ proof: google, action: 'status' })).json()).toMatchObject({ saved: true, closed: true });
+    expect((await post({ proof: apple })).statusCode).toBe(404);
+    expect((await store.releaseAlerts.published(slug)).awaitingRelease).toEqual(['steam']);
+    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(true);
     expect((await post({ proof: apple })).statusCode).toBe(404);
     expect(await store.releaseAlerts.links(slug)).toEqual({ steam: release.url });
     expect((await post({ proof: google, action: 'cancel' })).statusCode).toBe(200);
     expect(await store.releaseAlerts.count(key)).toBe(0);
+  });
+  it('requires verified session email without blocking push or cancellation', async () => {
+    const { app, post, store } = await fixture();
+    const cookie = SESSION_COOKIE_NAME + '=' + mintSessionToken('g:owner', secret);
+    await store.upsertUser({ uid: 'g:owner', email });
+    expect((await post({}, cookie)).statusCode).toBe(400);
+    expect((await post({ action: 'status' }, cookie)).json()).toMatchObject({ verifyEmail: true, canEmail: false });
+    expect((await post({ email: false, push }, cookie)).statusCode).toBe(200);
+    expect((await post({ action: 'cancel' }, cookie)).statusCode).toBe(200);
+    expect(
+      (await app.inject({ method: 'POST', url: '/api/auth/google', payload: { idToken: 'owner' } })).statusCode,
+    ).toBe(200);
+    expect((await post({}, cookie)).statusCode).toBe(200);
+    await store.upsertUser({ uid: 'g:owner', email: 'changed@example.test' });
+    expect((await post({ action: 'status' }, cookie)).json().canEmail).toBe(false);
   });
   it('rejects unknown markets, unverified emails, unsigned requests and arbitrary push destinations', async () => {
     const { post, store } = await fixture();
@@ -160,6 +194,27 @@ describe.each([
   ['memory', () => new InMemoryStore()],
   ['firestore', () => new FirestoreStore(fakeFirestore().db)],
 ] as const)('%s one-shot delivery', (_, create) => {
+  it('reviews product IDs, keeps drafts private and expires pending signups', async () => {
+    const store = create(),
+      alerts = store.releaseAlerts;
+    const link = launch.url;
+    const edit = { by: 'g:owner', revision: 0, at: now, action: 'edit' as const, mode: 'upcoming' as const, url: link };
+    expect(await alerts.updateListing(key, edit)).toMatchObject({ revision: 1, url: null });
+    expect((await alerts.published('cozycraft')).wishlistUrls).toBeUndefined();
+    const review = { ...edit, by: 'g:operator', revision: 1, action: 'approve' as const, productId: '1234' };
+    expect(await alerts.updateListing(key, { ...review, productId: '4321' })).toBeNull();
+    expect(await alerts.updateListing(key, review)).toMatchObject({ revision: 2, url: link });
+    expect((await alerts.published('cozycraft')).wishlistUrls?.steam).toBe(link);
+    expect(await alerts.launch(key, launch, 2)).toBe(false);
+    await alerts.save(key, 'g:owner', contact, now);
+    const hide = { ...edit, mode: 'hidden' as const, revision: 2, url: null };
+    expect(await alerts.updateListing(key, hide)).toBeNull();
+    await deliverStoreReleases({ store, now: () => now + 365 * 86400_000 });
+    expect(await alerts.get(key, 'g:owner')).toBeNull();
+    expect(await alerts.updateListing(key, hide)).toMatchObject({ revision: 3 });
+    expect(await alerts.save(key, 'g:owner', contact, now)).toBeNull();
+    expect((await alerts.history(key)).map((x) => x.action)).toEqual(['edit', 'approve', 'edit']);
+  });
   it('forgets pending contacts on erasure and ignores a stale batch', async () => {
     const store = create();
     await store.upsertUser({ uid: 'g:gone', email });
@@ -178,8 +233,9 @@ describe.each([
     await store.releaseAlerts.save(key, 'g:a', contact, now);
     await store.releaseAlerts.save('cozycraft.epic', 'g:a', contact, now);
     await deliverStoreReleases(deps);
-    expect(await store.releaseAlerts.launch(key, launch)).toBe(true);
-    expect(await store.releaseAlerts.launch(key, launch)).toBe(false);
+    await publishLink(store);
+    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(true);
+    expect(await store.releaseAlerts.launch(key, launch, 1)).toBe(false);
     expect(await store.releaseAlerts.save(key, 'g:late', contact, now)).toBeNull();
     expect(send).not.toHaveBeenCalled();
     await Promise.all([deliverStoreReleases(deps), deliverStoreReleases(deps)]);
@@ -199,7 +255,8 @@ describe.each([
     const send = vi.fn().mockRejectedValueOnce(Error('down')).mockResolvedValue({ provider: 'test' });
     const deps = { store, now: () => now, mailer: { name: 'fake', send }, pusher: new NoopPusher() };
     await store.releaseAlerts.save(key, 'a:guest', contact, now);
-    await store.releaseAlerts.launch(key, launch);
+    await publishLink(store);
+    await store.releaseAlerts.launch(key, launch, 1);
     await deliverStoreReleases(deps);
     await deliverStoreReleases({ ...deps, now: () => now + 180000 });
     expect(send).toHaveBeenCalledTimes(2);

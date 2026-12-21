@@ -68,3 +68,43 @@ export function storeProductUrl(market: ReleaseStore, value: unknown): string | 
     return url.href;
   return null;
 }
+
+export const releaseMarkets = Object.keys(RELEASE_STORES) as ReleaseStore[];
+export type ListingMode = 'hidden' | 'upcoming' | 'available';
+export interface StoreProposal {
+  mode: Exclude<ListingMode, 'hidden'>;
+  url: string;
+}
+export interface StoreListing {
+  revision: number;
+  mode: ListingMode;
+  url: string | null;
+  proposal: StoreProposal | null;
+}
+export type StoreListings = Partial<Record<ReleaseStore, StoreListing>>;
+
+// These shipped pages already have their own live store cards.
+export const embeddedProducts: Readonly<Record<string, StoreUrls>> = {
+  'trenchline-command': { appStore: 'https://apps.apple.com/app/id6848884967' },
+  'neon-grand-prix': {
+    appStore: 'https://apps.apple.com/app/neon-grand-prix/id6845205900',
+    googlePlay: 'https://play.google.com/store/apps/details?id=pl.gamedev.games.neongrandprix',
+  },
+};
+
+// Operators verify this ID against the store page.
+export function storeProductId(store: ReleaseStore, value: string): string | null {
+  const valid = storeProductUrl(store, value);
+  if (!valid) return null;
+  const url = new URL(valid);
+  switch (store) {
+    case 'googlePlay':
+      return url.searchParams.get('id');
+    case 'steam':
+      return url.pathname.split('/')[2] ?? null;
+    case 'appStore':
+      return /\/id([0-9]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+    case 'epic':
+      return url.pathname.split('/').filter(Boolean).at(-1) ?? null;
+  }
+}

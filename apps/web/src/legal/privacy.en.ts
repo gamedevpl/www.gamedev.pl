@@ -134,7 +134,7 @@ export const privacyEn: LegalDocument = {
               'Google, Apple or service account ID, game, store, language, signup time and selected contact (email or push subscription)',
               'A one-time alert when a game launches in the selected store. Creators only see counts.',
               'Consent at signup. To withdraw it, select the store bell again and use the same account.',
-              'Until you cancel, delete your account on the service or we finish attempting delivery',
+              'Until you cancel, delete your account or delivery attempts end. After 365 days the reminder expires and is queued for deletion.',
             ],
             [
               'In-app notifications and status emails about your submissions',

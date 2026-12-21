@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   GAME_LANDING_CSP_HEADER,
@@ -5,7 +6,8 @@ import {
   gameLandingProblem,
   withGameLandingBootstrap,
   type GameLandingStatus,
-  upcomingStores,
+  releaseMarkets,
+  storeProductUrl,
 } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import { releaseKey } from '../store/slices/release-alerts.js';
@@ -21,6 +23,7 @@ const LATEST_SCAN = 20;
 export interface GameLandingPreviewOptions {
   store: Store;
   gamesStore: GamesStore | null;
+  invalidateStores?: (slug: string) => void;
   isAllowed: (slug: string) => Promise<boolean>;
   publishedVersion: (slug: string) => Promise<string | undefined>;
   // Owner's handle on the public page, for the preview link.
@@ -68,15 +71,68 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
         ? `/${GAMES_PATH_SEGMENT}/${slug}`
         : `/${encodeURIComponent(handle)}/${slug}`;
     const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
-    const markets = upcomingStores(slug);
-    if (allowed && markets.length)
-      status.releaseCounts = Object.fromEntries(
-        await Promise.all(
-          markets.map(async (market) => [market, await store.releaseAlerts.count(releaseKey({ slug, store: market }))]),
-        ),
+    if (allowed) {
+      status.canManageStores =
+        request.authMethod === 'session' && (await canActOnSlug(store, slug, request.user!.uid, 'publish'));
+      const rows = await Promise.all(
+        releaseMarkets.map(async (market) => {
+          const key = releaseKey({ slug, store: market });
+          const [listing, pending] = await Promise.all([
+            store.releaseAlerts.listing(key),
+            store.releaseAlerts.count(key),
+          ]);
+          return { market, listing, pending };
+        }),
       );
+      status.listings = Object.fromEntries(rows.map((row) => [row.market, row.listing]));
+      status.releaseCounts = Object.fromEntries(rows.map((row) => [row.market, row.pending]));
+    }
     return reply.header('cache-control', 'private, no-store').send(status);
   });
+
+  const change = z
+    .object({
+      store: z.enum(releaseMarkets),
+      revision: z.number().int().nonnegative(),
+      mode: z.enum(['upcoming', 'available', 'hidden']),
+      url: z.string().trim().min(1).max(512).nullable(),
+    })
+    .strict();
+  app.put(
+    '/api/games/:slug/landing/stores',
+    { bodyLimit: 2048, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
+    async (request, reply) => {
+      reply.header('cache-control', 'private, no-store');
+      const slug = await memberSlug(request, reply);
+      if (!slug) return reply;
+      const user = request.user!;
+      if (
+        request.authMethod !== 'session' ||
+        user.tier === 'blocked' ||
+        user.uid.startsWith('bot:') ||
+        !(await canActOnSlug(store, slug, user.uid, 'publish')) ||
+        !(await store.getLandingPagesConfig())?.pages[slug]
+      )
+        return reply.code(403).send({ error: 'not allowed' });
+      const parsed = change.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: 'invalid settings' });
+      const { store: market, revision, mode, url: input } = parsed.data;
+      const url = input ? storeProductUrl(market, input) : null;
+      if ((input && !url) || (mode === 'hidden' && url) || (mode === 'available' && !url))
+        return reply.code(400).send({ error: 'invalid product' });
+      const next = await store.releaseAlerts.updateListing(releaseKey({ slug, store: market }), {
+        action: 'edit',
+        by: user.uid,
+        at: Date.now(),
+        revision,
+        mode,
+        url,
+      });
+      if (!next) return reply.code(409).send({ error: 'listing changed, locked or in use' });
+      options.invalidateStores?.(slug);
+      return reply.send(next);
+    },
+  );
 
   app.get('/api/games/:slug/landing/preview', async (request, reply) => {
     const slug = await memberSlug(request, reply);

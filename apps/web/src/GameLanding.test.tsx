@@ -140,8 +140,9 @@ async function connect(frame: HTMLIFrameElement, nonce = frameNonce(frame)) {
   return { send, port: channel.port1 };
 }
 
-async function renderLanding(props: Parameters<typeof renderPage>[0] = {}) {
-  fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION } }));
+async function renderLanding(props: Parameters<typeof renderPage>[0] = {}, product?: string) {
+  const links = product ? { storeUrls: { appStore: product } } : {};
+  fetchGamePage.mockResolvedValue(pageData({ landing: { version: LANDING_VERSION, ...links } }));
   await renderPage(props);
   const frame = landingFrame()!;
   await act(async () => frame.dispatchEvent(new Event('load')));
@@ -381,12 +382,13 @@ describe('GamePage with a custom landing', () => {
 
   it('opens store pages in a new tab, and nothing else', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const frame = await renderLanding();
+    const store = 'https://apps.apple.com/app/id6848534387';
+    const frame = await renderLanding({}, store);
     const landing = await connect(frame);
     await landing.send('ready');
+    await landing.send('open', { url: 'https://apps.apple.com/app/id33333' });
     await landing.send('open', { url: 'https://evil.example/' });
     expect(open).not.toHaveBeenCalled();
-    const store = 'https://apps.apple.com/app/id6848534387';
     await landing.send('open', { url: store });
     expect(open).toHaveBeenCalledWith(store, '_blank', 'noopener,noreferrer');
     open.mockRestore();

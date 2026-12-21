@@ -1,11 +1,11 @@
+import type { PublishedListings } from '../store/slices/store-listings.js';
 import { createHash } from 'node:crypto';
-import { GAME_LANDING_SOURCE_FILE, type StoreUrls, type GameLandingImage } from '@gamedevpl/contract';
+import { GAME_LANDING_SOURCE_FILE, type GameLandingImage } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import { landingImageBytes } from '../platform/landing-image.js';
 
-export interface LandingMetadata {
+export interface LandingMetadata extends PublishedListings {
   version: string;
-  storeUrls?: StoreUrls;
   og?: string;
   favicon?: string;
 }

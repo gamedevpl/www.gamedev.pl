@@ -167,6 +167,7 @@ export class InMemoryIdentityStore implements IdentityStore {
     const updated: User = {
       uid: userData.uid,
       email: userData.email ?? existing?.email,
+      emailVerified: userData.emailVerified ?? (userData.email !== undefined ? false : existing?.emailVerified),
       name: userData.name ?? existing?.name,
       picture: userData.picture ?? existing?.picture,
       createdAt: existing?.createdAt ?? now,
@@ -419,34 +420,20 @@ export class FirestoreIdentityStore implements IdentityStore {
 
     const written = await this.db.runTransaction(async (transaction) => {
       const snap = await transaction.get(docRef);
-      let user: User;
-
-      if (!snap.exists) {
-        user = {
-          uid: userData.uid,
-          email: userData.email,
-          name: userData.name,
-          picture: userData.picture,
-          createdAt: now,
-          lastLoginAt: now,
-          tier: userData.tier ?? 'standard',
-          locale: userData.locale,
-          activeDays: userData.activeDays,
-        };
-      } else {
-        const existing = snap.data() as User;
-        user = {
-          ...existing,
-          email: userData.email ?? existing.email,
-          name: userData.name ?? existing.name,
-          picture: userData.picture ?? existing.picture,
-          lastLoginAt: now,
-          tier: userData.tier ?? existing.tier,
-          // existing was silently kept before -- dropping every incoming update.
-          locale: userData.locale ?? existing.locale,
-          activeDays: userData.activeDays ?? existing.activeDays,
-        };
-      }
+      const existing = snap.data() as User | undefined;
+      const user: User = {
+        ...existing,
+        uid: userData.uid,
+        createdAt: existing?.createdAt ?? now,
+        email: userData.email ?? existing?.email,
+        emailVerified: userData.emailVerified ?? (userData.email !== undefined ? false : existing?.emailVerified),
+        name: userData.name ?? existing?.name,
+        picture: userData.picture ?? existing?.picture,
+        lastLoginAt: now,
+        tier: userData.tier ?? existing?.tier ?? 'standard',
+        locale: userData.locale ?? existing?.locale,
+        activeDays: userData.activeDays ?? existing?.activeDays,
+      };
 
       transaction.set(docRef, stripUndefined(user), { merge: true });
       return user;

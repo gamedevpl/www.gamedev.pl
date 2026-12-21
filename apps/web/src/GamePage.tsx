@@ -322,13 +322,22 @@ export function GamePage({
     <>
       {landingSrc ? (
         <GameLanding
-          key={JSON.stringify([landingSrc, preview ? undefined : page.landing?.storeUrls, user?.uid])}
+          key={JSON.stringify([
+            landingSrc,
+            page.landing?.storeUrls,
+            page.landing?.wishlistUrls,
+            page.landing?.markets,
+            user?.uid,
+          ])}
           signedIn={Boolean(user)}
           refreshPaused={pauseLandingUpdates || authOpen}
           onRefresh={refreshLanding}
           slug={slug}
           title={entry.title}
           src={landingSrc}
+          markets={page.landing?.markets}
+          awaitingRelease={preview ? undefined : page.landing?.awaitingRelease}
+          wishlistUrls={preview ? undefined : page.landing?.wishlistUrls}
           storeUrls={preview ? undefined : page.landing?.storeUrls}
           favicon={preview ? undefined : page.landing?.favicon}
           studioHref={isOwner ? studioHref : null}

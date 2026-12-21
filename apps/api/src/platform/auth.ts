@@ -387,6 +387,13 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
         : {}),
     });
 
+  const denyBeta = async (reply: FastifyReply, uid: string, inviteCode: string | undefined) => {
+    const waitlistEntry = await store.getWaitlistEntry(uid);
+    return reply.status(403).send({
+      error: inviteCode === undefined ? 'private beta — sign-ups are closed' : 'beta invite is invalid or already used',
+      waitlistStatus: waitlistEntry?.status ?? null,
+    });
+  };
   const getSessionUser = async (
     request: FastifyRequest,
   ): Promise<{ user: User | null; needsRenewal: boolean; fromToken: boolean; tokenId?: string }> => {
@@ -526,14 +533,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
           const allowed = allowlisted || inviteClaim?.ok === true;
           if (!allowed) {
             // Look up existing waitlist status so the client can show it
-            const waitlistEntry = await store.getWaitlistEntry(uid);
-            return reply.status(403).send({
-              error:
-                parseResult.data.inviteCode === undefined
-                  ? 'private beta — sign-ups are closed'
-                  : 'beta invite is invalid or already used',
-              waitlistStatus: waitlistEntry?.status ?? null,
-            });
+            return denyBeta(reply, uid, parseResult.data.inviteCode);
           }
           if (inviteClaim?.ok === true) {
             const claimLocale = localeFromRequest(request);
@@ -552,6 +552,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
         const user = await store.upsertUser({
           uid,
           email: googleUser.email,
+          emailVerified: Boolean(googleUser.email && googleUser.emailVerified),
           name: googleUser.name,
           picture: googleUser.picture,
           ...(signInLocale ? { locale: signInLocale } : {}),
@@ -645,14 +646,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
               : await store.claimBetaInvite(parseResult.data.inviteCode, uid);
           const allowed = allowlisted || inviteClaim?.ok === true;
           if (!allowed) {
-            const waitlistEntry = await store.getWaitlistEntry(uid);
-            return reply.status(403).send({
-              error:
-                parseResult.data.inviteCode === undefined
-                  ? 'private beta — sign-ups are closed'
-                  : 'beta invite is invalid or already used',
-              waitlistStatus: waitlistEntry?.status ?? null,
-            });
+            return denyBeta(reply, uid, parseResult.data.inviteCode);
           }
           if (inviteClaim?.ok === true) {
             const claimLocale = localeFromRequest(request);
@@ -671,6 +665,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
           uid,
           // Linked accounts keep their own notification address.
           email: resolution.linkedTo ? undefined : contactEmail,
+          ...(contactEmail && !resolution.linkedTo ? { emailVerified: true } : {}),
           // Apple sends the name once and never again, so an absent one must leave any
           // stored name alone — which `upsertUser` already does for undefined.
           name: parseResult.data.name || undefined,

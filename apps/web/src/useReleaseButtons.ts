@@ -4,6 +4,7 @@ import { upcomingStores, type ReleaseStore } from '@gamedevpl/contract';
 interface Options {
   port: RefObject<MessagePort | null>;
   slug: string;
+  markets?: ReleaseStore[] | undefined;
   signedIn: boolean;
   active: boolean;
   alertStore: ReleaseStore | null;
@@ -23,11 +24,11 @@ function guestChoice(slug: string, store: ReleaseStore, saved?: boolean) {
   }
 }
 
-export function useReleaseButtons({ port, slug, signedIn, active, alertStore }: Options) {
+export function useReleaseButtons({ port, slug, signedIn, active, alertStore, markets }: Options) {
   const confirmed = useRef<Partial<Record<ReleaseStore, boolean>>>({});
   useEffect(() => {
     if (!active) return;
-    const stores = upcomingStores(slug);
+    const stores = markets ?? upcomingStores(slug);
     if (!stores.length) return;
     const send = (choices: unknown[]) => {
       const saved = Object.fromEntries(stores.map((market) => [market, choices.includes(market)]));
@@ -54,7 +55,7 @@ export function useReleaseButtons({ port, slug, signedIn, active, alertStore }: 
         // A failed lookup must leave the dialog usable.
       });
     return () => ctrl.abort();
-  }, [port, slug, signedIn, active]);
+  }, [port, slug, signedIn, active, markets]);
 
   return useCallback(
     (saved: boolean) => {

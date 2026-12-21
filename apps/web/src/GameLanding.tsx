@@ -1,6 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GAME_LANDING_SANDBOX, upcomingStores, type StoreUrls, type ReleaseStore } from '@gamedevpl/contract';
+import {
+  GAME_LANDING_SANDBOX,
+  RELEASE_STORES,
+  embeddedProducts,
+  upcomingStores,
+  type StoreUrls,
+  type ReleaseStore,
+} from '@gamedevpl/contract';
 import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
@@ -22,6 +29,9 @@ export function GameLanding({
   title,
   slug,
   storeUrls,
+  wishlistUrls,
+  awaitingRelease,
+  markets,
   src,
   favicon,
   studioHref,
@@ -37,6 +47,9 @@ export function GameLanding({
   title: string;
   slug: string;
   storeUrls?: StoreUrls | undefined;
+  wishlistUrls?: StoreUrls | undefined;
+  markets?: ReleaseStore[] | undefined;
+  awaitingRelease?: ReleaseStore[] | undefined;
   src: string;
   favicon?: string | undefined;
   studioHref: string | null;
@@ -110,6 +123,7 @@ export function GameLanding({
     signedIn,
     active: state === 'shown' && !preview,
     alertStore,
+    markets,
   });
 
   useEffect(() => {
@@ -126,9 +140,21 @@ export function GameLanding({
       if (message.type === 'ready') {
         if (ready) return;
         port.current?.postMessage({ type: 'menu-init' });
-        const stores = upcomingStores(slug);
-        if (stores.length)
-          port.current?.postMessage({ type: 'release-init', stores, live: Object.keys(storeUrls ?? {}), openLabel });
+        const stores = markets ?? upcomingStores(slug);
+        if (stores.length || markets) {
+          const pl = openLabel === 'Otwórz';
+          port.current?.postMessage({
+            type: 'release-init',
+            stores,
+            live: Object.keys(storeUrls ?? {}),
+            openLabel,
+            wishlist: Object.keys(wishlistUrls ?? {}),
+            names: RELEASE_STORES,
+            notify: pl ? 'Powiadom' : 'Notify me',
+            savedLabel: pl ? 'Zapisano' : 'Saved',
+            storesLabel: pl ? 'Sklepy' : 'Stores',
+          });
+        }
         ready = true;
         setState((current) => (current === 'pending' ? 'shown' : current));
         return;
@@ -137,9 +163,10 @@ export function GameLanding({
       if (!ready) return;
       if (message.type === 'release-alert') {
         const market = message.store;
-        if (upcomingStores(slug).includes(market)) {
+        if ((markets ?? upcomingStores(slug)).includes(market)) {
           setMenuOpen(false);
-          const liveUrl = storeUrls?.[market];
+          const liveUrl = message.wishlist ? wishlistUrls?.[market] : storeUrls?.[market];
+          if (message.wishlist && !liveUrl) return;
           if (liveUrl) {
             window.open(liveUrl, '_blank', 'noopener,noreferrer');
             return;
@@ -159,7 +186,11 @@ export function GameLanding({
       const current = handlers.current;
       if (message.type === 'play') current.onPlay();
       else if (message.type === 'play-together') current.onPlayTogether?.();
-      else if (message.type === 'open') window.open(message.url, '_blank', 'noopener,noreferrer');
+      else if (
+        message.type === 'open' &&
+        [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
+      )
+        window.open(message.url, '_blank', 'noopener,noreferrer');
       else if (message.type === 'navigate') current.onNavigate(message.path);
     };
     const onMessage = (event: MessageEvent) => {
@@ -176,7 +207,7 @@ export function GameLanding({
       port.current?.close();
       port.current = null;
     };
-  }, [nonce, slug, storeUrls, openLabel]);
+  }, [nonce, slug, storeUrls, openLabel, wishlistUrls, markets]);
 
   useLayoutEffect(() => {
     if (!customTrigger) return;
@@ -257,6 +288,20 @@ export function GameLanding({
                 </a>
                 {menuOpen ? <LanguageSwitcher inMenu /> : null}
               </div>
+              {awaitingRelease?.map((market) => (
+                <button
+                  type="button"
+                  className="theater-menu-item"
+                  role="menuitem"
+                  key={market}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setAlertStore(market);
+                  }}
+                >
+                  {t('release.manageStore')} · {RELEASE_STORES[market]}
+                </button>
+              ))}
               {studioHref ? (
                 <>
                   <span className="theater-menu-divider" role="separator" />

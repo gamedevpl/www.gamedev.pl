@@ -1,5 +1,5 @@
-import { RELEASE_STORES, STORE_RELEASES, storeProductUrl, type StoreRelease } from '@gamedevpl/contract';
-import { releaseKey, type ReleaseAlert } from '../store/slices/release-alerts.js';
+import { RELEASE_STORES, storeProductUrl, type StoreRelease } from '@gamedevpl/contract';
+import { releaseKey, releaseTarget, type ReleaseAlert } from '../store/slices/release-alerts.js';
 import type { EmitDeps } from './notify.js';
 import { createPusherFromEnv } from './pusher.js';
 
@@ -70,8 +70,11 @@ async function deliver(deps: EmitDeps, item: StoreRelease, url: string, row: Rel
 export async function deliverStoreReleases(deps: EmitDeps) {
   const now = deps.now?.() ?? Date.now();
   const alerts = deps.store.releaseAlerts;
+  await alerts
+    .expirePending(now)
+    .catch(() => deps.logError?.(new Error('Store reminder cleanup failed'), 'store-releases'));
   const launches = await alerts.launches();
-  const due = STORE_RELEASES.filter((item) => launches.has(releaseKey(item)));
+  const due = [...launches.keys()].flatMap((key) => releaseTarget(key) ?? []);
   if (!due.length) return;
   const pusher = deps.pusher ?? createPusherFromEnv();
   for (const item of due) {

@@ -289,6 +289,14 @@ describe('custom game landings', () => {
       });
       expect(status.json()).toEqual({
         allowed: true,
+        canManageStores: true,
+        releaseCounts: { appStore: 0, googlePlay: 0, steam: 0, epic: 0 },
+        listings: Object.fromEntries(
+          ['appStore', 'googlePlay', 'steam', 'epic'].map((store) => [
+            store,
+            { revision: 0, mode: 'hidden', url: null, proposal: null },
+          ]),
+        ),
         published: false,
         latest: { version: 'v4', createdAt: '2026-08-02T00:00:00.000Z' },
         pagePath: '/games/neon-courier',
@@ -317,6 +325,30 @@ describe('custom game landings', () => {
         headers: as('g:editor'),
       });
       expect(status.json().pagePath).toBe('/games/neon-courier');
+      expect(status.json().canManageStores).toBe(false);
+      const put = (uid: string, extra: object = {}) =>
+        app.inject({
+          method: 'PUT',
+          url: '/api/games/neon-courier/landing/stores',
+          headers: as(uid),
+          payload: { mode: 'upcoming', url: null, store: 'steam', revision: 0, ...extra },
+        });
+      expect((await put('g:editor')).statusCode).toBe(403);
+      expect((await put('g:owner', { by: 'g:other' })).statusCode).toBe(400);
+      expect((await put('g:owner', { mode: 'available' })).statusCode).toBe(400);
+      expect((await put('g:owner', { url: 'https://example.com/' })).statusCode).toBe(400);
+      const link = 'https://store.steampowered.com/app/1234/';
+      expect((await put('g:owner', { url: link })).json()).toEqual({
+        mode: 'upcoming',
+        revision: 1,
+        url: null,
+        proposal: { mode: 'upcoming', url: link },
+      });
+      expect((await put('g:owner')).statusCode).toBe(409);
+      expect(await store.releaseAlerts.published('neon-courier')).toEqual({ markets: ['steam'] });
+      expect((await store.releaseAlerts.targets()).some((x) => x.slug === 'neon-courier')).toBe(true);
+      expect((await put('g:owner', { mode: 'hidden', revision: 1 })).statusCode).toBe(200);
+      expect(await store.releaseAlerts.published('neon-courier')).toEqual({ markets: [] });
     });
 
     it('hides previews and status from everyone but members', async () => {
