@@ -71,8 +71,8 @@ export async function registerGamePageRoutes(
 ): Promise<GamePageRoutesHandle> {
   const { store, gamesStore, getRepoPublishedCatalogEntry, githubClient } = options;
   const publishedRef = options.publishedRef ?? 'main';
-  const pageFiles = (slug: string) =>
-    options.releaseFiles?.(slug) ??
+  const pageFiles = async (slug: string) =>
+    (await options.releaseFiles?.(slug)) ??
     (githubClient ? (path: string) => githubClient.getGameFile(publishedRef, slug, path) : undefined);
   const now = options.now ?? Date.now;
   const cacheTtlMs = options.cacheTtlMs ?? 60_000;
@@ -126,7 +126,7 @@ export async function registerGamePageRoutes(
     const record = await store.getPublication(slug);
     if (isPublished(record) && gamesStore && files)
       return storedLanding(gamesStore, slug, record.currentVersion, files);
-    const read = pageFiles(slug);
+    const read = await pageFiles(slug);
     return read ? repoLanding(read) : null;
   }
 
@@ -165,7 +165,7 @@ export async function registerGamePageRoutes(
     }
 
     if (repoEntry && !specMd) {
-      const read = pageFiles(slug);
+      const read = await pageFiles(slug);
       if (read) [specMd, gameJson] = await Promise.all([read('SPEC.md'), gameJson ?? read('GAME.json')]);
     }
 

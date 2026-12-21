@@ -162,11 +162,17 @@ This is a release process for reviewed first-party builds. It adds no upload end
    Supply a GameProject, the three landing files and a gameplay screenshot named
    `cover.png`. The script assembles restricted HTML, runs the player browser check,
    validates the art and prints SHA-256 digests. Test the resulting bytes signed out.
-3. Stage each output as a private object in the configured snapshot bucket under
-   `browser-releases/<slug>/<sha256>`, with the create-only precondition.
-   Verify the stored digests before updating the catalog descriptor and hashes in
-   `apps/api/src/catalog/browser-releases.ts` by reviewed pull request. Never change
-   the snapshot pointer. Do not reuse the reserved slug for another game.
-4. The deployed manifest selects the release. The normal public-play and landing
-   approvals still apply. Verify the page, preview, menu and play path after deployment.
-   Revert the manifest to roll back. Previous content-addressed objects remain intact.
+3. Keep the approved metadata and hashes in the private release registry. Never
+   put game-specific entries, binaries or credentials in this repository. Use a
+   dedicated private bucket for standalone releases. The API only reads it.
+   Configure `BROWSER_RELEASES_BUCKET` in both deployment paths after staging
+   and approving the initial manifest. Unset means standalone demos are disabled.
+4. Stage immutable files at `browser-releases/<slug>/<sha256>` and the reviewed
+   JSON at `browser-releases/manifests/<sha256>.json`. Only the release operator
+   can switch `browser-releases/current.sha256`, a 64-byte lowercase hex digest.
+   Check the current generation before replacing it. The API verifies the
+   manifest and files, keeps each landing and its images together, and refreshes
+   the selection within the snapshot cache interval. Page caches expire separately.
+5. The public-play and landing approvals still apply. Verify the page, preview,
+   menu and play path signed out. A rollback selects a previously verified
+   manifest. The ordinary snapshot pointer stays untouched.

@@ -1,84 +1,154 @@
 import { createHash } from 'node:crypto';
-import type { CatalogEntry } from '@gamedevpl/contract';
+import { CATALOG_ORIENTATIONS, CATALOG_TOUCH_VALUES, type CatalogEntry } from '@gamedevpl/contract';
+import { z } from 'zod';
 import type { SnapshotGame, SnapshotMedia } from './game-snapshot.js';
 
-type Asset = 'bundle.html' | 'LANDING.html' | 'OG.png' | 'FAVICON.png' | 'cover.png';
-export interface BrowserRelease {
-  entry: CatalogEntry;
-  description: { en: string; pl: string };
-  hashes: Record<Asset, string>;
+export const RELEASE_POINTER = 'browser-releases/current.sha256';
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+const text = z.string().trim().min(1).max(2048);
+const localized = z.strictObject({ en: text, pl: text });
+const release = z.strictObject({
+  slug: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: text,
+  controls: text,
+  genre: text,
+  orientation: z.enum(CATALOG_ORIENTATIONS),
+  touch: z.enum(CATALOG_TOUCH_VALUES),
+  saves: z.literal('player').nullable(),
+  coverName: text,
+  tagline: localized,
+  description: localized,
+  hashes: z.strictObject({
+    'bundle.html': digest,
+    'LANDING.html': digest,
+    'OG.png': digest,
+    'FAVICON.png': digest,
+    'cover.png': digest,
+  }),
+});
+const manifest = z.strictObject({ version: z.literal(1), releases: z.array(release).max(100) });
+type BrowserRelease = z.infer<typeof release>;
+type ReadObject = (name: string) => Promise<Buffer | null>;
+
+export function parseReleaseManifest(bytes: Buffer) {
+  if (bytes.length > 1024 * 1024) throw new Error('Oversized browser release manifest');
+  const { releases } = manifest.parse(JSON.parse(bytes.toString('utf8')));
+  if (new Set(releases.map((game) => game.slug)).size !== releases.length)
+    throw new Error('Duplicate browser release slug');
+  return releases;
 }
 
-// Only reviewed builds. Requests and bucket listings cannot add games.
-export const browserReleases: readonly BrowserRelease[] = [
-  {
-    entry: {
-      slug: 'winter-command',
-      title: 'Winter Command',
-      status: 'published',
-      controls: 'Mouse or touch to issue orders. P to pause.',
-      genre: 'Strategy',
-      orientation: 'adaptive',
-      touch: 'native',
-      saves: 'player',
-      world: null,
-      multiplayer: null,
-      sensing: null,
-      editor: null,
-      submittedBy: 'gamedev-platform',
-      media: { screenshots: [{ name: 'F2', file: 'cover.png' }], video: null },
-      tagline: {
-        en: 'Three mechs. One trench. Hold it for 15 seconds.',
-        pl: 'Trzy mechy, jeden okop. Utrzymaj go przez 15 sekund.',
-      },
-    },
-    description: {
-      en: 'Command the assault on F2 in this real-time tactics demo. Send your mechs to support the infantry or hunt enemy walkers. Capture the trench and hold it for 15 seconds.',
-      pl: 'Dowodzisz szturmem na F2 w demie taktycznej gry czasu rzeczywistego. Wyślij mechy do wsparcia piechoty albo na polowanie. Zdobądź okop i utrzymaj go przez 15 sekund.',
-    },
-    hashes: {
-      'bundle.html': 'c268c424c2680aa00cc2e3ac8f93d44d7af544977399f046c8e5c31cb76ba257',
-      'LANDING.html': '4aa72012e74c404b640d7dde945e055398d5889140d42dc43cb70f4343d614df',
-      'OG.png': '99267e403ab1494114a04762fa5b06ba8c484e0cd2d889872b125939cf3c1dd2',
-      'FAVICON.png': '50c35026d5fd649b4ed0f07164b2ca0b4bbe7783b9399e4e96696b3076c30ff8',
-      'cover.png': '360878b1b3b7a20b4295b6b060cbdc64018fabb122282de94799fbe15d8b059f',
-    },
-  },
-];
+// Only catalog fields cross the public API boundary.
+function catalogEntry(game: BrowserRelease): CatalogEntry {
+  const { slug, title, controls, genre, orientation, touch, saves, tagline } = game;
+  return {
+    slug,
+    title,
+    controls,
+    genre,
+    orientation,
+    touch,
+    saves,
+    tagline,
+    status: 'published',
+    world: null,
+    multiplayer: null,
+    sensing: null,
+    editor: null,
+    submittedBy: 'gamedev-platform',
+    media: { screenshots: [{ name: game.coverName, file: 'cover.png' }], video: null },
+  };
+}
 
-export function releaseReader(releases: readonly BrowserRelease[], read: (name: string) => Promise<Buffer | null>) {
-  const games = new Map(releases.map((release) => [release.entry.slug, release]));
-  async function asset(game: BrowserRelease, name: Asset) {
+async function verified(read: ReadObject, name: string, hash: string) {
+  const bytes = await read(name);
+  if (!bytes || createHash('sha256').update(bytes).digest('hex') !== hash)
+    throw new Error('Missing or invalid browser release object');
+  return bytes;
+}
+
+function releaseReader(releases: BrowserRelease[], read: ReadObject) {
+  const games = new Map(releases.map((game) => [game.slug, game]));
+  function asset(game: BrowserRelease, name: keyof BrowserRelease['hashes']) {
     const hash = game.hashes[name];
-    const bytes = await read('browser-releases/' + game.entry.slug + '/' + hash);
-    if (!bytes || createHash('sha256').update(bytes).digest('hex') !== hash)
-      throw new Error('Missing or invalid browser release asset: ' + name);
-    return bytes;
+    return verified(read, 'browser-releases/' + game.slug + '/' + hash, hash);
   }
   return {
     has: (slug: string) => games.has(slug),
     catalog(entries: CatalogEntry[] | null) {
       if (!entries || !games.size) return entries;
-      return [...entries.filter((entry) => !games.has(entry.slug)), ...releases.map(({ entry }) => ({ ...entry }))];
+      return [...entries.filter((entry) => !games.has(entry.slug)), ...releases.map(catalogEntry)];
     },
     async game(slug: string): Promise<SnapshotGame | null> {
-      const release = games.get(slug);
-      if (!release) return null;
-      const html = await asset(release, 'bundle.html');
-      return { slug, title: release.entry.title, html: html.toString('utf8') };
+      const game = games.get(slug);
+      if (!game) return null;
+      const html = await asset(game, 'bundle.html');
+      return { slug, title: game.title, html: html.toString('utf8') };
     },
     async media(slug: string, name: string): Promise<SnapshotMedia | null> {
-      const release = games.get(slug);
-      if (!release || name !== 'cover.png') return null;
-      return { body: await asset(release, name), contentType: 'image/png' };
+      const game = games.get(slug);
+      if (!game || name !== 'cover.png') return null;
+      return { body: await asset(game, name), contentType: 'image/png' };
     },
-    async pageFile(slug: string, name: string) {
-      const release = games.get(slug);
-      if (!release) return null;
-      if (name === 'GAME.json') return JSON.stringify({ description: release.description });
-      if (name === 'LANDING.html') return (await asset(release, name)).toString('utf8');
-      if (name === 'OG.png' || name === 'FAVICON.png') return (await asset(release, name)).toString('base64');
-      return null;
+    pageFiles(slug: string) {
+      const game = games.get(slug);
+      if (!game) return undefined;
+      // Keep HTML and both images on one immutable release.
+      return async (name: string) => {
+        if (name === 'GAME.json') return JSON.stringify({ description: game.description });
+        if (name === 'LANDING.html') return (await asset(game, name)).toString('utf8');
+        if (name === 'OG.png' || name === 'FAVICON.png') return (await asset(game, name)).toString('base64');
+        return null;
+      };
     },
+  };
+}
+
+export function releaseRegistry(
+  options: { bucket: string; releasesBucket?: string },
+  readObject: (name: string, bucket: string) => Promise<Buffer | null>,
+  now: () => number,
+  ttlMs: number,
+) {
+  const bucket = options.releasesBucket?.trim();
+  if (bucket === options.bucket) throw new Error('Browser releases require a separate bucket');
+  const read = bucket ? (name: string) => readObject(name, bucket) : undefined;
+  const empty = releaseReader([], async () => null);
+  type Reader = typeof empty;
+  let cache: { hash: string; reader: Reader; expiresAt: number } | undefined;
+  let pending: Promise<Reader> | undefined;
+
+  async function load(get: ReadObject) {
+    const pointer = await get(RELEASE_POINTER);
+    const hash = digest.parse(pointer?.toString('utf8'));
+    const reader =
+      cache?.hash === hash
+        ? cache.reader
+        : releaseReader(
+            parseReleaseManifest(await verified(get, 'browser-releases/manifests/' + hash + '.json', hash)),
+            get,
+          );
+    cache = { hash, reader, expiresAt: now() + ttlMs };
+    return reader;
+  }
+
+  return async (fresh = false) => {
+    if (!read) return empty;
+    if (!fresh && cache && cache.expiresAt > now()) return cache.reader;
+    pending ??= load(read)
+      .catch((error: unknown) => {
+        // Hide demos during outages without disabling ordinary snapshots.
+        cache = { hash: '', reader: empty, expiresAt: now() + Math.min(ttlMs, 5000) };
+        console.warn('Browser release registry unavailable');
+        throw error;
+      })
+      .finally(() => {
+        pending = undefined;
+      });
+    if (fresh) return pending;
+    return pending.catch(() => empty);
   };
 }

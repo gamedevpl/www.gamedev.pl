@@ -1,4 +1,4 @@
-import { browserReleases, releaseReader, type BrowserRelease } from './browser-releases.js';
+import { releaseRegistry } from './browser-releases.js';
 import { GoogleAuth } from 'google-auth-library';
 import type { CatalogGameEntry } from './github-client.js';
 import { retrySnapshotWrite } from './snapshot-write-retry.js';
@@ -11,7 +11,6 @@ import { retrySnapshotWrite } from './snapshot-write-retry.js';
  *
  * ## Layout
  *
- *   browser-releases/<slug>/<sha256>          → reviewed demo assets
  *   current.json                              → the pointer (small, mutable)
  *   snapshots/<id>/catalog.json               → CatalogGameEntry[]
  *   snapshots/<id>/games/<slug>.json          → { slug, title, html }
@@ -73,8 +72,8 @@ export class SnapshotIncompleteError extends Error {
  * failure — they do not fall back to GitHub.
  */
 export interface GameSnapshotReader {
-  // A pinned release owns its page files too. Undefined delegates to the repo.
-  releaseFiles?(slug: string): ((path: string) => Promise<string | null>) | undefined;
+  // Undefined delegates to the repo.
+  releaseFiles?(slug: string): Promise<((path: string) => Promise<string | null>) | undefined>;
   getPointer(): Promise<SnapshotPointer | null>;
   getCatalog(): Promise<CatalogGameEntry[] | null>;
 
@@ -158,7 +157,7 @@ function assertSafeSnapshotId(snapshotId: string): void {
 }
 
 export interface GcsSnapshotStoreOptions {
-  releases?: readonly BrowserRelease[];
+  releasesBucket?: string;
   bucket: string;
   fetchImpl?: typeof fetch;
   /**
@@ -251,8 +250,8 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     }
   }
 
-  async function readObject(name: string): Promise<Buffer | null> {
-    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(name)}?alt=media`;
+  async function readObject(name: string, source = bucket): Promise<Buffer | null> {
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(source)}/o/${encodeURIComponent(name)}?alt=media`;
     // The token fetch and the body read are inside the deadline with the request: both
     // are network calls (the first to the metadata server), and either can be the thing
     // that hangs.
@@ -328,10 +327,10 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
   let pointerCache: { value: SnapshotPointer | null; expiresAt: number } | null = null;
   let pointerRefresh: Promise<SnapshotPointer | null> | null = null;
 
-  const pinned = releaseReader(options.releases ?? [], readObject);
+  const releases = releaseRegistry(options, readObject, now, pointerTtlMs);
   return {
-    releaseFiles(slug) {
-      return pinned.has(slug) ? (path) => pinned.pageFile(slug, path) : undefined;
+    async releaseFiles(slug) {
+      return (await releases()).pageFiles(slug);
     },
     async getPointer() {
       if (pointerCache && pointerCache.expiresAt > now()) {
@@ -360,7 +359,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getCatalog() {
       const pointer = await this.getPointer();
       if (!pointer) return null;
-      return pinned.catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
+      return (await releases()).catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
     },
 
     async getCatalogFresh() {
@@ -368,11 +367,12 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
       const pointer = await readJson<SnapshotPointer>(POINTER_OBJECT);
       pointerCache = { value: pointer, expiresAt: now() + pointerTtlMs };
       if (!pointer) return null;
-      return pinned.catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
+      return (await releases(true)).catalog(await readJson<CatalogGameEntry[]>(catalogObject(pointer.snapshotId)));
     },
 
     async getGame(slug) {
       assertSafeSlug(slug);
+      const pinned = await releases();
       if (pinned.has(slug)) return pinned.game(slug);
       const pointer = await this.getPointer();
       if (!pointer) return null;
@@ -382,7 +382,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getMediaObjectName(slug, filename, width) {
       assertSafeSlug(slug);
       assertSafeMediaFilename(filename);
-      if (pinned.has(slug)) return null;
+      if ((await releases()).has(slug)) return null;
       const pointer = await this.getPointer();
       if (!pointer) return null;
 
@@ -394,6 +394,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
     async getMedia(slug, filename, width) {
       assertSafeSlug(slug);
       assertSafeMediaFilename(filename);
+      const pinned = await releases();
       if (pinned.has(slug)) return pinned.media(slug, filename);
       const pointer = await this.getPointer();
       if (!pointer) return null;
@@ -460,5 +461,5 @@ async function safeBodyText(response: Response): Promise<string> {
 export function createSnapshotReaderFromEnv(env: NodeJS.ProcessEnv = process.env): GameSnapshotReader | null {
   const bucket = env.GAMES_SNAPSHOT_BUCKET?.trim();
   if (!bucket) return null;
-  return createGcsSnapshotStore({ bucket, releases: browserReleases });
+  return createGcsSnapshotStore({ bucket, releasesBucket: env.BROWSER_RELEASES_BUCKET });
 }

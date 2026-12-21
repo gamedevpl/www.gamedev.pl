@@ -2,51 +2,148 @@ import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { buildApp } from '../platform/app.js';
 import { InMemoryStore } from '../platform/store.js';
-import { browserReleases } from './browser-releases.js';
+import { RELEASE_POINTER, parseReleaseManifest } from './browser-releases.js';
 import { createGcsSnapshotStore } from './game-snapshot.js';
 import type { GitHubClient } from './github-client.js';
 
-const slug = 'winter-command';
-const landing = '<!doctype html><h1>Winter Command</h1>';
+const slug = 'sample-demo';
+const landing = '<!doctype html><h1>Example</h1>';
 const bundle = '<!doctype html><canvas></canvas>';
 const sha = (str: string) => createHash('sha256').update(str).digest('hex');
+const description = { en: 'Trial', pl: 'Próba' };
+const release = {
+  slug,
+  title: 'Example',
+  controls: 'Drag',
+  genre: 'Puzzle',
+  orientation: 'any',
+  touch: 'native',
+  saves: null,
+  coverName: 'gameplay',
+  tagline: description,
+  description,
+  hashes: {
+    'LANDING.html': sha(landing),
+    'bundle.html': sha(bundle),
+    'OG.png': sha('png'),
+    'FAVICON.png': sha('icon'),
+    'cover.png': sha('cover'),
+  },
+};
 function reader() {
-  const original = browserReleases.find((r) => r.entry.slug === slug)!;
-  const release = {
-    ...original,
-    hashes: { ...original.hashes, 'LANDING.html': sha(landing), 'bundle.html': sha(bundle) },
-  };
-  const objects = new Map([
+  let now = 0;
+  let probes = 0;
+  const assets = new Map<string, string>();
+  const snapshots = new Map([
     ['current.json', JSON.stringify({ snapshotId: 's1' })],
     ['snapshots/s1/catalog.json', '[]'],
-    ['browser-releases/' + slug + '/' + sha(bundle), bundle],
-    ['browser-releases/' + slug + '/' + sha(landing), landing],
   ]);
+  function publish(games: (typeof release)[]) {
+    const json = JSON.stringify({ version: 1, releases: games });
+    const key = 'browser-releases/manifests/' + sha(json) + '.json';
+    assets.set(key, json);
+    assets.set(RELEASE_POINTER, sha(json));
+    return key;
+  }
+  function stage(content: string) {
+    assets.set('browser-releases/' + slug + '/' + sha(content), content);
+    return sha(content);
+  }
+  [bundle, landing, 'png', 'icon', 'cover'].forEach(stage);
+  const key = publish([release]);
   const snapshotReader = createGcsSnapshotStore({
-    bucket: 'test',
-    releases: [release],
+    bucket: 'snapshots',
+    releasesBucket: 'releases',
+    now: () => now,
     getAccessToken: async () => 'test',
     fetchImpl: async (url) => {
       const name = decodeURIComponent(String(url).split('/o/')[1]!.split('?')[0]!);
+      if (name === RELEASE_POINTER) probes++;
+      const objects = String(url).includes('/b/releases/') ? assets : snapshots;
       return objects.has(name) ? new Response(objects.get(name)) : new Response(null, { status: 404 });
     },
   });
-  return { snapshotReader, objects };
+  return {
+    snapshotReader,
+    assets,
+    snapshots,
+    key,
+    stage,
+    publish,
+    probes: () => probes,
+    expire: () => {
+      now += 61000;
+    },
+  };
 }
 describe('reviewed browser demos', () => {
-  it('exposes the same pinned version on fresh and cached reads', async () => {
-    const { snapshotReader: r, objects } = reader();
-    expect(await r.getCatalog()).toEqual(await r.getCatalogFresh());
-    expect(await r.getCatalog()).toMatchObject([{ slug }]);
-    expect(await r.getGame(slug)).toMatchObject({ slug, html: bundle });
-    expect(r.releaseFiles?.('another-game')).toBeUndefined();
-    expect(await r.releaseFiles?.(slug)?.('bundle.html')).toBeNull();
+  it('serves verified bytes and keeps the private registry out of the catalog', async () => {
+    const { snapshotReader: r, assets, snapshots, probes } = reader();
+    const [catalog, game] = await Promise.all([r.getCatalog(), r.getGame(slug)]);
+    expect(probes()).toBe(1);
+    expect(catalog).toEqual(await r.getCatalogFresh());
+    expect(probes()).toBe(2);
+    expect(catalog).toMatchObject([{ slug, status: 'published', media: { screenshots: [{ file: 'cover.png' }] } }]);
+    expect(catalog?.[0]).not.toHaveProperty('hashes');
+    expect(catalog?.[0]).not.toHaveProperty('description');
+    expect(game).toMatchObject({ slug, html: bundle });
+    expect(await r.releaseFiles?.('another-game')).toBeUndefined();
+    expect(await (await r.releaseFiles?.(slug))?.('bundle.html')).toBeNull();
     await expect(r.getMedia(slug, 'bundle.html')).rejects.toThrow('unsafe media filename');
     expect(await r.getMediaObjectName?.(slug, 'cover.png')).toBeNull();
-    objects.set('browser-releases/' + slug + '/' + sha(bundle), 'changed');
+    expect((await r.getMedia(slug, 'cover.png'))?.body.toString()).toBe('cover');
+    assets.set('browser-releases/' + slug + '/' + sha(bundle), 'changed');
     await expect(r.getGame(slug)).rejects.toThrow('invalid browser release');
-    objects.delete('snapshots/s1/catalog.json');
+    snapshots.delete('snapshots/s1/catalog.json');
     expect(await r.getCatalog()).toBeNull();
+  });
+  it('pins the page during a refresh and switches builds without restarting', async () => {
+    const { snapshotReader: r, stage, publish, expire } = reader();
+    const files = await r.releaseFiles?.(slug);
+    const next = {
+      ...release,
+      hashes: { ...release.hashes, 'bundle.html': stage('new build'), 'OG.png': stage('new image') },
+    };
+    publish([next]);
+    expect((await r.getGame(slug))?.html).toBe(bundle);
+    await r.getCatalogFresh();
+    expect((await r.getGame(slug))?.html).toBe('new build');
+    expect(await files?.('OG.png')).toBe(Buffer.from('png').toString('base64'));
+    expect(await (await r.releaseFiles?.(slug))?.('OG.png')).toBe(Buffer.from('new image').toString('base64'));
+    publish([release]);
+    expire();
+    expect((await r.getGame(slug))?.html).toBe(bundle);
+    publish([]);
+    expire();
+    expect(await r.getCatalog()).toEqual([]);
+    expect(await r.getGame(slug)).toBeNull();
+  });
+  it('hides demos after registry failure, keeps the base catalog and fails freshness checks', async () => {
+    const { snapshotReader: r, assets, key, snapshots, expire, publish } = reader();
+    snapshots.set('snapshots/s1/catalog.json', JSON.stringify([{ slug: 'normal' }]));
+    expect(await r.getGame(slug)).toBeTruthy();
+    expire();
+    assets.delete(RELEASE_POINTER);
+    expect(await r.getCatalog()).toEqual([{ slug: 'normal' }]);
+    expect(await r.getGame(slug)).toBeNull();
+    await expect(r.getCatalogFresh()).rejects.toThrow();
+    publish([release]);
+    assets.set(key, '{"version":1,"releases":[]}');
+    await expect(r.getCatalogFresh()).rejects.toThrow('invalid browser release');
+    expect(await r.getGame(slug)).toBeNull();
+    publish([release]);
+    expect(await r.getCatalogFresh()).toHaveLength(2);
+  });
+  it('rejects malformed or duplicate approvals and an unseparated bucket', () => {
+    for (const releases of [
+      [release, release],
+      [{ ...release, slug: '../x' }],
+      [{ ...release, token: 'extra' }],
+      [{ ...release, hashes: { ...release.hashes, 'OG.png': 'bad' } }],
+    ]) {
+      expect(() => parseReleaseManifest(Buffer.from(JSON.stringify({ version: 1, releases })))).toThrow();
+    }
+    expect(() => createGcsSnapshotStore({ bucket: 'shared', releasesBucket: 'shared' })).toThrow('separate');
   });
   it('keeps the normal player, language metadata and operator approval', async () => {
     const store = new InMemoryStore();
@@ -69,10 +166,10 @@ describe('reviewed browser demos', () => {
       expect((await get('/landing')).statusCode).toBe(404);
       await store.setLandingPage(slug, true, 'g:operator');
       expect((await get('/page')).json()).toMatchObject({
-        localizedDescription: { pl: expect.stringContaining('F2') },
+        localizedDescription: { pl: 'Próba' },
         landing: { version: sha(landing) },
       });
-      expect((await get('/landing')).body).toContain('<h1>Winter Command</h1>');
+      expect((await get('/landing')).body).toContain('<h1>Example</h1>');
       await store.setLandingPage(slug, false, 'g:operator');
       expect((await get('/landing')).statusCode).toBe(404);
     } finally {
