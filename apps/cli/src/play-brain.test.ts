@@ -230,7 +230,6 @@ describe('play brain', () => {
       ]);
       const brain = await t.start();
       await brain.turn('Play using a script');
-      // On macOS the helper exits before the parent removes its directory.
       await vi.waitFor(() => expect(existsSync(dirname(modulePath))).toBe(false), { timeout: 5000 });
     },
   );
