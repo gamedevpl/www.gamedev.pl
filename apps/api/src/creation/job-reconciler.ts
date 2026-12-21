@@ -288,7 +288,8 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
   }
 
   async function reconcileGateVerdict(record: SubmissionRecord): Promise<JobTransition | null> {
-    if (!gamesStore || !store || !record.slug) return null;
+    // An older preview's verdict must not close over a waiting version.
+    if (!gamesStore || !store || !record.slug || activeGateHold(record)) return null;
     const state = record.state ?? 'queued';
     const redPendingRepair =
       state === 'needs_changes' && ['gate_red', 'kit_outdated'].includes(record.transitions?.at(-1)?.reason ?? '');

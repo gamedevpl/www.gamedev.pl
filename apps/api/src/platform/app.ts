@@ -427,8 +427,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     (gamesStoreBucket ? createGcsObjectStore({ bucket: gamesStoreBucket }) : undefined);
   if (gamesStore) registerGateVerdictRoutes(app, { store: gamesStore, onVerdict: proposals.onVerdict, objectStore });
   registerPublicKitRoutes(app, { objectStore, enabled: publicKitDownloadEnabled() });
-  // Wrapped once here so every entry point — delivery, editor, proposals,
-  // re-gate and the health sweep — starts builds through the same daily ceiling.
+  // Wrapped once, so every entry point shares one daily ceiling.
   const logWarn = (payload: Record<string, unknown>, msg: string) => app.log.warn(payload, msg);
   const gateRunGate = createGateRunGate({ store, ttlMs: options.submissionRoutes?.creationLimitsTtlMs, logWarn });
   const gateTrigger = withGateRunCeiling(
@@ -941,17 +940,15 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     githubClient: submissionSeams.githubClient ?? undefined,
     log: app.log,
     tabCompleter: options.tabCompleter ?? new VertexTabCompleter(),
-    tabCompleteGate: createTabCompleteGate({ store, logWarn: (payload, msg) => app.log.warn(payload, msg) }),
+    tabCompleteGate: createTabCompleteGate({ store, logWarn }),
     mintStatusToken: submissionTokenSecret ? (jobId) => mintToken(jobId, submissionTokenSecret) : undefined,
     ...options.creatorCodeRoutes,
     kitFileStore: options.creatorCodeRoutes?.kitFileStore ?? creatorKitFileStore,
     sourceDelivery: options.creatorCodeRoutes?.sourceDelivery ?? creatorSourceDelivery,
   });
 
-  // The Creator Studio content editor (EditorKit): drafts in Firestore, publish
-  // as a content-only candidate through the same gate trigger deliveries use.
-  // The editing lane's shared daily spend breaker, so editing cost is one number.
-  const editingGate = createEditingGate({ store, logWarn: (payload, msg) => app.log.warn(payload, msg) });
+  // One daily spend breaker for the whole EditorKit editing lane.
+  const editingGate = createEditingGate({ store, logWarn });
 
   await registerEditorRoutes(app, {
     store,

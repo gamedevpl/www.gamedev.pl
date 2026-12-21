@@ -96,6 +96,17 @@ describe('a manually delivered preview without an agent session', () => {
     expect(sealRefusal((await store.getSubmission(9))!)).toBeNull();
   });
 
+  it.each([true, false])('keeps the round open for a held version, older preview green: %s', async (green) => {
+    const { store, resumeBuild, poll } = await setup({ green });
+    await store.setGateHold(9, AT, 1);
+    await store.markAgentEnded(9, AT, 'end', 1);
+    expect(await poll()).toBeNull();
+    expect(await store.getSubmission(9)).toMatchObject({ state: 'building', roundGeneration: 1, gateHold: { at: AT } });
+    expect(resumeBuild).not.toHaveBeenCalled();
+    await store.setGateHold(9, null, 1);
+    expect(await poll()).toMatchObject({ to: green ? 'ready_for_review' : 'needs_changes' });
+  });
+
   it('refuses to close a newer round from an older green preview', async () => {
     const { store, reconciler } = await setup({ green: true }, 0, false, null);
     const evaluated = (await store.getSubmission(9))!;
