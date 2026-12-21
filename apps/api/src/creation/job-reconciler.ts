@@ -11,7 +11,7 @@ import {
   logDeliveryGateVerdict,
   type DeliveryGateStatus,
 } from '../platform/delivery-metrics.js';
-import { activeGateHold } from '../platform/gate-hold.js';
+import { activeGateHold, endHeldSession } from '../platform/gate-hold.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { hasPendingGateRepair } from '../platform/gate-repair-sweep.js';
 import { canTransition, reconcileAgentObservation, type JobState, type JobTransition } from './job-state.js';
@@ -232,11 +232,9 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
       // Stale: a handoff already dispatched a newer ref.
       if (fresh?.dispatch?.refs.at(-1) !== lastRef) return null;
 
-      // A closed gate refused it: end the session, unlocking creator delivery.
-      if (result.reason === 'task_completed_without_delivery' && activeGateHold(fresh)) {
-        if (!fresh.agentEndedAt) await store.markAgentEnded(record.jobId, undefined, 'end', fresh.roundGeneration ?? 1);
-        return null;
-      }
+      // A closed gate refused its delivery; only cancel ends that round.
+      const settled = isSettledAgentState(observation.state) && observation.state !== 'cancelled';
+      if (settled && (await endHeldSession(store, fresh))) return null;
       const deliveredThisRound = (fresh?.roundDeliveryCount ?? record.roundDeliveryCount ?? 0) > 0;
       // A preview is not publish readiness; its own gate verdict decides.
       if (result.reason === 'task_completed_without_delivery' && deliveredThisRound) {

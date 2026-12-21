@@ -12,6 +12,16 @@ export function activeGateHold(record: SubmissionRecord | null | undefined): Sub
   return hold && hold.roundGeneration === (record.roundGeneration ?? 1) ? hold : undefined;
 }
 
+// The held round stays open; ending its session unlocks creator delivery.
+export async function endHeldSession(
+  store: Pick<Store, 'markAgentEnded'>,
+  record: SubmissionRecord | null | undefined,
+): Promise<boolean> {
+  if (!record || !activeGateHold(record)) return false;
+  if (!record.agentEndedAt) await store.markAgentEnded(record.jobId, undefined, 'end', record.roundGeneration ?? 1);
+  return true;
+}
+
 function nextUtcMidnight(at: number): string {
   const date = new Date(at);
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)).toISOString();
