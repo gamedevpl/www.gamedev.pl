@@ -45,7 +45,7 @@ Options:
 - `--max-cents` (per-session budget, default 300);
 - `--max-minutes` (default 40);
 - `--mcp-url`;
-- `--judge-model` (model that rates the gate frames, default `claude-opus-5-5`; `none` skips it);
+- `--judge-model` (model that rates the gate frames, default `claude-opus-5-6`; `none` skips it);
 - `--title-prefix` (default `[hc] `, so test games are easy to find and delete);
 - `--out`.
 

@@ -113,7 +113,7 @@ export async function judgeVisuals(input: {
   model?: string;
   maxFrames?: number;
 }): Promise<VisualScore> {
-  const model = input.model ?? 'claude-opus-5-5';
+  const model = input.model ?? 'claude-opus-5-6';
   if (!input.brief.trim()) throw new Error('no brief to judge fidelity against');
   const deliveryId = input.deliveryId;
   if (typeof deliveryId !== 'string' || !deliveryId.trim()) throw new Error('gate verdict has no deliveryId');
