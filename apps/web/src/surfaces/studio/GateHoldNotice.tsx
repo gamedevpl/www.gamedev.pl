@@ -21,11 +21,11 @@ export function GateHoldNotice({ hold, slug, onSettled }: GateHoldNoticeProps) {
   const accepted = outcome === 'sent' || outcome === 'notStarted';
 
   async function send() {
-    if (!slug) return;
+    if (!slug || !hold.mode) return;
     setSending(true);
     setOutcome(null);
     try {
-      const result = await deliverCodeSurface(slug, 'preview');
+      const result = await deliverCodeSurface(slug, hold.mode);
       if (result.accepted) setOutcome(result.gateStarted ? 'sent' : 'notStarted');
       else setOutcome(result.rejected === 'gate_capacity' ? 'stillHeld' : 'error');
     } catch {
@@ -48,7 +48,7 @@ export function GateHoldNotice({ hold, slug, onSettled }: GateHoldNoticeProps) {
         {accepted ? null : <p>{t(`statusView.gateHold.${hold.state}`, { time })}</p>}
         {outcome ? <p>{t(`statusView.gateHold.${outcome}`)}</p> : null}
       </div>
-      {slug && !accepted ? (
+      {slug && hold.mode && !accepted ? (
         <button type="button" className="secondary-btn" disabled={sending} onClick={() => void send()}>
           <PixelIcon name={hold.state === 'ready' ? 'rocket' : 'undo'} size={13} />{' '}
           {t(`statusView.gateHold.${sending ? 'sending' : hold.state === 'ready' ? 'send' : 'retry'}`)}

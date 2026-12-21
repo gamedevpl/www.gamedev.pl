@@ -2085,7 +2085,7 @@ export async function registerAgentChannelRoutes(
         if (!delivery.accepted) {
           // Inline files are gone, so only a pure staged delivery can wait.
           if (delivery.rejected === 'gate_capacity' && parsed.data.fromStaged && !parsed.data.files?.length) {
-            await store?.setGateHold(jobId, new Date(now()).toISOString(), roundGeneration);
+            await store?.setGateHold(jobId, new Date(now()).toISOString(), roundGeneration, mode);
           }
           return reply.send({
             accepted: false,

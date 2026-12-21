@@ -52,10 +52,14 @@ describe('a delivery held by a closed gate', () => {
     const gamesStore = {
       putCandidateSources: async (input: (typeof delivered)[number]) => {
         delivered.push(input);
-        return { version: 'v1', manifest: {} };
+        return { version: `v${delivered.length}`, manifest: {} };
       },
-      getManifest: async () => null,
-      getSourceFile: async () => null,
+      getManifest: async (_slug: string, version: string) => {
+        const sources = delivered[Number(version.slice(1)) - 1];
+        return sources ? { sourceFiles: sources.files.map((file) => file.path), roundGeneration: 1 } : null;
+      },
+      getSourceFile: async (_slug: string, version: string, path: string) =>
+        delivered[Number(version.slice(1)) - 1]?.files.find((file) => file.path === path)?.content ?? null,
       getDerivedArtifact: async () => null,
       listStagedSources: async () => listing(),
       getStagedSourceFiles: async () => [...staged].map(([path, content]) => ({ path, content })),
@@ -98,12 +102,12 @@ describe('a delivery held by a closed gate', () => {
     (
       await app.inject({ method: 'GET', url: `/api/submissions/${mintToken(JOB, SECRET)}`, cookies: cookies(uid) })
     ).json().gateHold;
-  const retry = () =>
+  const retry = (mode = 'preview') =>
     app.inject({
       method: 'POST',
       url: `/api/me/studio/games/${SLUG}/sources/deliver`,
       cookies: cookies('g:owner'),
-      payload: { mode: 'preview', attestation: true },
+      payload: { mode, attestation: true },
     });
 
   it('tells the owner, then delivers the staged files on their retry', async () => {
@@ -113,7 +117,7 @@ describe('a delivery held by a closed gate', () => {
     // Still the agent's to handle until it ends.
     expect(await hold()).toBeUndefined();
     await agent(AGENT_CHANNEL_ROUTES.END, {});
-    expect(await hold()).toEqual({ state: 'paused', since: expect.any(String) });
+    expect(await hold()).toEqual({ state: 'paused', since: expect.any(String), mode: 'preview' });
     expect(await hold('g:stranger')).toBeUndefined();
 
     expect((await retry()).json()).toMatchObject({ accepted: false, rejected: 'gate_capacity' });
@@ -132,6 +136,27 @@ describe('a delivery held by a closed gate', () => {
     expect((await store.getSubmission(JOB))?.gateHold).toBeUndefined();
   });
 
+  it('keeps a held publish on the publish lane over an older candidate', async () => {
+    await setup();
+    expect((await submit({ mode: 'publish' })).json()).toMatchObject({ accepted: true });
+    expect((await store.getSubmission(JOB))?.state).toBe('submitted');
+    staged.set('game.ts', 'newer');
+    await store.setCreationLimits({ gatePaused: true }, 'operator');
+    expect((await submit({ mode: 'publish' })).json()).toMatchObject({ rejected: 'gate_capacity' });
+    await agent(AGENT_CHANNEL_ROUTES.END, {});
+    expect(await hold()).toMatchObject({ state: 'paused', mode: 'publish' });
+
+    const record = (await store.getSubmission(JOB))!;
+    const gate = { peek: async () => ({ allowed: true }) };
+    // A viewer who may not publish gets no way to send.
+    const other = await gateHoldStatus(store, record, gate, Date.now(), 'g:stranger');
+    expect(other).toEqual({ state: 'ready', since: expect.any(String) });
+
+    await store.setCreationLimits({ gatePaused: false }, 'operator');
+    expect((await retry('publish')).json()).toMatchObject({ accepted: true, mode: 'publish' });
+    expect(await store.getSubmission(JOB)).toMatchObject({ state: 'submitted', deliveredVersion: 'v2' });
+  });
+
   it('holds nothing when files travelled inline and were not kept', async () => {
     await setup();
     await store.setCreationLimits({ gatePaused: true }, 'operator');
@@ -148,6 +173,7 @@ describe('a delivery held by a closed gate', () => {
     expect(await gateHoldStatus(store, record, gate, Date.parse('2026-12-31T21:00:00.000Z'))).toEqual({
       state: 'daily_cap',
       since: '2026-12-21T20:51:00.000Z',
+      mode: 'preview',
       resetsAt: '2027-01-01T00:00:00.000Z',
     });
     expect(activeGateHold({ ...record, roundGeneration: 2 })).toBeUndefined();

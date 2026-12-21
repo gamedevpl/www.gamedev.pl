@@ -609,8 +609,8 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   ): Promise<void> {
     return this.roundBudgetStore.setRoundTypecheckPreflightBypassErrors(jobId, message, generation);
   }
-  async setGateHold(jobId: number, at: string | null, generation?: number): Promise<void> {
-    return this.roundBudgetStore.setGateHold(jobId, at, generation);
+  async setGateHold(...args: Parameters<FirestoreRoundBudgetStore['setGateHold']>): Promise<void> {
+    return this.roundBudgetStore.setGateHold(...args);
   }
   async incrementRoundSubmitAttempts(jobId: number, generation?: number): Promise<number> {
     return this.roundBudgetStore.incrementRoundSubmitAttempts(jobId, generation);

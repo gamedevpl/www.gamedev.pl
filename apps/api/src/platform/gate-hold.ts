@@ -1,3 +1,4 @@
+import { canActOnSlug } from './game-access-permissions.js';
 import { gameOwnerUid } from './game-access-resolve.js';
 import type { SubmissionStatusResponse } from './submission-status.js';
 import type { Store, SubmissionRecord } from './store.js';
@@ -33,12 +34,19 @@ export async function gateHoldStatus(
   record: SubmissionRecord,
   gate: GateHeadroom | null | undefined,
   at: number,
+  viewerUid?: string,
 ): Promise<SubmissionStatusResponse['gateHold']> {
   const hold = activeGateHold(record);
   // Until the agent ends, the refusal is still its own to handle.
   if (!hold || !record.agentEndedAt || !gate) return undefined;
+  const mayPublish =
+    hold.mode === 'publish' && record.slug && viewerUid
+      ? await canActOnSlug(store, record.slug, viewerUid, 'publish')
+      : false;
+  const maySend = hold.mode === 'preview' || mayPublish;
+  const base = { since: hold.at, ...(maySend ? { mode: hold.mode } : {}) };
   const headroom = await gate.peek(await gameOwnerUid(store, record), new Date(at).toISOString().slice(0, 10));
-  if (headroom.allowed) return { state: 'ready', since: hold.at };
-  if (headroom.reason === 'paused') return { state: 'paused', since: hold.at };
-  return { state: 'daily_cap', since: hold.at, resetsAt: nextUtcMidnight(at) };
+  if (headroom.allowed) return { state: 'ready', ...base };
+  if (headroom.reason === 'paused') return { state: 'paused', ...base };
+  return { state: 'daily_cap', ...base, resetsAt: nextUtcMidnight(at) };
 }

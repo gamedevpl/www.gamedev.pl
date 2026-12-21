@@ -33,18 +33,18 @@ const click = () => act(async () => host.querySelector('button')!.click());
 
 it('explains a pause and says when a retry is still held', async () => {
   deliver.mockResolvedValue({ accepted: false, rejected: 'gate_capacity' });
-  await render({ state: 'paused', since });
+  await render({ state: 'paused', since, mode: 'publish' });
   expect(host.textContent).toContain('on hold on our side');
   expect(host.querySelector('button')?.textContent).toContain('Try again');
   await click();
-  expect(deliver).toHaveBeenCalledWith('lemmings', 'preview');
+  expect(deliver).toHaveBeenCalledWith('lemmings', 'publish');
   expect(host.textContent).toContain('still on hold');
   expect(onSettled).toHaveBeenCalledOnce();
 });
 
 it('sends the saved version once checks resume', async () => {
   deliver.mockResolvedValue({ accepted: true, slug: 'lemmings', version: 'v2', mode: 'preview', gateStarted: true });
-  await render({ state: 'ready', since });
+  await render({ state: 'ready', since, mode: 'preview' });
   expect(host.querySelector('button')?.textContent).toContain('Send the saved version');
   await click();
   expect(host.textContent).toContain('Sent.');
@@ -53,7 +53,7 @@ it('sends the saved version once checks resume', async () => {
 
 it('names the reset time and keeps the button after an error', async () => {
   deliver.mockRejectedValue(new Error('offline'));
-  await render({ state: 'daily_cap', since, resetsAt: '2026-12-22T00:00:00.000Z' });
+  await render({ state: 'daily_cap', since, mode: 'preview', resetsAt: '2026-12-22T00:00:00.000Z' });
   expect(host.textContent).toMatch(/reset .*2026/);
   await click();
   expect(host.textContent).toContain('Could not send');
@@ -61,7 +61,10 @@ it('names the reset time and keeps the button after an error', async () => {
 });
 
 it('offers no button to a viewer who cannot deliver', async () => {
-  await act(async () => root.render(<GateHoldNotice hold={{ state: 'paused', since }} onSettled={onSettled} />));
+  const hold = { state: 'paused', since, mode: 'preview' } as const;
+  await act(async () => root.render(<GateHoldNotice hold={hold} onSettled={onSettled} />));
+  expect(host.querySelector('button')).toBeNull();
+  await render({ state: 'paused', since });
   expect(host.querySelector('button')).toBeNull();
 });
 

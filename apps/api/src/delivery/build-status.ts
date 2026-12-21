@@ -434,7 +434,7 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     if (stall) next.stall = stall;
     else delete next.stall;
     // Soft: a failed lookup must not 500 the poll.
-    const held = store && viewerOwns ? gateHoldStatus(store, record, options.gateRunGate, now()) : undefined;
+    const held = store && viewerOwns ? gateHoldStatus(store, record, options.gateRunGate, now(), viewerUid) : undefined;
     const gateHold = await held?.catch(() => undefined);
     if (gateHold) next.gateHold = gateHold;
     // The card lands in the member thread; only members wait.
