@@ -38,8 +38,8 @@ export const browserReleases: readonly BrowserRelease[] = [
     },
     hashes: {
       'bundle.html': 'c268c424c2680aa00cc2e3ac8f93d44d7af544977399f046c8e5c31cb76ba257',
-      'LANDING.html': '1b2d32ef9a6f939c6570a93039428cabc0219bc7a953d6a4328037529e8e8cad',
-      'OG.png': '8b87a432b567e7603e95f45a85c615df3bf6e3d9bec3f62a97f992ac4a5dde7c',
+      'LANDING.html': '4aa72012e74c404b640d7dde945e055398d5889140d42dc43cb70f4343d614df',
+      'OG.png': '99267e403ab1494114a04762fa5b06ba8c484e0cd2d889872b125939cf3c1dd2',
       'FAVICON.png': '50c35026d5fd649b4ed0f07164b2ca0b4bbe7783b9399e4e96696b3076c30ff8',
       'cover.png': '360878b1b3b7a20b4295b6b060cbdc64018fabb122282de94799fbe15d8b059f',
     },
