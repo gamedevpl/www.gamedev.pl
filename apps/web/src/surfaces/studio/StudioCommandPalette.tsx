@@ -153,6 +153,13 @@ export function StudioCommandPalette({
         run: () => onOpenManageTab('stats'),
       },
       {
+        id: 'manage-settings',
+        group: 'action',
+        icon: 'lock',
+        label: `${t('studioShell.modeManage')} → ${t('studioManage.tabSettings')}`,
+        run: () => onOpenManageTab('settings'),
+      },
+      {
         id: 'action-new-game',
         group: 'action',
         icon: 'sparkle',

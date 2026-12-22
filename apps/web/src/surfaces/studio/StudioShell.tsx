@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { openAccountSettings } from '../../accountSettingsBus.js';
@@ -17,7 +17,9 @@ import { StudioAbandonNotice, StudioMobileTabs } from './StudioMobileTabs.js';
 import { StudioShellDialogs } from './StudioShellDialogs.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
-import { useStudioPanelSplit, useStudioRailCollapse } from './useStudioPanelSplit.js';
+import { StudioCollapsedPanel, StudioPanelCollapse, StudioProjectRail, StudioSplitter } from './StudioProjectRail.js';
+import { useStudioPanelSplit } from './useStudioPanelSplit.js';
+import { useStudioRail } from './useStudioRail.js';
 import { useStudioSaveGuard } from './useStudioSaveGuard.js';
 import { useStudioShortcuts } from './useStudioShortcuts.js';
 import { useStudioSubmitConfirm } from './useStudioSubmitConfirm.js';
@@ -95,7 +97,7 @@ export function StudioShell({
   const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
   const [localTheaterOpen, setLocalTheaterOpen] = useState(false);
   const [localStageMaximized, setLocalStageMaximized] = useState(false);
-  const { railCollapsed, toggleRail } = useStudioRailCollapse();
+  const rail = useStudioRail();
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const manageTab = controlledManageTab ?? localManageTab;
   const setManageTab = onManageTabChange ?? setLocalManageTab;
@@ -156,6 +158,7 @@ export function StudioShell({
 
   const handleModeChange = useCallback(
     (next: StudioMode) => {
+      if (next === 'edit' || next === mode) setStageMaximized(false);
       if (next === mode) return;
       void guardAndRun(() => {
         if (next === 'build') openTab('thread');
@@ -163,7 +166,7 @@ export function StudioShell({
         else openTab(editSubTab === 'code' ? 'code' : 'edit');
       });
     },
-    [mode, guardAndRun, openTab, editSubTab],
+    [mode, guardAndRun, openTab, editSubTab, setStageMaximized],
   );
 
   const handleSelectEditSubTab = (next: StudioEditSubTab) => {
@@ -224,10 +227,11 @@ export function StudioShell({
     },
     [game.token, guardAndRun, onSelectGame, setDrawerOpen],
   );
-  const shelfSidebarNode = renderShelfSidebar(guardedSelectGame, () => {
+  const openCreate = () => {
     setDrawerOpen(false);
     guardedNavigate('/create');
-  });
+  };
+  const renderShelf = (railAction?: ReactNode) => renderShelfSidebar(guardedSelectGame, openCreate, railAction);
 
   const isPlatformAgentActive = Boolean(
     studioStatus &&
@@ -237,10 +241,14 @@ export function StudioShell({
   const panelTitle =
     studioStatus?.builder === 'self' ? t('studioShell.selfAgentTitle') : t('studioShell.assistantTitle');
 
+  const collapsePanel = useCallback(() => setStageMaximized(true), [setStageMaximized]);
+  const collapseToggle = isCompact ? null : <StudioPanelCollapse onClick={collapsePanel} />;
+
   const split = useStudioPanelSplit({
     containerRef: workspaceGridRef,
     mode,
     editSubTab: activeEditSubTab,
+    onCollapse: collapsePanel,
   });
 
   useStudioShortcuts({
@@ -263,7 +271,7 @@ export function StudioShell({
 
   const workspaceStyle: CSSProperties | undefined =
     !isCompact && !stageMaximized && split.currentWidth !== null && split.isCustomWidth
-      ? ({ '--studio-right-width': `${split.currentWidth}px` } as CSSProperties)
+      ? ({ '--studio-right-width': `min(${split.currentWidth}px, calc(100% - 330px))` } as CSSProperties)
       : undefined;
 
   const showSplitter = !isCompact && !stageMaximized && mode !== 'manage';
@@ -291,13 +299,11 @@ export function StudioShell({
           isCompact={isCompact}
           onNavigate={guardedNavigate}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-          railCollapsed={railCollapsed}
-          onToggleRail={showProjectRail ? toggleRail : undefined}
         />
 
         {abandonNotice ? <StudioAbandonNotice title={abandonNotice} onDismiss={onDismissAbandonNotice} /> : null}
 
-        {!isCompact && (!showProjectRail || railCollapsed) ? (
+        {!isCompact && (!showProjectRail || rail.railCollapsed) ? (
           <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes" hidden={!hasPendingInboxes}>
             {inviteInboxesNode}
           </div>
@@ -306,11 +312,8 @@ export function StudioShell({
         {isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
 
         <div className="studio-workspace">
-          {!isCompact && showProjectRail && !railCollapsed ? (
-            <aside className="studio-project-rail" data-testid="studio-project-rail">
-              {inviteInboxesNode}
-              {shelfSidebarNode}
-            </aside>
+          {!isCompact && showProjectRail ? (
+            <StudioProjectRail rail={rail} inboxes={inviteInboxesNode} renderShelf={renderShelf} />
           ) : null}
 
           <div className="studio-main">
@@ -327,16 +330,13 @@ export function StudioShell({
               </div>
 
               {showSplitter ? (
-                <div
-                  className="studio-splitter"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label={t('studioShell.resizePanels')}
-                  tabIndex={0}
-                  data-testid="studio-panel-splitter"
+                <StudioSplitter
+                  label={t('studioShell.resizePanels')}
+                  testId="studio-panel-splitter"
+                  value={split.currentWidth ?? undefined}
                   onPointerDown={split.onSplitterPointerDown}
                   onKeyDown={split.onSplitterKeyDown}
-                  onDoubleClick={split.resetCurrentSplit}
+                  onReset={split.resetCurrentSplit}
                 />
               ) : null}
 
@@ -346,6 +346,7 @@ export function StudioShell({
                     <h3 className="studio-side-title" data-testid="studio-side-title">
                       {panelTitle}
                     </h3>
+                    {collapseToggle}
                   </header>
                   <StudioBuildBanner
                     game={game}
@@ -355,7 +356,7 @@ export function StudioShell({
                     onSwitchToPlatform={onSwitchToPlatform}
                     onSendErrorsToOwnAgent={() => onPrefillChat(t('studioShell.sendErrorsPrompt'))}
                     onFixWithAssistant={() => onPrefillChat(t('studioShell.fixGatePrompt'))}
-                    onOpenManageRemoval={() => openTab('details', 'overview')}
+                    onOpenManageRemoval={() => openTab('details', 'settings')}
                     onOpenMedia={() => openTab('details', 'versions')}
                     onAbandoned={onRemoved}
                     onRetried={() => pokeStudioStatus(mediaToken, i18n.language)}
@@ -369,6 +370,7 @@ export function StudioShell({
                     subTab={activeEditSubTab}
                     hasBoard={editHasBoard}
                     onHasBoardChange={setEditHasBoard}
+                    panelAction={collapseToggle}
                     onSelectSubTab={handleSelectEditSubTab}
                     editorPushRef={editorPushRef}
                     editorController={editorController}
@@ -376,6 +378,7 @@ export function StudioShell({
                     onBackToBuild={() => handleModeChange('build')}
                     onAskAssistantForSliders={() => {
                       onPrefillChat(t('studioShell.askSlidersPrompt'));
+                      setStageMaximized(false);
                       openTab('thread');
                     }}
                     pendingCodeActions={pendingCodeActions}
@@ -421,6 +424,12 @@ export function StudioShell({
                   standalone
                 />
               )}
+              {stageMaximized && !isCompact ? (
+                <StudioCollapsedPanel
+                  label={mode === 'edit' ? t('studioShell.modeEdit') : panelTitle}
+                  onExpand={() => setStageMaximized(false)}
+                />
+              ) : null}
             </div>
           </div>
         </div>
@@ -431,7 +440,7 @@ export function StudioShell({
           isOpen={drawerOpen}
           onClose={() => setDrawerOpen(false)}
           onNavigateHome={() => guardedNavigate('/')}
-          shelfContent={shelfSidebarNode}
+          shelfContent={renderShelf()}
           inviteInboxes={isCompact && drawerOpen ? inviteInboxesNode : null}
         />
 
@@ -443,7 +452,7 @@ export function StudioShell({
           hasSlug={Boolean(game.slug)}
           canPlayPublic={snapshot.canPlayPublic}
           isStageMaximized={stageMaximized}
-          isRailCollapsed={railCollapsed}
+          isRailCollapsed={rail.railCollapsed}
           showProjectRail={showProjectRail && !isCompact}
           onSelectGame={guardedSelectGame}
           onModeChange={handleModeChange}
@@ -454,7 +463,7 @@ export function StudioShell({
           }}
           onPlayPublic={() => setTheaterOpen(true)}
           onToggleMaximizeStage={() => setStageMaximized(!stageMaximized)}
-          onToggleRail={toggleRail}
+          onToggleRail={rail.toggleRail}
           onOpenSettings={() => openAccountSettings('profile')}
           onNewGame={() => guardedNavigate('/create')}
         />

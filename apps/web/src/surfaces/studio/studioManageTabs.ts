@@ -14,6 +14,8 @@ export function detailsPaneForManageTab(tab: StudioManageTab): StudioDetailsPane
       return 'connect';
     case 'team':
       return 'members';
+    case 'settings':
+      return 'settings';
     case 'overview':
     default:
       return 'overview';

@@ -1,4 +1,4 @@
-/* Studio Manage layout: 2 independent columns, full-width Stats, unified days switch, calm surfaces */
+/* Studio Manage layout: one reading column, full-width Stats, unified days switch, calm surfaces */
 
 .studio-manage-shell {
   display: flex;
@@ -77,7 +77,7 @@
 .studio-manage-shell.is-standalone .studio-manage-body {
   max-width: 1200px;
   width: 100%;
-  margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .studio-manage-overview {
@@ -86,23 +86,73 @@
   gap: 1.1rem;
 }
 
-/* Two independent flex columns eliminate empty grid holes completely. */
-.studio-manage-columns {
+/* Halves with nothing to say drop out and the other one fills the row. */
+.studio-manage-pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   align-items: start;
   gap: 1.1rem;
 }
 
-.studio-manage-columns.is-single {
-  grid-template-columns: minmax(0, 760px);
+.studio-manage-pair:empty,
+.studio-manage-card:empty {
+  display: none;
 }
 
-.studio-manage-col {
+.studio-manage-card.studio-manage-facts {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio-manage-facts .studio-actions {
+  margin: 0;
+}
+
+/* Embedded blocks bring page-level spacing; cards own it here. */
+.studio-manage-card > .studio-autonomy,
+.studio-manage-card > .studio-reactions,
+.studio-manage-card > .studio-suggestions,
+.studio-manage-card > .studio-share {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.studio-manage-card .health-section-title,
+.studio-manage-card .studio-share-title,
+.studio-manage-card .contributions-setting h3 {
+  margin: 0 0 0.35rem;
+  font-size: var(--studio-fs-lg, 16px);
+  font-weight: 700;
+}
+
+.studio-manage-card .health-note,
+.studio-manage-card .studio-share-hint {
+  margin: 0;
+  max-width: 70ch;
+  font-size: var(--studio-fs-sm, 13px);
+}
+
+.studio-manage-card .funnel-stats {
+  margin: 0.75rem 0 0;
+}
+
+.studio-manage-card .contributions-setting {
+  max-width: none;
+}
+
+.studio-manage-settings {
+  max-width: 760px;
+}
+
+.studio-manage-card-tools {
   display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .studio-manage-stack {
@@ -237,7 +287,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.65rem;
 }
 
@@ -264,46 +314,6 @@
 .studio-manage-kpi-sub {
   font-size: var(--studio-fs-xs, 12px);
   color: #cbd5e1;
-}
-
-.studio-manage-reactions-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: var(--studio-fs-sm, 13px);
-}
-
-.studio-manage-reactions-row .studio-reactions {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
-.studio-manage-reactions-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.studio-manage-reactions-window {
-  font-size: var(--studio-fs-xs, 12px);
-  color: #94a3b8;
-}
-
-.studio-manage-card-foot {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.studio-manage-subblock {
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
 }
 
 .studio-manage-muted {
@@ -364,10 +374,6 @@
 }
 
 @media (max-width: 860px) {
-  .studio-manage-columns {
-    grid-template-columns: 1fr;
-  }
-
   .studio-manage-body {
     padding: 0.85rem;
   }

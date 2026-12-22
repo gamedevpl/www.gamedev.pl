@@ -36,28 +36,23 @@ function writeStoredWidth(bucket: StudioSplitBucket, value: number) {
   }
 }
 
-const RAIL_COLLAPSE_KEY = 'gdpl:studio-rail-collapsed';
+// Dragging a panel narrower than this collapses it.
+export const COLLAPSE_BELOW_PX = 150;
 
-export function useStudioRailCollapse() {
-  const [railCollapsed, setRailCollapsed] = useState(() => {
-    try {
-      return window.localStorage.getItem(RAIL_COLLAPSE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleRail = useCallback(() => {
-    setRailCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(RAIL_COLLAPSE_KEY, next ? '1' : '0');
-      } catch {
-        // Storage unavailable.
-      }
-      return next;
-    });
-  }, []);
-  return { railCollapsed, toggleRail };
+export function trackPointerDrag(onMove: (clientX: number) => void, onEnd: () => void): () => void {
+  document.body.classList.add('studio-resizing');
+  const handleMove = (event: globalThis.PointerEvent) => onMove(event.clientX);
+  const stop = () => {
+    document.body.classList.remove('studio-resizing');
+    window.removeEventListener('pointermove', handleMove);
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+    onEnd();
+  };
+  window.addEventListener('pointermove', handleMove);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
+  return stop;
 }
 
 export function splitBucketFor(mode: StudioMode, subTab: StudioEditSubTab): StudioSplitBucket | null {
@@ -70,10 +65,12 @@ export function useStudioPanelSplit({
   containerRef,
   mode,
   editSubTab,
+  onCollapse,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   mode: StudioMode;
   editSubTab: StudioEditSubTab;
+  onCollapse: () => void;
 }) {
   const bucket = splitBucketFor(mode, editSubTab);
   const [widths, setWidths] = useState<Record<StudioSplitBucket, number>>(() => ({
@@ -110,24 +107,20 @@ export function useStudioPanelSplit({
       event.preventDefault();
       const rect = container.getBoundingClientRect();
       setDragging(true);
-      document.body.classList.add('studio-resizing');
-
-      const onMove = (moveEvent: globalThis.PointerEvent) => {
-        const rightWidth = rect.right - moveEvent.clientX;
-        updateBucket(bucket, rightWidth);
-      };
-      const onUp = () => {
-        setDragging(false);
-        document.body.classList.remove('studio-resizing');
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
+      const stop = trackPointerDrag(
+        (clientX) => {
+          const rightWidth = rect.right - clientX;
+          if (rightWidth < COLLAPSE_BELOW_PX) {
+            stop();
+            onCollapse();
+            return;
+          }
+          updateBucket(bucket, rightWidth);
+        },
+        () => setDragging(false),
+      );
     },
-    [bucket, containerRef, updateBucket],
+    [bucket, containerRef, onCollapse, updateBucket],
   );
 
   const onSplitterKeyDown = useCallback(

@@ -1,0 +1,189 @@
+/* Studio side panels: resizable game rail, splitters, and collapsed strips */
+
+.studio-rail-frame {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8px;
+  max-width: 40vw;
+  min-height: 0;
+}
+
+.studio-rail-frame .studio-project-rail {
+  width: auto;
+}
+
+.studio-splitter {
+  position: relative;
+  z-index: 3;
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+}
+
+.studio-splitter::before,
+.studio-splitter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  transition: background 140ms ease;
+}
+
+.studio-splitter::before {
+  inset-block: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.studio-splitter::after {
+  top: calc(50% - 22px);
+  width: 4px;
+  height: 44px;
+  border-radius: 999px;
+  background: #64748b;
+}
+
+.studio-splitter:hover::before,
+.studio-splitter:hover::after,
+.studio-splitter:focus-visible::before,
+.studio-splitter:focus-visible::after,
+.is-resizing > .studio-splitter::before,
+.is-resizing > .studio-splitter::after {
+  background: var(--studio-accent, #00e4ac);
+}
+
+.studio-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+/* The icon draws a right-hand panel. */
+.studio-panel-toggle.is-left svg {
+  transform: scaleX(-1);
+}
+
+.studio-panel-toggle:hover,
+.studio-panel-strip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+}
+
+/* Collapsed rail: the same shelf, thumbnails only. */
+.studio-rail-strip {
+  flex: none;
+  box-sizing: border-box;
+  width: 60px;
+  padding: 0.7rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 0;
+  background: #0b1019;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.studio-rail-strip .studio-shelf-count,
+.studio-rail-strip .studio-shelf-tools,
+.studio-rail-strip .studio-shelf-copy,
+.studio-rail-strip .studio-shelf-truncated,
+.studio-rail-strip .studio-shelf-empty {
+  display: none;
+}
+
+.studio-rail-strip .studio-shelf-new-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.studio-rail-strip .studio-panel-toggle {
+  margin: 0;
+}
+
+.studio-rail-strip .studio-shelf-new {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+}
+
+.studio-rail-strip .studio-shelf-list {
+  scrollbar-width: none;
+}
+
+.studio-rail-strip .studio-shelf-item {
+  width: auto;
+  padding: 5px;
+  background: transparent;
+}
+
+.studio-workspace-grid.is-stage-maximized[data-mode][data-edit-subtab] {
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.studio-panel-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--studio-surface-1, #0d121c);
+  color: #94a3b8;
+  font: inherit;
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-panel-strip span {
+  writing-mode: vertical-rl;
+}
+
+.studio-panel-toggle:focus-visible,
+.studio-panel-strip:focus-visible {
+  outline: 2px solid var(--studio-accent, #00e4ac);
+  outline-offset: -2px;
+}
+
+.studio-edit-body[data-edit-subtab='params'] > .editor-panel {
+  padding: 10px 14px 18px;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-splitter,
+  .studio-rail-frame,
+  .studio-rail-strip {
+    display: none;
+  }
+
+  .studio-workspace-grid.is-stage-maximized[data-mode][data-edit-subtab] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-splitter::before,
+  .studio-splitter::after,
+  .studio-panel-toggle {
+    transition: none;
+  }
+}

@@ -106,7 +106,7 @@ function makeShellProps(overrides: Partial<StudioShellProps> = {}): StudioShellP
     stageRawHtml: '<html></html>',
     stageNode: createElement('div'),
     threadNode: createElement('div', null, 'Thread'),
-    renderShelfSidebar: () => createElement('div', null, 'Shelf'),
+    renderShelfSidebar: (_select, _create, railAction) => createElement('div', null, 'Shelf', railAction),
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -359,6 +359,7 @@ describe('Studio UX polish', () => {
     expect(host.querySelector('[data-testid="studio-project-rail"]')).not.toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-toggle"]')?.click());
     expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-rail-strip"]')).not.toBeNull();
 
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true })));
     expect(openTab).toHaveBeenCalledWith('edit');
@@ -367,6 +368,42 @@ describe('Studio UX polish', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
     });
     expect(document.body.querySelector('[data-testid="studio-command-palette"]')).not.toBeNull();
+  });
+
+  it('resizes the game rail, snaps it shut, and keeps both panels as the creator left them', async () => {
+    localStorage.clear();
+    const g1 = gameFixture();
+    const props = makeShellProps({ game: g1, shelfGames: [g1, gameFixture({ token: 'tok-2', slug: 'total-war' })] });
+    const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const render = () => act(async () => root.render(createElement(StudioShell, props)));
+    const drag = (clientX: number) =>
+      act(async () => {
+        find('studio-rail-splitter')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX }));
+        window.dispatchEvent(new MouseEvent('pointerup'));
+      });
+    await render();
+
+    await drag(320);
+    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('320');
+    await drag(900);
+    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('420');
+    await drag(60);
+    expect(find('studio-rail-strip')).not.toBeNull();
+    expect(document.body.classList.contains('studio-resizing')).toBe(false);
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await render();
+    expect(find('studio-rail-strip')).not.toBeNull();
+    await act(async () => find('studio-rail-toggle')?.click());
+    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('420');
+
+    await act(async () => find('studio-panel-collapse')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(true);
+    await act(async () => find('studio-panel-expand')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(false);
+    localStorage.clear();
   });
 
   it('item 20: shows active agent step and clickable latest screenshot preview in StudioBuildBanner', async () => {

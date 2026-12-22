@@ -25,7 +25,7 @@ export type StudioShellProps = {
   stageOrientation?: CatalogOrientation;
   stageNode: ReactNode;
   threadNode: ReactNode;
-  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void) => ReactNode;
+  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => ReactNode;
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;

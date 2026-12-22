@@ -21,7 +21,7 @@ describe('Studio UX polish API contracts', () => {
   });
 
   it('recognises /studio/:game/details/:tab paths as known SPA routes and rejects unknown tabs', () => {
-    for (const tab of ['overview', 'stats', 'versions', 'landing', 'cli', 'team']) {
+    for (const tab of ['overview', 'stats', 'versions', 'landing', 'cli', 'team', 'settings']) {
       expect(isKnownSpaShellPath(`/studio/tok-abc/details/${tab}`)).toBe(true);
     }
     expect(isKnownSpaShellPath('/studio/tok-abc/details/unknown')).toBe(false);
