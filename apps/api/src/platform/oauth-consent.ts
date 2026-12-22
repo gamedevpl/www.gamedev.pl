@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Locale } from '@gamedevpl/contract';
-import { escapeHtml, MASCOT_SVG, OAUTH_PAGE_STYLES, submitOnceScript } from './oauth-page-chrome.js';
+import { escapeHtml, MASCOT_SVG, OAUTH_PAGE_STYLES } from './oauth-page-chrome.js';
+import { PRESS_STYLES, submitOnceScript } from './oauth-submit-once.js';
 import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { CREATOR_SCOPE, MCP_SCOPE, OWNERSHIP_SCOPE, scopeIncludes } from './oauth-scopes.js';
 import { AS_REFRESH_TOKEN_TTL_MS } from './oauth-tokens.js';
@@ -221,6 +222,7 @@ export function consentHtml(input: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(copy.title)}</title>
   ${OAUTH_PAGE_STYLES}
+  ${PRESS_STYLES}
 </head>
 <body>
   <main>
