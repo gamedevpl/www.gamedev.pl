@@ -4,7 +4,6 @@ import {
   GAME_LANDING_SANDBOX,
   RELEASE_STORES,
   embeddedProducts,
-  upcomingStores,
   type StoreUrls,
   type ReleaseStore,
 } from '@gamedevpl/contract';
@@ -146,12 +145,11 @@ export function GameLanding({
       if (message.type === 'ready') {
         if (ready) return;
         port.current?.postMessage({ type: 'menu-init' });
-        const stores = markets ?? upcomingStores(slug);
-        if (stores.length || markets) {
+        if (markets) {
           const pl = openLabel === 'Otwórz';
           port.current?.postMessage({
             type: 'release-init',
-            stores,
+            stores: markets,
             live: Object.keys(storeUrls ?? {}),
             openLabel,
             wishlist: Object.keys(wishlistUrls ?? {}),
@@ -173,7 +171,7 @@ export function GameLanding({
       }
       if (message.type === 'release-alert') {
         const market = message.store;
-        if ((markets ?? upcomingStores(slug)).includes(market)) {
+        if (markets?.includes(market)) {
           setMenuOpen(false);
           const liveUrl = message.wishlist ? wishlistUrls?.[market] : storeUrls?.[market];
           if (message.wishlist && !liveUrl) return;

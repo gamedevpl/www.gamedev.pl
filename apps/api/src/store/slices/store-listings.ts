@@ -2,7 +2,6 @@ import type { Firestore, Transaction } from '@google-cloud/firestore';
 import {
   embeddedProducts,
   releaseMarkets,
-  STORE_RELEASES,
   storeProductUrl,
   storeProductId,
   type ListingMode,
@@ -22,15 +21,17 @@ export function releaseTarget(key: string): StoreRelease | null {
   const [slug, market, ...rest] = key.split('.');
   const store = releaseMarkets.find((x) => x === market);
   if (!slug || slug.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || rest.length || !store) return null;
-  const title = STORE_RELEASES.find((x) => x.slug === slug)?.title ?? slug;
+  const title = slug
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
   return { slug, store, title };
 }
 export function defaultListing(key: string): StoreListing {
   const item = releaseTarget(key);
   const embedded = item && embeddedProducts[item.slug]?.[item.store];
   if (embedded) return { mode: 'available', url: embedded, proposal: null, revision: 0 };
-  const active = STORE_RELEASES.some((x) => releaseKey(x) === key);
-  return { mode: active ? 'upcoming' : 'hidden', revision: 0, proposal: null, url: null };
+  return { mode: 'hidden', revision: 0, proposal: null, url: null };
 }
 type Edit = { by: string; at: number; revision: number } & (
   | { action: 'edit'; mode: ListingMode; url: string | null }
@@ -98,7 +99,7 @@ export class StoreListingStore {
     const keys = this.db
       ? (await this.db.collection('storeListings').select().get()).docs.map((d) => d.id)
       : [...this.records.keys()];
-    return [...new Set([...STORE_RELEASES.map(releaseKey), ...keys])].flatMap((key) => releaseTarget(key) ?? []);
+    return keys.flatMap((key) => releaseTarget(key) ?? []);
   }
   async updateListing(key: string, change: Edit): Promise<StoreListing | null> {
     if (!releaseTarget(key)) return null;
@@ -166,7 +167,7 @@ export class StoreListingStore {
       if (url) (launched || current.mode === 'available' ? storeUrls : wishlistUrls)[store] = url;
     }
     return {
-      ...(listings.some((x) => x.current.revision) ? { markets } : {}),
+      ...(markets.length || listings.some((x) => x.current.revision) ? { markets } : {}),
       ...(Object.keys(storeUrls).length ? { storeUrls } : {}),
       ...(Object.keys(wishlistUrls).length ? { wishlistUrls } : {}),
       ...(awaitingRelease.length ? { awaitingRelease } : {}),

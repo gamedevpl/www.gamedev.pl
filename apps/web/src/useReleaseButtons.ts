@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { upcomingStores, type ReleaseStore } from '@gamedevpl/contract';
+import type { ReleaseStore } from '@gamedevpl/contract';
 
 interface Options {
   port: RefObject<MessagePort | null>;
@@ -28,17 +28,16 @@ export function useReleaseButtons({ port, slug, signedIn, active, alertStore, ma
   const confirmed = useRef<Partial<Record<ReleaseStore, boolean>>>({});
   useEffect(() => {
     if (!active) return;
-    const stores = markets ?? upcomingStores(slug);
-    if (!stores.length) return;
+    if (!markets?.length) return;
     const send = (choices: unknown[]) => {
-      const saved = Object.fromEntries(stores.map((market) => [market, choices.includes(market)]));
+      const saved = Object.fromEntries(markets.map((market) => [market, choices.includes(market)]));
       port.current?.postMessage({ type: 'release-state', saved: { ...saved, ...confirmed.current } });
     };
     if (!signedIn) {
-      send(stores.filter((market) => guestChoice(slug, market)));
+      send(markets.filter((market) => guestChoice(slug, market)));
       return;
     }
-    for (const market of stores) guestChoice(slug, market, false);
+    for (const market of markets) guestChoice(slug, market, false);
     const ctrl = new AbortController();
     const base = import.meta.env.VITE_API_BASE_URL ?? '';
     void fetch(base + '/api/me/games/' + encodeURIComponent(slug) + '/release-alerts', {
