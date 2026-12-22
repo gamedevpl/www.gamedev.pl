@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildBrief } from './agent-backend.js';
 import { buildPrompt } from './build-prompt.js';
+import { builderSystemPrompt } from './builder-system-prompt.js';
 
 const BRIEF: BuildBrief = {
   jobId: 42,
@@ -23,7 +24,8 @@ describe('buildPrompt for a new game on the shell lane', () => {
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(check));
       expect(spriteAdvice).toContain('docs/draw-surface.md');
       expect(spriteAdvice).toContain('docs/shell-scenes.md');
-      expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots/menu.png');
+      expect(shell).toContain('capture the stills and the menu, `read` every PNG');
+      expect(builderSystemPrompt({ shell: true })).toContain('--menu --out /tmp/shots/menu.png');
       expect(spriteAdvice).not.toMatch(/draw\.sprite\(["']|GameKit includes/);
       expect(shell).not.toContain(rough);
       expect(shell).toContain('Emit zero text after `end`');

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { BuildBrief } from './agent-backend.js';
+import { buildPrompt } from './build-prompt.js';
 import { builderSystemPrompt } from './builder-system-prompt.js';
 
 // Rules from the 2026-10-11 session review; both lanes carry them.
@@ -79,7 +81,7 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('`get_brief`, `get_sources`, one `knowledge_query` and one `report_progress`');
     expect(shell).toContain('`get_brief` is never one of those');
-    expect(shell).toContain('`knowledge_query` is not one of those: it also searches skills and example games');
+    expect(shell).toContain('`knowledge_query` also searches skills and example games');
     expect(shell).toContain('The opening steps are required, also on a clock');
     expect(builderSystemPrompt({ shell: false })).not.toContain('one `knowledge_query`');
   });
@@ -104,10 +106,14 @@ describe('builderSystemPrompt', () => {
   });
 
   // 2026-11-16: one report in a six-minute round.
-  it('names fixed progress points on the shell lane', () => {
-    const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('when the game first typechecks, after each capture');
-    expect(shell).toContain('and just before `submit_sources`');
+  it('leaves the shell progress points to the kickoff', () => {
+    const lane = { channelToken: 't', apiBaseUrl: 'x', jobId: 1, slug: 's', spec: 'x' } as BuildBrief;
+    for (const workspace of [undefined, ['mounted']]) {
+      const kickoff = buildPrompt(lane, { shell: true, workspace });
+      expect(kickoff).toContain('when the game first typechecks, after each capture');
+      expect(kickoff).toContain('and just before `submit_sources`');
+      expect(kickoff).toContain('in the language of the creator’s own words');
+    }
     expect(builderSystemPrompt({ shell: false })).toContain('before and after long steps');
   });
 });

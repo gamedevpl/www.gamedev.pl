@@ -2,7 +2,14 @@
 
 import type { BuildBrief } from './agent-backend.js';
 import { audioFitLine } from './audio-fit-brief.js';
-import { buildPromptOpening, clockLines, gateRepairPrompt, openingSteps } from './build-prompt-opening.js';
+import {
+  buildPromptOpening,
+  clockLines,
+  gateRepairPrompt,
+  openingSteps,
+  PROGRESS_POINTS,
+  referencesLine,
+} from './build-prompt-opening.js';
 import { NEW_GAME_CHECKS, requestSourceLines, type Inlined, type KickoffInlined } from './workspace-context.js';
 
 // Untrusted spec, fenced; delivery stated exactly once.
@@ -45,10 +52,7 @@ export function buildPrompt(brief: BuildBrief, lane: PromptLane = { shell: false
     creating
       ? '- After create_game returns the slug, you may create and edit files under that games/<slug>/ directory only.'
       : `- You may create and edit files under \`games/${slug}/\` only.`,
-    '- GameKit (`shared/`), the tooling (`tools/`) and every other game are **read-only context**.',
-    '  Read them, copy patterns from them, never modify them. Changes outside your game',
-    '  directory cannot be delivered — delivery drops them — so editing them only',
-    '  wastes your session.',
+    '- GameKit (`shared/`), the tooling (`tools/`) and every other game are **read-only context**: changes there cannot be delivered.',
     // Measured: 15s of a two-minute round spent finding nothing.
     '- There is no repository checkout here. The kit you unpack is the only copy of any of it.',
     '',
@@ -101,6 +105,7 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
             ...(brief.createGame!.locale ? { locale: brief.createGame!.locale } : {}),
           })}. Do not invent a title or concept.`,
           'Use the returned slug and jobId; then call `start({ slug })` for that new game.',
+          ...(shell ? [PROGRESS_POINTS] : []),
         ]
       : [
           // channelToken, not mcpOpenerToken: verifyAgentToken checks this key, not verifyManagedMcpOpener.
@@ -112,10 +117,8 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
     ...(shell
       ? [
           ...(workspace ?? SHELL_DOWNLOAD),
-          'Upload changed files from disk: one `stage_upload_url` call with all their paths, then one bash loop that PUTs each `games/<slug>/<path>` to `batch.url?path=<path>` with `batch.headers` (`curl -sS -X PUT`, `--data-binary @…`). Use `patch_source_file` for a small edit; never paste whole files into tool arguments.',
-          lane.mountedReferences
-            ? 'Creator images are part of the request: `read` the mounted ones above before your first edit.'
-            : 'Creator images are part of the request: `get_reference_images` returns their URLs; curl each and `read` the file before your first edit.',
+          'Upload changed files from disk as the system prompt describes; never paste whole files into tool arguments.',
+          ...(newGame ? [] : [referencesLine(lane.mountedReferences)]),
         ]
       : [
           'A larger game comes back truncated: `read_source_files` only the files you change or need to read.',
@@ -125,21 +128,13 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
           'Creator images come as URLs (`get_reference_images`) you cannot open here: build from the words and say in `end.summary` that you did not see them.',
         ]),
     'MCP paths are relative to the slug: pass `GAME.json`, never `games/<slug>/GAME.json`. Stage calls sequentially; never parallelize mutating calls.',
-    'Before the first preview, stage `game.ts`, `GAME.json`, and the complete editor bundle: compiled `EDITOR.json`, `EDITOR.content.json` for v2, and `game/editor-content.ts`.',
-    'Do not submit until the editor declaration and generated content are staged with the playable source.',
-    'Define `howToPlay` (goal + hint) in `GAME.json`; the body is generated. Never author `index.html`.',
-    'A `theme` in `GAME.json` can stand in for `style.css` the same way — never stage that file.',
-    '- Always call `.audio()` in GameKit.defineGame; set audio.sounds and audio.music in GAME.json.',
-    shell
-      ? '- Audio ids are a fixed catalog: copy from the unpacked kit’s audio catalog and never invent one.'
-      : "- Audio ids are a fixed catalog: copy from get_kit_api's Audio catalog and never invent one.",
-    '- GAME.json must include an engine.modules array; every game needs an EditorKit editor with at least three meaningful tunables or one content collection; stage compiled `EDITOR.json`, `EDITOR.content.json` (v2), and `game/editor-content.ts` before submit. Keep EDITOR.ts local; upload only compiled JSON.',
-    '- audio.sounds must be an array of catalog ids; audio.music must be one music id string.',
+    'Before the first preview, stage `game.ts`, `GAME.json` and the complete editor bundle: compiled `EDITOR.json`, `EDITOR.content.json` (v2) and `game/editor-content.ts`. Every game needs an EditorKit editor with at least three meaningful tunables or one content collection. Keep EDITOR.ts local.',
+    'In `GAME.json`: an engine.modules array, `howToPlay` (goal + hint) and optionally a `theme`. `index.html` and `style.css` are generated from it; never author or stage either.',
+    `- Always call \`.audio()\` in GameKit.defineGame. audio.sounds must be an array of catalog ids; audio.music must be one music id string. Copy the ids from ${shell ? 'the unpacked kit’s audio catalog' : "get_kit_api's Audio catalog"}; never invent one.`,
     ...(brief.feedback || brief.gateRepair ? [] : [audioFitLine(shell)]),
-    '- The publish gate requires the audio module, so removing it only defers the failure.',
     // 2026-11-27: looks improved only when checked before the submit.
     shell && !brief.feedback && !brief.gateRepair && !brief.previewVersion
-      ? '- New game: read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit before you write drawing or menu code. Before the first submit, look at the game: run `capture --stills` and `npm run --silent shot -- <slug> --menu --out /tmp/shots/menu.png`, `read` every PNG, fix what a player would notice, and check it can still be won and lost (skip the stills for a new 3D game). Then stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })`.'
+      ? '- New game: read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit before you write drawing or menu code. Before the first submit, look at the game as the system prompt describes: capture the stills and the menu, `read` every PNG, win or loss screen included, fix what a player would notice, and check it can still be won and lost (skip the stills for a new 3D game). Then stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })`.'
       : shell && brief.feedback && !brief.gateRepair
         ? '- For visual, menu or HUD feedback, read `docs/draw-surface.md` and `docs/shell-scenes.md` first and change the rendering layer (`render.ts`/`art.ts`), keeping the simulation intact. Stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })` once the request is met: the creator would rather play it now than wait for extras they did not ask for.'
         : '- Stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })` as soon as the game is playable, even if you can see things you would rather improve. A delivered rough draft beats a better one that never arrived.',

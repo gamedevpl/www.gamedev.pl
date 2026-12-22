@@ -4,6 +4,7 @@ import { mintAgentToken, mintManagedMcpOpener } from '../platform/agent-token.js
 import { buildApp } from '../platform/app.js';
 import type { GitHubClient } from '../catalog/github-client.js';
 import { InMemoryStore } from '../platform/store.js';
+import { MCP_HIDDEN_FROM_SHELL } from './managed-tool-filter.js';
 
 const secret = 'test-secret';
 const JOB = 55;
@@ -88,8 +89,23 @@ describe('visual_target is managed-only', () => {
       expect(await listed()).toContain(name);
     }
     expect(await listed(shell)).toEqual(
-      expect.arrayContaining(['start', 'submit_sources', 'create_game', 'knowledge_query', 'show_media', 'open_round']),
+      expect.arrayContaining(['start', 'submit_sources', 'create_game', 'knowledge_query', 'get_kit', 'get_kit_api']),
     );
+    for (const name of ['show_round', 'show_media', 'open_round', 'continue_draft']) {
+      expect(await listed(shell)).not.toContain(name);
+      expect(await listed()).toContain(name);
+    }
+  });
+
+  it('hides the kit-reading tools only from a session with a shell', async () => {
+    app = await start();
+    const shell = `Bearer ${mintManagedMcpOpener(JOB, secret, { roundGeneration: 1, shell: true })}`;
+    const tools = `Bearer ${mintManagedMcpOpener(JOB, secret, { roundGeneration: 1 })}`;
+    for (const name of MCP_HIDDEN_FROM_SHELL) {
+      expect(await listed(shell)).not.toContain(name);
+      expect(await listed(tools)).toContain(name);
+      expect(await listed()).toContain(name);
+    }
   });
 
   it('is not offered when the feature is off', async () => {
