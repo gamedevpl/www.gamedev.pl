@@ -21,6 +21,7 @@ export function StatsSection({
   truncated,
   scorecard,
   onDaysChange,
+  hideImprovements = false,
 }: {
   game: StudioGame;
   health: GameHealth | null;
@@ -30,14 +31,22 @@ export function StatsSection({
   truncated: boolean;
   scorecard: StudioScorecard | null;
   onDaysChange: (days: number) => void;
+  hideImprovements?: boolean;
 }) {
   const { t } = useTranslation();
-  const hasPerformance = Boolean(
-    (game.publishedAt || game.livePublishedAt) && game.live !== false && game.viewerRole !== 'editor',
-  );
+  const isOwner = game.viewerRole !== 'editor';
+  const hasPerformance = Boolean((game.publishedAt || game.livePublishedAt) && game.live !== false && isOwner);
+  const showImprovements = isOwner && !hideImprovements;
   const [view, setView] = useState('performance');
-  const activeView = view === 'performance' && !hasPerformance ? 'traffic' : view;
-  const views = [...(hasPerformance ? ['performance'] : []), 'traffic', 'feedback', 'improvements'];
+  const activeView =
+    (view === 'performance' && !hasPerformance) || (view === 'improvements' && !showImprovements) ? 'traffic' : view;
+  const views = [
+    ...(hasPerformance ? ['performance'] : []),
+    'traffic',
+    'feedback',
+    ...(showImprovements ? ['improvements'] : []),
+  ];
+  const hasEndings = Boolean(health?.outcomes && health.outcomes.won + health.outcomes.lost + health.outcomes.quit > 0);
 
   if (!game.slug) {
     return <p className="studio-empty">{t('studioPanel.stats.noSlug')}</p>;
@@ -116,6 +125,11 @@ export function StatsSection({
               </span>
               <span className="funnel-stat-label">{t('studioPanel.stats.medianFps')}</span>
             </li>
+            <li data-testid="studio-stats-finish-rate">
+              <span className="funnel-stat-value">{hasEndings ? percent(health.finishRate) : '—'}</span>
+              <span className="funnel-stat-label">{t('studioManage.finishRateLabel')}</span>
+              {!hasEndings ? <span className="health-note">{t('studioManage.finishRateNoEvents')}</span> : null}
+            </li>
           </ul>
         )}
 
@@ -145,10 +159,12 @@ export function StatsSection({
           <p className="health-note">{t('studioPanel.stats.reactionsUnavailable')}</p>
         )}
       </section>
-      <section hidden={activeView !== 'improvements'} aria-label={t('studioPanel.stats.view.improvements')}>
-        <SuggestedImprovements slug={game.slug} />
-        <AutonomySetting slug={game.slug} />
-      </section>
+      {showImprovements ? (
+        <section hidden={activeView !== 'improvements'} aria-label={t('studioPanel.stats.view.improvements')}>
+          <SuggestedImprovements slug={game.slug} />
+          <AutonomySetting slug={game.slug} />
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -156,14 +172,17 @@ export function StatsSection({
 // Votes and player notes come from the nightly scorecard's fixed roll.
 
 // Themes are player-written text, labelled so they read as theirs.
-function PlayerReactions({ scorecard }: { scorecard: StudioScorecard | null }) {
+export function PlayerReactions({ scorecard }: { scorecard: StudioScorecard | null }) {
   const { t } = useTranslation();
 
   // Absent, not zero: this game has not been rolled up yet.
   if (!scorecard) return null;
 
-  const themes = scorecard.untrustedThemes;
-  const nothingYet = scorecard.votes.up === 0 && scorecard.votes.down === 0 && scorecard.feedbackCount === 0;
+  const themes = scorecard.untrustedThemes ?? [];
+  const up = scorecard.votes?.up ?? 0;
+  const down = scorecard.votes?.down ?? 0;
+  const notes = scorecard.feedbackCount ?? 0;
+  const nothingYet = up === 0 && down === 0 && notes === 0;
 
   return (
     <div className="studio-reactions">

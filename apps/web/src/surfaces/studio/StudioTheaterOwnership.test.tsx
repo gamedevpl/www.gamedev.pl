@@ -70,9 +70,7 @@ it('hands collection to the full theater and restores inline ownership on exit',
     await act(async () => root.render(<CreatorStudioView selectedGame="tok" onNavigate={vi.fn()} onPlay={vi.fn()} />));
     const stage = () => host.querySelector('[data-testid="stage-ownership"]')!;
     expect(stage().getAttribute('data-enabled')).toBe('true');
-    const theater = host.querySelector<HTMLButtonElement>(
-      '[aria-label="' + i18n.t('studioPanel.stage.openTheater') + '"]',
-    );
+    const theater = host.querySelector<HTMLButtonElement>('[data-testid="studio-play-btn"]');
     expect(theater).not.toBeNull();
     await act(async () => theater!.click());
     expect(stage().getAttribute('data-enabled')).toBe('false');

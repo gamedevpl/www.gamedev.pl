@@ -1,0 +1,304 @@
+/* Studio Manage (5-tab) layout — cards always size to content */
+
+.studio-manage-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #0c1018;
+  color: #e2e8f0;
+}
+
+.studio-manage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 21, 32, 0.96);
+  flex: none;
+}
+
+.studio-manage-tablist {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.studio-manage-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-manage-tab {
+  padding: 0.42rem 0.78rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-manage-tab:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.studio-manage-tab.is-active {
+  color: #f8fafc;
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.42);
+}
+
+.studio-manage-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.studio-manage-shell.is-standalone .studio-manage-body {
+  max-width: 1220px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.studio-manage-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* align-items: start keeps card heights strictly driven by their content. */
+.studio-manage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 0.95rem;
+}
+
+.studio-manage-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  max-width: 880px;
+}
+
+.studio-manage-card {
+  padding: 0.95rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: auto;
+}
+
+.studio-manage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.studio-manage-card-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.studio-manage-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+.studio-manage-pill.is-live {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+.studio-manage-role-note {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  font-size: 0.8rem;
+  color: #bae6fd;
+}
+
+.studio-manage-meta-list {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.studio-manage-meta-list dt {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.studio-manage-meta-list dd {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.studio-manage-kpi-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.studio-manage-kpi-grid li {
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-manage-kpi-val {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.studio-manage-kpi-lbl {
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.studio-manage-kpi-sub {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+}
+
+.studio-manage-reactions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+}
+
+.studio-manage-reactions-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-manage-reactions-window {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.studio-manage-reactions-vals {
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.studio-manage-card-foot {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.studio-manage-full-stats {
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.studio-manage-subblock,
+.studio-manage-share-block {
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.studio-manage-muted {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.studio-manage-keys-link {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.studio-manage-keys-link-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 520px;
+}
+
+.studio-manage-old-preview-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fef3c7;
+  font-size: 0.84rem;
+}
+
+.studio-manage-caution {
+  padding: 0.9rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  background: rgba(244, 63, 94, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.studio-manage-caution-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+@media (max-width: 640px) {
+  .studio-manage-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-manage-body {
+    padding: 0.75rem;
+  }
+}

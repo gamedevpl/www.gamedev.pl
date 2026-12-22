@@ -118,6 +118,11 @@ export interface VisitEvent {
     | 'beta_welcome_step'
     | 'apple_link_step'
     | 'studio_step'
+    | 'studio_details_pane_opened'
+    | 'studio_publish_cta_clicked'
+    | 'settings_modal_opened'
+    | 'settings_section_opened'
+    | 'studio_mode_opened'
     | 'editor_step'
     | 'assist_step'
     | 'code_step'
@@ -153,8 +158,16 @@ export interface VisitEvent {
    * `how_to_play_opened`: which chrome surface opened the card (`bar` | `more`).
    * Absent on events recorded before the field existed; never a game identity.
    */
-  // party_step: bar is the host's party chrome, seat is the game.
+  // party_step, studio_publish_cta_clicked: surface that triggered the action.
   via?: string;
+  // studio_details_pane_opened: current Details rail pane id, no slug.
+  pane?: string;
+  // settings_modal_opened: which settings modal opened, no user id.
+  modal?: string;
+  // settings_section_opened: active section inside unified Settings modal.
+  section?: string;
+  // studio_mode_opened: active Studio v3 mode, no slug.
+  mode?: string;
   kind?: string;
   outcome?: string;
   latencyMs?: number;

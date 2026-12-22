@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { catalogMediaUrl, isPlatformAuthor, normalizeCatalogEntry, type CatalogEntry } from './catalog.js';
+import { AccountSettingsModal } from './AccountSettingsModal.js';
 import { fetchCreatorPage, type PublicCreatorProfile } from './creatorProfileApi.js';
-import { EditProfileModal } from './EditProfileModal.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath, gamePath, studioPath } from './core/router.js';
 import { StudioCreatorProfileProvider } from './studioCreatorProfile.js';
@@ -37,7 +37,6 @@ export function CreatorProfilePage({
   const [reloadToken, setReloadToken] = useState(0);
 
   const isOwner = Boolean(user?.handle && user.handle.toLowerCase() === handle.toLowerCase());
-
   const load = useCallback(() => {
     let cancelled = false;
     setState('loading');
@@ -190,10 +189,11 @@ export function CreatorProfilePage({
 
       {isOwner ? (
         <StudioCreatorProfileProvider>
-          <EditProfileModal
+          <AccountSettingsModal
             isOpen={editOpen}
+            initialSection="profile"
             onClose={() => setEditOpen(false)}
-            onSaved={() => setReloadToken((n) => n + 1)}
+            onProfileSaved={() => setReloadToken((n) => n + 1)}
             onHandleChanged={(nextHandle) => {
               setEditOpen(false);
               onNavigate?.(creatorPath(nextHandle));

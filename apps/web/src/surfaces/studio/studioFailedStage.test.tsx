@@ -3,9 +3,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
+import { buildBarModel } from '../../buildBarModel.js';
 import i18n from '../../i18n/index.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
-import { StudioBuildBar } from './StudioBuildBar.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 
 const hosts: Array<() => void> = [];
@@ -48,14 +48,12 @@ describe('failed check visibility in Studio build bar and history', () => {
         },
       ],
     } as unknown as SubmissionStatus;
-    const host = await render(
-      <>
-        <StudioBuildBar status={red} />
-        <StudioBuildHistory status={red} />
-      </>,
-    );
+    const host = await render(<StudioBuildHistory status={red} />);
 
-    expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('Check failed: Behaviour trace');
+    expect(buildBarModel(red, (k, opts?: Record<string, unknown>) => i18n.t(k, opts))).toMatchObject({
+      state: 'red',
+      label: 'Check failed: Behaviour trace',
+    });
     expect(host.querySelector('.studio-build-history-live')?.textContent).toBe(
       'Latest build failed verification — expand it below for details and next steps',
     );

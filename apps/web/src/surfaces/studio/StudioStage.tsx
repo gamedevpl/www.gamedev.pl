@@ -64,6 +64,8 @@ export type StudioStageProps = {
   onPostureChange: (posture: StagePosture) => void;
   /** True whenever a surface (rail/details/edit/shelf) covers the stage. */
   covered: boolean;
+  // Keeps editor bridge active beside watch-posture stage in Edit/Code.
+  editing?: boolean;
   onStatusChange?: (status: StageStatus) => void;
   onFixIt?: (message: string) => void;
   /** A staged swap is being held for the ribbon's "newer stage waiting" exception. */
@@ -96,6 +98,7 @@ export function StudioStage({
   telemetryEnabled = true,
   onPostureChange,
   covered,
+  editing = false,
   onStatusChange,
   onFixIt,
   onNewerStageWaiting,
@@ -398,15 +401,15 @@ export function StudioStage({
   useGamePlayer(frameRef, active, requestWatch, undefined, onGameActivity, undefined, onPointerHeldChange);
   const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered });
   const { modalOpen: studioAuthOpen, closeModal: closeStudioAuth } = studioAuth;
-  const editorBridgeActive = Boolean(shownHtml) && Boolean(editable) && (posture === 'play' || covered);
+  const editorBridgeActive = Boolean(shownHtml) && Boolean(editable) && (posture === 'play' || covered || editing);
   const editorBridge = useEditorDraftBridge(frameRef, editorBridgeActive, slug, Boolean(editable), shownHtml);
   useEffect(() => {
     if (!editorPushRef) return undefined;
-    editorPushRef.current = editorBridge.push;
+    editorPushRef.current = editorBridgeActive ? editorBridge.push : null;
     return () => {
       if (editorPushRef.current === editorBridge.push) editorPushRef.current = null;
     };
-  }, [editorPushRef, editorBridge.push]);
+  }, [editorPushRef, editorBridge.push, editorBridgeActive]);
   useEffect(() => {
     onEditorControllerChange?.(editorBridge.controller);
     return () => onEditorControllerChange?.(null);

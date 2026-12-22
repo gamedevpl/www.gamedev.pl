@@ -4,6 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreatorStudioView } from './CreatorStudioView.js';
+import { subscribeOpenAccountSettings } from '../../accountSettingsBus.js';
 import i18n from '../../i18n/index.js';
 import type { StudioGame, StudioGamesResponse } from '../../studioApi.js';
 
@@ -44,13 +45,6 @@ vi.mock('../../submissionApi', async () => {
   };
 });
 
-vi.mock('../../creatorProfileApi.js', () => ({
-  fetchMyProfile: vi.fn(async () => ({ profile: null, publishReady: false, picture: null })),
-  claimHandle: vi.fn(),
-  updateMyProfile: vi.fn(),
-  checkHandleAvailability: vi.fn(async () => ({ available: true })),
-}));
-
 function studioShelf(games: StudioGame[]): StudioGamesResponse {
   return { games, truncated: false, totalGames: games.length };
 }
@@ -73,7 +67,6 @@ describe('CreatorStudioView claim-handle gate', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
-    document.body.querySelectorAll('.claim-handle-modal-card, .modal-backdrop').forEach((node) => node.remove());
     window.history.pushState(null, '', '/');
     vi.clearAllMocks();
   });
@@ -95,15 +88,11 @@ describe('CreatorStudioView claim-handle gate', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    await act(async () => {
+    await act(async () =>
       root.render(
-        createElement(CreatorStudioView, {
-          selectedGame: 'neon-drift',
-          onNavigate: vi.fn(),
-          onPlay: vi.fn(),
-        }),
-      );
-    });
+        createElement(CreatorStudioView, { selectedGame: 'neon-drift', onNavigate: vi.fn(), onPlay: vi.fn() }),
+      ),
+    );
     await act(async () => {
       await fetchStudioGames.mock.results[0]?.value;
       await flush();
@@ -114,27 +103,32 @@ describe('CreatorStudioView claim-handle gate', () => {
 
   it('shows Claim handle to publish when an in_review game has no handle', async () => {
     const { container, root } = await renderInReview();
-    const cta = container.querySelector('.studio-head-action--claim') as HTMLButtonElement | null;
+    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement | null;
     expect(cta).not.toBeNull();
-    expect(cta?.textContent).toContain('Claim a handle to publish');
+    expect(cta?.textContent).toContain('Claim handle');
     await act(async () => root.unmount());
   });
 
   it('hides the claim CTA once the creator already has a handle', async () => {
     const { container, root } = await renderInReview('ada');
-    expect(container.querySelector('.studio-head-action--claim')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-claim-handle-btn"]')).toBeNull();
     await act(async () => root.unmount());
   });
 
-  it('opens the claim modal from the CTA', async () => {
+  it('opens profile settings from the claim CTA', async () => {
+    const opened = vi.fn();
+    const unsubscribe = subscribeOpenAccountSettings(opened);
     const { container, root } = await renderInReview();
-    const cta = container.querySelector('.studio-head-action--claim') as HTMLButtonElement;
-    await act(async () => {
-      cta.click();
-      await flush();
-    });
-    expect(document.body.querySelector('.claim-handle-modal-card')).not.toBeNull();
-    expect(document.body.querySelector('.claim-handle-modal-card')?.textContent).toContain('Claim a handle to publish');
-    await act(async () => root.unmount());
+    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement;
+    try {
+      await act(async () => {
+        cta.click();
+        await flush();
+      });
+      expect(opened).toHaveBeenCalledWith('profile');
+    } finally {
+      unsubscribe();
+      await act(async () => root.unmount());
+    }
   });
 });

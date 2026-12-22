@@ -23,7 +23,7 @@ describe.skipIf(!prereq.ok)('editor canvas sensing geometry', () => {
       const page = await context.newPage();
       for (const viewport of VIEWPORTS) {
         await page.setViewportSize(viewport);
-        const { box, frameRect } = await measure(page, false);
+        const { box, frameRect } = await measure(page);
         const where = `${viewport.width}x${viewport.height}`;
 
         // Contain fits one axis and letterboxes the other.
@@ -45,7 +45,7 @@ describe.skipIf(!prereq.ok)('editor canvas sensing geometry', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.setViewportSize({ width: 1366, height: 768 });
-    const { box, frameRect } = await measure(page, false);
+    const { box, frameRect } = await measure(page);
 
     // A frame locator reads in page space; the box does not.
     const onPage = await page.frameLocator('#frame').locator('#game').boundingBox();

@@ -5,6 +5,7 @@ import { deliveredPreview } from '../../studioPreviewDelivery.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameBuilds } from '../../studioApi.js';
 import { revertGameVersion, sealPreview, type RecentBuild, type SubmissionStatus } from '../../submissionApi.js';
+import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import {
   formatActiveStageBadge,
   formatBuildFailureGuidance,
@@ -35,6 +36,7 @@ export function StudioBuildHistory({
   onReverted,
   onSealed,
   onRetried,
+  isOwner = true,
 }: {
   status: SubmissionStatus;
   token?: string;
@@ -45,9 +47,9 @@ export function StudioBuildHistory({
   published?: boolean;
   publishedVersion?: string;
   onReverted?: (result: { version: string; token?: string; roundOpened?: number }) => void;
-  // Refresh immediately: the polling snapshot still permits sealing.
   onSealed?: () => void;
   onRetried?: () => void;
+  isOwner?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [expandedBuildVersion, setExpandedBuildVersion] = useState<string | null>(null);
@@ -63,9 +65,7 @@ export function StudioBuildHistory({
 
   const builds = mergeBuildHistory(status.recentBuilds ?? [], extraBuilds ?? []);
   const head = builds[0];
-  useEffect(() => {
-    setExtraBuilds(null);
-  }, [status.slug]);
+  useEffect(() => setExtraBuilds(null), [status.slug]);
   const live = isBuildLive(status);
   const liveKey = resolveBuildHistoryLiveKey(status, head, playingVersion);
   const showLiveRoundRow = live && !newestBuildIsCurrentRound(builds, status);
@@ -76,9 +76,7 @@ export function StudioBuildHistory({
   const displayedBuilds = showAll ? builds : builds.slice(0, DEFAULT_INITIAL_LIMIT);
   const sealableVersion =
     token && status.canSeal ? builds.find((b) => b.jobId === status.jobId && b.mode === 'preview')?.version : null;
-  const toggleExpand = (version: string) => {
-    setExpandedBuildVersion((prev) => (prev === version ? null : version));
-  };
+  const toggleExpand = (version: string) => setExpandedBuildVersion((prev) => (prev === version ? null : version));
 
   const handleToggleShowAll = async () => {
     if (!showAll && status.slug && totalCount > builds.length && !extraBuilds) {
@@ -114,6 +112,7 @@ export function StudioBuildHistory({
 
   const handleSeal = async () => {
     if (!token) return;
+    recordStudioPublishCtaClicked('history');
     setSealing(true);
     setSealError(null);
     try {
@@ -249,15 +248,19 @@ export function StudioBuildHistory({
                       onError={setSealError}
                     />
                     {build.version === sealableVersion ? (
-                      <button
-                        type="button"
-                        className="studio-build-action-btn is-seal"
-                        disabled={sealing || sealSuccess}
-                        onClick={() => void handleSeal()}
-                      >
-                        <PixelIcon name="sparkle" size={12} />
-                        <span>{sealing ? t('statusView.seal.sending') : t('statusView.seal.action')}</span>
-                      </button>
+                      isOwner ? (
+                        <button
+                          type="button"
+                          className="studio-build-action-btn is-seal"
+                          disabled={sealing || sealSuccess}
+                          onClick={() => void handleSeal()}
+                        >
+                          <PixelIcon name="sparkle" size={12} />
+                          <span>{sealing ? t('statusView.seal.sending') : t('statusView.seal.action')}</span>
+                        </button>
+                      ) : (
+                        <span className="studio-build-owner-only">{t('studioShell.ownerPublishes')}</span>
+                      )
                     ) : null}
                     {canPreview ? (
                       <button

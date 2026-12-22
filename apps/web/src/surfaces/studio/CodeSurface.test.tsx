@@ -4,6 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeSurface } from './CodeSurface.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 import { getCodeSurfaceSessionState, resetCodeSurfaceSessionState } from './codeSurfaceSessionState.js';
 import * as codeSurfaceApi from './codeSurfaceApi.js';
 import i18n from '../../i18n/index.js';
@@ -131,14 +132,17 @@ describe('CodeSurface', () => {
     vi.useRealTimers();
   });
 
+  let editHandleRef: { current: StudioEditHandle | null };
+
   async function render(
     slug = 'sky-dodge',
     editorPushRef?: { current: ((content: EditorContentDoc) => void) | null },
     onPreviewReady?: (html: string) => void,
     onBack: () => void = () => {},
   ) {
+    editHandleRef = { current: null };
     await act(async () => {
-      root.render(createElement(CodeSurface, { slug, onBack, editorPushRef, onPreviewReady }));
+      root.render(createElement(CodeSurface, { slug, onBack, editorPushRef, onPreviewReady, editHandleRef }));
     });
     await act(async () => {
       await flush();
@@ -343,7 +347,7 @@ describe('CodeSurface', () => {
     });
 
     expect(container.querySelector<HTMLButtonElement>('.code-surface-discard')).not.toBeNull();
-    expect(container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!.disabled).toBe(false);
+    expect(editHandleRef.current!.canPublish()).toBe(true);
   });
 
   it('waits for an in-flight autosave before deleting, so the save cannot revive the file', async () => {
@@ -837,9 +841,8 @@ describe('CodeSurface', () => {
     expect(publishHint.getAttribute('aria-label')).toBe(publishHint.title);
     expect(publishHint.tabIndex).toBe(0);
 
-    const publishButton = container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!;
     await act(async () => {
-      publishButton.click();
+      await editHandleRef.current!.publish();
       await flush();
     });
 
@@ -874,7 +877,7 @@ describe('CodeSurface', () => {
       typeInto(container.querySelector('textarea')!, 'export const boot = () => { /* edited */ };');
     });
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!.click();
+      await editHandleRef.current!.publish();
       await flush();
     });
 
@@ -910,7 +913,7 @@ describe('CodeSurface', () => {
       typeInto(container.querySelector('textarea')!, 'export const boot = () => { /* edited */ };');
     });
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!.click();
+      await editHandleRef.current!.publish();
       await flush();
     });
 
@@ -956,7 +959,7 @@ describe('CodeSurface', () => {
       typeInto(container.querySelector('textarea')!, 'export const boot = () => { /* edited */ };');
     });
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!.click();
+      await editHandleRef.current!.publish();
       await flush();
     });
 
@@ -973,9 +976,8 @@ describe('CodeSurface', () => {
       typeInto(container.querySelector('textarea')!, 'export const boot = () => { /* edited */ };');
     });
 
-    const deliverButton = container.querySelector<HTMLButtonElement>('.code-surface-deliver-btn')!;
     await act(async () => {
-      deliverButton.click();
+      await editHandleRef.current!.publish();
       await flush();
     });
 

@@ -28,7 +28,8 @@ function webCss(file: string): string {
 // tokens.css first, as main.tsx loads it: it sets border-box.
 const TOKENS_CSS = webCss('core/styles/tokens.css');
 
-// The shipped stage rules, not a copy of them.
+// Shipped shell and stage rules, not a copy of them.
+const SHELL_CSS = webCss('surfaces/studio/studio-shell.css');
 const STAGE_CSS = webCss('surfaces/studio/studio-stage.css');
 
 // The canvas lives inside the game iframe.
@@ -38,24 +39,27 @@ const GAME_DOC = `
   <canvas id="game" width="640" height="400"></canvas>
 `;
 
-function stagePage(docked: boolean): string {
+function stagePage(): string {
   return `
     <style>
       ${TOKENS_CSS}
+      ${SHELL_CSS}
       ${STAGE_CSS}
       html, body { margin: 0; width: 100%; height: 100%; }
       body { display: flex; }
       /* Scaffolding: Studio never puts the stage at the page origin. */
       .rail { flex: 0 0 96px; }
+      .studio-stage-pane { flex: 1 1 auto; }
     </style>
     <div class="rail"></div>
-    <div class="studio-stage-layout">
-      <div class="studio-stage">
-        <div class="studio-stage-frame">
-          <iframe id="frame" srcdoc="${GAME_DOC.replace(/"/g, '&quot;')}"></iframe>
+    <div class="studio-stage-pane">
+      <div class="studio-stage-box">
+        <div class="studio-stage">
+          <div class="studio-stage-frame">
+            <iframe id="frame" srcdoc="${GAME_DOC.replace(/"/g, '&quot;')}"></iframe>
+          </div>
         </div>
       </div>
-      ${docked ? `<div class="studio-edit-overlay" data-surface="docked"></div>` : ''}
     </div>
   `;
 }
@@ -85,8 +89,8 @@ export type Box = {
 };
 
 // A missing box throws; an undefined one would pass every assertion.
-export async function measure(page: Page, docked: boolean) {
-  await page.setContent(stagePage(docked));
+export async function measure(page: Page) {
+  await page.setContent(stagePage());
   await page.frameLocator('#frame').locator('#game').waitFor({ state: 'attached' });
   const inner = page.frames().find((candidate) => candidate !== page.mainFrame());
   if (!inner) throw new Error('the game frame did not mount');
@@ -94,6 +98,5 @@ export async function measure(page: Page, docked: boolean) {
   if (!box) throw new Error('the game frame reported no picture box');
   const frameRect = await page.locator('#frame').boundingBox();
   if (!frameRect) throw new Error('the game frame has no layout box');
-  const overlay = docked ? await page.locator('.studio-edit-overlay').boundingBox() : null;
-  return { box, frameRect, overlay };
+  return { box, frameRect };
 }

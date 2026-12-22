@@ -241,20 +241,6 @@
   outline-offset: 2px;
 }
 
-.user-name--settings {
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.user-name--settings:hover {
-  text-decoration: underline;
-}
-
 /* HAMBURGER MENU */
 .hamburger-container {
   position: relative;
@@ -2958,18 +2944,6 @@ body.player-open {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
-}
-
-a.user-name--profile {
-  text-decoration: none;
-  color: var(--text);
-}
-
-a.user-name--profile:hover,
-a.user-name--profile:focus-visible {
-  color: var(--turquoise, #3dd6c6);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* How-to-play and Mic shed to the More menu earlier than sound and fullscreen do
@@ -7376,184 +7350,7 @@ button.builder-mode-selector:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* The rest of the /studio panel and shelf chrome moved to surfaces/studio/studio-panel.css
-   and studio-shelf.css. These two base rules stay: the phone block further down
-   (`@media (max-width: 800px), (max-height: 500px)`) overrides `grid-template-columns` on
-   `.studio-layout` and `position`/`max-height` on `.studio-shelf` at the *same*
-   specificity, so it only wins by coming later in this file. The lazy studio chunk's
-   stylesheet loads after this one, so moving these would flip both overrides. Move them
-   only together with those fragments. */
-.studio-layout {
-  display: grid;
-  grid-template-columns: minmax(220px, 280px) 1fr;
-  gap: 18px;
-  align-items: start;
-}
-
-.studio-shelf {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  min-height: 0;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--panel-border);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%), var(--panel);
-}
-
-/* No card chrome any more — the stage is full-bleed, so this is a plain flex
-   column filling the space the shelf leaves, not a bordered panel around it. The
-   strip and the stage-layout below are its only two children.
-   This base stays in styles.css: the phone `@media` fragment further down redeclares
-   `.studio-detail` at the same specificity, and the lazy studio chunk's stylesheet loads
-   after this file — moving the base would silently outrank its own override. The strip
-   and stage clusters that used to follow now live in surfaces/studio/studio-strip.css,
-   studio-stage.css and studio-chat-rail.css. */
-.studio-detail {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* These two claims target the eagerly-loaded site header, so they stay global while the
-   rest of the chat rail lives in surfaces/studio/studio-chat-rail.css. */
-
-/* The sheet is modal over the stage, not over the site's navigation. */
-.app:has(.studio-chat-rail.is-sheet:not(.is-collapsed)) .app-header {
-  z-index: 1200;
-}
-
-/* Same rule: the shelf drawer's backdrop covers the hamburger too. */
-.app:has(.studio-shelf-backdrop) .app-header {
-  z-index: 1200;
-}
-
-/* A game open in Studio on a phone already has its own back-arrow-equivalent —
-   the strip's folder button opens the same shelf `navUpTarget` sends "Up" to for
-   a selected game (see router.ts), just as an in-page drawer instead of a URL
-   change. The site chrome above it was a second, fully redundant nav bar eating
-   a whole row for a control the strip already offers. Drop the bar entirely
-   rather than shrink it to a lone arrow — a one-row header beats a two-row one
-   with an empty second row. The strip picks up the safe-area inset this bar
-   used to pay. */
-@media (max-width: 800px), (max-height: 500px) {
-  .app:has(.studio-layout.is-game-open) .app-header {
-    display: none;
-  }
-
-  .app:has(.studio-layout.is-game-open) .studio-strip {
-    padding-top: max(8px, env(safe-area-inset-top));
-  }
-}
-
-/* 5+ games on a desktop: collapse to a left-edge folder+badge after selection.
-   Width matches the header mascot column, so the rail and the logo share one vertical
-   band instead of a skinny strip floating left of the face. min-height 501px keeps
-   this the exact complement of the phone/landscape-phone block above — otherwise a
-   short-but-wide viewport gets this collapsed-rail grid *and* the drawer grid from
-   the shelf-becomes-drawer block below, fighting over the same grid-template-columns. */
-@media (min-width: 801px) and (min-height: 501px) {
-  /* Fewer than 5 games: the rail above never auto-triggers, but the edge toggle still
-     offers manual collapse — hidden the rest of the time (base rule further up), shown
-     here once a game is open and the shelf hasn't already gone compact. */
-  .studio-layout.is-game-open:not(.is-compact-shelf) .studio-shelf-edge-toggle {
-    display: inline-flex;
-  }
-
-  /* Variable on `.app` (ancestor of both header and shelf) — children inherit it. */
-  .app:has(.studio-layout.is-game-open.is-compact-shelf:not(.is-shelf-open)) {
-    --studio-shelf-collapsed-width: 80px;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) {
-    grid-template-columns: var(--studio-shelf-collapsed-width, 80px) 1fr;
-  }
-
-  /* Full-bleed studio content starts at x=0 while the header kept 28px — the mascot
-     sat indented past the rail. Pull the header in; the wordmark still runs into the
-     main column, and the face sits over the same band as the summary control. */
-  .app:has(.studio-layout.is-game-open.is-compact-shelf:not(.is-shelf-open)) .app-header {
-    padding-left: 0;
-  }
-
-  .app:has(.studio-layout.is-game-open.is-compact-shelf:not(.is-shelf-open)) .logo-brand {
-    gap: 2px;
-    padding-left: 6px;
-  }
-
-  .app:has(.studio-layout.is-game-open.is-compact-shelf:not(.is-shelf-open)) .nav-up {
-    width: 32px;
-    height: 32px;
-  }
-
-  .app:has(.studio-layout.is-game-open.is-compact-shelf:not(.is-shelf-open)) .app-header .logo .mascot {
-    margin-right: 10px;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf {
-    align-items: center;
-    padding: 12px 10px;
-    gap: 10px;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-head {
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-heading,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-count,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-tools,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-new-label,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-truncated {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* Letter chips stay out of the tab order until the list is expanded. */
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-list,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-transfer-inbox,
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-empty {
-    display: none;
-  }
-
-  /* Folder+badge is the expand control; edge chevron only when the list is open. */
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-edge-toggle {
-    display: none;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-summary {
-    display: inline-flex;
-  }
-
-  .studio-layout.is-compact-shelf:not(.is-shelf-open) .studio-shelf-new {
-    justify-content: center;
-    padding: 8px;
-  }
-
-  .studio-layout.is-compact-shelf.is-shelf-open .studio-shelf-edge-toggle {
-    display: inline-flex;
-  }
-}
-
-/* Stays global with `.studio-error` below it: the markup is `class="studio-empty
-   studio-error"`, and both rules set `color` at the same specificity, so the later
-   one wins. Move this pair into a lazy Studio chunk and it would load *after*
-   `.studio-error` and turn the error text muted instead of red. */
+/* Global studio empty/error helpers kept here so .studio-error outranks .studio-empty. */
 .studio-empty,
 .studio-empty-state {
   color: var(--muted);
@@ -7585,86 +7382,6 @@ button.builder-mode-selector:disabled {
   display: flex;
   flex-direction: column;
   gap: 0;
-}
-
-@media (max-width: 800px), (max-height: 500px) {
-  .studio-layout {
-    grid-template-columns: 1fr;
-  }
-
-  /* Phone + game open: the shelf is a drawer, never a permanent column. Closed it sits
-     off the left edge; open it covers ~90% of the width over a backdrop — the usual
-     mobile nav pattern, not a second page of cards above the thread. Height joins
-     width here too — see the matching note on the shell's own phone block above. */
-  .studio-layout.is-game-open > .studio-shelf {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 1101;
-    width: min(90vw, 360px);
-    max-height: none;
-    margin: 0;
-    border-radius: 0;
-    border: 0;
-    border-right: 1px solid var(--panel-border);
-    background: var(--panel);
-    /* Full-viewport drawer under viewport-fit=cover: clear the notch/status bar on
-       top and left as well as the home indicator on the bottom. */
-    padding: max(16px, env(safe-area-inset-top, 0px)) 14px max(16px, env(safe-area-inset-bottom, 0px))
-      max(14px, env(safe-area-inset-left, 0px));
-    transform: translateX(-105%);
-    transition: transform 0.2s ease;
-    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45);
-    /* translateX alone leaves the drawer in the tab order. Visibility + pointer-events
-       match the inert/aria-hidden markup so a closed drawer cannot be reached. */
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .studio-layout.is-game-open.is-shelf-open > .studio-shelf {
-    transform: translateX(0);
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .studio-layout.is-game-open .studio-shelf-open {
-    display: inline-flex;
-  }
-
-  .studio-layout.is-game-open .studio-shelf-open-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .studio-layout.is-game-open.is-shelf-open .studio-shelf-edge-toggle {
-    display: inline-flex;
-  }
-
-  .studio-layout.is-game-open .studio-detail {
-    max-width: none;
-    margin: 0;
-  }
-
-  .studio-shelf {
-    position: static;
-    max-height: none;
-  }
-
-  .studio-panel-header {
-    flex-direction: column;
-  }
-
-  .studio-detail {
-    padding: 18px 16px;
-  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -8653,30 +8370,6 @@ button.builder-mode-selector:disabled {
   margin-top: 1rem;
 }
 
-@media (min-width: 640px) {
-  .claim-handle-modal-body,
-  .edit-profile-modal-body {
-    grid-template-columns: 1fr minmax(10rem, 11.5rem);
-    align-items: start;
-  }
-
-  .claim-handle-modal-body .creator-profile-message,
-  .edit-profile-modal-body .creator-profile-message {
-    grid-column: 1 / -1;
-  }
-}
-
-.edit-profile-modal-card {
-  max-width: 640px;
-  width: min(94vw, 640px);
-}
-
-.edit-profile-modal-body {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
 .creator-profile-text-link {
   font-size: 0.85rem;
   color: inherit;
@@ -8738,10 +8431,6 @@ button.builder-mode-selector:disabled {
   opacity: 0.75;
 }
 
-.creator-profile-rename-warning {
-  line-height: 1.35;
-}
-
 .creator-profile-avail.is-taken {
   color: #f5a0a0;
   opacity: 1;
@@ -8772,21 +8461,6 @@ button.builder-mode-selector:disabled {
 .creator-profile-form-actions .secondary-btn {
   width: auto;
   flex: 0 0 auto;
-}
-
-.creator-profile-rename {
-  margin-top: 0.75rem;
-  font-size: 0.85rem;
-}
-
-.creator-profile-rename summary {
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-.creator-profile-rename[open] summary {
-  margin-bottom: 0.5rem;
-  opacity: 1;
 }
 
 /* Fixed height, own scroll: switching tabs must not resize or jump the modal. */

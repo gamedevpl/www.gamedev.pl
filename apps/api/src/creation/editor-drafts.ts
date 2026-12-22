@@ -453,6 +453,12 @@ export async function registerEditorRoutes(app: FastifyInstance, options: Editor
       if (!requireUser(request, reply)) return reply;
       const resolved = await resolveEditable(request, reply);
       if (!resolved) return reply;
+      if (!(await canActOnSubmissionOrSlug(store, resolved.submission, request.user!.uid, 'publish'))) {
+        return reply.status(403).send({
+          error: 'only_owner_can_publish',
+          message: 'Only the game owner can submit changes for review',
+        });
+      }
       const slug = resolved.submission.slug as string;
 
       // Publish forks a new job (below) — while the agent still owns this round, its

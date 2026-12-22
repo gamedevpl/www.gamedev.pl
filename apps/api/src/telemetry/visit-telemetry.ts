@@ -33,6 +33,7 @@ import { isReviewer } from '../platform/reviewer-role.js';
 import { rememberBounded } from '../platform/bounded-map.js';
 import type { Store, VisitEvent } from '../platform/store.js';
 import { cliStepEventSchema, toCliVisitEvent } from './visit-cli-event.js';
+import { studioUiEventSchemas, toStudioUiVisitEvent } from './visit-studio-ui-event.js';
 import { isVisitTelemetryRateLimited } from './visit-telemetry-limit.js';
 import { isBotUserAgent } from './bot-agent.js';
 
@@ -135,6 +136,7 @@ const EventSchema = z.discriminatedUnion('type', [
     detail: StudioStepDetailSchema.optional(),
     ...offsetField,
   }),
+  ...studioUiEventSchemas(offsetField),
   z.object({ type: z.literal('editor_step'), step: EditorStepSchema, ...offsetField }),
   z.object({ type: z.literal('assist_step'), step: AssistStepSchema, ...offsetField }),
   z.object({
@@ -269,18 +271,18 @@ export async function registerVisitTelemetryRoutes(
             ...(event.builder === undefined ? {} : { builder: event.builder }),
           };
         case 'waitlist_step':
-          return { ...base, type: event.type, step: event.step };
         case 'share_step':
-          return { ...base, type: event.type, step: event.step };
         case 'framed_play_step':
         case 'embed_step':
         case 'image_export_step':
         case 'video_export_step':
         case 'game_link_step':
-          return { ...base, type: event.type, step: event.step };
         case 'invite_step':
-          return { ...base, type: event.type, step: event.step };
         case 'transfer_step':
+        case 'beta_welcome_step':
+        case 'apple_link_step':
+        case 'editor_step':
+        case 'assist_step':
           return { ...base, type: event.type, step: event.step };
         case 'party_step':
           return {
@@ -289,9 +291,6 @@ export async function registerVisitTelemetryRoutes(
             step: event.step,
             ...(event.via === undefined ? {} : { via: event.via }),
           };
-        case 'beta_welcome_step':
-        case 'apple_link_step':
-          return { ...base, type: event.type, step: event.step };
         case 'studio_step':
           return {
             ...base,
@@ -300,10 +299,12 @@ export async function registerVisitTelemetryRoutes(
             builder: event.builder,
             ...(event.detail === undefined ? {} : { detail: event.detail }),
           };
-        case 'editor_step':
-          return { ...base, type: event.type, step: event.step };
-        case 'assist_step':
-          return { ...base, type: event.type, step: event.step };
+        case 'studio_details_pane_opened':
+        case 'studio_publish_cta_clicked':
+        case 'settings_modal_opened':
+        case 'settings_section_opened':
+        case 'studio_mode_opened':
+          return toStudioUiVisitEvent(base, event);
         case 'code_step':
           return {
             ...base,

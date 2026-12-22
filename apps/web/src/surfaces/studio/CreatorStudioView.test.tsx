@@ -87,10 +87,28 @@ function manyGames(count: number): StudioGame[] {
   }));
 }
 
+const INITIAL_INNER_WIDTH = window.innerWidth;
+const mountedRoots: Array<ReturnType<typeof createRoot>> = [];
+
+function cleanupMountedRoots() {
+  while (mountedRoots.length > 0) {
+    const root = mountedRoots.pop()!;
+    try {
+      act(() => root.unmount());
+    } catch {
+      // Already unmounted inside the test body.
+    }
+  }
+  Object.defineProperty(window, 'innerWidth', { value: INITIAL_INNER_WIDTH, configurable: true });
+  document.body.style.overflow = '';
+  document.body.innerHTML = '';
+}
+
 async function renderStudio(props: Partial<Parameters<typeof CreatorStudioView>[0]> = {}) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  mountedRoots.push(root);
   const onNavigate = props.onNavigate ?? vi.fn();
   await act(async () => {
     root.render(
@@ -151,7 +169,7 @@ describe('CreatorStudioView', () => {
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    cleanupMountedRoots();
   });
 
   it('prompts unsigned visitors to sign in', async () => {
@@ -207,7 +225,8 @@ describe('CreatorStudioView', () => {
     });
 
     expect(container.querySelector('.studio-shell-pending')).toBeFalsy();
-    expect(container.querySelector('.studio-layout.is-game-open')).toBeTruthy();
+    expect(container.querySelector('[data-testid="studio-shell"]')).toBeTruthy();
+    expect(container.querySelector('.studio-game-title')?.textContent).toBeTruthy();
 
     root.unmount();
     app.remove();
@@ -248,39 +267,6 @@ describe('CreatorStudioView', () => {
     expect(container.querySelectorAll('.studio-shelf-identifier')).toHaveLength(2);
     expect(items.find((item) => item.textContent?.includes('older-project'))).toBeTruthy();
     expect(items.every((item) => item.textContent?.includes('Writing code'))).toBe(true);
-
-    root.unmount();
-  });
-
-  it('opens the games shelf from the open control', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(6)));
-
-    const { container, root } = await renderStudio();
-
-    const openShelf = container.querySelector('.studio-shelf-open');
-    expect(openShelf).toBeTruthy();
-
-    await act(async () => {
-      openShelf!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
-    expect(container.querySelector('.studio-shelf-backdrop')).toBeTruthy();
-
-    const chat = container.querySelector<HTMLButtonElement>('.studio-head-action--chat')!;
-    if (chat.getAttribute('aria-pressed') === 'true') await act(async () => chat.click());
-    await act(async () => chat.click());
-    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
-    expect(container.querySelector('.studio-layout.is-shelf-open')).toBeTruthy();
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Details"]')!.click());
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-    expect(container.querySelector('.studio-rail')).toBeNull();
-    expect(container.querySelector('.studio-layout.is-shelf-open')).toBeTruthy();
 
     root.unmount();
   });
@@ -338,125 +324,49 @@ describe('CreatorStudioView', () => {
     const { container, root } = await renderStudio({ selectedGame: 'miniature-warfare-2d' });
 
     // Collapsed tip+live pairs → 3 shelf rows. Open the phone drawer to count them.
-    const openShelf = container.querySelector('.studio-shelf-open');
-    expect(openShelf).toBeTruthy();
+    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
+    expect(openDrawer).toBeTruthy();
     await act(async () => {
-      openShelf!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const shelf = container.querySelector('.studio-shelf');
-    expect(shelf?.textContent).toMatch(/3 games/i);
-    expect(shelf?.querySelectorAll('.studio-shelf-item').length).toBe(3);
-    expect(shelf?.textContent).toMatch(/Building\s*2/);
-    expect(shelf?.textContent).toMatch(/Live\s*3/);
+    const drawer = container.querySelector('[data-testid="studio-mobile-drawer"]');
+    expect(drawer?.textContent).toMatch(/3 games/i);
+    expect(drawer?.querySelectorAll('.studio-shelf-item').length).toBe(3);
+    expect(drawer?.textContent).toMatch(/Building\s*2/);
+    expect(drawer?.textContent).toMatch(/Live\s*3/);
 
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
   });
 
-  it('closes the shelf on Escape while playing without exiting play posture', async () => {
+  it('closes the mobile drawer on Escape while playing without exiting play posture', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
     fetchStudioGames.mockResolvedValue(studioShelf(manyGames(6)));
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
 
     const { container, root } = await renderStudio({ selectedGame: 'game-2', selectedPosture: 'play' });
 
-    const openShelf = container.querySelector('.studio-shelf-open');
-    expect(openShelf).toBeTruthy();
-
+    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
+    expect(openDrawer).toBeTruthy();
     await act(async () => {
-      openShelf!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
 
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
-    expect(container.querySelector('.studio-panel')?.classList.contains('is-playtesting')).toBe(true);
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
+    expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
 
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
     authUser = null;
-  });
-
-  it('collapses a long shelf to a folder+badge rail after a game is selected', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(10)));
-
-    const { container, root } = await renderStudio();
-
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-compact-shelf')).toBe(true);
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
-    expect(container.querySelector('.studio-shelf')).toBeTruthy();
-    expect(container.querySelector('.studio-game-switcher')).toBeNull();
-
-    const summary = container.querySelector('.studio-shelf-summary');
-    expect(summary).toBeTruthy();
-    expect(summary?.querySelector('.studio-shelf-summary-badge')?.textContent).toBe('10');
-
-    await act(async () => {
-      summary!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
-    expect(container.querySelectorAll('.studio-shelf-item').length).toBe(10);
-
-    root.unmount();
-  });
-
-  it('lets a short shelf collapse to the rail manually via the edge toggle', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    // Below STUDIO_SHELF_TOOLS_AT — the shelf never auto-compacts on its own.
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-
-    const { container, root } = await renderStudio();
-
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-compact-shelf')).toBe(false);
-
-    const toggle = container.querySelector<HTMLButtonElement>('.studio-shelf-edge-toggle');
-    expect(toggle).toBeTruthy();
-
-    await act(async () => {
-      toggle!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-compact-shelf')).toBe(true);
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
-
-    const summary = container.querySelector<HTMLButtonElement>('.studio-shelf-summary');
-    expect(summary).toBeTruthy();
-
-    await act(async () => {
-      summary!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    // Manual collapse restores the shelf directly, skipping the overlay.
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-compact-shelf')).toBe(false);
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
-
-    root.unmount();
-  });
-
-  it('badges the collapsed shelf with totalGames when the page is truncated', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(10), true, 188));
-
-    const { container, root } = await renderStudio();
-
-    const summary = container.querySelector('.studio-shelf-summary');
-    expect(summary?.querySelector('.studio-shelf-summary-badge')?.textContent).toBe('188');
-    expect(summary?.getAttribute('title')).toBe('188 games');
-    expect(summary?.getAttribute('aria-label')).toContain('188');
-
-    root.unmount();
   });
 
   it('locks body scroll while the phone shelf drawer is open', async () => {
@@ -464,36 +374,29 @@ describe('CreatorStudioView', () => {
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
     fetchStudioGames.mockResolvedValue(studioShelf(manyGames(6)));
-    // jsdom exercises the drawer's width fallback without matchMedia.
     const width = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
 
     const { container, root } = await renderStudio();
 
-    const shelf = container.querySelector('.studio-shelf');
-    expect(shelf?.hasAttribute('inert')).toBe(true);
-    expect(shelf?.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
 
-    const openShelf = container.querySelector('.studio-shelf-open');
-    expect(openShelf).toBeTruthy();
+    const openDrawer = container.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]');
+    expect(openDrawer).toBeTruthy();
+    openDrawer!.focus();
     await act(async () => {
-      openShelf!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
     expect(document.body.style.overflow).toBe('hidden');
-    expect(container.querySelector('.studio-shelf')?.hasAttribute('inert')).toBe(false);
-    expect(container.querySelector('.studio-shelf')?.getAttribute('aria-hidden')).toBeNull();
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      // closeShelf restores focus on the next animation frame.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     });
     expect(document.body.style.overflow).not.toBe('hidden');
-    expect(container.querySelector('.studio-shelf')?.hasAttribute('inert')).toBe(true);
-    // Escape must not leave focus trapped in the now-hidden search field.
-    expect(document.activeElement).toBe(openShelf);
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
+    expect(document.activeElement).toBe(openDrawer);
 
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
@@ -508,195 +411,20 @@ describe('CreatorStudioView', () => {
 
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-0' });
 
-    const detailsAction = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
-    expect(detailsAction).toBeTruthy();
+    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]');
+    expect(manageMode).toBeTruthy();
 
     await act(async () => {
-      detailsAction!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      manageMode!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
     expect(onNavigate).toHaveBeenCalledWith('/studio/token-0/details');
-    // Details must preserve the stage beneath it.
-    expect(container.querySelector('.studio-rail')).not.toBeNull();
-    expect(container.querySelector('.studio-stage')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-manage-panel"]')).not.toBeNull();
 
     root.unmount();
   });
 
-  it('the ground-state rule: every surface that covers the stage offers a way back to it', async () => {
-    // Escape paths follow docs/studio-game-first-implementation-plan.md Workstream F.
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    window.history.replaceState(null, '', '/studio/token-0');
-
-    const { container, root } = await renderStudio({ selectedGame: 'token-0' });
-
-    // Nothing covers the stage yet: no full-bleed control is needed.
-    expect(container.querySelector('.studio-fullbleed')).toBeNull();
-
-    const detailsAction = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
-    await act(async () => {
-      detailsAction!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    // Details covers the stage: the way back appears, and it works.
-    const fullBleed = container.querySelector<HTMLButtonElement>('.studio-fullbleed');
-    expect(fullBleed).not.toBeNull();
-    await act(async () => {
-      fullBleed!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-rail')).toBeNull();
-    expect(container.querySelector('.studio-fullbleed')).toBeNull();
-    expect(container.querySelector('.studio-stage')).not.toBeNull();
-
-    // The shelf drawer also covers the stage on a narrow screen, and also has the exit.
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
-    await act(async () => {
-      window.dispatchEvent(new Event('resize'));
-    });
-    const shelfOpen = container.querySelector<HTMLButtonElement>('.studio-shelf-open');
-    await act(async () => {
-      shelfOpen!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(true);
-    // Drawer controls own dismissal; no extra escape chip should steal taps.
-    expect(container.querySelector('.studio-fullbleed')).toBeNull();
-    expect(container.querySelector('.studio-chat-rail')?.classList.contains('is-collapsed')).toBe(true);
-    await act(async () => {
-      container
-        .querySelector<HTMLElement>('.studio-shelf-backdrop')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-layout')?.classList.contains('is-shelf-open')).toBe(false);
-    expect(container.querySelector('.studio-stage')).not.toBeNull();
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
-    root.unmount();
-  });
-
-  it('makes Play the primary head action, with Details as an icon peer', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    window.history.replaceState(null, '', '/studio/token-0');
-
-    const { container, root } = await renderStudio({ selectedGame: 'token-0' });
-
-    const play = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.classList.contains('is-primary'),
-    );
-    const details = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
-    expect(play?.textContent).toMatch(/Play/);
-    expect(play?.classList.contains('is-primary')).toBe(true);
-    expect(play?.classList.contains('is-play')).toBe(true);
-    expect(details?.classList.contains('is-primary')).toBe(false);
-    expect(details?.classList.contains('is-icon-only')).toBe(true);
-    // Details opens a side rail — panel glyph, not shelf expand.
-    expect(details?.querySelector('svg')?.getAttribute('data-icon')).toBe('panel');
-    expect(container.querySelector('.studio-head-transport')).toBeNull();
-    expect(container.querySelector('.studio-preview-rail')).toBeNull();
-
-    root.unmount();
-  });
-
-  it('keeps the chat launcher in the head actions and reveals it above covering panes', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    const games = manyGames(2);
-    games[0] = { ...games[0]!, slug: 'game-1', editable: true, codeSurface: true };
-    fetchStudioGames.mockResolvedValue(studioShelf(games));
-    window.history.replaceState(null, '', '/studio/token-0');
-
-    const { container, root } = await renderStudio({ selectedGame: 'token-0' });
-
-    const chat = container.querySelector<HTMLButtonElement>('.studio-strip-actions .studio-head-action--chat');
-    expect(chat).not.toBeNull();
-    expect(chat?.textContent).toContain('Chat');
-    expect(chat?.querySelector('svg')?.getAttribute('data-icon')).toBe('chat');
-    expect(chat?.getAttribute('title')).toMatch(/chat/i);
-    expect(container.querySelector('.studio-chat-rail-pill')).toBeNull();
-
-    if (chat?.getAttribute('aria-pressed') === 'true') {
-      await act(async () => {
-        chat.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      });
-    }
-    expect(chat?.getAttribute('aria-pressed')).toBe('false');
-
-    const details = container.querySelector<HTMLButtonElement>('[aria-label="Details"]');
-    await act(async () => {
-      details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-rail')).not.toBeNull();
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(chat?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
-    expect(container.querySelector('.studio-rail')).toBeNull();
-
-    await act(async () => {
-      details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(chat?.getAttribute('aria-pressed')).toBe('false');
-    expect(chat?.getAttribute('title')).toMatch(/open chat/i);
-    expect(container.querySelector('.studio-rail')).not.toBeNull();
-    expect(container.querySelector('.studio-chat-rail')?.getAttribute('aria-hidden')).toBe('true');
-    expect((container.querySelector('.studio-chat-rail') as HTMLElement & { inert: boolean }).inert).toBe(true);
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(chat?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
-    expect(container.querySelector('.studio-rail')).toBeNull();
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      container
-        .querySelector<HTMLButtonElement>('[aria-label="Edit"]')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.studio-edit-overlay')).not.toBeNull();
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(chat?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
-    expect(container.querySelector('.studio-edit-overlay')).toBeNull();
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      container
-        .querySelector<HTMLButtonElement>('[aria-label="Code"]')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.code-surface')).not.toBeNull();
-
-    await act(async () => {
-      chat!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(chat?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.studio-chat-rail.is-collapsed')).toBeNull();
-    expect(container.querySelector('.code-surface')).not.toBeNull();
-
-    root.unmount();
-  });
-
-  it('exposes draft share between Play and Details in the head actions', async () => {
+  it('exposes draft share in the top bar for drafts and published games', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -724,23 +452,8 @@ describe('CreatorStudioView', () => {
 
     const { container, root, rerender } = await renderStudio({ selectedGame: 'tv-tycoon' });
 
-    const actions = Array.from(container.querySelector('.studio-strip-actions')?.children ?? []);
-    const play = actions.findIndex((node) => node instanceof HTMLElement && node.classList.contains('is-play'));
-    const shareWrap = container.querySelector('.studio-head-share');
-    const details = actions.findIndex(
-      (node) =>
-        node instanceof HTMLElement &&
-        node.classList.contains('studio-head-action') &&
-        node.textContent?.includes('Details'),
-    );
-    expect(shareWrap).not.toBeNull();
-    expect(play).toBeGreaterThanOrEqual(0);
-    // Play, then "open in theater", then share.
-    expect(actions.indexOf(shareWrap!)).toBe(play + 2);
-    expect(details).toBe(actions.indexOf(shareWrap!) + 1);
-
     const shareBtn = container.querySelector<HTMLButtonElement>('[data-testid="studio-head-share"]');
-    expect(shareBtn?.classList.contains('is-icon-only')).toBe(true);
+    expect(shareBtn).not.toBeNull();
     expect(container.querySelector('.studio-head-share-popover')).toBeNull();
 
     await act(async () => {
@@ -813,29 +526,32 @@ describe('CreatorStudioView', () => {
     root.unmount();
   });
 
-  it('lets Play toggle back to watch posture when already playing', async () => {
+  it('restores in-place playtest posture on legacy playtest routes and exits on mode switch', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
     fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
     window.history.replaceState(null, '', '/studio/token-0/playtest');
 
-    // Legacy playtest links restore play posture through selectedPosture.
+    // Legacy playtest links restore play posture in place, not full-screen theater.
     const { container, root } = await renderStudio({
       selectedGame: 'token-0',
       selectedPosture: 'play',
     });
 
-    const play = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.classList.contains('is-primary'),
-    );
-    expect(play?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
+    expect(document.body.querySelector('.game-theater')).toBeNull();
 
     await act(async () => {
-      play!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     expect(container.querySelector('.studio-stage')?.classList.contains('is-watch')).toBe(true);
 
     root.unmount();
@@ -861,14 +577,19 @@ describe('CreatorStudioView', () => {
     const { container, root } = await renderStudio({ selectedGame: 'token-coded', selectedPosture: 'play' });
     expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
 
-    const codeButton = container.querySelector<HTMLButtonElement>('[aria-label="Code"]');
-    expect(codeButton).not.toBeNull();
     await act(async () => {
-      codeButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const codeSubtab = container.querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]');
+    expect(codeSubtab).not.toBeNull();
+    await act(async () => {
+      codeSubtab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
     expect(container.querySelector('.studio-stage')?.classList.contains('is-watch')).toBe(true);
-    expect(codeButton?.getAttribute('aria-pressed')).toBe('true');
+    expect(codeSubtab?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
   });
@@ -900,11 +621,17 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'token-coded' });
 
-    const codeButton = container.querySelector<HTMLButtonElement>('[aria-label="Code"]');
     await act(async () => {
-      codeButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[aria-label="Code"]')?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
 
     const activeItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find((item) =>
       item.classList.contains('is-active'),
@@ -914,7 +641,7 @@ describe('CreatorStudioView', () => {
       activeItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.querySelector('[aria-label="Code"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.code-surface')).not.toBeNull();
 
     const otherItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find(
@@ -923,7 +650,7 @@ describe('CreatorStudioView', () => {
     await act(async () => {
       otherItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[aria-label="Code"]')?.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('.code-surface')).toBeNull();
 
     root.unmount();
   });
@@ -933,22 +660,14 @@ describe('CreatorStudioView', () => {
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
     fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    // The shape of a link from before there were three surfaces. The router resolves
-    // `stats` onto Details; what is asserted here is that the address follows.
     window.history.replaceState(null, '', '/studio/token-0/stats');
 
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-0', selectedTab: 'details' });
 
-    expect(container.querySelector('.studio-rail')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-manage-panel"]')).not.toBeNull();
     // In place, so the old address does not become a history entry to go Back through.
     expect(onNavigate).toHaveBeenCalledWith('/studio/token-0/details', { replace: true });
-    // The surface it landed on has a control showing it is open, and one to close it by.
-    const details = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
-    expect(details?.getAttribute('aria-pressed')).toBe('true');
-    // And the tab strip is gone for good.
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(container.querySelector('[data-testid="studio-mode-manage"]')?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
   });
@@ -1022,7 +741,7 @@ describe('CreatorStudioView', () => {
     root.unmount();
   });
 
-  it('gives the working copy its own rail pane, and only for a game there is one of', async () => {
+  it('shows workspace checkout under CLI & agent only for a slugged active game', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -1055,76 +774,29 @@ describe('CreatorStudioView', () => {
 
     const { container, root, rerender } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
-    // Rail lands on overview; a missing icon is the assertion below.
-    const railIcon = () => container.querySelector('[data-testid="studio-rail-icon-workspace"]');
-    const openWorkspace = async () => {
+    const cliTab = () => container.querySelector('[data-testid="studio-manage-tab-cli"]');
+    const openCli = async () => {
       await act(async () => {
-        railIcon()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        cliTab()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
     };
 
-    expect(railIcon()).not.toBeNull();
-    await openWorkspace();
+    expect(cliTab()).not.toBeNull();
+    await openCli();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).not.toBeNull();
     expect(container.textContent).toContain('Work on this game in your own IDE');
 
-    // No slug yet: no pane to open, so the rail must not advertise one.
+    // No slug yet: CLI tab shows connect guide, without workspace checkout.
     await rerender({ selectedGame: 'token-fresh', selectedTab: 'details' });
-    expect(railIcon()).toBeNull();
+    expect(cliTab()).not.toBeNull();
+    await openCli();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
+    // Abandoned game hides CLI tab and workspace checkout completely.
     await rerender({ selectedGame: 'dead-end', selectedTab: 'details' });
-    expect(railIcon()).toBeNull();
+    expect(cliTab()).toBeNull();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
-    root.unmount();
-  });
-
-  it('makes the details panel behave like a sheet on a narrow screen', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    // jsdom has no matchMedia, which is also the fallback path in real embedded
-    // webviews — the width is what decides when the query is unavailable.
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 420, configurable: true });
-
-    const { container, root } = await renderStudio({ selectedGame: 'token-0', selectedTab: 'details' });
-
-    // Over the thread, so: something to tap beside it, and a page that does not scroll
-    // away behind it. Without these it is a fixed panel the page slides underneath.
-    expect(container.querySelector('.studio-rail-backdrop')).not.toBeNull();
-    expect(container.querySelector('.studio-rail')?.getAttribute('aria-modal')).toBe('true');
-    expect(document.body.style.overflow).toBe('hidden');
-
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-    expect(container.querySelector('.studio-rail')).toBeNull();
-    expect(document.body.style.overflow).not.toBe('hidden');
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
-    root.unmount();
-  });
-
-  it('leaves the details panel a plain rail when there is room beside the thread', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 1440, configurable: true });
-
-    const { container, root } = await renderStudio({ selectedGame: 'token-0', selectedTab: 'details' });
-
-    // Beside the thread it is not modal, and must not lock the page — the reader can
-    // see straight past it to the conversation it is about.
-    expect(container.querySelector('.studio-rail')).not.toBeNull();
-    expect(container.querySelector('.studio-rail-backdrop')).toBeNull();
-    expect(document.body.style.overflow).not.toBe('hidden');
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
   });
 
@@ -1141,6 +813,13 @@ describe('CreatorStudioView', () => {
           lastKnownStatus: 'building',
           slug: '2d-total-war',
         },
+        {
+          token: 'token-second',
+          title: 'Sky Dodge',
+          createdAt: '2026-07-29T09:00:00.000Z',
+          lastKnownStatus: 'building',
+          slug: 'sky-dodge',
+        },
       ]),
     );
 
@@ -1153,7 +832,7 @@ describe('CreatorStudioView', () => {
     root.unmount();
   });
 
-  it('opens Details on the Overview icon pane, and switches panes one at a time', async () => {
+  it('opens Manage on Overview and switches its labeled tabs one at a time', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -1171,61 +850,40 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
-    // Cursor-shaped strip: icons pick one pane. Overview is the landing surface — Share
-    // lives there; Connect / Build / Keys are not dumped into the same scroll.
-    const overview = container.querySelector('[data-testid="studio-rail-icon-overview"]');
-    const connect = container.querySelector('[data-testid="studio-rail-icon-connect"]');
-    const build = container.querySelector('[data-testid="studio-rail-icon-build"]');
-    const media = container.querySelector('[data-testid="studio-rail-icon-media"]');
-    const keys = container.querySelector('[data-testid="studio-rail-icon-keys"]');
-    expect(overview?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-overview"]')).not.toBeNull();
+    const overview = container.querySelector('[data-testid="studio-manage-tab-overview"]');
+    const versions = container.querySelector('[data-testid="studio-manage-tab-versions"]');
+    const landing = container.querySelector('[data-testid="studio-manage-tab-landing"]');
+    const cli = container.querySelector('[data-testid="studio-manage-tab-cli"]');
+    const team = container.querySelector('[data-testid="studio-manage-tab-team"]');
+    expect(overview?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
     expect(container.querySelector('.studio-share-toggle')).not.toBeNull();
-    expect(container.querySelector('[data-testid="studio-details-progress"]')).toBeNull();
-    expect(media).not.toBeNull();
+    expect(versions).not.toBeNull();
+    expect(landing).not.toBeNull();
+    expect(cli).not.toBeNull();
+    expect(team).not.toBeNull();
 
     await act(async () => {
-      connect!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      versions!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(connect?.getAttribute('aria-pressed')).toBe('true');
-    expect(overview?.getAttribute('aria-pressed')).toBe('false');
-    expect(container.querySelector('[data-testid="studio-rail-pane-connect"]')).not.toBeNull();
+    expect(versions?.getAttribute('aria-selected')).toBe('true');
+    expect(overview?.getAttribute('aria-selected')).toBe('false');
+    expect(container.querySelector('[data-testid="studio-manage-pane-versions"]')).not.toBeNull();
     expect(container.querySelector('.studio-share-toggle')).toBeNull();
 
     await act(async () => {
-      build!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      cli!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(build?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-build"]')).not.toBeNull();
-
-    await act(async () => {
-      media!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(media?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-media"]')).not.toBeNull();
-
-    await act(async () => {
-      keys!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(keys?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-keys"]')).not.toBeNull();
-    expect(container.textContent).toContain('Coding-agent key');
+    expect(cli?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-manage-pane-cli"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-manage-keys-link"]')).not.toBeNull();
     expect(container.textContent).not.toMatch(/legacy|per-game key/i);
 
-    // Header Details always re-opens on Overview — not whatever pane was left selected.
-    const details = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
     await act(async () => {
-      details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      team!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    await act(async () => {
-      details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('[data-testid="studio-rail-icon-overview"]')?.getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-    expect(container.querySelector('.studio-share-toggle')).not.toBeNull();
+    expect(team?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-manage-pane-team"]')).not.toBeNull();
 
     root.unmount();
   });
@@ -1307,7 +965,7 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'game-2' });
 
-    expect(container.querySelector('.studio-strip-title')?.textContent).toContain('Game 2');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Game 2');
     expect(fetchStudioGames).toHaveBeenCalledWith('game-2');
 
     root.unmount();
@@ -1323,7 +981,7 @@ describe('CreatorStudioView', () => {
     // Legacy notification links address games by capability token.
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-1' });
 
-    expect(container.querySelector('.studio-strip-title')?.textContent).toContain('Game 2');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Game 2');
     // Replace legacy tokens without adding a history entry.
     expect(onNavigate).toHaveBeenCalledWith('/studio/game-2/thread', { replace: true });
 
@@ -1340,7 +998,8 @@ describe('CreatorStudioView', () => {
     // Public slugs must resolve only against the creator's own shelf.
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'somebody-elses-game' });
 
-    expect(container.querySelector('.studio-detail')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-mode-build"]')).toBeNull();
+    expect(container.textContent).toContain(i18n.t('studioPanel.gameNotFound'));
     expect(onNavigate).not.toHaveBeenCalled();
 
     root.unmount();
@@ -1416,26 +1075,17 @@ describe('CreatorStudioView — what players think', () => {
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    cleanupMountedRoots();
   });
 
   async function openStats() {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     const { container, root } = await renderStudio();
-    const detailsAction = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-      button.textContent?.includes('Details'),
-    );
-    if (detailsAction) {
+    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]');
+    if (manageMode) {
       await act(async () => {
-        detailsAction.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      });
-    }
-    // Stats / suggestions / autonomy live on the Stats icon pane, not Overview.
-    const statsIcon = container.querySelector('[data-testid="studio-rail-icon-stats"]');
-    if (statsIcon) {
-      await act(async () => {
-        statsIcon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        manageMode.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
     }
     return { container, root };
@@ -1705,7 +1355,7 @@ describe('CreatorStudioView abandon', () => {
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    cleanupMountedRoots();
   });
 
   it('warns that abandoning a draft removes the game from Studio', async () => {
@@ -1901,8 +1551,8 @@ describe('CreatorStudioView abandon', () => {
 
     expect(deleteGame).toHaveBeenCalledWith('token-draft', 'neon-draft');
     expect(onNavigate).toHaveBeenCalledWith('/studio');
-    expect(container.querySelector('.studio-detail')).not.toBeNull();
-    expect(container.querySelector('.studio-strip-title')?.textContent).toContain('Other Game');
+    expect(container.querySelector('[data-testid="studio-shell"]')).not.toBeNull();
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Other Game');
     expect(container.querySelector('.studio-abandon-notice')?.textContent).toContain('Neon Draft');
 
     const dismiss = container.querySelector<HTMLButtonElement>('.studio-abandon-notice__close');
@@ -1953,7 +1603,7 @@ describe('CreatorStudioView abandon', () => {
 
     expect(onNavigate).toHaveBeenCalledWith('/studio');
     expect(container.querySelector('.studio-abandon-notice')?.textContent).toContain('Neon Draft');
-    expect(container.querySelector('.studio-strip-title')?.textContent).toContain('Other Game');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Other Game');
 
     root.unmount();
   });
@@ -2041,7 +1691,7 @@ describe('CreatorStudioView abandon', () => {
 
     expect(onNavigate).not.toHaveBeenCalledWith('/studio');
     expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/thread');
-    expect(container.querySelector('.studio-strip-title')?.textContent).toContain('Third Game');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Third Game');
 
     root.unmount();
   });
@@ -2067,7 +1717,7 @@ describe('CreatorStudioView delete', () => {
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    cleanupMountedRoots();
   });
 
   it('offers unpublish on a published game', async () => {

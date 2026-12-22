@@ -1,0 +1,291 @@
+/* Mobile bottom bar & drawer */
+.studio-mobile-tabs {
+  display: none;
+}
+
+.studio-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  z-index: 920;
+  display: flex;
+}
+
+.studio-drawer {
+  width: min(310px, 86vw);
+  height: 100%;
+  background: #0e1420;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.studio-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.studio-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.studio-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.studio-drawer-body .studio-shelf-list {
+  flex: none;
+  overflow: visible;
+}
+
+.studio-drawer-foot {
+  flex: none;
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: #0b1019;
+}
+
+.studio-drawer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.35rem;
+  font-size: 0.82rem;
+}
+
+.studio-drawer-row-label {
+  color: #cbd5e1;
+}
+
+.studio-drawer-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Below 1100px: Edit stacks live preview above editor */
+@media (max-width: 1099px) {
+  .studio-edit-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
+  }
+
+  .studio-edit-right {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .studio-build-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+/* Phone / compact landscape: stacked Build + bottom 3-mode bar */
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-project-rail {
+    display: none;
+  }
+
+  .studio-build-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(135px, 32dvh) minmax(0, 1fr);
+  }
+
+  .studio-stage-pane {
+    padding: 0.4rem;
+  }
+
+  .studio-side-head {
+    padding: 0.38rem 0.7rem;
+  }
+
+  .studio-build-banner {
+    padding: 0.45rem 0.7rem;
+  }
+
+  .studio-side-panel {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Collapse preview and bottom bar when typing in code with keyboard. */
+  .studio-edit-layout:has(.code-surface:focus-within) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .studio-edit-layout:has(.code-surface:focus-within) .studio-stage-pane {
+    display: none;
+  }
+
+  .studio-edit-layout:has(.code-surface:focus-within) .studio-edit-right {
+    border-left: none;
+    border-top: none;
+  }
+
+  .studio-shell:has(.code-surface:focus-within) .studio-mobile-tabs {
+    display: none;
+  }
+
+  .studio-mobile-tabs {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0d121c;
+  }
+
+  .studio-mobile-tab {
+    padding: 0.5rem 0.4rem;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .studio-mobile-tab.is-active {
+    background: rgba(45, 212, 191, 0.16);
+    border-color: rgba(45, 212, 191, 0.42);
+    color: #5eead4;
+  }
+}
+
+/* Short portrait phones (e.g. 390x667): shrink stage so composer stays visible. */
+@media (max-width: 800px) and (max-height: 700px) {
+  .studio-build-layout {
+    grid-template-rows: minmax(96px, 22dvh) minmax(0, 1fr);
+  }
+
+  .studio-build-layout:has(.studio-side-panel:focus-within) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-stage-pane {
+    display: none;
+  }
+
+  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-side-panel {
+    border-left: none;
+    border-top: none;
+  }
+}
+
+/* Landscape phones (e.g. 844x390): place stage beside chat/edit so controls stay usable. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .studio-build-layout {
+    grid-template-columns: minmax(220px, 42%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .studio-edit-layout {
+    grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .studio-side-panel,
+  .studio-edit-right {
+    border-top: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .studio-subtabs {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .studio-edit-body .editor-panel {
+    padding: 6px 8px 12px;
+    gap: 8px;
+  }
+
+  .studio-edit-body .editor-panel-head {
+    position: static;
+    padding: 2px 0 4px;
+  }
+
+  .studio-side-head {
+    padding: 0.22rem 0.6rem;
+  }
+
+  .studio-build-banner {
+    flex: 0 1 auto;
+    max-height: 36%;
+    overflow-y: auto;
+    padding: 0.3rem 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .studio-side-body .studio-thread {
+    padding: 4px 8px 6px;
+  }
+
+  .studio-mobile-tabs {
+    padding: 0.2rem 0.45rem calc(0.2rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Keep bottom install/update banners in column above bottom bar. */
+.app:has(.studio-shell) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app:has(.studio-shell) > .content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  max-width: none;
+}
+
+.app:has(.studio-shell) > .site-footer {
+  display: none;
+}
+
+.app:has(.studio-shell) > .install-prompt,
+.app:has(.studio-shell) > .app-update {
+  position: static;
+  flex: none;
+}

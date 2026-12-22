@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { SettingsSection } from '@gamedevpl/contract';
 import { useAuth } from './AuthContext.js';
+import { subscribeOpenAccountSettings } from './accountSettingsBus.js';
 import { AccountSettingsModal } from './AccountSettingsModal.js';
 import { AuthModal } from './AuthModal.js';
+import { AvatarAccountMenu } from './AvatarAccountMenu.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 import { Mascot } from './Mascot.js';
 import { NotificationBell } from './NotificationBell.js';
 import { PixelIcon } from './PixelIcon.js';
 import { fetchReviewStatus } from './surfaces/review/reviewApi.js';
-import { creatorPath } from './core/router.js';
 import { PROJECTS_URL } from './github.js';
 import { usePageScrolling } from './usePageScrolling.js';
 
@@ -56,6 +58,7 @@ export function NavHeader({
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -116,10 +119,13 @@ export function NavHeader({
     onHome();
   };
 
-  const openAccountSettings = () => {
+  const openAccountSettings = (section: SettingsSection = 'profile') => {
     setIsMenuOpen(false);
+    setSettingsSection(section);
     setIsAccountSettingsOpen(true);
   };
+
+  useEffect(() => subscribeOpenAccountSettings(openAccountSettings), []);
 
   return (
     <header className="app-header">
@@ -165,34 +171,8 @@ export function NavHeader({
       <div className="header-actions">
         {user ? (
           <div className="user-profile-badge">
-            {/* Avatar opens account settings so deletion stays reachable after the
-                menu item was removed — especially for creators who have not claimed
-                a handle yet (Edit Profile is not available to them). */}
-            <button
-              type="button"
-              className="user-avatar-btn"
-              onClick={openAccountSettings}
-              aria-label={t('creatorProfile.accountSettings')}
-              title={t('creatorProfile.accountSettings')}
-            >
-              {user.picture ? (
-                <img src={user.picture} alt="" className="user-avatar" width="24" height="24" />
-              ) : (
-                <span className="user-avatar-placeholder">
-                  <PixelIcon name="user" size={16} />
-                </span>
-              )}
-            </button>
-            {user.handle ? (
-              <a className="user-name user-name--profile" href={creatorPath(user.handle)}>
-                {user.profileName || `@${user.handle}`}
-              </a>
-            ) : (
-              <button type="button" className="user-name user-name--settings" onClick={openAccountSettings}>
-                {user.name || user.email || 'User'}
-              </button>
-            )}
             <NotificationBell />
+            <AvatarAccountMenu onStudio={onStudio} onOpenSettings={openAccountSettings} onNavigate={onUp} />
           </div>
         ) : (
           <button className="sign-in-btn" onClick={() => setIsAuthModalOpen(true)}>
@@ -323,7 +303,11 @@ export function NavHeader({
       </div>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
-      <AccountSettingsModal isOpen={isAccountSettingsOpen} onClose={() => setIsAccountSettingsOpen(false)} />
+      <AccountSettingsModal
+        isOpen={isAccountSettingsOpen}
+        initialSection={settingsSection}
+        onClose={() => setIsAccountSettingsOpen(false)}
+      />
     </header>
   );
 }

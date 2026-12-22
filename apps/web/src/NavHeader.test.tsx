@@ -721,15 +721,19 @@ describe('NavHeader profile link', () => {
       await Promise.resolve();
     });
 
-    const profile = container.querySelector<HTMLAnchorElement>('a.user-name--profile');
-    expect(profile).not.toBeNull();
+    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-trigger"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain('Ada');
+
+    await act(async () => trigger?.click());
+    const profile = container.querySelector<HTMLAnchorElement>('[data-testid="avatar-menu-profile"]');
+    expect(profile?.tagName).toBe('A');
     expect(profile?.getAttribute('href')).toBe('/ada');
-    expect(profile?.textContent).toBe('Ada');
 
     await act(async () => root.unmount());
   });
 
-  it('opens account settings from the avatar when no handle is claimed', async () => {
+  it('opens account settings from the avatar menu when no handle is claimed', async () => {
     await i18n.changeLanguage('en');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
@@ -762,12 +766,17 @@ describe('NavHeader profile link', () => {
       await Promise.resolve();
     });
 
-    expect(container.querySelector('a.user-name--profile')).toBeNull();
-    expect(container.querySelector('.user-name')?.textContent).toBe('Ada Lovelace');
+    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-trigger"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain('Ada Lovelace');
 
-    const avatar = container.querySelector<HTMLButtonElement>('button.user-avatar-btn');
-    expect(avatar).not.toBeNull();
-    await act(async () => avatar?.click());
+    await act(async () => trigger?.click());
+    const profileItem = container.querySelector<HTMLElement>('[data-testid="avatar-menu-profile"]');
+    expect(profileItem?.tagName).toBe('BUTTON');
+
+    const settingsBtn = container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-settings"]');
+    expect(settingsBtn).not.toBeNull();
+    await act(async () => settingsBtn?.click());
     expect(document.body.querySelector('.account-settings-modal-card')).not.toBeNull();
 
     await act(async () => root.unmount());

@@ -226,23 +226,6 @@ dialog.qa-confirm-dialog .qa-confirm-actions {
   border: 0;
 }
 
-.studio-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.studio-facts {
-  margin: 0;
-}
-
-.studio-fact-suffix {
-  margin-left: 0.35rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .studio-actions {
   display: flex;
   flex-wrap: wrap;

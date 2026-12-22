@@ -427,6 +427,15 @@ adjacent flow, close the gap in the same change or flag it explicitly in the PR.
   until the visitor actively enters play mode so passive sign-in visits never inflate play counts.
   **Open read-side gap:** the operator console in the private ops repo still needs a rollup block
   for `embed_step` and `via: 'embed' | 'splash'`.
+- **Studio & Settings redesign baseline events (written, ops rollup pending)**:
+  `studio_details_pane_opened` (`pane` in `STUDIO_DETAILS_PANES`),
+  `studio_publish_cta_clicked` (`via` in `STUDIO_PUBLISH_CTA_VIAS`: `history` | `editor` | `code`),
+  and `settings_modal_opened` (`modal` in `SETTINGS_MODAL_KINDS`: `account_settings` | `edit_profile`)
+  live in `packages/contract/src/studio-ui-vocab.ts` and never carry a game `slug` or `uid` so the
+  visit and play streams stay unjoinable. Captures pre-redesign Studio pane discovery, submit-CTA
+  attempts, and settings entry before the Settings/Manage/Studio layout PRs land (questions 4–5).
+  **Open read-side gap:** the operator console in the private ops repo still needs a rollup block
+  for `studio_details_pane_opened`, `studio_publish_cta_clicked`, and `settings_modal_opened`.
 - **Player-first landing & post-game loop `PlayVia` values (written, ops rollup pending)**:
   `play_started` now also accepts `via: 'home_search' | 'post_game_next' | 'post_game_similar' | 'game_page_similar'`
   in `packages/contract/src/visit-vocab.ts` (no slug on the visit stream; streams remain unjoinable).
@@ -505,3 +514,20 @@ Shared creator candidates in Review are not published yet. The API may accept th
 play batches only from authenticated reviewers/admins while the candidate remains
 reviewable; preserve slug gating for everyone else. Review HTML must return its
 content hash, just like published HTML. Never label it with the delivery version.
+
+## Studio navigation & Settings UI telemetry
+
+Anonymous visit-stream events for Studio and Account Settings live in
+`packages/contract/src/studio-ui-vocab.ts` (never carry slug, uid, or handle):
+
+- `studio_details_pane_opened` (`pane`): Manage/Details section entries (`overview`,
+  `build`, `media`, `stats`, `landing`, `connect`, `workspace`, `keys`, `members`,
+  `transfer`).
+- `studio_publish_cta_clicked` (`via`): `history` | `editor` | `code` | `bar`
+  (top-bar Submit CTA in Studio v3).
+- `settings_modal_opened` (`via`): `account_settings` | `edit_profile`.
+- `settings_section_opened` (`section`): `profile` | `notifications` | `keys` | `account`.
+- `studio_mode_opened` (`mode`): `build` | `edit` | `manage`.
+
+Read-side rollups for these events remain an open gap in the private ops console; the
+visit stream persists them cleanly for before/after Studio redesign comparisons.

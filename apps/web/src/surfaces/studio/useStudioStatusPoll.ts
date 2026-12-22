@@ -15,7 +15,7 @@ function delayFor(status: SubmissionStatus | null): number {
 /**
  * A second, independent poll of the same status endpoint the embedded thread
  * (`SubmissionStatusView`) already polls for its own transcript. Feeds
- * `useStageSource`, `StudioStrip`'s phase pill/heartbeat, and `StudioVersionRibbon`'s
+ * `useStageSource`, `StudioHeader`'s status pill, and `StudioVersionRibbon`'s
  * gate signals — surfaces the thread does not expose upward.
  *
  * Deliberately not unified with the thread's poller: doing that would mean lifting
@@ -83,10 +83,4 @@ export function useStudioStatusPoll(token: string | null): SubmissionStatus | nu
   }, [token, locale]);
 
   return status;
-}
-
-/** Rail-open default per owner decision 2 — live-ish rounds open, quiet ones collapse. */
-export function defaultRailOpen(status: { status: string } | null): boolean {
-  if (!status) return true;
-  return status.status === 'queued' || status.status === 'building' || status.status === 'needs_changes';
 }

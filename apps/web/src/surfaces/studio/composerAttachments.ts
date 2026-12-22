@@ -32,8 +32,8 @@ export function withAttachment(
 }
 
 // Attachment state: uploads and sketches, capped at MAX_COMPOSER_ATTACHMENTS.
-export function useComposerAttachments(sending: boolean) {
-  const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
+export function useComposerAttachments(sending: boolean, initialAttachments?: ComposerAttachment[]) {
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>(() => initialAttachments ?? []);
   // FileReader work not yet landed in attachments — Send waits for it.
   const [pendingAttachmentReads, setPendingAttachmentReads] = useState(0);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);

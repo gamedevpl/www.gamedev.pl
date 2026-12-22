@@ -15,9 +15,8 @@ vi.mock('../../studioApi.js', async () => {
   return { ...actual, fetchGameEditor, putEditorDraft, publishEditorContent };
 });
 
-vi.mock('../../visitTelemetry.js', () => ({ recordAssistStep: vi.fn(), recordEditorStep: vi.fn() }));
-
 import { EditorPanel } from './EditorPanel.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const layeredDefinition: EditorDefinition = {
   version: 2,
@@ -88,6 +87,7 @@ function editorState(overrides: Partial<GameEditorState> = {}): GameEditorState 
 
 let container: HTMLDivElement;
 let root: Root | null = null;
+let editHandleRef: { current: StudioEditHandle | null } = { current: null };
 
 beforeEach(async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -107,9 +107,10 @@ afterEach(() => {
 });
 
 async function renderEditor() {
+  editHandleRef = { current: null };
   root = createRoot(container);
   await act(async () => {
-    root!.render(<EditorPanel game={game} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+    root!.render(<EditorPanel game={game} editHandleRef={editHandleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
     await Promise.resolve();
   });
 }
@@ -152,7 +153,7 @@ describe('layered editor surfaces', () => {
     expect(container.querySelectorAll('.editor-layer-board')).toHaveLength(2);
     expect(container.querySelectorAll('.editor-layer-picker-item')).toHaveLength(3);
     expect(container.querySelector('.editor-layer-picker-item.is-active')?.textContent).toContain('Terrain');
-    expect(container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')?.disabled).toBe(false);
+    expect(editHandleRef.current?.canPublish()).toBe(true);
 
     const objects = Array.from(container.querySelectorAll('.editor-layer-picker-item')).find((button) =>
       button.textContent?.includes('Objects'),

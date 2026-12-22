@@ -1,0 +1,337 @@
+/* Studio unified single bar (Propozycja A progressive collapse) */
+
+/* Hide separate site header when Studio owns the single unified bar. */
+.app:has(.studio-shell) > .app-header {
+  display: none;
+}
+
+.studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 52px;
+  padding: 0 0.7rem;
+  background: #0d121c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
+  flex: none;
+  min-width: 0;
+  overflow: visible;
+  z-index: 40;
+}
+
+.studio-bar-left,
+.studio-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.studio-bar-left {
+  flex: 1 1 auto;
+}
+
+.studio-bar-right {
+  flex: 0 0 auto;
+}
+
+.studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 0.92rem;
+  flex: none;
+}
+
+.studio-game-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.studio-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+.studio-status-pill.is-live {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+.studio-status-pill.is-preview {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.studio-status-pill.is-warning {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+.studio-status-pill.is-error {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+.studio-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.studio-status-short,
+.studio-role-short,
+.studio-btn-short {
+  display: none;
+}
+
+.studio-role-pill {
+  padding: 0.18rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+.studio-modes {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex: none;
+}
+
+.studio-mode-btn {
+  padding: 0.34rem 0.72rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-mode-btn:hover:not(:disabled) {
+  color: #f8fafc;
+}
+
+.studio-mode-btn.is-active {
+  background: #1e293b;
+  color: #2dd4bf;
+  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.4);
+}
+
+.studio-mode-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+.studio-btn.is-submit {
+  background: rgba(45, 212, 191, 0.16);
+  border-color: rgba(45, 212, 191, 0.48);
+  color: #5eead4;
+}
+
+.studio-btn.is-play {
+  background: #2dd4bf;
+  border-color: #2dd4bf;
+  color: #06131a;
+}
+
+.studio-btn.is-warning {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.studio-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.studio-owner-publishes {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  padding: 0.24rem 0.5rem;
+  border-radius: 6px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  white-space: nowrap;
+  flex: none;
+}
+
+.studio-drawer-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  cursor: pointer;
+  flex: none;
+}
+
+.studio-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+/* Propozycja A progressive collapse order */
+@media (max-width: 1379px) {
+  .studio-wordmark {
+    display: none;
+  }
+}
+
+@media (max-width: 1299px) {
+  .studio-lang-inline {
+    display: none;
+  }
+}
+
+@media (max-width: 1219px) {
+  .studio-share-wrap .studio-head-action-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1159px) {
+  .studio-status-full {
+    display: none;
+  }
+
+  .studio-status-short {
+    display: inline;
+  }
+
+  .studio-game-title {
+    max-width: 136px;
+  }
+}
+
+/* 801-1099px, EN, and Editor role safety collapse */
+@media (max-width: 1040px) {
+  .studio-btn-full,
+  .studio-role-full {
+    display: none;
+  }
+
+  .studio-btn-short,
+  .studio-role-short {
+    display: inline;
+  }
+
+  .studio-game-title {
+    max-width: 108px;
+  }
+
+  .studio-mode-btn {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-bar {
+    height: 48px;
+    padding: 0 0.5rem;
+  }
+
+  .studio-status-pill {
+    padding: 0.2rem 0.38rem;
+  }
+
+  .studio-status-full,
+  .studio-status-short {
+    display: none;
+  }
+
+  .studio-btn-full {
+    display: none;
+  }
+
+  .studio-btn-short {
+    display: inline;
+  }
+}
+
+.studio-submit-confirm-card {
+  max-width: 460px;
+}
+
+.studio-submit-confirm-what {
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.32);
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.studio-submit-confirm-copy {
+  margin: 0.5rem 0 0.9rem;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.studio-submit-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

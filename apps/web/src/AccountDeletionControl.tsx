@@ -2,12 +2,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
+import { useModalFocusTrap } from './useModalFocusTrap.js';
 
 /** Destructive account action shared by profile editing and handle-less account settings. */
 export function AccountDeletionControl({ labelledBy }: { labelledBy?: string }) {
   const { t } = useTranslation();
   const { deleteAccount, user } = useAuth();
   const dialogId = useId();
+  const dialogRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState('');
@@ -22,21 +24,11 @@ export function AccountDeletionControl({ labelledBy }: { labelledBy?: string }) 
     setStatus('idle');
   }, []);
 
+  useModalFocusTrap(open, dialogRef, close);
+
   useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || statusRef.current === 'deleting') return;
-      event.preventDefault();
-      close();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    inputRef.current?.focus();
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus?.();
-    };
-  }, [close, open]);
+    if (open) inputRef.current?.focus();
+  }, [open]);
 
   return (
     <>
@@ -56,6 +48,7 @@ export function AccountDeletionControl({ labelledBy }: { labelledBy?: string }) 
         ? createPortal(
             <div className="modal-backdrop account-delete-backdrop" role="presentation" onClick={close}>
               <section
+                ref={dialogRef}
                 className="account-delete-dialog"
                 role="dialog"
                 aria-modal="true"

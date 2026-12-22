@@ -24,9 +24,10 @@ vi.mock('../../submissionApi.js', async () => {
 });
 
 const recordEditorStep = vi.hoisted(() => vi.fn());
-vi.mock('../../visitTelemetry.js', () => ({ recordAssistStep: vi.fn(), recordEditorStep }));
+vi.mock('../../visitTelemetry.js', async (orig) => ({ ...(await orig<object>()), recordEditorStep }));
 
 import { EditorPanel } from './EditorPanel.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const definition: EditorDefinition = {
   version: 1,
@@ -53,6 +54,7 @@ const editorState: GameEditorState = {
 
 let container: HTMLDivElement;
 let root: Root | null = null;
+let editHandleRef: { current: StudioEditHandle | null } = { current: null };
 
 beforeEach(async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -93,25 +95,37 @@ function controllerState(overrides: Partial<EditorControllerState> = {}): Editor
   };
 }
 
-async function renderWithController(controller: EditorControllerState) {
-  root = createRoot(container);
+async function rerenderWithController(controller: EditorControllerState) {
   await act(async () => {
-    root!.render(<EditorPanel game={game} controller={controller} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+    root!.render(
+      <EditorPanel
+        game={game}
+        controller={controller}
+        editHandleRef={editHandleRef}
+        onOpenPlaytest={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
     await Promise.resolve();
   });
 }
 
-function publishButton(): HTMLButtonElement {
-  const button = container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary');
-  expect(button).not.toBeNull();
-  return button!;
+async function renderWithController(controller: EditorControllerState) {
+  editHandleRef = { current: null };
+  root = createRoot(container);
+  await rerenderWithController(controller);
+}
+
+function canPublishNow(): boolean {
+  expect(editHandleRef.current).not.toBeNull();
+  return editHandleRef.current!.canPublish();
 }
 
 describe("EK2-29 — a controller's own checks gate Publish", () => {
   it('disables Publish while the game reports its own validation problems', async () => {
     await renderWithController(controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } }));
 
-    expect(publishButton().disabled).toBe(true);
+    expect(canPublishNow()).toBe(false);
     // Named in the blocking list, so the creator knows what refuses.
     expect(container.textContent).toContain(i18n.t('studioPanel.editor.checksFromGame'));
   });
@@ -119,26 +133,26 @@ describe("EK2-29 — a controller's own checks gate Publish", () => {
   it('leaves Publish enabled once the game reports its checks green', async () => {
     await renderWithController(controllerState({ checks: { ok: true, problems: [] } }));
 
-    expect(publishButton().disabled).toBe(false);
+    expect(canPublishNow()).toBe(true);
   });
 
   it("keeps the game's own checks gating Publish after the creator takes the standard editor", async () => {
     await renderWithController(controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } }));
-    expect(publishButton().disabled).toBe(true);
+    expect(canPublishNow()).toBe(false);
 
     const toStandard = container.querySelector<HTMLButtonElement>('.editor-surface-switch');
     expect(toStandard).not.toBeNull();
     await act(async () => toStandard!.click());
 
     // The controller is still live, so it still refuses.
-    expect(publishButton().disabled).toBe(true);
+    expect(canPublishNow()).toBe(false);
     expect(container.textContent).toContain(i18n.t('studioPanel.editor.checksFromGame'));
   });
 
   it('holds Publish after a standard edit until the game has answered for it', async () => {
     await renderWithController(controllerState({ checks: { ok: true, problems: [] } }));
     await act(async () => container.querySelector<HTMLButtonElement>('.editor-surface-switch')!.click());
-    expect(publishButton().disabled).toBe(false);
+    expect(canPublishNow()).toBe(true);
 
     const slider = container.querySelector<HTMLInputElement>('input[type="range"]')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -148,24 +162,14 @@ describe("EK2-29 — a controller's own checks gate Publish", () => {
     });
 
     // Unseen edit, so the green verdict is about older content.
-    await act(async () => {
-      root!.render(
-        <EditorPanel
-          game={game}
-          controller={controllerState({ checks: { ok: true, problems: [] }, checksFresh: false })}
-          onOpenPlaytest={vi.fn()}
-          onBack={vi.fn()}
-        />,
-      );
-      await Promise.resolve();
-    });
-    expect(publishButton().disabled).toBe(true);
+    await rerenderWithController(controllerState({ checks: { ok: true, problems: [] }, checksFresh: false }));
+    expect(canPublishNow()).toBe(false);
     expect(container.textContent).toContain(i18n.t('studioPanel.editor.checksFromGame'));
   });
 
   it('never holds Publish for a game that declares no validator', async () => {
     await renderWithController(controllerState({ checks: null, checksFresh: false }));
-    expect(publishButton().disabled).toBe(false);
+    expect(canPublishNow()).toBe(true);
   });
 
   it('refuses a controller patch while the creator is on the standard editor', async () => {
@@ -200,7 +204,7 @@ describe("EK2-29 — a controller's own checks gate Publish", () => {
       controllerState({ status: 'failed', view: null, checks: { ok: false, problems: ['stale'] } }),
     );
 
-    expect(publishButton().disabled).toBe(false);
+    expect(canPublishNow()).toBe(true);
   });
 });
 
@@ -331,26 +335,16 @@ describe('EK2-29 — a verdict that lands mid-publish still counts', () => {
       setValue.call(slider, '150');
       slider.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(publishButton().disabled).toBe(false);
+    expect(canPublishNow()).toBe(true);
 
     await act(async () => {
-      publishButton().click();
+      void editHandleRef.current!.publish();
       await Promise.resolve();
     });
     expect(putEditorDraft).toHaveBeenCalled();
 
     // The game answers while the draft flush is still in the air.
-    await act(async () => {
-      root!.render(
-        <EditorPanel
-          game={game}
-          controller={controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } })}
-          onOpenPlaytest={vi.fn()}
-          onBack={vi.fn()}
-        />,
-      );
-      await Promise.resolve();
-    });
+    await rerenderWithController(controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } }));
 
     await act(async () => {
       releaseSave({ revision: 1, updatedAt: '2026-08-07T00:00:01.000Z' });
@@ -373,23 +367,13 @@ describe('EK2-29 — the not_sealed retry re-checks before it fires', () => {
 
     await renderWithController(controllerState({ checks: { ok: true, problems: [] } }));
     await act(async () => {
-      publishButton().click();
+      void editHandleRef.current!.publish();
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(publishEditorContent).toHaveBeenCalledTimes(1);
 
     // Checks go red while the retry still waits for the seal.
-    await act(async () => {
-      root!.render(
-        <EditorPanel
-          game={game}
-          controller={controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } })}
-          onOpenPlaytest={vi.fn()}
-          onBack={vi.fn()}
-        />,
-      );
-      await Promise.resolve();
-    });
+    await rerenderWithController(controllerState({ checks: { ok: false, problems: ['Needs at least one exit'] } }));
 
     getSubmissionStatus.mockResolvedValue({ status: 'in_review', phase: 'ready_for_review' });
     await act(async () => {

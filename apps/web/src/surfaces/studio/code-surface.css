@@ -17,11 +17,6 @@
   border-bottom: 1px solid var(--panel-border);
 }
 
-/* Keep the global escape and Code's thread action on one row. */
-.studio-stage-layout:has(.studio-code-overlay) .code-surface-head {
-  padding-left: 180px;
-}
-
 .code-surface-head h2 {
   margin: 0;
   font-size: 0.86rem;
@@ -202,14 +197,7 @@
   }
 }
 
-/* Below desktop widths the global escape gets its own top row. The desktop 180px
-   reservation leaves too little room for the Code controls and the live read-only
-   status on phones and narrow tablets. */
 @media (max-width: 1099px) {
-  .studio-stage-layout:has(.studio-code-overlay) .code-surface-head {
-    padding: 52px 14px 10px;
-  }
-
   .code-surface-readonly-banner-full {
     display: none;
   }

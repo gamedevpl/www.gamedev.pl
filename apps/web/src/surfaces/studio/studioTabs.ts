@@ -7,8 +7,8 @@ export function defaultTabFor(): StudioTab {
 }
 
 export function tabAvailable(game: StudioGame, tab: StudioTab): boolean {
-  // Edit exists only where the latest build ships an editor definition.
-  if (tab === 'edit') return Boolean(game.editable && game.slug);
+  // Edit opens for any slugged game (shows empty state if uneditable).
+  if (tab === 'edit') return Boolean(game.slug);
 
   // Code surface: any owned game with a slug, no manifest gate.
   if (tab === 'code') return Boolean(game.codeSurface && game.slug);
@@ -21,8 +21,6 @@ export function resolveTab(game: StudioGame, requested?: StudioTab): StudioTab {
 }
 
 // Slug when it has one; token is the pre-slug fallback.
-
-// A token in the URL is a grant left in history.
 export function studioAddress(game: StudioGame): string {
   return game.slug ?? game.token;
 }

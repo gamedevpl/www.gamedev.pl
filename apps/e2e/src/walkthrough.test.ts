@@ -68,7 +68,7 @@ describe.skipIf(!prereq.ok)('signed-in walkthrough', () => {
 
     await expect.poll(() => page.locator('article.catalog-card').count(), { timeout: 20_000 }).toBeGreaterThan(0);
     // The session cookie actually took effect in the SPA, not just on the API.
-    await expect.poll(() => page.locator('.user-name').textContent()).toBeTruthy();
+    await page.locator('[data-testid="avatar-menu-trigger"]').waitFor({ state: 'visible', timeout: 20_000 });
 
     expect(describeProblems(watcher.drain())).toBe('');
   });

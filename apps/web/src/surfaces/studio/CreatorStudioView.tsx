@@ -1,32 +1,10 @@
-import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
-import { canShareStudioGame, canClaimPublishHandle } from './studio-header-permissions.js';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../AuthContext.js';
-import { AuthModal } from '../../AuthModal.js';
-import { ClaimHandleModal } from '../../ClaimHandleModal.js';
-import type { GameHealth } from '../../healthApi.js';
-import { PixelIcon } from '../../PixelIcon.js';
 import { studioPath, type StudioTab } from '../../core/router.js';
-import { handoffToPlatform } from '../../submissionApi.js';
-import { StudioShotToasts } from './StudioShotToasts.js';
-import { type CodeActionsMode } from './CodeActionsMenu.js';
-import { CodeSurface } from './CodeSurface.js';
-import { EditorPanel } from './EditorPanel.js';
-import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
-import { StudioStrip } from './StudioStrip.js';
-import { useHandoffClickGuard } from './useHandoffClickGuard.js';
-import { usePlayChromeIdle } from '../../usePlayChromeIdle.js';
-import { StudioChatRail } from './StudioChatRail.js';
-import { StudioStageCard } from './StudioStageCard.js';
-import { StudioFullBleed } from './StudioFullBleed.js';
-import { stageCheckVerdict } from '../../stageCheckVerdict.js';
-import { useStageSource } from '../../useStageSource.js';
-import { useStudioStatusPoll, defaultRailOpen } from './useStudioStatusPoll.js';
-import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
-import { useStudioShelfPages } from './useStudioShelfPages.js';
-import { useStudioShelfLookup } from './useStudioShelfLookup.js';
-import { GameTheater } from '../../GameTheater.js';
+import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
+import type { GameHealth } from '../../healthApi.js';
+import { fetchStudioGames, fetchStudioHealth, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
 import {
   collapseStudioGames,
   filterStudioGames,
@@ -34,44 +12,33 @@ import {
   isStudioGameShelfLive,
   sortStudioGames,
   STUDIO_LIVE_STATUSES,
-  STUDIO_SHELF_TOOLS_AT,
   type StudioShelfFilter,
   type StudioShelfGame,
 } from '../../studioShelf.js';
-import { StudioDetailsRail } from './StudioDetailsRail.js';
-import { DetailsPanel, type DetailsPaneId } from './StudioDetailsPanel.js';
-import { DraftShareControl } from './DraftShareControl.js';
-import { StudioTransferInbox } from './StudioTransferInbox.js';
+import { useStageSource } from '../../useStageSource.js';
+import type { CodeActionsMode } from './CodeActionsMenu.js';
+import { canShareStudioGame } from './studio-header-permissions.js';
 import { StudioEditorInviteInbox } from './StudioEditorInviteInbox.js';
-import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
-import { StudioEntryHub } from './StudioEntryHub.js';
-import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
+import { StudioSignedOutPanel } from './StudioSignedOutPanel.js';
+import type { StagePosture, StageStatus } from './StudioStage.js';
+import { StudioTransferInbox } from './StudioTransferInbox.js';
+import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
-import { SubmissionStatusView } from './SubmissionStatusView.js';
-import {
-  fetchStudioGames,
-  fetchStudioHealth,
-  fetchStudioScorecards,
-  type StudioGame,
-  type StudioScorecard,
-} from '../../studioApi.js';
-import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
+import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
+import { useHandoffClickGuard } from './useHandoffClickGuard.js';
+import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
+import { useStudioShelfLookup } from './useStudioShelfLookup.js';
+import { useStudioShelfPages } from './useStudioShelfPages.js';
+import { useStudioStatusPoll } from './useStudioStatusPoll.js';
 import './studio-connect.css';
 import './studio-credentials.css';
-import './studio-shell.css';
-import './studio-panel.css';
-import './studio-shelf.css';
 import './studio-head-rail.css';
-import './studio-stage.css';
+import './studio-panel.css';
 import './studio-share.css';
+import './studio-shelf.css';
+import './studio-stage.css';
 import './studio-stats.css';
 
-// Studio surface contracts live in docs/studio-game-first-implementation-plan.md.
-
-// Keep in step with the same breakpoint in styles.css.
-const SHEET_MAX_WIDTH = 1099;
-const SHEET_QUERY = `(max-width: ${SHEET_MAX_WIDTH}px)`;
-// Matches styles.css. Height too: a landscape phone clears the width alone.
 const SHELF_DRAWER_MAX_WIDTH = 800;
 const SHELF_DRAWER_MAX_HEIGHT = 500;
 const SHELF_DRAWER_QUERY = `(max-width: ${SHELF_DRAWER_MAX_WIDTH}px), (max-height: ${SHELF_DRAWER_MAX_HEIGHT}px)`;
@@ -79,19 +46,11 @@ const SHELF_DRAWER_QUERY = `(max-width: ${SHELF_DRAWER_MAX_WIDTH}px), (max-heigh
 type NavigateOptions = { replace?: boolean };
 
 type CreatorStudioViewProps = {
-  /**
-   * Deep-link into a specific game when present: its slug, or — for links minted
-   * before games had one — its capability token. Resolved against the creator's own
-   * shelf, so it addresses nothing they do not own.
-   */
   selectedGame?: string;
-  /** Deep-link into a work-surface tab when present. */
   selectedTab?: StudioTab;
-  /** Deep-link that carries `/playtest`'s old meaning: open with play posture engaged. */
   selectedPosture?: 'play';
   onNavigate: (path: string, options?: NavigateOptions) => void;
   onPlay: (slug: string) => void;
-  /** Loads a failed/abandoned concept back into the home hero prompt. */
   onRetryConcept?: (concept: string) => void;
 };
 
@@ -104,10 +63,13 @@ export function CreatorStudioView({
   onRetryConcept,
 }: CreatorStudioViewProps) {
   useHandoffClickGuard();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { user } = useAuth();
+  const [editorInviteCount, setEditorInviteCount] = useState(0);
+  const [transferOfferCount, setTransferOfferCount] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const hasPendingInboxes = editorInviteCount + transferOfferCount > 0;
   const [authOpen, setAuthOpen] = useState(false);
-  const [claimOpen, setClaimOpen] = useState(false);
   const [shelfQuery, setShelfQuery] = useState('');
   const [shelfFilter, setShelfFilter] = useState<StudioShelfFilter>('all');
   const shelfPages = useStudioShelfPages(Boolean(shelfQuery.trim()) || shelfFilter !== 'all', user?.uid);
@@ -120,48 +82,28 @@ export function CreatorStudioView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [abandonNotice, setAbandonNotice] = useState<string | null>(null);
-  // Internally a game is its token — that is what every API call on this screen takes.
-  // The URL says slug; the shelf is what translates between them.
   const [selected, setSelected] = useState<string | null>(null);
-  // Synchronous mirror of `selected` for in-flight async checks.
   const selectedRef = useRef(selected);
   useEffect(() => {
     selectedRef.current = selected;
   }, [selected]);
   const [tab, setTab] = useState<StudioTab>(selectedTab ?? 'thread');
-  // Lets the Code surface push a live param edit into the stage's frame (§E tier 1).
   const editorPushRef = useRef<EditorContentPush | null>(null);
   const [editorController, setEditorController] = useState<EditorControllerState | null>(null);
-  const [editorSurfaceMode, setEditorSurfaceMode] = useState<'docked' | 'full'>('docked');
-  /** Desktop rail expand, or mobile drawer open. Closed by default once a game is open. */
-  const [shelfOpen, setShelfOpen] = useState(false);
-  /** Manual rail collapse for a shelf below STUDIO_SHELF_TOOLS_AT. */
-  const [shelfCollapsedByUser, setShelfCollapsedByUser] = useState(false);
-  /** True when the shelf is the phone drawer (off-canvas), not the desktop rail. */
   const [shelfIsDrawer, setShelfIsDrawer] = useState(false);
-  /** Header share control — draft link toggle/copy, not buried in Details → Overview. */
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
-  // Publishing is terminal, so an improvement on a live game opens a *new* job with its
-  // own token — one not on the shelf yet. When that happens the open thread moves onto
-  // it while the shelf selection stays on the source game (the new job inherits its slug,
-  // so the chrome beside the thread is still right). Cleared whenever the selected game
-  // changes, so switching games or following a link always lands on that game's own tip.
   const [handoffToken, setHandoffToken] = useState<string | null>(null);
   const shelfSearchId = useId();
   const shelfSearchRef = useRef<HTMLInputElement>(null!);
-  const shelfOpenRef = useRef<HTMLButtonElement>(null!);
   const shareContainerRef = useRef<HTMLDivElement>(null);
 
-  // Deep links must be available before the first shelf request.
   const requestedGameRef = useRef(selectedGame);
   useEffect(() => {
     requestedGameRef.current = selectedGame;
   }, [selectedGame]);
 
-  // One row per game. Refetch after abandon can reveal a sibling.
   const shelfGames = useMemo(() => collapseStudioGames(games), [games]);
 
-  // Legacy tokens and slugs both resolve to the current shelf tip.
   const requestedShelfGame = useMemo(() => {
     if (!selectedGame) return null;
     const match = games.find((game) => game.slug === selectedGame || game.token === selectedGame);
@@ -179,6 +121,7 @@ export function CreatorStudioView({
   });
   const shelfPending = loading || shelfLookup.pending;
   const shelfError = error ?? (shelfLookup.failed ? t('studioPanel.loadError') : null);
+
   useEffect(() => {
     if (requestedShelfGame) setSelected(requestedShelfGame.token);
     else if (!shelfPending)
@@ -198,7 +141,6 @@ export function CreatorStudioView({
     setLoading(true);
     setError(null);
 
-    // Health is optional: a refused scan (429) must never hide the shelf.
     const requested = requestedGameRef.current;
     Promise.all([fetchStudioGames(requested), fetchStudioHealth(days).catch(() => null)])
       .then(([shelfPage, health]) => {
@@ -214,24 +156,18 @@ export function CreatorStudioView({
           if (current) {
             const stillOpen = collapsed.find((game) => game.token === current);
             if (stillOpen) return stillOpen.token;
-            // Selected token was a published sibling now collapsed behind its tip.
             const raw = shelf.find((game) => game.token === current);
             if (raw?.slug) {
               const tip = collapsed.find((game) => game.slug === raw.slug);
               if (tip) return tip.token;
             }
           }
-          // A URL naming a game picks that one, or none at all. Falling through to the
-          // newest would answer "show me this game" with a different game, silently —
-          // and since slugs are public, the request may well be for somebody else's.
-          const requested = requestedGameRef.current;
-          if (requested) {
-            const match = shelf.find((game) => game.slug === requested || game.token === requested);
+          const req = requestedGameRef.current;
+          if (req) {
+            const match = shelf.find((game) => game.slug === req || game.token === req);
             if (!match) return null;
             return (match.slug ? collapsed.find((game) => game.slug === match.slug)?.token : null) ?? match.token;
           }
-          // Same order the shelf paints: active tips first. Collapsed Map order alone
-          // would prefer whichever slugged job arrived first in the API payload.
           return sortStudioGames(collapsed)[0]?.token ?? null;
         });
       })
@@ -247,19 +183,11 @@ export function CreatorStudioView({
     };
   }, [user, days, t, applyShelfPage, setGames]);
 
-  // Keyed on `user` alone, deliberately: a scorecard is the nightly roll-up's fixed window
-  // and does not move when the creator switches 7/14/30d. Fetching it in the effect above
-  // re-read every one of their games on each toggle, for a response that could not change.
-  //
-  // Tolerated separately too — a creator should still get their shelf and play health if
-  // this fails, and an empty list renders as "not measured yet", which is what a failure
-  // means to them anyway.
   useEffect(() => {
     if (!user) {
       setScorecards([]);
       return;
     }
-
     let cancelled = false;
     fetchStudioScorecards()
       .then((cards) => {
@@ -268,26 +196,20 @@ export function CreatorStudioView({
       .catch(() => {
         if (!cancelled) setScorecards([]);
       });
-
     return () => {
       cancelled = true;
     };
   }, [user]);
 
-  // A handoff belongs to the selected game.
   useEffect(() => {
     setHandoffToken(null);
   }, [selected]);
 
   const activeGame = useMemo(() => shelfGames.find((game) => game.token === selected) ?? null, [shelfGames, selected]);
   useEffect(() => {
-    setEditorSurfaceMode('docked');
     setEditorController(null);
   }, [activeGame?.token]);
   const threadToken = handoffToken ?? activeGame?.token ?? null;
-  // Playtest must follow the same handoff: if it kept the published shelf record, pause
-  // feedback would call submitImprovement on the old token and open a second concurrent
-  // round (Codex P1). While a handoff is live, treat the surface as the unpublished new job.
   const playtestGame = useMemo((): StudioShelfGame | null => {
     if (!activeGame) return null;
     if (!handoffToken || handoffToken === activeGame.token) return activeGame;
@@ -296,76 +218,34 @@ export function CreatorStudioView({
       token: handoffToken,
       lastKnownStatus: 'building',
       publishedAt: undefined,
-      // Tip is not catalog-published; drop any sibling stamp so playtest routes to feedback.
       livePublishedAt: undefined,
     };
   }, [activeGame, handoffToken]);
   const playtestPublished = Boolean(playtestGame && isStudioGamePublished(playtestGame) && !handoffToken);
 
-  // The stage: always mounted, whether or not the creator asked to see it (the
-  // game-first inversion's core claim — see docs/studio-game-first-implementation-plan.md).
   const stageToken = playtestGame?.token ?? null;
   const [posture, setPosture] = useState<StagePosture>('watch');
-  const { idle: playChromeIdle, noteActivity: notePlayChromeActivity } = usePlayChromeIdle(
-    shelfIsDrawer && posture === 'play',
-  );
-  // Captured once at mount, never updated: the URL-canonicalization effect below
-  // rewrites `/playtest` onto its posture-free canonical form as soon as the game
-  // resolves, which would otherwise race the reset effect and drop the deep link's
-  // play posture before it ever applied.
   const initialSelectedPostureRef = useRef(selectedPosture);
   const firstStageTokenAppliedRef = useRef(false);
   const studioStatus = useStudioStatusPoll(stageToken);
   const [activePreviewVersion, setActivePreviewVersion] = useStudioPreviewSelection(stageToken, studioStatus);
   const stageSource = useStageSource(stageToken ?? '', studioStatus, { selectedPreviewVersion: activePreviewVersion });
   const [stageStatus, setStageStatus] = useState<StageStatus>({ kind: 'empty' });
-  // "Fix it" seeds this; the composer consumes it once, then clears it.
   const [chatDraft, setChatDraft] = useState<{ text: string; seq: number } | null>(null);
   const [newerStageWaiting, setNewerStageWaiting] = useState(false);
   const [shownStageVersion, setShownStageVersion] = useState<string | null>(null);
   const playingVersion = stageSource.html ? shownStageVersion : null;
-  const [checklistUnread, setChecklistUnread] = useState(0);
-  const [railManualOpen, setRailManualOpen] = useState<boolean | null>(null);
-  const railOpen = railManualOpen ?? defaultRailOpen(studioStatus);
-  // Distinct from `railOpen`: true only while the transcript body is actually visible.
-  // The phone sheet can be `open` yet collapsed to its `peek` detent, showing just a
-  // one-line preview — reported back by StudioChatRail so unread accounting below
-  // doesn't treat peeking as having read what scrolled by.
-  const [railVisiblyOpen, setRailVisiblyOpen] = useState(railOpen);
-  const seenActivityRef = useRef(0);
-  const latestActivityRef = useRef<string | null>(null);
-  // The site's full `GameTheater` (fullscreen, share, report) — a heavier surface than
-  // the stage's own play posture, opened deliberately rather than in place of it.
-  const [theaterOpen, setTheaterOpen] = useState(false);
-  // GameTheater documents that callers own page scroll-locking; SubmissionStatusView's
-  // own copy of this effect is keyed to its own `playing` state and does not see this one.
-  useEffect(() => {
-    if (!theaterOpen) return;
-    document.body.classList.add('player-open');
-    return () => document.body.classList.remove('player-open');
-  }, [theaterOpen]);
 
-  // Theater z-index (1000) buries the popover (40) — close it instead.
-  useEffect(() => {
-    if (theaterOpen) setShareMenuOpen(false);
-  }, [theaterOpen]);
-
-  // Game switches reset per-game state, including any historical preview selection.
   useEffect(() => {
     if (!stageToken) return;
-    // First resolution honors Play links; later game switches start in Watch.
     const deepLinkPlay = !firstStageTokenAppliedRef.current && initialSelectedPostureRef.current === 'play';
     firstStageTokenAppliedRef.current = true;
     setPosture(deepLinkPlay ? 'play' : 'watch');
     setStageStatus({ kind: 'empty' });
     setNewerStageWaiting(false);
-    setChecklistUnread(0);
-    setRailManualOpen(null);
-    setTheaterOpen(false);
     setChatDraft(null);
-    seenActivityRef.current = 0;
-    latestActivityRef.current = null;
   }, [stageToken]);
+
   const selectedHealth = activeGame ? healthFor(activeGame, healthRows) : null;
   const selectedScorecard = activeGame?.slug
     ? (scorecards.find((card) => card.slug === activeGame.slug) ?? null)
@@ -374,20 +254,7 @@ export function CreatorStudioView({
     () => filterStudioGames(shelfGames, { filter: shelfFilter, query: shelfQuery }),
     [shelfGames, shelfFilter, shelfQuery],
   );
-  const showShelfTools = shelfGames.length >= STUDIO_SHELF_TOOLS_AT;
-  // Long shelf auto-compacts; short shelf compacts only if manually collapsed.
-  const compactShelf = Boolean(activeGame) && (showShelfTools || shelfCollapsedByUser);
   const shelfSummaryCount = shelfTruncated ? totalGames : shelfGames.length;
-  // A waiting invitation opens the shelf once: the notification's link lands here.
-  const offerOpenedShelf = useRef(false);
-  const openShelfForOffer = useCallback(() => {
-    if (offerOpenedShelf.current) return;
-    offerOpenedShelf.current = true;
-    setShelfOpen(true);
-  }, []);
-  // The URL named a game and the shelf does not have it: a typo, a game since abandoned,
-  // or somebody else's slug. Said plainly, because an unexplained shelf looks like the
-  // link worked and the game vanished.
   const missingGame = Boolean(selectedGame) && !shelfPending && !shelfError && shelfGames.length > 0 && !activeGame;
   const buildingCount = useMemo(
     () => shelfGames.filter((game) => game.lastKnownStatus && STUDIO_LIVE_STATUSES.has(game.lastKnownStatus)).length,
@@ -395,70 +262,19 @@ export function CreatorStudioView({
   );
   const liveCount = useMemo(() => shelfGames.filter((game) => isStudioGameShelfLive(game)).length, [shelfGames]);
 
-  // Keep the visible tab aligned with the selected game, and the URL on the game's
-  // current address. Only writes an address when the route already carried one (a deep
-  // link, or an earlier explicit pick via selectGame/openTab); bare `/studio` keeps
-  // shelf selection local so a screenshot or history entry doesn't name a game the
-  // creator never asked to put there.
-  //
-  // This is also where an old `/studio/<token>` link upgrades itself: the address it
-  // rewrites to is the slug, so following a link out of a months-old notification email
-  // leaves a readable URL behind and takes the capability token out of history.
   useEffect(() => {
     if (!selected) return;
-    // History navigation must resolve selection before canonicalizing its URL.
     if (selectedGame && selected !== requestedShelfGame?.token) return;
     const game = shelfGames.find((entry) => entry.token === selected);
     if (!game) return;
     const next = resolveTab(game, selectedTab);
     setTab(next);
-    // The route carried no game, so nothing is written back: this is bare `/studio`,
-    // where the shelf's convenience selection is the view's business and not the URL's.
     if (!selectedGame) return;
     const canonical = studioPath(studioAddress(game), next);
     if (window.location.pathname !== canonical) {
       onNavigate(canonical, { replace: true });
     }
   }, [selected, selectedTab, selectedGame, requestedShelfGame, shelfGames, onNavigate]);
-
-  /**
-   * Below the rail breakpoint the details panel is a sheet over the thread, and a sheet
-   * has obligations a side panel does not: the page behind it must not scroll, Escape
-   * must close it, and there must be something to tap beside it to dismiss. The game
-   * picker already does all three; this arrived without any of them.
-   */
-  const drawerOpen = shelfOpen && shelfIsDrawer;
-  const detailsOpen = tab === 'details';
-  /** Which Details icon-pane is open — Cursor-style strip, one job at a time. */
-  const [detailsPane, setDetailsPane] = useState<DetailsPaneId>('overview');
-  const [detailsIsSheet, setDetailsIsSheet] = useState(false);
-  useEffect(() => {
-    if (!detailsOpen) {
-      setDetailsIsSheet(false);
-      return;
-    }
-    // Width, not `matchMedia` alone: the query is the precise instrument but it is not
-    // universally present (jsdom has none, and neither do some embedded webviews), and a
-    // panel that throws where it is missing is worse than one measured a cruder way.
-    const query = typeof window.matchMedia === 'function' ? window.matchMedia(SHEET_QUERY) : null;
-    const sync = () => setDetailsIsSheet(query ? query.matches : window.innerWidth <= SHEET_MAX_WIDTH);
-    sync();
-    query?.addEventListener('change', sync);
-    window.addEventListener('resize', sync);
-    return () => {
-      query?.removeEventListener('change', sync);
-      window.removeEventListener('resize', sync);
-    };
-  }, [detailsOpen]);
-
-  useEffect(() => {
-    if (!detailsIsSheet && !drawerOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [detailsIsSheet, drawerOpen]);
 
   useEffect(() => {
     const query = typeof window.matchMedia === 'function' ? window.matchMedia(SHELF_DRAWER_QUERY) : null;
@@ -477,51 +293,14 @@ export function CreatorStudioView({
     };
   }, []);
 
-  function closeShelf({ restoreFocus = false }: { restoreFocus?: boolean } = {}) {
-    setShelfOpen(false);
-    if (restoreFocus) {
-      // Escape / backdrop leave focus in the (now inert) search field otherwise.
-      window.requestAnimationFrame(() => shelfOpenRef.current?.focus());
-    }
-  }
-
-  useEffect(() => {
-    if (!shelfOpen) return;
-    const focusFrame = window.requestAnimationFrame(() => shelfSearchRef.current?.focus());
-    return () => window.cancelAnimationFrame(focusFrame);
-  }, [shelfOpen]);
-
-  useEffect(() => {
-    if (!shelfOpen && !detailsOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const focusInShelf = document.activeElement?.closest('.studio-shelf');
-      if (detailsOpen && !drawerOpen && (!shelfOpen || detailsIsSheet || !focusInShelf)) {
-        openTabRef.current('thread');
-      } else {
-        closeShelf({ restoreFocus: drawerOpen });
-        if (!drawerOpen && focusInShelf) {
-          window.requestAnimationFrame(() =>
-            document.querySelector<HTMLButtonElement>('.studio-shelf-summary')?.focus(),
-          );
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [shelfOpen, drawerOpen, detailsOpen, detailsIsSheet]);
-
   function selectGame(token: string) {
     const next = shelfGames.find((game) => game.token === token) ?? null;
     const nextTab = token === selected ? tab : defaultTabFor();
     setSelected(token);
     setTab(nextTab);
-    closeShelf({ restoreFocus: shelfIsDrawer });
     if (next) onNavigate(studioPath(studioAddress(next), nextTab));
   }
 
-  // Read by the Escape handler above, which is registered once per open rather than
-  // re-registered on every render that changes what `openTab` closes over.
   const openTabRef = useRef((next: StudioTab) => {
     void next;
   });
@@ -539,11 +318,9 @@ export function CreatorStudioView({
   }
   openTabRef.current = openTab;
 
-  // Queued so the Code actions shortcut survives a switch from another tab.
   const [pendingCodeActions, setPendingCodeActions] = useState<{ mode: CodeActionsMode; nonce: number } | null>(null);
   const codeShortcutStateRef = useRef({ tab, activeGame, posture });
   codeShortcutStateRef.current = { tab, activeGame, posture };
-  // Tab/posture to restore if the shortcut-opened menu gets cancelled.
   const forcedCodeReturnRef = useRef<{ tab: StudioTab; posture: StagePosture } | null>(null);
 
   useEffect(() => {
@@ -554,7 +331,6 @@ export function CreatorStudioView({
       const isSearch = key === 'f' && event.shiftKey;
       if (!isQuickOpen && !isSearch) return;
       const { tab: currentTab, activeGame: currentGame, posture: currentPosture } = codeShortcutStateRef.current;
-      // CodeSurface owns the shortcut itself once Code is the open tab.
       if (currentTab === 'code' || !currentGame || !tabAvailable(currentGame, 'code')) return;
       event.preventDefault();
       forcedCodeReturnRef.current = { tab: currentTab, posture: currentPosture };
@@ -568,19 +344,14 @@ export function CreatorStudioView({
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
-  // Nothing was picked — undo the forced hop into Code.
   function handleCodeActionsMenuCancelled() {
     const restore = forcedCodeReturnRef.current;
     forcedCodeReturnRef.current = null;
     if (!restore) return;
-    // Replaces the transient Code entry rather than stacking a third history entry.
     openTab(restore.tab, { replace: true });
     setPosture(restore.posture);
   }
 
-  // Share is about the permalink, not about the draft switch: a game already live in
-  // the catalog has nothing to toggle, but it still needs a way to hand the link out.
-  // Hiding the control there left published games with no share affordance anywhere.
   const canShare = canShareStudioGame(activeGame);
   const shareIsLive = Boolean(activeGame && isStudioGameShelfLive(activeGame));
   const shareTitle = t(shareIsLive ? 'studioPanel.share.liveTitle' : 'studioPanel.share.title');
@@ -594,7 +365,6 @@ export function CreatorStudioView({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setShareMenuOpen(false);
     };
-    // No backdrop, no Escape key — a tap outside closes it.
     const onPointerDown = (event: PointerEvent) => {
       if (shareContainerRef.current?.contains(event.target as Node)) return;
       setShareMenuOpen(false);
@@ -607,617 +377,116 @@ export function CreatorStudioView({
     };
   }, [shareMenuOpen]);
 
-  if (!user) {
-    return (
-      <section className="studio-panel">
-        <StudioEntryHub
-          mode="signedOut"
-          onSignIn={() => setAuthOpen(true)}
-          onCreateGame={() => onNavigate('/create')}
-          onConnectCli={() => onNavigate('/connect')}
-          onBackHome={() => onNavigate('/')}
-        />
-        <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
-      </section>
-    );
-  }
+  if (!user) return <StudioSignedOutPanel authOpen={authOpen} setAuthOpen={setAuthOpen} onNavigate={onNavigate} />;
 
   const onInviteAccepted = async (slug: string) => {
     try {
       const shelfPage = await fetchStudioGames(slug);
       applyShelfPage(shelfPage, slug, selectedRef.current);
     } catch {
-      // The invitation is gone either way; the shelf catches up on reload.
+      // The shelf catches up on reload.
     }
   };
 
-  const inboxVisible = shelfOpen || !(compactShelf || (Boolean(activeGame) && shelfIsDrawer));
+  const inboxVisible =
+    shelfGames.length === 0 ||
+    (shelfIsDrawer ? drawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
 
   const inviteInboxes = (
     <>
       <StudioEditorInviteInbox
         visible={inboxVisible}
-        onOffersPresent={openShelfForOffer}
+        onPendingCountChange={setEditorInviteCount}
         onAccepted={(slug) => void onInviteAccepted(slug)}
       />
       <StudioTransferInbox
         visible={inboxVisible}
-        onOffersPresent={openShelfForOffer}
+        onPendingCountChange={setTransferOfferCount}
         onAccepted={(slug) => void onInviteAccepted(slug)}
       />
     </>
   );
 
-  const shelfCountLabel =
-    visibleGames.length < shelfSummaryCount
-      ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
-      : t('studioPanel.shelf.count', { count: shelfSummaryCount });
-  const shelfList = (
-    <StudioShelfList
-      games={visibleGames}
-      allGames={shelfGames}
-      selected={selected}
-      locale={i18n.language}
-      emptyLabel={shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches')}
-      onSelect={selectGame}
-    />
-  );
+  const shelfListEmptyLabel = shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches');
 
-  const showEmptyHub = !shelfPending && !shelfError && shelfGames.length === 0;
-  const theaterSlug = stageSource.origin.kind === 'delivered' ? activeGame?.slug : undefined;
   return (
-    <StudioJournalCreatorProvider gameKey={selected}>
-      <section
-        className={`studio-panel${posture === 'play' ? ' is-playtesting' : ''}${activeGame ? ' is-focused' : ''}`}
-      >
-        {!showEmptyHub ? (
-          <header className="studio-panel-header">
-            <div>
-              <p className="studio-kicker">{t('studioPanel.kicker')}</p>
-              <h1 className="section-title">{t('studioPanel.title')}</h1>
-              <p className="panel-copy">{t('studioPanel.subtitle')}</p>
-            </div>
-            <button type="button" className="studio-home-link" onClick={() => onNavigate('/')}>
-              <PixelIcon name="undo" size={12} /> {t('studioPanel.backHome')}
-            </button>
-          </header>
-        ) : null}
-
-        {/* Profile edit lives on /creators/:handle. Studio only claims at publish need. */}
-        <ClaimHandleModal isOpen={claimOpen} onClose={() => setClaimOpen(false)} />
-
-        {abandonNotice ? (
-          <aside className="studio-abandon-notice" role="status" aria-live="polite">
-            <PixelIcon name="trash" size={16} className="studio-abandon-notice__icon" />
-            <p className="studio-abandon-notice__text">
-              {t('studioPanel.overview.abandonNotice', { title: abandonNotice })}
-            </p>
-            <button
-              type="button"
-              className="studio-abandon-notice__close"
-              onClick={() => setAbandonNotice(null)}
-              aria-label={t('studioPanel.overview.abandonNoticeDismiss')}
-              title={t('studioPanel.overview.abandonNoticeDismiss')}
-            >
-              <PixelIcon name="close" size={12} />
-            </button>
-          </aside>
-        ) : null}
-
-        {shelfPending ? (
-          <>
-            {/* Claims the app shell for the length of the shelf fetch so the marketing
-              footer (and this panel's lid) do not paint and then vanish the moment a
-              game opens — bare /studio auto-picks one without naming it in the URL. */}
-            <div className="studio-shell-pending" hidden />
-            <p className="studio-empty">{t('studioPanel.loading')}</p>
-          </>
-        ) : null}
-        {shelfError ? <p className="studio-empty studio-error">{shelfError}</p> : null}
-
-        {showEmptyHub ? (
-          <StudioEntryHub
-            mode="empty"
-            onCreateGame={() => onNavigate('/create')}
-            onConnectCli={() => onNavigate('/connect')}
-            onBackHome={() => onNavigate('/')}
-            inviteInboxes={inviteInboxes}
-          />
-        ) : null}
-
-        {!shelfPending && shelfGames.length > 0 ? (
-          <div
-            className={[
-              'studio-layout',
-              activeGame ? 'is-game-open' : '',
-              // Long shelf on a desktop: collapse to a left-edge summary after pick.
-              // Phones ignore this — they always use the drawer once a game is open.
-              compactShelf ? 'is-compact-shelf' : '',
-              shelfOpen ? 'is-shelf-open' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {activeGame && shelfOpen ? (
-              <div
-                className="modal-backdrop studio-shelf-backdrop"
-                role="presentation"
-                onClick={() => closeShelf({ restoreFocus: shelfIsDrawer })}
-              />
-            ) : null}
-
-            {/* Phone drawer, closed: keep it out of the tab order and the accessibility tree.
-              Desktop compact rail stays interactive while collapsed — only the drawer is
-              off-canvas. `inert` is set via the DOM (React 18 does not wire the prop);
-              aria-hidden covers AT that skips inert. */}
-            <aside
-              className="studio-shelf"
-              aria-label={t('studioPanel.shelfAria')}
-              aria-hidden={activeGame && shelfIsDrawer && !shelfOpen ? true : undefined}
-              ref={(el) => {
-                if (!el) return;
-                const closed = Boolean(activeGame && shelfIsDrawer && !shelfOpen);
-                if (closed) el.setAttribute('inert', '');
-                else el.removeAttribute('inert');
-              }}
-            >
-              <div className="studio-shelf-head">
-                <h2 className="studio-shelf-heading">{t('studioPanel.shelf.heading')}</h2>
-                <span className="studio-shelf-count">{shelfCountLabel}</span>
-                {activeGame ? (
-                  <button
-                    type="button"
-                    className="studio-shelf-edge-toggle"
-                    onClick={() => {
-                      if (!compactShelf) {
-                        // Short shelf, still expanded: collapse it into the rail.
-                        setShelfCollapsedByUser(true);
-                        return;
-                      }
-                      if (shelfOpen) closeShelf({ restoreFocus: shelfIsDrawer });
-                      else setShelfOpen(true);
-                    }}
-                    aria-expanded={compactShelf ? shelfOpen : true}
-                    aria-label={
-                      !compactShelf || shelfOpen
-                        ? t('studioPanel.shelf.collapseShelf')
-                        : t('studioPanel.shelf.expandShelf')
-                    }
-                  >
-                    <PixelIcon name={!compactShelf || shelfOpen ? 'collapse' : 'expand'} size={12} />
-                  </button>
-                ) : null}
-              </div>
-              {activeGame && compactShelf ? (
-                <button
-                  type="button"
-                  className="studio-shelf-summary"
-                  onClick={() => {
-                    if (!showShelfTools) {
-                      // Manual collapse: the folder button restores the shelf directly.
-                      setShelfCollapsedByUser(false);
-                      return;
-                    }
-                    setShelfOpen(true);
-                  }}
-                  aria-expanded={shelfOpen}
-                  aria-label={`${t('studioPanel.shelf.expandShelf')} (${shelfSummaryCount})`}
-                  title={t('studioPanel.shelf.count', { count: shelfSummaryCount })}
-                >
-                  <PixelIcon name="folder" size={16} />
-                  <span className="studio-shelf-summary-badge" aria-hidden="true">
-                    {shelfSummaryCount}
-                  </span>
-                </button>
-              ) : null}
-              <button type="button" className="studio-shelf-new" onClick={() => onNavigate('/')}>
-                <PixelIcon name="sparkle" size={12} />{' '}
-                <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
-              </button>
-              <StudioShelfControls
-                searchInputId={shelfSearchId}
-                searchRef={shelfSearchRef}
-                query={shelfQuery}
-                filter={shelfFilter}
-                showTools={showShelfTools || (shelfOpen && shelfGames.length > 1)}
-                buildingCount={buildingCount}
-                liveCount={liveCount}
-                totalCount={shelfSummaryCount}
-                partial={shelfGames.length < shelfSummaryCount}
-                onQueryChange={setShelfQuery}
-                onFilterChange={setShelfFilter}
-              />
-              {shelfPages.hasMore && (
-                <div className="studio-shelf-truncated">
-                  {shelfPages.pending ? (
-                    <p role="status">{t('studioPanel.shelf.loadingMore')}</p>
-                  ) : (
-                    <>
-                      {shelfPages.failed && <p role="alert">{t('studioPanel.shelf.loadMoreError')}</p>}
-                      <button type="button" className="studio-shelf-filter" onClick={shelfPages.loadMore}>
-                        {t('studioPanel.shelf.loadMore')}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-              {inviteInboxes}
-              {shelfList}
-            </aside>
-
-            {missingGame ? <p className="studio-empty studio-error">{t('studioPanel.gameNotFound')}</p> : null}
-
-            {activeGame ? (
-              <div className="studio-detail">
-                {(() => {
-                  const covered = shelfOpen || tab === 'details' || tab === 'edit' || tab === 'code';
-                  // Drawer covers chat; keep its opener and rows clickable.
-                  const chatCovered = drawerOpen || tab === 'details' || tab === 'edit';
-                  const chatVisible = railOpen && !chatCovered;
-                  const canClaim = canClaimPublishHandle(activeGame, user?.handle);
-                  const backToFullBleed = () => {
-                    if (shelfOpen) closeShelf({ restoreFocus: shelfIsDrawer });
-                    if (tab !== 'thread') openTab('thread');
-                  };
-                  const changePosture = (next: StagePosture) => {
-                    if (next === 'play' && covered) backToFullBleed();
-                    setPosture(next);
-                  };
-                  const shareSlot = canShare ? (
-                    <div className="studio-head-share" ref={shareContainerRef}>
-                      <button
-                        type="button"
-                        className={`studio-head-action is-icon-only${shareMenuOpen ? ' is-active' : ''}`}
-                        aria-pressed={shareMenuOpen}
-                        aria-expanded={shareMenuOpen}
-                        aria-label={shareTitle}
-                        data-testid="studio-head-share"
-                        onClick={() => setShareMenuOpen((open) => !open)}
-                      >
-                        <PixelIcon name="share" size={14} />{' '}
-                        <span className="studio-head-action-label">{shareTitle}</span>
-                      </button>
-                      {shareMenuOpen ? (
-                        <div className="studio-head-share-popover" role="dialog" aria-label={shareTitle}>
-                          <DraftShareControl
-                            game={activeGame}
-                            compact
-                            live={shareIsLive}
-                            onSharedChange={(shared) => {
-                              setGames((prev) =>
-                                prev.map((game) =>
-                                  game.token === activeGame.token ? { ...game, draftShared: shared } : game,
-                                ),
-                              );
-                            }}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null;
-
-                  return (
-                    <>
-                      <StudioStrip
-                        title={activeGame.title}
-                        slug={activeGame.slug ?? undefined}
-                        status={studioStatus}
-                        liveVersion={playingVersion}
-                        posture={posture}
-                        onPostureChange={changePosture}
-                        stageEmpty={!stageSource.html}
-                        onOpenShelf={() => setShelfOpen(true)}
-                        shelfOpenRef={shelfOpenRef}
-                        shelfOpen={shelfOpen}
-                        editAvailable={tabAvailable(activeGame, 'edit')}
-                        editActive={tab === 'edit'}
-                        onToggleEdit={() => openTab(tab === 'edit' ? 'thread' : 'edit')}
-                        codeAvailable={tabAvailable(activeGame, 'code')}
-                        codeActive={tab === 'code'}
-                        onToggleCode={() => openTab(tab === 'code' ? 'thread' : 'code')}
-                        onOpenBuild={() => {
-                          setDetailsPane('build');
-                          openTab('details');
-                        }}
-                        detailsActive={tab === 'details'}
-                        onToggleDetails={() => {
-                          if (tab === 'details') {
-                            openTab('thread');
-                            return;
-                          }
-                          setDetailsPane('overview');
-                          openTab('details');
-                        }}
-                        threadOpen={chatVisible}
-                        onToggleThread={() => {
-                          const next = chatCovered || !railOpen;
-                          setRailManualOpen(next);
-                          if (next) {
-                            if (drawerOpen) closeShelf();
-                            if (tab === 'details' || tab === 'edit') openTab('thread');
-                            seenActivityRef.current += checklistUnread;
-                            setChecklistUnread(0);
-                          }
-                        }}
-                        threadUnreadCount={checklistUnread}
-                        canClaim={canClaim}
-                        onClaim={() => setClaimOpen(true)}
-                        shareSlot={shareSlot}
-                        onOpenTheater={() => setTheaterOpen(true)}
-                        onPlayPermalink={onPlay}
-                        isCompact={shelfIsDrawer}
-                        isChromeIdle={playChromeIdle}
-                        onExit={() => onNavigate('/')}
-                      />
-
-                      {theaterOpen && (theaterSlug || stageSource.rawHtml) ? (
-                        <GameTheater
-                          title={activeGame.title}
-                          badge={
-                            theaterSlug
-                              ? { icon: 'gamepad', label: t('catalog.playingBadge', { defaultValue: 'Playing' }) }
-                              : { icon: 'wrench', label: t('statusView.draftBadge') }
-                          }
-                          source={theaterSlug ? { slug: theaterSlug } : { html: stageSource.rawHtml! }}
-                          orientation={stageSource.orientation}
-                          onExit={() => setTheaterOpen(false)}
-                        />
-                      ) : null}
-
-                      {/* The stage: always mounted, always full-bleed. Every surface below
-                        is a layer over it, never a replacement for it (the ground-state
-                        rule) — see docs/studio-game-first-implementation-plan.md Workstream C. */}
-                      <div className="studio-stage-layout">
-                        <StudioStage
-                          // Remounts on game switch to discard document caches.
-                          key={playtestGame?.token ?? activeGame.token}
-                          token={playtestGame?.token ?? activeGame.token}
-                          title={activeGame.title}
-                          slug={activeGame.slug ?? undefined}
-                          editable={activeGame.editable}
-                          journalEnabled={studioStatus?.builder === 'platform'}
-                          published={playtestPublished}
-                          source={stageSource}
-                          posture={posture}
-                          onPostureChange={setPosture}
-                          covered={covered || theaterOpen}
-                          telemetryEnabled={!theaterOpen}
-                          onStatusChange={setStageStatus}
-                          onFixIt={(message) => {
-                            setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
-                            setRailManualOpen(true);
-                            if (tab !== 'thread') openTab('thread');
-                          }}
-                          onNewerStageWaiting={setNewerStageWaiting}
-                          onImproved={(newToken) => setHandoffToken(newToken)}
-                          editorPushRef={editorPushRef}
-                          onEditorControllerChange={setEditorController}
-                          onPlayActivity={notePlayChromeActivity}
-                          publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
-                          deliveryInGate={Boolean(studioStatus?.gateProgress)}
-                          newerStageWaiting={newerStageWaiting}
-                          checkVerdict={(version) => stageCheckVerdict(studioStatus, version)}
-                          onShownVersionChange={setShownStageVersion}
-                        />
-
-                        {stageStatus.kind === 'empty' &&
-                        !stageSource.html &&
-                        studioStatus &&
-                        studioStatus.status !== 'published' &&
-                        studioStatus.status !== 'abandoned' &&
-                        studioStatus.status !== 'needs_changes' ? (
-                          <StudioStageCard status={studioStatus} />
-                        ) : null}
-
-                        {posture === 'watch' && !covered ? (
-                          <StudioShotToasts
-                            token={threadToken ?? activeGame.token}
-                            placement="near-play"
-                            onOpenMedia={() => {
-                              setDetailsPane('media');
-                              openTab('details');
-                            }}
-                          />
-                        ) : null}
-
-                        <StudioChatRail
-                          title={activeGame.title}
-                          open={railOpen}
-                          covered={chatCovered}
-                          onOpenChange={(next) => {
-                            setRailManualOpen(next);
-                            if (next) {
-                              seenActivityRef.current += checklistUnread;
-                              setChecklistUnread(0);
-                            }
-                          }}
-                          unreadCount={checklistUnread}
-                          latestEntryLabel={latestActivityRef.current}
-                          onVisiblyOpenChange={setRailVisiblyOpen}
-                        >
-                          <SubmissionStatusView
-                            key={threadToken ?? activeGame.token}
-                            token={threadToken ?? activeGame.token}
-                            embedded
-                            draft={chatDraft}
-                            onDraftConsumed={() => setChatDraft(null)}
-                            justHandedOff={handoffToken != null}
-                            onImproved={(newToken) => setHandoffToken(newToken)}
-                            onPlaytest={() => changePosture('play')}
-                            onOpenConnect={() => {
-                              setDetailsPane('connect');
-                              openTab('details');
-                            }}
-                            onActivityCount={(count, latest) => {
-                              latestActivityRef.current = latest;
-                              if (!railVisiblyOpen && count > seenActivityRef.current) {
-                                setChecklistUnread(count - seenActivityRef.current);
-                              } else if (railVisiblyOpen) {
-                                seenActivityRef.current = count;
-                                setChecklistUnread(0);
-                              }
-                            }}
-                            onRetry={
-                              onRetryConcept
-                                ? (concept) => {
-                                    onRetryConcept(concept);
-                                    onNavigate('/create');
-                                  }
-                                : undefined
-                            }
-                          />
-                        </StudioChatRail>
-
-                        {tab === 'edit' ? (
-                          <div className="studio-edit-overlay" data-surface={editorSurfaceMode}>
-                            <EditorPanel
-                              key={activeGame.token}
-                              game={activeGame}
-                              editorPushRef={editorPushRef}
-                              controller={editorController}
-                              onSurfaceModeChange={setEditorSurfaceMode}
-                              onOpenPlaytest={() => changePosture('play')}
-                              onBack={() => openTab('thread')}
-                            />
-                          </div>
-                        ) : null}
-
-                        {tab === 'code' && activeGame.slug ? (
-                          <div className="studio-edit-overlay studio-code-overlay">
-                            <CodeSurface
-                              key={activeGame.token}
-                              slug={activeGame.slug}
-                              onBack={() => openTab('thread')}
-                              editorPushRef={editorPushRef}
-                              pendingActionsMode={pendingCodeActions}
-                              onPendingActionsModeConsumed={() => setPendingCodeActions(null)}
-                              onPreviewReady={stageSource.pushPreview}
-                              onActionsMenuCancelled={handleCodeActionsMenuCancelled}
-                            />
-                          </div>
-                        ) : null}
-
-                        {tab === 'details' ? (
-                          <>
-                            {detailsIsSheet ? (
-                              <div
-                                className="modal-backdrop studio-rail-backdrop"
-                                role="presentation"
-                                onClick={() => openTab('thread')}
-                              />
-                            ) : null}
-                            <StudioDetailsRail isSheet={detailsIsSheet}>
-                              <DetailsPanel
-                                // Keyed on the game, so switching to another one gives a
-                                // fresh panel rather than reusing this one's state.
-                                key={activeGame.token}
-                                game={activeGame}
-                                mediaToken={threadToken ?? activeGame.token}
-                                health={selectedHealth}
-                                days={days}
-                                healthDays={healthDays}
-                                truncated={truncated}
-                                scorecard={selectedScorecard}
-                                pane={detailsPane}
-                                onPaneChange={setDetailsPane}
-                                onClose={() => openTab('thread')}
-                                onDaysChange={setDays}
-                                onOpenPlaytest={() => changePosture('play')}
-                                onSelectPreviewVersion={setActivePreviewVersion}
-                                activePreviewVersion={activePreviewVersion}
-                                playingVersion={playingVersion}
-                                onReverted={(result) => {
-                                  setActivePreviewVersion(null);
-                                  if (result.token) setHandoffToken(result.token);
-                                  openTab('thread');
-                                }}
-                                onSwitchToPlatform={async () => {
-                                  await handoffToPlatform(activeGame.token);
-                                  setDetailsPane('overview');
-                                  openTab('thread');
-                                }}
-                                onPlay={() => activeGame.slug && onPlay(activeGame.slug)}
-                                onNavigate={(path) => onNavigate(path)}
-                                onDraftSharedChange={(shared) => {
-                                  setGames((prev) =>
-                                    prev.map((game) =>
-                                      game.token === activeGame.token ? { ...game, draftShared: shared } : game,
-                                    ),
-                                  );
-                                }}
-                                onUnpublished={() =>
-                                  setGames((prev) =>
-                                    prev.map((game) =>
-                                      game.slug === activeGame.slug
-                                        ? { ...game, live: false, draftShared: false, livePublishedAt: undefined }
-                                        : game,
-                                    ),
-                                  )
-                                }
-                                onRemoved={async (token) => {
-                                  const abandonedSlug = activeGame.slug;
-                                  const abandonedTitle = activeGame.title;
-                                  if (selectedRef.current === token) selectedRef.current = null;
-                                  setSelected((current) => (current === token ? null : current));
-                                  // Hide tip first; refetch may restore a published sibling.
-                                  setGames((prev) => prev.filter((game) => game.token !== token));
-                                  const fallbackToken = (list: readonly StudioGame[]) =>
-                                    sortStudioGames(collapseStudioGames(list))[0]?.token ?? null;
-                                  try {
-                                    // Include published siblings beyond the shelf limit.
-                                    const shelfPage = await fetchStudioGames(abandonedSlug);
-                                    applyShelfPage(shelfPage, abandonedSlug);
-                                    // Keep selections made during the refresh.
-                                    if (selectedRef.current !== null) return;
-                                    const sibling =
-                                      abandonedSlug &&
-                                      shelfPage.games.find(
-                                        (game) => game.slug === abandonedSlug && game.token !== token,
-                                      );
-                                    onNavigate(sibling && abandonedSlug ? studioPath(abandonedSlug) : studioPath());
-                                    if (sibling) {
-                                      setSelected(sibling.token);
-                                    } else {
-                                      setAbandonNotice(abandonedTitle);
-                                      setSelected(fallbackToken(shelfPage.games));
-                                    }
-                                  } catch {
-                                    // Optimistic remove stands if refetch fails.
-                                    if (selectedRef.current !== null) return;
-                                    onNavigate(studioPath());
-                                    setAbandonNotice(abandonedTitle);
-                                    setSelected(fallbackToken(games.filter((game) => game.token !== token)));
-                                  }
-                                }}
-                                onLeftGame={() => {
-                                  const token = activeGame.token;
-                                  if (selectedRef.current === token) selectedRef.current = null;
-                                  setSelected((current) => (current === token ? null : current));
-                                  setGames((prev) => prev.filter((game) => game.token !== token));
-                                  void fetchStudioGames()
-                                    .then((shelfPage) => {
-                                      applyShelfPage(shelfPage);
-                                      onNavigate(studioPath());
-                                    })
-                                    .catch(() => {
-                                      onNavigate(studioPath());
-                                    });
-                                }}
-                              />
-                            </StudioDetailsRail>
-                          </>
-                        ) : null}
-
-                        <StudioFullBleed visible={covered && !shelfOpen} onClick={backToFullBleed} />
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </section>
-    </StudioJournalCreatorProvider>
+    <StudioContainer
+      props={{
+        activeGame,
+        shelfPending,
+        shelfError,
+        missingGame,
+        shelfPages,
+        games,
+        shelfGames,
+        visibleGames,
+        shelfListEmptyLabel,
+        studioStatus,
+        userHandle: user.handle,
+        selected,
+        selectedRef,
+        setSelected,
+        setGames,
+        applyShelfPage,
+        abandonNotice,
+        setAbandonNotice,
+        drawerOpen,
+        setDrawerOpen,
+        tab,
+        openTab,
+        selectGame,
+        onNavigate,
+        onPlay,
+        onRetryConcept,
+        shelfIsDrawer,
+        stageSource,
+        stageStatus,
+        playtestGame,
+        playtestPublished,
+        posture,
+        setPosture,
+        setStageStatus,
+        setChatDraft,
+        chatDraft,
+        setNewerStageWaiting,
+        newerStageWaiting,
+        setHandoffToken,
+        handoffToken,
+        editorPushRef,
+        editorController,
+        setEditorController,
+        setShownStageVersion,
+        threadToken,
+        canShare,
+        shareMenuOpen,
+        setShareMenuOpen,
+        shareContainerRef,
+        shareTitle,
+        shareIsLive,
+        shelfSearchId,
+        shelfSearchRef,
+        shelfQuery,
+        setShelfQuery,
+        shelfFilter,
+        setShelfFilter,
+        buildingCount,
+        liveCount,
+        shelfSummaryCount,
+        inviteInboxes,
+        hasPendingInboxes,
+        selectedHealth,
+        days,
+        setDays,
+        healthDays,
+        truncated,
+        selectedScorecard,
+        activePreviewVersion,
+        setActivePreviewVersion,
+        playingVersion,
+        pendingCodeActions,
+        setPendingCodeActions,
+        handleCodeActionsMenuCancelled,
+      }}
+    />
   );
 }

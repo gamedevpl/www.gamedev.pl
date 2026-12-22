@@ -59,21 +59,6 @@
   background: rgba(0, 228, 172, 0.1);
 }
 
-.studio-shelf-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-}
-
-.studio-shelf-heading {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-}
-
 .studio-shelf-count {
   font-size: 0.78rem;
   font-weight: 600;
@@ -218,27 +203,6 @@
     0 0 14px rgba(0, 228, 172, 0.1);
 }
 
-.studio-shelf-status {
-  grid-area: status;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.45px;
-  color: var(--muted);
-  min-width: 0;
-}
-
-.studio-shelf-status.is-live {
-  color: var(--turquoise);
-}
-
-.studio-shelf-status.is-published {
-  color: var(--accent-blue);
-}
-
 .studio-shelf-copy {
   flex: 1;
   min-width: 0;
@@ -272,80 +236,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.studio-shelf-meta {
-  grid-area: meta;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  justify-self: end;
-  align-self: center;
-}
-
-/* Expand/collapse on the shelf itself (desktop rail ↔ full list, phone drawer close). */
-.studio-shelf-edge-toggle {
-  display: none;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-left: auto;
-  padding: 0;
-  border-radius: 8px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.studio-shelf-edge-toggle:hover {
-  color: var(--turquoise);
-  border-color: rgba(0, 228, 172, 0.4);
-}
-
-.studio-shelf-backdrop {
-  z-index: 1100;
-}
-
-/* Collapsed-rail summary (folder + count). Hidden until compact desktop rail is closed. */
-.studio-shelf-summary {
-  display: none;
-  position: relative;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 12px;
-  border: 1px solid var(--panel-border);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.studio-shelf-summary:hover {
-  border-color: rgba(0, 228, 172, 0.45);
-  color: var(--turquoise);
-}
-
-.studio-shelf-summary-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--turquoise);
-  color: #0b221d;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 18px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--panel);
 }
