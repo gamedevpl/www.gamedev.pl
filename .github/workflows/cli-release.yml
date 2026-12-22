@@ -140,8 +140,13 @@ jobs:
   npm:
     name: Publish gamedevpl to npm
     needs: release
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    # A branch can edit this file, so the real gate lives outside it: the `npm` environment
+    # allows only master, and npm accepts only tokens issued for that environment.
+    environment: npm
     permissions:
+      attestations: read
       contents: read
       id-token: write
     steps:
@@ -172,8 +177,11 @@ jobs:
           case "$VERSION" in *-*) tag=next ;; esac
 
           work="$(mktemp -d)"
-          gh release download "cli-v$VERSION" --dir "$work" --pattern gamedevpl --pattern SHA256SUMS
-          (cd "$work" && grep -E ' gamedevpl$' SHA256SUMS | sha256sum --check --strict)
+          gh release download "cli-v$VERSION" --dir "$work" --pattern gamedevpl
+          # Release assets are replaceable; accept only a bundle this workflow built from master.
+          gh attestation verify "$work/gamedevpl" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/cli-release.yml" \
+            --source-ref refs/heads/master
           archive="$(node apps/cli/scripts/build-registry-package.mjs "$work/gamedevpl" "$VERSION" "$work/npm")"
           npm install --prefix "$work/test" --offline --ignore-scripts --no-audit "$archive"
           "$work/test/node_modules/.bin/gamedevpl" help | grep -q 'gamedevpl '
