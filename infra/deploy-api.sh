@@ -322,6 +322,13 @@ if gcloud secrets describe vapid-private-key --project "$PROJECT_ID" >/dev/null 
   echo "==> vapid-private-key found; Web Push enabled."
 fi
 
+# Expo access token for Studio app push. Optional even with EXPO_PUSH_ENABLED=true:
+# only needed once enhanced push security is on in the Expo project.
+if gcloud secrets describe expo-access-token --project "$PROJECT_ID" >/dev/null 2>&1; then
+  SECRET_MAPPINGS+=("EXPO_ACCESS_TOKEN=expo-access-token:latest")
+  echo "==> expo-access-token found; Expo push requests are authenticated."
+fi
+
 SECRET_FLAGS=()
 if [ ${#SECRET_MAPPINGS[@]} -gt 0 ]; then
   joined=$(IFS=,; echo "${SECRET_MAPPINGS[*]}")
@@ -405,7 +412,7 @@ done
 # The rule this file states for the Vertex levers applies to every one of them: both
 # supported paths carry a flag, or neither should.
 LOCAL_TAB_COMPLETE="${LOCAL_TAB_COMPLETE:-true}"
-for FLAG_VAR in EDITOR_ASSIST MCP_AUTHORIZATION_SERVERS MCP_UI CODE_SURFACE TAB_COMPLETE LOCAL_TAB_COMPLETE SITE_ASSISTANT SITE_ASSISTANT_MODEL CLI_SURFACE CREATOR_PERFORMANCE_MCP APP_CSP_REPORT_ONLY TELEMETRY_BACKEND; do
+for FLAG_VAR in EDITOR_ASSIST MCP_AUTHORIZATION_SERVERS MCP_UI CODE_SURFACE TAB_COMPLETE LOCAL_TAB_COMPLETE SITE_ASSISTANT SITE_ASSISTANT_MODEL CLI_SURFACE CREATOR_PERFORMANCE_MCP APP_CSP_REPORT_ONLY TELEMETRY_BACKEND EXPO_PUSH_ENABLED; do
   eval "FLAG_VAL=\${${FLAG_VAR}:-}"
   if [ -n "${FLAG_VAL}" ]; then
     ENV_VARS="${ENV_VARS}|${FLAG_VAR}=${FLAG_VAL}"

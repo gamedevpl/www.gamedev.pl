@@ -39,6 +39,7 @@
     "DREAM_TIMEOUT_MS",
     "EDITORKIT_V2",
     "EDITOR_ASSIST",
+    "EXPO_PUSH_ENABLED",
     "GAME_TRASH_WORKFLOW",
     "GAMES_REPO",
     "GAMES_SNAPSHOT_BUCKET",
@@ -136,6 +137,7 @@
     "ZONE_HOST_URL"
   ],
   "secrets": {
+    "EXPO_ACCESS_TOKEN": "expo-access-token",
     "GEMINI_API_KEY": "gemini-api-key",
     "GITHUB_TOKEN": "github-token",
     "MANAGED_AGENT_API_KEY": "anthropic-api-key",

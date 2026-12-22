@@ -230,6 +230,7 @@ jobs:
           DIGEST_SWEEP_AUDIENCE: ${{ vars.DIGEST_SWEEP_AUDIENCE }}
           DISPATCH_REAPER_AUDIENCE: ${{ vars.DISPATCH_REAPER_AUDIENCE }}
           EDITORKIT_V2: ${{ vars.EDITORKIT_V2 }}
+          EXPO_PUSH_ENABLED: ${{ vars.EXPO_PUSH_ENABLED }}
           DREAMS_ENABLED: ${{ vars.DREAMS_ENABLED }}
           PUBLIC_KIT_DOWNLOAD: ${{ vars.PUBLIC_KIT_DOWNLOAD }}
           AGENT_PROPOSALS_ENABLED: ${{ vars.AGENT_PROPOSALS_ENABLED }}
@@ -380,6 +381,12 @@ jobs:
           # "degrade for availability" posture as the mailer.
           if gcloud secrets describe vapid-private-key --project "$PROJECT_ID" >/dev/null 2>&1; then
             SECRET_MAPPINGS+=("VAPID_PRIVATE_KEY=vapid-private-key:latest")
+          fi
+
+          # Expo access token for Studio app push (docs/mobile-app.md). Optional even
+          # with EXPO_PUSH_ENABLED=true: only needed once enhanced push security is on.
+          if gcloud secrets describe expo-access-token --project "$PROJECT_ID" >/dev/null 2>&1; then
+            SECRET_MAPPINGS+=("EXPO_ACCESS_TOKEN=expo-access-token:latest")
           fi
 
           SECRET_FLAGS=()
@@ -549,6 +556,13 @@ jobs:
           CREATOR_PERFORMANCE_MCP_VAL="${CREATOR_PERFORMANCE_MCP}"
           if [ -n "$CREATOR_PERFORMANCE_MCP_VAL" ]; then
             ENV_VARS="${ENV_VARS}|CREATOR_PERFORMANCE_MCP=${CREATOR_PERFORMANCE_MCP_VAL}"
+          fi
+
+          # Studio app push through the Expo Push API (docs/mobile-app.md). Unset is
+          # off; set the repository variable to "true" to turn it on.
+          EXPO_PUSH_ENABLED_VAL="${EXPO_PUSH_ENABLED}"
+          if [ -n "$EXPO_PUSH_ENABLED_VAL" ]; then
+            ENV_VARS="${ENV_VARS}|EXPO_PUSH_ENABLED=${EXPO_PUSH_ENABLED_VAL}"
           fi
 
           # MCP Apps views (SEP-1865) on /api/mcp: a ui:// resource registry and _meta.ui
