@@ -32,6 +32,7 @@ describe('generate-app-links', () => {
 
     expect(isPlaceholder).toBe(false);
     expect(appleAppSiteAssociation.applinks.details[0].appID).toBe('ABCDE12345.pl.gamedev.app');
+    expect(appleAppSiteAssociation.webcredentials).toEqual({ apps: ['ABCDE12345.pl.gamedev.app'] });
     expect(assetlinks[0].target.package_name).toBe('pl.gamedev.app');
     expect(assetlinks[0].target.sha256_cert_fingerprints).toEqual(['AA:BB:CC', 'DD:EE:FF']);
   });
