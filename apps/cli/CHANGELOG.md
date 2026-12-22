@@ -7,6 +7,8 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+## 0.75.1 — 2026-12-22
+
 ### Fixed
 
 - The npm page shows the workspace in action, example games and the main commands.
