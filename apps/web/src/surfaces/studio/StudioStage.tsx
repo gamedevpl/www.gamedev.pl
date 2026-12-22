@@ -170,6 +170,8 @@ export function StudioStage({
   // A swap watch can outlive a posture change; crash handling reads it fresh.
   const postureRef = useRef(posture);
   postureRef.current = posture;
+  const stageHiddenRef = useRef(stageHidden);
+  stageHiddenRef.current = stageHidden;
 
   useEffect(() => {
     return () => {
@@ -285,6 +287,7 @@ export function StudioStage({
         lastGoodOriginRef.current = origin;
         lastGoodAtRef.current = origin.at ?? Date.now();
       },
+      hidden: () => stageHiddenRef.current,
     });
     swapWatchRef.current = { stop };
   }
@@ -366,11 +369,12 @@ export function StudioStage({
   useEffect(() => {
     if (posture !== 'watch') return;
     const onVisibility = () => {
+      if (stageHidden) return;
       postGameHostMessage(frameRef.current, { type: document.visibilityState === 'hidden' ? 'pause' : 'resume' });
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [posture]);
+  }, [posture, stageHidden]);
 
   // Play posture: absorbed from StudioPlaytestPanel's theater internals.
   const active = posture === 'play' && Boolean(shownHtml);

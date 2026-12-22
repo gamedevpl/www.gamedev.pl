@@ -29,7 +29,21 @@ export function useStageLifecycleOverlays({
 
   const onFrameLoad = useCallback(() => {
     setFrameLoaded(true);
-  }, []);
+    // A new document starts running; hold it while Manage hides it.
+    if (stageHidden) postGameHostMessage(frameRef.current, { type: 'pause' });
+  }, [stageHidden, frameRef]);
+
+  // Load can beat the message port, so pause on whichever comes last.
+  useEffect(() => {
+    if (!stageHidden) return undefined;
+    const onReady = (event: MessageEvent) => {
+      if (event.data?.type !== 'gdpl-document-ready') return;
+      if (!event.source || event.source !== frameRef.current?.contentWindow) return;
+      postGameHostMessage(frameRef.current, { type: 'pause' });
+    };
+    window.addEventListener('message', onReady);
+    return () => window.removeEventListener('message', onReady);
+  }, [stageHidden, frameRef]);
 
   // Pause the running game when hidden in Manage and resume when returning.
   useEffect(() => {
