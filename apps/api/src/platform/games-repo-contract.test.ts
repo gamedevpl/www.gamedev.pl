@@ -251,6 +251,7 @@ describe('games-repo source extractors', () => {
     const source = `const GAME_KIT_VERTICALS = Object.freeze({
       settings: 'shared/modules/settings/index.ts',
       gfx3d: 'shared/modules/gfx3d/index.ts',
+      gfx: 'shared/modules/gfx.ts',
       vehicles: 'shared/verticals/vehicles/index.ts',
       urban: 'shared/verticals/urban/index.ts',
       racing: 'shared/verticals/racing/index.ts',
@@ -267,12 +268,13 @@ describe('games-repo source extractors', () => {
     );
   });
 
-  it('resolves every vertical to a games-repo path, never to shared/modules root', () => {
+  it('resolves every vertical to a games-repo path, only gfx in shared/modules root', () => {
     // The regression behind the failed nightly bake: `vehicles` was a name both sides
     // knew, but only the games repo knew it had moved out of shared/modules.
     for (const [name, entry] of Object.entries(GAME_KIT_VERTICAL_ENTRIES)) {
       expect(GAME_KIT_MODULES).toContain(name);
-      expect(entry).toMatch(/^shared\/(verticals|modules)\/[a-z0-9-]+\/index\.ts$/);
+      if (name === 'gfx') expect(entry).toBe('shared/modules/gfx.ts');
+      else expect(entry).toMatch(/^shared\/(verticals|modules)\/[a-z0-9-]+\/index\.ts$/);
     }
   });
 
