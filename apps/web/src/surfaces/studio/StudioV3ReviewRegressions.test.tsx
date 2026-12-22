@@ -250,7 +250,7 @@ describe('PR 2291 shell & flag regressions (items 2, 4, 10, 11, 12, 16)', () => 
             shelfGames: [g1, g2],
             studioStatus: buildStatus,
             onNavigate,
-            isCompact: true,
+            isCompact: false,
             stageHasHtml: false,
             stageRawHtml: null,
             stageNode: createElement(StudioStageCard, { status: buildStatus }),
@@ -273,6 +273,30 @@ describe('PR 2291 shell & flag regressions (items 2, 4, 10, 11, 12, 16)', () => 
     });
     expect(onNavigate).toHaveBeenCalledWith('/');
 
+    await act(async () => {
+      root.render(
+        createElement(
+          StudioV3Shell,
+          shellProps({
+            game: g1,
+            shelfGames: [g1, g2],
+            studioStatus: buildStatus,
+            onNavigate,
+            isCompact: true,
+            stageHasHtml: false,
+            stageRawHtml: null,
+            stageNode: createElement(StudioStageCard, { status: buildStatus }),
+            renderShelfSidebar: (_onSelect, onNewGame) =>
+              createElement(
+                'button',
+                { type: 'button', 'data-testid': 'studio-v3-new-game', onClick: onNewGame },
+                'Nowa gra',
+              ),
+          }),
+        ),
+      );
+      await flush();
+    });
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]')?.click();
     });

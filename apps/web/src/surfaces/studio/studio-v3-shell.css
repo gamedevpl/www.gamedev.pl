@@ -384,3 +384,19 @@
 .studio-v3-edit-body[data-edit-subtab='params'] .editor-body:has(.editor-side-group) .editor-board-col {
   display: none;
 }
+
+.studio-v3-pinned-inboxes:empty {
+  display: none;
+}
+
+.studio-v3-shell > .studio-abandon-notice {
+  margin: 0.5rem 0.85rem 0;
+  flex: none;
+}
+
+.studio-v3-empty-main {
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  overflow-y: auto;
+}

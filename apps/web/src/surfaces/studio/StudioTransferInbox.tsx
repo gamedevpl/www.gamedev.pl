@@ -24,11 +24,13 @@ export function StudioTransferInbox({
   onAccepted,
   visible = true,
   onOffersPresent,
+  onPendingCountChange,
 }: {
   onAccepted?: (slug: string) => void;
   // False while the shelf is collapsed or off-canvas.
   visible?: boolean;
   onOffersPresent?: () => void;
+  onPendingCountChange?: (count: number) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const [incoming, setIncoming] = useState<TransferSummary[]>([]);
@@ -74,6 +76,9 @@ export function StudioTransferInbox({
   const pending = incoming.filter((invite) => invite.status === 'pending');
   // An unseen invitation is what the notification exists to fix.
   const offered = pending.length > 0;
+  useEffect(() => {
+    onPendingCountChange?.(pending.length);
+  }, [pending.length, onPendingCountChange]);
   // Decided once, on arrival; a later collapse is the reader's.
   const announced = useRef(false);
   useEffect(() => {

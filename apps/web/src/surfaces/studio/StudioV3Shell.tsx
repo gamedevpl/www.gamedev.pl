@@ -1,24 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CatalogOrientation, StudioMode } from '@gamedevpl/contract';
-import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
-import { GameTheater } from '../../GameTheater.js';
-import type { GameHealth } from '../../healthApi.js';
-import type { StudioScorecard } from '../../studioApi.js';
-import type { StudioShelfGame } from '../../studioShelf.js';
-import { sealPreview, type SubmissionStatus } from '../../submissionApi.js';
+import type { StudioMode } from '@gamedevpl/contract';
+import { PixelIcon } from '../../PixelIcon.js';
+import { sealPreview } from '../../submissionApi.js';
 import { recordStudioModeOpened, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import type { StudioTab } from '../../core/router.js';
-import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
-import { StudioSubmitConfirmDialog } from './StudioSubmitConfirmDialog.js';
 import { StudioV3BuildBanner } from './StudioV3BuildBanner.js';
 import { StudioV3EditPane } from './StudioV3EditPane.js';
 import { StudioV3Header } from './StudioV3Header.js';
 import { StudioV3MobileDrawer } from './StudioV3MobileDrawer.js';
-import { StudioV3SaveGuardDialog, type SaveGuardState } from './StudioV3SaveGuardDialog.js';
+import type { SaveGuardState } from './StudioV3SaveGuardDialog.js';
+import { StudioV3ShellDialogs } from './StudioV3ShellDialogs.js';
+import type { StudioV3ShellProps } from './studioV3ShellTypes.js';
 import type { StudioEditSubTab, StudioV3EditHandle } from './studioV3EditHandle.js';
 import './studio-v3-shell.css';
 import './studio-v3-mobile.css';
@@ -73,57 +69,27 @@ export function StudioV3Shell({
   onActionsMenuCancelled,
   onPrefillChat,
   mediaToken,
-}: {
-  game: StudioShelfGame;
-  shelfGames: readonly StudioShelfGame[];
-  studioStatus: SubmissionStatus | null;
-  userHandle?: string | null;
-  tab: StudioTab;
-  openTab: (next: StudioTab) => void;
-  onSelectGame: (token: string) => void;
-  onNavigate: (path: string) => void;
-  onPlay: (slug: string) => void;
-  isCompact: boolean;
-  stageHasHtml: boolean;
-  stageRawHtml: string | null;
-  stageOrientation?: CatalogOrientation;
-  stageNode: ReactNode;
-  threadNode: ReactNode;
-  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void) => ReactNode;
-  inviteInboxesNode: ReactNode;
-  hasPendingInboxes: boolean;
-  shareSlot: ReactNode;
-  health: GameHealth | null;
-  days: number;
-  healthDays: string[] | null;
-  truncated: boolean;
-  scorecard: StudioScorecard | null;
-  onDaysChange: (days: number) => void;
-  onOpenPlaytest: () => void;
-  onSelectPreviewVersion: (version: string | null) => void;
-  activePreviewVersion: string | null;
-  playingVersion: string | null;
-  onReverted: (result: { version: string; token?: string; roundOpened?: number }) => void;
-  onSwitchToPlatform: () => Promise<void>;
-  onDraftSharedChange: (shared: boolean) => void;
-  onUnpublished: () => void;
-  onRemoved: (token: string) => void | Promise<void>;
-  onLeftGame: () => void;
-  editorPushRef: MutableRefObject<EditorContentPush | null>;
-  editorController: EditorControllerState | null;
-  pendingCodeActions: { mode: CodeActionsMode; nonce: number } | null;
-  onPendingCodeActionsConsumed: () => void;
-  onPreviewReady: (html: string) => void;
-  onActionsMenuCancelled: () => void;
-  onPrefillChat: (text: string) => void;
-  mediaToken: string;
-}) {
+  abandonNotice,
+  onDismissAbandonNotice,
+  manageTab: controlledManageTab,
+  onManageTabChange,
+  theaterOpen: controlledTheaterOpen,
+  onTheaterOpenChange,
+  drawerOpen: controlledDrawerOpen,
+  onDrawerOpenChange,
+}: StudioV3ShellProps) {
   const { t, i18n } = useTranslation();
   const mode = modeForStudioTab(tab);
   const [editSubTab, setEditSubTab] = useState<StudioEditSubTab>(tab === 'code' ? 'code' : 'params');
-  const [manageTab, setManageTab] = useState<StudioManageTab>('overview');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [theaterOpen, setTheaterOpen] = useState(false);
+  const [localManageTab, setLocalManageTab] = useState<StudioManageTab>('overview');
+  const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
+  const [localTheaterOpen, setLocalTheaterOpen] = useState(false);
+  const manageTab = controlledManageTab ?? localManageTab;
+  const setManageTab = onManageTabChange ?? setLocalManageTab;
+  const drawerOpen = controlledDrawerOpen ?? localDrawerOpen;
+  const setDrawerOpen = onDrawerOpenChange ?? setLocalDrawerOpen;
+  const theaterOpen = controlledTheaterOpen ?? localTheaterOpen;
+  const setTheaterOpen = onTheaterOpenChange ?? setLocalTheaterOpen;
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -246,7 +212,7 @@ export function StudioV3Shell({
         onSelectGame(token);
       });
     },
-    [game.token, guardAndRun, onSelectGame],
+    [game.token, guardAndRun, onSelectGame, setDrawerOpen],
   );
   const shelfSidebarNode = renderShelfSidebar(guardedSelectGame, () => {
     setDrawerOpen(false);
@@ -285,14 +251,36 @@ export function StudioV3Shell({
         onNavigate={guardedNavigate}
       />
 
-      {!showProjectRail && hasPendingInboxes ? (
+      {abandonNotice ? (
+        <aside className="studio-abandon-notice" role="status" aria-live="polite">
+          <PixelIcon name="trash" size={16} className="studio-abandon-notice__icon" />
+          <p className="studio-abandon-notice__text">
+            {t('studioPanel.overview.abandonNotice', { title: abandonNotice })}
+          </p>
+          <button
+            type="button"
+            className="studio-abandon-notice__close"
+            onClick={onDismissAbandonNotice}
+            aria-label={t('studioPanel.overview.abandonNoticeDismiss')}
+            title={t('studioPanel.overview.abandonNoticeDismiss')}
+          >
+            <PixelIcon name="close" size={12} />
+          </button>
+        </aside>
+      ) : null}
+
+      {!isCompact && !showProjectRail && hasPendingInboxes ? (
         <div className="studio-v3-pinned-inboxes" data-testid="studio-v3-pinned-inboxes">
           {inviteInboxesNode}
         </div>
       ) : null}
 
+      {(!isCompact && !showProjectRail && !hasPendingInboxes) || (isCompact && !drawerOpen) ? (
+        <div hidden>{inviteInboxesNode}</div>
+      ) : null}
+
       <div className="studio-v3-workspace">
-        {showProjectRail ? (
+        {!isCompact && showProjectRail ? (
           <aside className="studio-v3-project-rail" data-testid="studio-v3-project-rail">
             {inviteInboxesNode}
             {shelfSidebarNode}
@@ -420,21 +408,18 @@ export function StudioV3Shell({
         onClose={() => setDrawerOpen(false)}
         onNavigateHome={() => guardedNavigate('/')}
         shelfContent={shelfSidebarNode}
-        inviteInboxes={inviteInboxesNode}
+        inviteInboxes={isCompact && drawerOpen ? inviteInboxesNode : null}
       />
 
-      <StudioSubmitConfirmDialog
-        isOpen={submitConfirmOpen}
-        target={snapshot.submitTarget}
-        tag={snapshot.draftTag}
-        busy={submitBusy}
-        error={submitError}
-        onConfirm={() => void handleConfirmSubmit()}
-        onClose={() => setSubmitConfirmOpen(false)}
-      />
-
-      <StudioV3SaveGuardDialog
-        state={saveGuard}
+      <StudioV3ShellDialogs
+        title={game.title}
+        snapshot={snapshot}
+        submitConfirmOpen={submitConfirmOpen}
+        submitBusy={submitBusy}
+        submitError={submitError}
+        onConfirmSubmit={() => void handleConfirmSubmit()}
+        onCloseSubmit={() => setSubmitConfirmOpen(false)}
+        saveGuard={saveGuard}
         onStay={() => {
           pendingActionRef.current = null;
           setSaveGuard(null);
@@ -477,21 +462,12 @@ export function StudioV3Shell({
             action?.();
           });
         }}
+        theaterOpen={theaterOpen}
+        publicPlaySlug={publicPlaySlug}
+        stageRawHtml={stageRawHtml}
+        stageOrientation={stageOrientation}
+        onCloseTheater={() => setTheaterOpen(false)}
       />
-
-      {theaterOpen && (publicPlaySlug || stageRawHtml) ? (
-        <GameTheater
-          title={game.title}
-          badge={
-            publicPlaySlug
-              ? { icon: 'gamepad', label: t('catalog.playingBadge', { defaultValue: 'Playing' }) }
-              : { icon: 'wrench', label: t('statusView.draftBadge') }
-          }
-          source={publicPlaySlug ? { slug: publicPlaySlug } : { html: stageRawHtml! }}
-          orientation={stageOrientation}
-          onExit={() => setTheaterOpen(false)}
-        />
-      ) : null}
     </div>
   );
 }

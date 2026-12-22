@@ -21,10 +21,12 @@ export function StudioEditorInviteInbox({
   onAccepted,
   visible = true,
   onOffersPresent,
+  onPendingCountChange,
 }: {
   onAccepted?: (slug: string) => void;
   visible?: boolean;
   onOffersPresent?: () => void;
+  onPendingCountChange?: (count: number) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const [incoming, setIncoming] = useState<EditorInviteSummary[]>([]);
@@ -65,6 +67,9 @@ export function StudioEditorInviteInbox({
 
   const pending = incoming.filter((invite) => invite.status === 'pending');
   const offered = pending.length > 0;
+  useEffect(() => {
+    onPendingCountChange?.(pending.length);
+  }, [pending.length, onPendingCountChange]);
   const announced = useRef(false);
   useEffect(() => {
     if (!offered || announced.current) return;

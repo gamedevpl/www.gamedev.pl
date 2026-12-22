@@ -103,7 +103,10 @@ export function CreatorStudioView({
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const studioV3 = isStudioV3Enabled(user);
-  const [hasPendingInboxes, setHasPendingInboxes] = useState(false);
+  const [editorInviteCount, setEditorInviteCount] = useState(0);
+  const [transferOfferCount, setTransferOfferCount] = useState(0);
+  const [v3DrawerOpen, setV3DrawerOpen] = useState(false);
+  const hasPendingInboxes = editorInviteCount + transferOfferCount > 0;
   const [authOpen, setAuthOpen] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const [shelfQuery, setShelfQuery] = useState('');
@@ -245,13 +248,7 @@ export function CreatorStudioView({
     };
   }, [user, days, t, applyShelfPage, setGames]);
 
-  // Keyed on `user` alone, deliberately: a scorecard is the nightly roll-up's fixed window
-  // and does not move when the creator switches 7/14/30d. Fetching it in the effect above
-  // re-read every one of their games on each toggle, for a response that could not change.
-  //
-  // Tolerated separately too — a creator should still get their shelf and play health if
-  // this fails, and an empty list renders as "not measured yet", which is what a failure
-  // means to them anyway.
+  // Keyed on user alone; scorecard window is fixed and tolerated separately.
   useEffect(() => {
     if (!user) {
       setScorecards([]);
@@ -376,10 +373,8 @@ export function CreatorStudioView({
   // Long shelf auto-compacts; short shelf compacts only if manually collapsed.
   const compactShelf = Boolean(activeGame) && (showShelfTools || shelfCollapsedByUser);
   const shelfSummaryCount = shelfTruncated ? totalGames : shelfGames.length;
-  // A waiting invitation opens the shelf once: the notification's link lands here.
   const offerOpenedShelf = useRef(false);
   const openShelfForOffer = useCallback(() => {
-    setHasPendingInboxes(true);
     if (offerOpenedShelf.current) return;
     offerOpenedShelf.current = true;
     setShelfOpen(true);
@@ -394,15 +389,7 @@ export function CreatorStudioView({
   );
   const liveCount = useMemo(() => shelfGames.filter((game) => isStudioGameShelfLive(game)).length, [shelfGames]);
 
-  // Keep the visible tab aligned with the selected game, and the URL on the game's
-  // current address. Only writes an address when the route already carried one (a deep
-  // link, or an earlier explicit pick via selectGame/openTab); bare `/studio` keeps
-  // shelf selection local so a screenshot or history entry doesn't name a game the
-  // creator never asked to put there.
-  //
-  // This is also where an old `/studio/<token>` link upgrades itself: the address it
-  // rewrites to is the slug, so following a link out of a months-old notification email
-  // leaves a readable URL behind and takes the capability token out of history.
+  // Keep the visible tab aligned with the selected game and canonical URL.
   useEffect(() => {
     if (!selected) return;
     // History navigation must resolve selection before canonicalizing its URL.
@@ -615,18 +602,25 @@ export function CreatorStudioView({
     }
   };
 
-  const inboxVisible = shelfOpen || !(compactShelf || (Boolean(activeGame) && shelfIsDrawer));
+  const v3InboxVisible =
+    shelfGames.length === 0 ||
+    (shelfIsDrawer ? v3DrawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
+  const inboxVisible = studioV3
+    ? v3InboxVisible
+    : shelfOpen || !(compactShelf || (Boolean(activeGame) && shelfIsDrawer));
 
   const inviteInboxes = (
     <>
       <StudioEditorInviteInbox
         visible={inboxVisible}
         onOffersPresent={openShelfForOffer}
+        onPendingCountChange={setEditorInviteCount}
         onAccepted={(slug) => void onInviteAccepted(slug)}
       />
       <StudioTransferInbox
         visible={inboxVisible}
         onOffersPresent={openShelfForOffer}
+        onPendingCountChange={setTransferOfferCount}
         onAccepted={(slug) => void onInviteAccepted(slug)}
       />
     </>
@@ -650,81 +644,85 @@ export function CreatorStudioView({
 
   const theaterSlug = stageSource.origin.kind === 'delivered' ? activeGame?.slug : undefined;
 
-  if (studioV3 && !shelfPending && !shelfError && activeGame) {
-    return (
-      <StudioV3Container
-        props={{
-          activeGame,
-          games,
-          shelfGames,
-          visibleGames,
-          shelfListEmptyLabel,
-          studioStatus,
-          userHandle: user.handle,
-          selected,
-          selectedRef,
-          setSelected,
-          setGames,
-          applyShelfPage,
-          setAbandonNotice,
-          tab,
-          openTab,
-          selectGame,
-          onNavigate,
-          onPlay,
-          onRetryConcept,
-          shelfIsDrawer,
-          stageSource,
-          stageStatus,
-          playtestGame,
-          playtestPublished,
-          posture,
-          setPosture,
-          setStageStatus,
-          setChatDraft,
-          chatDraft,
-          setNewerStageWaiting,
-          newerStageWaiting,
-          setHandoffToken,
-          handoffToken,
-          editorPushRef,
-          editorController,
-          setEditorController,
-          notePlayChromeActivity,
-          setShownStageVersion,
-          threadToken,
-          canShare,
-          shareMenuOpen,
-          setShareMenuOpen,
-          shareContainerRef,
-          shareTitle,
-          shareIsLive,
-          shelfSearchId,
-          shelfSearchRef,
-          shelfQuery,
-          setShelfQuery,
-          shelfFilter,
-          setShelfFilter,
-          buildingCount,
-          liveCount,
-          shelfSummaryCount,
-          inviteInboxes,
-          hasPendingInboxes,
-          selectedHealth,
-          days,
-          setDays,
-          healthDays,
-          truncated,
-          selectedScorecard,
-          activePreviewVersion,
-          setActivePreviewVersion,
-          playingVersion,
-          pendingCodeActions,
-          setPendingCodeActions,
-          handleCodeActionsMenuCancelled,
-        }}
-      />
-    );
+  if (studioV3) {
+    const v3Props = {
+      activeGame,
+      shelfPending,
+      shelfError,
+      missingGame,
+      shelfPages,
+      games,
+      shelfGames,
+      visibleGames,
+      shelfListEmptyLabel,
+      studioStatus,
+      userHandle: user.handle,
+      selected,
+      selectedRef,
+      setSelected,
+      setGames,
+      applyShelfPage,
+      abandonNotice,
+      setAbandonNotice,
+      v3DrawerOpen,
+      setV3DrawerOpen,
+      tab,
+      openTab,
+      selectGame,
+      onNavigate,
+      onPlay,
+      onRetryConcept,
+      shelfIsDrawer,
+      stageSource,
+      stageStatus,
+      playtestGame,
+      playtestPublished,
+      posture,
+      setPosture,
+      setStageStatus,
+      setChatDraft,
+      chatDraft,
+      setNewerStageWaiting,
+      newerStageWaiting,
+      setHandoffToken,
+      handoffToken,
+      editorPushRef,
+      editorController,
+      setEditorController,
+      notePlayChromeActivity,
+      setShownStageVersion,
+      threadToken,
+      canShare,
+      shareMenuOpen,
+      setShareMenuOpen,
+      shareContainerRef,
+      shareTitle,
+      shareIsLive,
+      shelfSearchId,
+      shelfSearchRef,
+      shelfQuery,
+      setShelfQuery,
+      shelfFilter,
+      setShelfFilter,
+      buildingCount,
+      liveCount,
+      shelfSummaryCount,
+      inviteInboxes,
+      hasPendingInboxes,
+      selectedHealth,
+      days,
+      setDays,
+      healthDays,
+      truncated,
+      selectedScorecard,
+      activePreviewVersion,
+      setActivePreviewVersion,
+      playingVersion,
+      pendingCodeActions,
+      setPendingCodeActions,
+      handleCodeActionsMenuCancelled,
+    };
+    return <StudioV3Container props={v3Props} />;
   }
 
   return (

@@ -1,4 +1,4 @@
-import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
@@ -10,18 +10,32 @@ import type { StudioShelfFilter, StudioShelfGame } from '../../studioShelf.js';
 import { handoffToPlatform, type SubmissionStatus } from '../../submissionApi.js';
 import type { UseStageSourceResult } from '../../useStageSource.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
-import { StudioHeadShareButton } from './StudioHeadShareButton.js';
 import type { ComposerDraft } from './FeedbackPanel.js';
+import { StudioHeadShareButton } from './StudioHeadShareButton.js';
+import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
+import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
 import { StudioStageCard } from './StudioStageCard.js';
+import { StudioV3EmptyShell } from './StudioV3EmptyShell.js';
 import { StudioV3Shell } from './StudioV3Shell.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
 import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
 
+export type StudioV3ShelfPaging = {
+  hasMore: boolean;
+  pending: boolean;
+  failed: boolean;
+  loadMore: () => void;
+};
+
 export type StudioV3ContainerProps = {
-  activeGame: StudioShelfGame;
+  activeGame: StudioShelfGame | null;
+  shelfPending: boolean;
+  shelfError: string | null;
+  missingGame: boolean;
+  shelfPages: StudioV3ShelfPaging;
   games: readonly StudioGame[];
   shelfGames: StudioShelfGame[];
   visibleGames: StudioShelfGame[];
@@ -33,7 +47,10 @@ export type StudioV3ContainerProps = {
   setSelected: Dispatch<SetStateAction<string | null>>;
   setGames: Dispatch<SetStateAction<StudioGame[]>>;
   applyShelfPage: Parameters<typeof createStudioRemovalHandlers>[0]['applyShelfPage'];
+  abandonNotice: string | null;
   setAbandonNotice: (title: string | null) => void;
+  v3DrawerOpen: boolean;
+  setV3DrawerOpen: Dispatch<SetStateAction<boolean>>;
   tab: StudioTab;
   openTab: (next: StudioTab) => void;
   selectGame: (token: string) => void;
@@ -94,6 +111,10 @@ export type StudioV3ContainerProps = {
 export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps }) {
   const {
     activeGame,
+    shelfPending,
+    shelfError,
+    missingGame,
+    shelfPages,
     games,
     shelfGames,
     visibleGames,
@@ -105,7 +126,10 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     setSelected,
     setGames,
     applyShelfPage,
+    abandonNotice,
     setAbandonNotice,
+    v3DrawerOpen,
+    setV3DrawerOpen,
     tab,
     openTab,
     selectGame,
@@ -163,6 +187,87 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     handleCodeActionsMenuCancelled,
   } = p;
   const { t, i18n } = useTranslation();
+  const [manageTab, setManageTab] = useState<StudioManageTab>('overview');
+  const [theaterOpen, setTheaterOpen] = useState(false);
+
+  useEffect(() => {
+    setTheaterOpen(false);
+    setManageTab('overview');
+  }, [activeGame?.token]);
+
+  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void) => (
+    <>
+      <button type="button" className="studio-shelf-new" data-testid="studio-v3-new-game" onClick={onNewGame}>
+        <PixelIcon name="sparkle" size={12} />{' '}
+        <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
+      </button>
+      <StudioShelfControls
+        searchInputId={shelfSearchId}
+        searchRef={shelfSearchRef}
+        query={shelfQuery}
+        filter={shelfFilter}
+        showTools={shelfGames.length > 1}
+        buildingCount={buildingCount}
+        liveCount={liveCount}
+        totalCount={shelfSummaryCount}
+        partial={shelfGames.length < shelfSummaryCount}
+        onQueryChange={setShelfQuery}
+        onFilterChange={setShelfFilter}
+      />
+      {shelfPages.hasMore ? (
+        <div className="studio-shelf-truncated" data-testid="studio-shelf-load-more">
+          {shelfPages.pending ? (
+            <p role="status">{t('studioPanel.shelf.loadingMore')}</p>
+          ) : (
+            <>
+              {shelfPages.failed ? <p role="alert">{t('studioPanel.shelf.loadMoreError')}</p> : null}
+              <button type="button" className="studio-shelf-filter" onClick={shelfPages.loadMore}>
+                {t('studioPanel.shelf.loadMore')}
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
+      <StudioShelfList
+        games={visibleGames}
+        allGames={shelfGames}
+        selected={selected}
+        locale={i18n.language}
+        emptyLabel={shelfListEmptyLabel}
+        onSelect={onSelect}
+      />
+    </>
+  );
+
+  if (shelfPending || shelfError || !activeGame) {
+    return (
+      <StudioV3EmptyShell
+        shelfPending={shelfPending}
+        shelfError={shelfError}
+        missingGame={missingGame}
+        hasGames={shelfGames.length > 0}
+        isCompact={shelfIsDrawer}
+        drawerOpen={v3DrawerOpen}
+        onDrawerOpenChange={setV3DrawerOpen}
+        hasPendingInboxes={hasPendingInboxes}
+        abandonNotice={abandonNotice}
+        onDismissAbandonNotice={() => setAbandonNotice(null)}
+        shelfSidebarNode={renderShelfSidebar(
+          (token) => {
+            setV3DrawerOpen(false);
+            selectGame(token);
+          },
+          () => {
+            setV3DrawerOpen(false);
+            onNavigate('/');
+          },
+        )}
+        inviteInboxesNode={inviteInboxes}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
   const { onRemoved, onLeftGame } = createStudioRemovalHandlers({
     activeGame,
     games,
@@ -207,8 +312,9 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         source={stageSource}
         posture={posture}
         onPostureChange={setPosture}
-        covered={false}
-        telemetryEnabled
+        covered={theaterOpen}
+        editing={tab === 'edit' || tab === 'code'}
+        telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
         onFixIt={(message) => {
           setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
@@ -226,6 +332,16 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         onShownVersionChange={setShownStageVersion}
       />
       {showAssemblingCard ? <StudioStageCard status={studioStatus} /> : null}
+      {tab === 'thread' && posture === 'watch' && !theaterOpen ? (
+        <StudioShotToasts
+          token={threadToken ?? activeGame.token}
+          placement="near-play"
+          onOpenMedia={() => {
+            setManageTab('versions');
+            openTab('details');
+          }}
+        />
+      ) : null}
     </>
   );
 
@@ -239,7 +355,10 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
       justHandedOff={handoffToken != null}
       onImproved={(newToken) => setHandoffToken(newToken)}
       onPlaytest={() => setPosture('play')}
-      onOpenConnect={() => openTab('details')}
+      onOpenConnect={() => {
+        setManageTab('cli');
+        openTab('details');
+      }}
       onRetry={
         onRetryConcept
           ? (concept) => {
@@ -269,35 +388,7 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         stageOrientation={stageSource.orientation}
         stageNode={stageNode}
         threadNode={threadNode}
-        renderShelfSidebar={(onSelect, onNewGame) => (
-          <>
-            <button type="button" className="studio-shelf-new" data-testid="studio-v3-new-game" onClick={onNewGame}>
-              <PixelIcon name="sparkle" size={12} />{' '}
-              <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
-            </button>
-            <StudioShelfControls
-              searchInputId={shelfSearchId}
-              searchRef={shelfSearchRef}
-              query={shelfQuery}
-              filter={shelfFilter}
-              showTools={shelfGames.length > 1}
-              buildingCount={buildingCount}
-              liveCount={liveCount}
-              totalCount={shelfSummaryCount}
-              partial={shelfGames.length < shelfSummaryCount}
-              onQueryChange={setShelfQuery}
-              onFilterChange={setShelfFilter}
-            />
-            <StudioShelfList
-              games={visibleGames}
-              allGames={shelfGames}
-              selected={selected}
-              locale={i18n.language}
-              emptyLabel={shelfListEmptyLabel}
-              onSelect={onSelect}
-            />
-          </>
-        )}
+        renderShelfSidebar={renderShelfSidebar}
         inviteInboxesNode={inviteInboxes}
         hasPendingInboxes={hasPendingInboxes}
         shareSlot={shareSlot}
@@ -344,6 +435,14 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         onActionsMenuCancelled={handleCodeActionsMenuCancelled}
         onPrefillChat={(text) => setChatDraft({ text, seq: Date.now() })}
         mediaToken={threadToken ?? activeGame.token}
+        abandonNotice={abandonNotice}
+        onDismissAbandonNotice={() => setAbandonNotice(null)}
+        manageTab={manageTab}
+        onManageTabChange={setManageTab}
+        theaterOpen={theaterOpen}
+        onTheaterOpenChange={setTheaterOpen}
+        drawerOpen={v3DrawerOpen}
+        onDrawerOpenChange={setV3DrawerOpen}
       />
     </StudioJournalCreatorProvider>
   );
