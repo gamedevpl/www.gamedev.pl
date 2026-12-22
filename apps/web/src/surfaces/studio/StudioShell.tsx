@@ -271,7 +271,7 @@ export function StudioShell({
 
   const workspaceStyle: CSSProperties | undefined =
     !isCompact && !stageMaximized && split.currentWidth !== null && split.isCustomWidth
-      ? ({ '--studio-right-width': `min(${split.currentWidth}px, calc(100% - 330px))` } as CSSProperties)
+      ? ({ '--studio-right-width': `${split.currentWidth}px` } as CSSProperties)
       : undefined;
 
   const showSplitter = !isCompact && !stageMaximized && mode !== 'manage';

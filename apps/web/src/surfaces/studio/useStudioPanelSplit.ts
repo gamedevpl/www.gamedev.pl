@@ -11,8 +11,24 @@ const DEFAULTS: Record<StudioSplitBucket, number> = {
 };
 
 const MIN_RIGHT_PX = 280;
-const MIN_STAGE_PX = 320;
+const SPLITTER_PX = 8;
 const STEP_PX = 24;
+
+function minStageWidthFor(bucket: StudioSplitBucket): number {
+  return bucket === 'code' ? 340 : 320;
+}
+
+export function clampRightWidthForContainer(
+  candidate: number,
+  bucket: StudioSplitBucket,
+  containerWidth: number,
+): number {
+  const rounded = Math.round(candidate);
+  if (containerWidth <= 0) return Math.max(MIN_RIGHT_PX, rounded);
+  const maxRight = Math.max(0, Math.floor(containerWidth - minStageWidthFor(bucket) - SPLITTER_PX));
+  const minRight = Math.min(MIN_RIGHT_PX, maxRight);
+  return Math.min(maxRight, Math.max(minRight, rounded));
+}
 
 function storageKey(bucket: StudioSplitBucket): string {
   return `gdpl:studio-split:${bucket}`;
@@ -78,21 +94,40 @@ export function useStudioPanelSplit({
     params: readStoredWidth('params'),
     code: readStoredWidth('code'),
   }));
+  const [containerWidth, setContainerWidth] = useState(0);
   const [dragging, setDragging] = useState(false);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const nextWidth = Math.round(el.getBoundingClientRect().width);
+      setContainerWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+    };
+    measure();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [containerRef, mode, editSubTab]);
+
   const clampRightWidth = useCallback(
-    (candidate: number, targetBucket: StudioSplitBucket): number => {
-      const containerWidth = containerRef.current?.getBoundingClientRect().width ?? 0;
-      if (containerWidth <= MIN_STAGE_PX + MIN_RIGHT_PX) return DEFAULTS[targetBucket];
-      const maxRight = Math.max(MIN_RIGHT_PX, containerWidth - MIN_STAGE_PX);
-      return Math.min(maxRight, Math.max(MIN_RIGHT_PX, Math.round(candidate)));
+    (candidate: number, targetBucket: StudioSplitBucket, explicitWidth?: number): number => {
+      const liveWidth = explicitWidth ?? (containerRef.current?.getBoundingClientRect().width || containerWidth);
+      return clampRightWidthForContainer(candidate, targetBucket, liveWidth);
     },
-    [containerRef],
+    [containerRef, containerWidth],
   );
 
   const updateBucket = useCallback(
-    (targetBucket: StudioSplitBucket, next: number) => {
-      const clamped = clampRightWidth(next, targetBucket);
+    (targetBucket: StudioSplitBucket, next: number, explicitWidth?: number) => {
+      const clamped = clampRightWidth(next, targetBucket, explicitWidth);
       setWidths((prev) => ({ ...prev, [targetBucket]: clamped }));
       writeStoredWidth(targetBucket, clamped);
     },
@@ -105,17 +140,17 @@ export function useStudioPanelSplit({
       const container = containerRef.current;
       if (!container) return;
       event.preventDefault();
-      const rect = container.getBoundingClientRect();
       setDragging(true);
       const stop = trackPointerDrag(
         (clientX) => {
+          const rect = container.getBoundingClientRect();
           const rightWidth = rect.right - clientX;
           if (rightWidth < COLLAPSE_BELOW_PX) {
             stop();
             onCollapse();
             return;
           }
-          updateBucket(bucket, rightWidth);
+          updateBucket(bucket, rightWidth, rect.width);
         },
         () => setDragging(false),
       );
@@ -123,32 +158,33 @@ export function useStudioPanelSplit({
     [bucket, containerRef, onCollapse, updateBucket],
   );
 
-  const onSplitterKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if (!bucket) return;
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        updateBucket(bucket, widths[bucket] + STEP_PX);
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        updateBucket(bucket, widths[bucket] - STEP_PX);
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        updateBucket(bucket, DEFAULTS[bucket]);
-      }
-    },
-    [bucket, widths, updateBucket],
-  );
+  const currentWidth = bucket ? clampRightWidthForContainer(widths[bucket], bucket, containerWidth) : null;
+  const isCustomWidth = bucket !== null && widths[bucket] !== DEFAULTS[bucket];
 
   const resetCurrentSplit = useCallback(() => {
     if (!bucket) return;
-    updateBucket(bucket, DEFAULTS[bucket]);
-  }, [bucket, updateBucket]);
+    setWidths((prev) => ({ ...prev, [bucket]: DEFAULTS[bucket] }));
+    writeStoredWidth(bucket, DEFAULTS[bucket]);
+  }, [bucket]);
+
+  const onSplitterKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (!bucket || currentWidth === null) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        updateBucket(bucket, currentWidth + STEP_PX);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        updateBucket(bucket, currentWidth - STEP_PX);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        resetCurrentSplit();
+      }
+    },
+    [bucket, currentWidth, resetCurrentSplit, updateBucket],
+  );
 
   useEffect(() => () => document.body.classList.remove('studio-resizing'), []);
-
-  const currentWidth = bucket ? widths[bucket] : null;
-  const isCustomWidth = bucket !== null && widths[bucket] !== DEFAULTS[bucket];
 
   return {
     bucket,

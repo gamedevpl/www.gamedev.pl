@@ -125,7 +125,7 @@
   }
 
   .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
-    grid-template-columns: minmax(0, 1fr) 8px var(--studio-right-width, 340px);
+    grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 340px), max(240px, calc(100% - 328px)));
   }
 }
 

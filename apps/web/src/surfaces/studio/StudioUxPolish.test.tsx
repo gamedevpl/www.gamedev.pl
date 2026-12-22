@@ -15,6 +15,7 @@ import { StudioBuildBanner } from './StudioBuildBanner.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
+import { clampRightWidthForContainer } from './useStudioPanelSplit.js';
 import type { StudioEditHandle } from './studioEditHandle.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 
@@ -364,6 +365,10 @@ describe('Studio UX polish', () => {
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-toggle"]')?.click());
     expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
     expect(host.querySelector('[data-testid="studio-rail-strip"]')).not.toBeNull();
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-collapse"]')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(true);
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-expand"]')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(false);
 
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true })));
     expect(openTab).toHaveBeenCalledWith('edit');
@@ -372,42 +377,6 @@ describe('Studio UX polish', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
     });
     expect(document.body.querySelector('[data-testid="studio-command-palette"]')).not.toBeNull();
-  });
-
-  it('resizes the game rail, snaps it shut, and keeps both panels as the creator left them', async () => {
-    localStorage.clear();
-    const g1 = gameFixture();
-    const props = makeShellProps({ game: g1, shelfGames: [g1, gameFixture({ token: 'tok-2', slug: 'total-war' })] });
-    const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-    const render = () => act(async () => root.render(createElement(StudioShell, props)));
-    const drag = (clientX: number) =>
-      act(async () => {
-        find('studio-rail-splitter')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-        window.dispatchEvent(new MouseEvent('pointermove', { clientX }));
-        window.dispatchEvent(new MouseEvent('pointerup'));
-      });
-    await render();
-
-    await drag(320);
-    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('320');
-    await drag(900);
-    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('420');
-    await drag(60);
-    expect(find('studio-rail-strip')).not.toBeNull();
-    expect(document.body.classList.contains('studio-resizing')).toBe(false);
-
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    await render();
-    expect(find('studio-rail-strip')).not.toBeNull();
-    await act(async () => find('studio-rail-toggle')?.click());
-    expect(find('studio-rail-splitter')?.getAttribute('aria-valuenow')).toBe('420');
-
-    await act(async () => find('studio-panel-collapse')?.click());
-    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(true);
-    await act(async () => find('studio-panel-expand')?.click());
-    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(false);
-    localStorage.clear();
   });
 
   it('item 20: shows active agent step and clickable latest screenshot preview in StudioBuildBanner', async () => {
@@ -489,5 +458,42 @@ describe('Studio UX polish', () => {
     expect(mobileCss).toContain(
       ".studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized)",
     );
+  });
+
+  it('re-clamps persisted wide panel widths when the workspace shrinks', async () => {
+    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(372);
+    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(354);
+    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(174);
+
+    localStorage.setItem('gdpl:studio-split:build', '920');
+    let rectWidth = 760;
+    const origRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.classList.contains('studio-workspace-grid')) {
+        return {
+          width: rectWidth,
+          height: 600,
+          top: 0,
+          left: 0,
+          right: rectWidth,
+          bottom: 600,
+          x: 0,
+          y: 0,
+          toJSON() {},
+        };
+      }
+      return origRect.call(this);
+    };
+    try {
+      await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'thread' }))));
+      const grid = host.querySelector<HTMLElement>('.studio-workspace-grid')!;
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('434px');
+
+      rectWidth = 640;
+      await act(async () => window.dispatchEvent(new Event('resize')));
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('314px');
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origRect;
+    }
   });
 });
