@@ -218,6 +218,9 @@ jobs:
         env:
           ADMIN_UIDS: ${{ vars.ADMIN_UIDS }}
           APP_CSP_REPORT_ONLY: ${{ vars.APP_CSP_REPORT_ONLY }}
+          APNS_ENABLED: ${{ vars.APNS_ENABLED }}
+          APNS_KEY_ID: ${{ vars.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ vars.APNS_TEAM_ID }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
           BETA_ALLOWED_EMAILS: ${{ vars.BETA_ALLOWED_EMAILS }}
           BETA_ALLOWED_UIDS: ${{ vars.BETA_ALLOWED_UIDS }}
@@ -380,6 +383,12 @@ jobs:
           # "degrade for availability" posture as the mailer.
           if gcloud secrets describe vapid-private-key --project "$PROJECT_ID" >/dev/null 2>&1; then
             SECRET_MAPPINGS+=("VAPID_PRIVATE_KEY=vapid-private-key:latest")
+          fi
+
+          # APNs .p8 signing key for Studio app push (docs/mobile-app.md). Push to iOS
+          # stays off without this secret or without APNS_ENABLED=true.
+          if gcloud secrets describe apns-private-key --project "$PROJECT_ID" >/dev/null 2>&1; then
+            SECRET_MAPPINGS+=("APNS_PRIVATE_KEY=apns-private-key:latest")
           fi
 
           SECRET_FLAGS=()
@@ -550,6 +559,15 @@ jobs:
           if [ -n "$CREATOR_PERFORMANCE_MCP_VAL" ]; then
             ENV_VARS="${ENV_VARS}|CREATOR_PERFORMANCE_MCP=${CREATOR_PERFORMANCE_MCP_VAL}"
           fi
+
+          # Studio app push straight to APNs (docs/mobile-app.md). Unset APNS_ENABLED is
+          # off; the key and team ids are not secret, the .p8 key is mapped above.
+          for APNS_VAR in APNS_ENABLED APNS_KEY_ID APNS_TEAM_ID; do
+            APNS_VAL="${!APNS_VAR}"
+            if [ -n "$APNS_VAL" ]; then
+              ENV_VARS="${ENV_VARS}|${APNS_VAR}=${APNS_VAL}"
+            fi
+          done
 
           # MCP Apps views (SEP-1865) on /api/mcp: a ui:// resource registry and _meta.ui
           # for clients that negotiate the io.modelcontextprotocol/ui extension. Threaded

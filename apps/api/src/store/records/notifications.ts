@@ -5,18 +5,15 @@ export type NotificationType =
   | 'submission.building'
   | 'submission.published'
   | 'submission.needs_changes'
-  /**
-   * The engine moved and this creator's *published* game no longer passes the check it
-   * was accepted under (the health re-gate). Deliberately a nudge, not a takedown
-   * notice: the game keeps serving — its baked bundle froze the engine it shipped with —
-   * and the ask is an improvement round, which rebuilds it against the current engine.
-   */
+  // Published game fails the health re-gate; a nudge, not a takedown.
   | 'submission.game_health'
-  /**
-   * Weekly summary of how a creator's published games are doing
-   * (docs/improvement-loop-plan.md IL-2). Unlike the three above it is not tied to one
-   * submission, which is why its id is keyed by week rather than by issue number.
-   */
+  // The agent failed the round outright, not a red gate.
+  | 'submission.failed'
+  // Mid-round moments: green preview, agent question, studio reply.
+  | 'round.draft_ready'
+  | 'round.agent_asking'
+  | 'round.agent_reply'
+  // Weekly summary across games, so its id is keyed by week.
   | 'creator.digest'
   /**
    * A game someone follows published a new version. The one notification the follow
@@ -81,6 +78,8 @@ export type NotificationType =
 export type ProposalNotificationType = Extract<NotificationType, `proposal.${string}`>;
 
 export type ShareNotificationType = Extract<NotificationType, `share.${string}`>;
+
+export type RoundNotificationType = Extract<NotificationType, `round.${string}`>;
 
 /**
  * The types that are about one submission, and so can render "«game title» happened".

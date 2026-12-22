@@ -49,6 +49,24 @@
       "game_health": {
         "title": "Your game could use a refresh",
         "body": "“{{title}}” no longer passes our checks on the latest engine. It still plays — an improvement round would bring it up to date."
+      },
+      "failed": {
+        "title": "Your build stopped",
+        "body": "“{{title}}” stopped before it was done. Send a note to try again."
+      }
+    },
+    "round": {
+      "draft_ready": {
+        "title": "Your draft is ready",
+        "body": "“{{title}}” is playable. Try it and tell the agent what to change."
+      },
+      "agent_asking": {
+        "title": "The agent has a question",
+        "body": "“{{title}}” is waiting for your answer."
+      },
+      "agent_reply": {
+        "title": "New reply in Studio",
+        "body": "“{{title}}” has a new message for you."
       }
     },
     "creator": {

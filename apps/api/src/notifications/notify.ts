@@ -29,6 +29,14 @@ import { invalidateNotificationCache } from './notification-cache.js';
 import type { JobAlert } from './operator-alerts.js';
 import { gameOwnerUid } from '../platform/game-access-resolve.js';
 import { createPusherFromEnv, type Pusher } from './pusher.js';
+import {
+  failedKey,
+  failedRecently,
+  isRoundNotification,
+  notifyRoundEvents,
+  roundPushContent,
+  type RoundSubmission,
+} from './round-push-events.js';
 import type {
   NotificationType,
   OperatorNotificationType,
@@ -51,6 +59,7 @@ const SHORT_TYPE: Record<SubmissionNotificationType, string> = {
   'submission.published': 'published',
   'submission.needs_changes': 'needs-changes',
   'submission.game_health': 'game-health',
+  'submission.failed': 'failed',
 };
 
 // Which derived statuses are worth a notification, and as which event. queued,
@@ -135,7 +144,7 @@ export async function maybeSendEmail(deps: EmitDeps, uid: string, notification: 
   // Operator alerts have their own send (see `emitOperatorAlert`): they carry no
   // unsubscribe and must not be silenced by one. Guarded here rather than left to the
   // call sites so a future caller cannot accidentally route one through creator mail.
-  if (isOperatorNotification(notification.type) || notification.type.startsWith('share.')) return false;
+  if (isOperatorNotification(notification.type) || /^(share|round)\./.test(notification.type)) return false;
   // Injected deps win; otherwise a real mailer only when RESEND_API_KEY is set.
   const mailer = deps.mailer ?? (process.env.RESEND_API_KEY ? createMailerFromEnv() : undefined);
   const unsubscribeSecret = deps.unsubscribeSecret ?? unsubscribeSecretFromEnv();
@@ -213,18 +222,20 @@ export async function maybePush(deps: EmitDeps, uid: string, notification: Store
         ? followedGamePushContent(locale, notification.params.title ?? '')
         : notification.type === 'creator.digest'
           ? digestPushContent(locale, digestEmailParams(notification, '', ''))
-          : isOperatorNotification(notification.type)
-            ? // English regardless of the reader's locale — see the operator copy's comment.
-              operatorPushContent(notification.type, notification.params.title ?? '')
-            : isTransferNotification(notification.type)
-              ? transferPushContent(locale, notification.params.title ?? '')
-              : isProposalNotification(notification.type)
-                ? proposalPushContent(locale, notification.type, notification.params.title ?? '')
-                : submissionPushContent(
-                    locale,
-                    notification.type as SubmissionNotificationType,
-                    notification.params.title ?? '',
-                  );
+          : isRoundNotification(notification.type)
+            ? roundPushContent(locale, notification.type, notification.params.title ?? '')
+            : isOperatorNotification(notification.type)
+              ? // English regardless of the reader's locale — see the operator copy's comment.
+                operatorPushContent(notification.type, notification.params.title ?? '')
+              : isTransferNotification(notification.type)
+                ? transferPushContent(locale, notification.params.title ?? '')
+                : isProposalNotification(notification.type)
+                  ? proposalPushContent(locale, notification.type, notification.params.title ?? '')
+                  : submissionPushContent(
+                      locale,
+                      notification.type as SubmissionNotificationType,
+                      notification.params.title ?? '',
+                    );
     const payload = { title, body, url: absoluteAppUrl(appBaseUrl, notification.link), tag: notification.id };
 
     await Promise.all(
@@ -462,6 +473,8 @@ export interface SubmissionNotificationEvent {
   /** Present for `submission.published`: deep-link straight to the playable game. */
   slug?: string;
   selfBuilt?: boolean;
+  // Appended to the id, so a per-round event fires once per round.
+  idSuffix?: string;
 }
 
 export interface FollowedGameNotificationEvent {
@@ -578,7 +591,7 @@ export async function emitSubmissionNotification(
   deps: EmitDeps,
   event: SubmissionNotificationEvent,
 ): Promise<{ created: boolean }> {
-  const id = `sub-${event.jobId}-${SHORT_TYPE[event.type]}`;
+  const id = `sub-${event.jobId}-${SHORT_TYPE[event.type]}${event.idSuffix ? `-${event.idSuffix}` : ''}`;
   const now = deps.now ? new Date(deps.now()).toISOString() : new Date().toISOString();
 
   // Published games deep-link to play; the health nudge to the studio, where the
@@ -664,22 +677,28 @@ export async function emitProposalNotification(
  */
 export async function notifyOnTransition(
   deps: EmitDeps,
-  submission: Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'lastNotifiedStatus' | 'slug' | 'builder'>,
+  submission: Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'lastNotifiedStatus' | 'slug' | 'builder'> &
+    RoundSubmission,
   status: SubmissionStatusResponse,
   statusToken: string,
 ): Promise<{ emitted: boolean }> {
+  const roundEmitted = (await notifyRoundEvents(deps, submission, status, statusToken)) > 0;
   const event = statusToEvent(status.status);
-  if (!event) return { emitted: false };
+  if (!event) return { emitted: roundEmitted };
 
   const prevEvent = submission.lastNotifiedStatus ? statusToEvent(submission.lastNotifiedStatus) : null;
-  if (prevEvent === event) return { emitted: false };
+  // A failed retry can reuse needs_changes; its per-round id dedupes instead.
+  const failed = status.phase === 'failed' && event === 'submission.needs_changes';
+  const failedNow = failed && failedRecently(submission, deps.now?.() ?? Date.now());
+  if (prevEvent === event && !failedNow) return { emitted: roundEmitted };
 
   // Canonical ownership, not the stale ownerUid a transfer leaves behind.
   const recipientUid = submission.slug ? await gameOwnerUid(deps.store, submission) : submission.ownerUid;
 
   await emitSubmissionNotification(deps, {
     uid: recipientUid,
-    type: event,
+    type: failed ? 'submission.failed' : event,
+    ...(failed ? { idSuffix: failedKey(submission, status) } : {}),
     jobId: submission.jobId,
     gameTitle: submission.title,
     statusToken,

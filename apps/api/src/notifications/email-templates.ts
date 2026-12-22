@@ -144,6 +144,18 @@ const notificationCopy: Record<
     en: { subject: 'Your gamedev.pl submission needs changes', lead: 'needs another look.', cta: 'See details' },
     pl: { subject: 'Twoje zgłoszenie na gamedev.pl wymaga zmian', lead: 'wymaga poprawek.', cta: 'Zobacz szczegóły' },
   },
+  'submission.failed': {
+    en: {
+      subject: 'Your build stopped',
+      lead: 'stopped before it was done. Send a note to try again.',
+      cta: 'See details',
+    },
+    pl: {
+      subject: 'Budowanie gry zatrzymało się',
+      lead: 'zatrzymała się przed końcem. Wyślij wiadomość, aby spróbować ponownie.',
+      cta: 'Zobacz szczegóły',
+    },
+  },
   // A nudge, not an alarm: the live game keeps working — its published bundle froze the
   // engine it shipped with — but the platform underneath has moved on, and an
   // improvement round is what brings the game along. Framed as an invitation because

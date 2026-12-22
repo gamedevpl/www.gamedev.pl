@@ -44,17 +44,52 @@ because a user with a scheduled deletion no longer authenticates.
 
 ## Push notifications
 
-- `POST /api/push/expo/register` and `POST /api/push/expo/unregister`, body
-  `{ "token": "ExponentPushToken[…]" }`, from `expo-notifications`. Session or app token.
-  Register is idempotent; call it on every launch.
-- A token is stored as a push subscription with endpoint `expo:<token>`, so the existing
-  fan-out (`maybePush`, share notices), pruning of dead targets and account erasure cover
-  app installs too. The message carries `data: { url, tag }`; the app opens `url` on tap.
-- Sending goes through the Expo Push API (`apps/api/src/notifications/expo-push.ts`). It is
-  off unless `EXPO_PUSH_ENABLED=true`. `EXPO_ACCESS_TOKEN` is needed only once enhanced push
-  security is turned on in the Expo project. `DeviceNotRegistered` prunes the token; push
-  receipts are not polled yet, so a token that fails only at the APNs/FCM step stays until
-  Expo reports it unregistered.
+The app gets iOS push straight from Apple (APNs), through the same notification fan-out
+as Web Push: no Expo push service in between.
+
+- `POST /api/push/apns/register`, body `{ "token": "<hex device token>", "environment":
+"sandbox" | "production" }`, and `POST /api/push/apns/unregister`, body `{ "token" }`.
+  Session or app token. Register is idempotent; call it on every launch. `environment` is
+  `sandbox` for development builds and `production` for TestFlight and the App Store.
+- A device is stored as a push subscription with endpoint `apns:<environment>:<token>`, so
+  `maybePush`, channel preferences, pruning of dead targets and account erasure cover it.
+  An account keeps at most 10 devices; registering an eleventh drops the oldest.
+- Sending (`apps/api/src/notifications/apns-push.ts`) is HTTP/2 to `api.push.apple.com` or
+  `api.sandbox.push.apple.com` with an ES256 provider token from the `.p8` key, cached for
+  40 minutes. Topic `pl.gamedev.studio`, push type `alert`, 10 s timeout. The payload is
+  `aps.alert { title, body }`, `sound: default`, plus top-level `url` and `tag`; the app
+  opens `url` on tap. 410, `BadDeviceToken`, `Unregistered` and `DeviceTokenNotForTopic`
+  prune the device. A failed push never fails the event that caused it.
+- Config: `APNS_ENABLED` (off unless `true`), `APNS_KEY_ID`, `APNS_TEAM_ID` as plain env vars
+  and the `.p8` contents as `APNS_PRIVATE_KEY` from the `apns-private-key` Secret Manager
+  secret, mapped by both deploy paths only when the secret exists. Missing pieces disable
+  the channel with a log line; startup and deploys are unaffected.
+- `RoutingPusher` (`push-routing.ts`) picks the transport by endpoint scheme and reserves
+  `fcm:` for an FCM v1 transport for Android later.
+
+### Studio events
+
+Every event lands in the in-app bell and pushes to browser (Web Push) and iOS (APNs) subscriptions; `data.url` is
+`https://www.gamedev.pl/status/<token>` for all of them. Ids are deterministic, so the notify
+sweep and the status poll can both see the same moment without a second push.
+
+| Event         | Type                 | Id                                                   | Fires                                                                      |
+| ------------- | -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| Draft ready   | `round.draft_ready`  | `sub-<job>-draft-<round>`                            | Preview gate green in this round, once per round                           |
+| Agent asks    | `round.agent_asking` | `sub-<job>-ask-<eventId>` / `sub-<job>-ask-r<round>` | Each `asking` build event; or once per round on the `awaiting_input` stall |
+| Agent replied | `round.agent_reply`  | `sub-<job>-reply-<createdAt>-<hash>`                 | A Studio message posted in the background (sketch proposal, sketch offer)  |
+| Failed        | `submission.failed`  | `sub-<job>-failed-<failedAt>`                        | Round state `failed`, in place of "needs changes"                          |
+
+`<round>` is the round start time (base 36 ms). Draft ready, agent asks and failed are
+detected by the notify sweep (no open status page needed) and by the status poll; the
+`asking` build event also notifies straight from the agent channel. Agent replied fires
+only where the message is written in the background (`dream-job.ts` via `onStudioReply`):
+a Studio chat answer written inside the creator's own request never pushes, since the
+creator is looking at it. Rows with origin `agent` are the creator's own words relayed to
+the builder and never push. Round events older than 2 hours are skipped, so a deploy does
+not replay history. The three `round.*` events are not emailed. They belong to the
+`builds` channel group (`selfBuilds` for self-built rounds), and `submission.failed` to
+`results`.
 
 ## Games
 

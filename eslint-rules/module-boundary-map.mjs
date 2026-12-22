@@ -784,8 +784,10 @@ const FILE_BUCKET = {
   'notify-share': 'notifications',
   'beta-welcome-email': 'notifications',
   mailer: 'notifications',
-  'expo-push': 'notifications',
-  'expo-push-routes': 'notifications',
+  'apns-push': 'notifications',
+  'apns-http2': 'notifications',
+  'push-routing': 'notifications',
+  'apns-push-routes': 'notifications',
   'push-endpoint': 'notifications',
   'push-routes': 'notifications',
   pusher: 'notifications',
@@ -801,6 +803,7 @@ const FILE_BUCKET = {
   'notify-sweep-routes': 'notifications',
   'open-rounds-window': 'notifications',
   'health-verdict': 'notifications',
+  'round-push-events': 'notifications',
 
   // submissions.ts is deliberately unmapped: it's the D2 mega-file (registerSubmissionRoutes,
   // ~5,400 lines) Phase 3 Wave B dismantles piece by piece, not a Wave A move target -- every

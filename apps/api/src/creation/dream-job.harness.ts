@@ -56,6 +56,7 @@ export async function harness(params: {
       : params.frame,
   );
   const posted: number[] = [];
+  const replies: Parameters<NonNullable<DreamJobDeps['onStudioReply']>>[0][] = [];
   const waits: number[] = [];
   const deps: DreamJobDeps = {
     store,
@@ -85,9 +86,10 @@ export async function harness(params: {
       waits.push(ms);
     },
     onPosted: (jobId) => posted.push(jobId),
+    onStudioReply: (reply) => replies.push(reply),
   };
   const job = createDreamJob(deps);
   const run = (overrides: Partial<{ version: string; screenshotPath?: string }> = {}): Promise<DreamOutcome> =>
     job.runForVersion({ record, version: 'v1', screenshotPath: 'media/opening.png', ...overrides });
-  return { store, record, job, frames, ideas: ideaGenerator, posted, waits, run };
+  return { store, record, job, frames, ideas: ideaGenerator, posted, replies, waits, run };
 }

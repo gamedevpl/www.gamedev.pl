@@ -8,6 +8,8 @@ export type NotificationType =
   | 'submission.building'
   | 'submission.published'
   | 'submission.needs_changes'
+  | 'submission.failed'
+  | `round.${'draft_ready' | 'agent_asking' | 'agent_reply'}`
   /** The weekly summary of how a creator's games are doing. */
   | 'creator.digest'
   | 'share.offered'

@@ -42,7 +42,7 @@ import {
 } from './delivery/media-url-signer.js';
 import { registerAdminGameRoutes } from './catalog/admin-game-routes.js';
 import { registerModerationFlagRoutes } from './community/moderation-flags.js';
-import { emitModerationFlag } from './notifications/notify.js';
+import { notifyChannelAsking, notifyStudioReply } from './notifications/round-push-events.js';
 import { createDraftShareRefusal } from './delivery/draft-share-gate.js';
 import { createSlugResolver } from './catalog/slug-resolver.js';
 import { registerSelfBuildConnectRoutes } from './agent-surface/self-build-connect-routes.js';
@@ -120,7 +120,7 @@ import { type StudioChatAgent } from './creation/chat-agent.js';
 import { createLocalGamesClient, resolveLocalGamesDir } from './catalog/local-games-repo.js';
 import { createMailerFromEnv, type Mailer } from './notifications/mailer.js';
 import { createDefaultContentChecker, type ContentChecker } from './platform/moderation.js';
-import { notifyOnTransition, type EmitDeps } from './notifications/notify.js';
+import { emitModerationFlag, notifyOnTransition, type EmitDeps } from './notifications/notify.js';
 import { isAdminSession } from './platform/admin-session.js';
 import {
   type AgentKeysStore,
@@ -430,10 +430,8 @@ export async function registerSubmissionRoutes(
   const githubToken = options.githubToken ?? process.env.GITHUB_TOKEN;
   const gamesRepo = options.gamesRepo ?? process.env.GAMES_REPO ?? 'gamedevpl/www.gamedev.pl-games';
 
-  // Local development runs the whole product without a GitHub token: game content is
-  // read from a games checkout or bundled fixtures, and issues live in memory. It is
-  // deliberately narrow — production must keep 503-ing when its config is missing, and
-  // tests (NODE_ENV=test) must keep observing the unconfigured behaviour they assert.
+  // Local dev runs without a GitHub token: games from a checkout or fixtures, issues
+  // in memory. Narrow on purpose — production and tests keep the unconfigured 503s.
   const nodeEnv = process.env.NODE_ENV;
   const localGames =
     nodeEnv !== 'production' && nodeEnv !== 'test' && !githubToken && !options.githubClient
@@ -1436,6 +1434,7 @@ export async function registerSubmissionRoutes(
       nextIdeaGenerator: options.nextIdeaGenerator,
       dreamFrameGenerator: options.dreamFrameGenerator,
       onPosted: invalidateStatusCache,
+      onStudioReply: (reply) => void notifyStudioReply(buildNotifyDeps(), reply, submissionTokenSecret),
     });
   }
 
@@ -1880,11 +1879,11 @@ export async function registerSubmissionRoutes(
       ...(sourceDelivery ? { sourceDelivery } : {}),
       agentTokenSecret: submissionTokenSecret,
       now,
-      onEvent: (jobId) => {
+      onEvent: (jobId, event) => {
         buildStatus.invalidateEvents(jobId);
-        // Heartbeat / ended / phase move with channel writes; do not keep serving a
-        // minute-old stall next to fresh progress (submit auto-end + continue loop).
+        // Channel writes move stall and phase; never serve a stale one.
         invalidateStatusCache(jobId);
+        void notifyChannelAsking(buildNotifyDeps(), jobId, event, submissionTokenSecret);
       },
       onMediaEvent: (jobId) => buildStatus.invalidateMedia(jobId),
       onBuilderHandoffAcknowledged: (input) => acknowledgeBuilderHandoff(input),
