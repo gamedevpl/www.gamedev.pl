@@ -38,12 +38,12 @@ describe('builderSystemPrompt', () => {
 
   it('captures visual requests on the shell lane only, once for 3D', () => {
     const shell = builderSystemPrompt({ shell: true });
-    expect(shell).toContain('npm run --silent capture -- <slug> --stills --out /tmp/shots');
+    expect(shell).toContain('npm run --silent look -- <slug> --out /tmp/shots');
     expect(shell).toContain('compare two frames taken seconds apart');
-    expect(shell).toContain('takes one to three minutes, so capture a 3D game once or twice');
+    expect(shell).toContain('takes one to three minutes, so look at a 3D game once or twice');
     expect(shell).toContain('If no browser starts, do not install one');
     expect(shell).toContain('fix what a player would notice');
-    expect(builderSystemPrompt({ shell: false })).not.toContain('npm run --silent capture');
+    expect(builderSystemPrompt({ shell: false })).not.toContain('npm run --silent look');
   });
 
   it('names one delivery path per edit size on the shell lane', () => {
@@ -56,10 +56,11 @@ describe('builderSystemPrompt', () => {
   it('has a new game looked at before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('and before a new game’s first preview');
-    expect(shell).toContain('read `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit first');
-    expect(shell).toContain('shot -- <slug> --menu --out /tmp/shots/menu.png');
+    expect(shell).toContain(
+      'read `docs/api-card.md`, `docs/draw-surface.md` and `docs/shell-scenes.md` in the unpacked kit first',
+    );
     expect(shell).toContain('`read` every PNG');
-    expect(shell).toContain('One round of fixes is normally enough');
+    expect(shell).toContain('On a revision one round of fixes is normally enough');
     expect(shell).toContain('stop immediately with zero assistant text');
     expect(builderSystemPrompt({ shell: false })).not.toContain('PNG');
   });

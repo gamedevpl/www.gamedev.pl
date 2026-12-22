@@ -84,6 +84,6 @@ describe('kickoff context', () => {
     const checks = NEW_GAME_CHECKS.join(' ');
     expect(checks).toContain('must reach the win `ACCEPTANCE.json` names');
     expect(checks).not.toContain('a win and a loss');
-    expect(checks).toContain('check the loss with a second short plan');
+    expect(checks).toContain('write a second short plan that loses');
   });
 });

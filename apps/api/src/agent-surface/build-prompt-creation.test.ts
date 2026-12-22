@@ -12,7 +12,7 @@ const BRIEF: BuildBrief = {
 };
 
 describe('buildPrompt for a new game on the shell lane', () => {
-  const check = 'Before the first submit, look at the game';
+  const check = 'Before the first submit, run `look`';
   const rough = 'even if you can see things you would rather improve';
 
   // 2026-11-27: builders end after one submit.
@@ -24,8 +24,8 @@ describe('buildPrompt for a new game on the shell lane', () => {
       const spriteAdvice = shell.slice(shell.indexOf('- New game:'), shell.indexOf(check));
       expect(spriteAdvice).toContain('docs/draw-surface.md');
       expect(spriteAdvice).toContain('docs/shell-scenes.md');
-      expect(shell).toContain('capture the stills and the menu, `read` every PNG');
-      expect(builderSystemPrompt({ shell: true })).toContain('--menu --out /tmp/shots/menu.png');
+      expect(shell).toContain('`read` every PNG, win and loss screens included');
+      expect(builderSystemPrompt({ shell: true })).toContain('npm run --silent look -- <slug>');
       expect(spriteAdvice).not.toMatch(/draw\.sprite\(["']|GameKit includes/);
       expect(shell).not.toContain(rough);
       expect(shell).toContain('Emit zero text after `end`');
