@@ -26,4 +26,15 @@ describe('dream job studio replies', () => {
     expect(await run()).not.toBe('posted');
     expect(replies).toEqual([]);
   });
+
+  it('addresses the sketch offer to the current owner after a transfer', async () => {
+    const { store, run, replies } = await harness({ hud: [], sources: { 'CAPTURE.json': null } });
+    const at = new Date().toISOString();
+    await store.setSubmissionSlug(7, 'parcel-run');
+    await store.upsertUser({ uid: 'g:newowner' });
+    await store.ensureGameAccess('parcel-run', 'g:owner', at, at);
+    await store.recordSettledOwner('parcel-run', 'g:newowner', 999, at, at);
+    expect(await run({ screenshotPath: undefined })).toBe('no_capture');
+    expect(replies.map((r) => r.uid)).toEqual(['g:newowner']);
+  });
 });

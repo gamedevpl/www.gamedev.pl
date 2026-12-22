@@ -100,11 +100,15 @@ export async function withSweepRoundSignals(
   record: SubmissionRecord,
   status: SubmissionStatusResponse,
   gamesStore: Pick<GamesStore, 'getManifest'> | undefined,
+  nowMs: number = Date.now(),
 ): Promise<SubmissionStatusResponse> {
-  const live = record.state === 'building' || record.state === 'submitted';
-  if (!live || !record.slug || !record.previewVersion || !gamesStore || status.previewGate) return status;
+  // A green gate can close the round straight into review.
+  const justReady = record.state === 'ready_for_review' && nowMs - ms(record.stateSince) <= ROUND_EVENT_FRESH_MS;
+  const live = record.state === 'building' || record.state === 'submitted' || justReady;
+  const version = record.previewVersion ?? record.deliveredVersion;
+  if (!live || !record.slug || !version || !gamesStore || status.previewGate) return status;
   try {
-    const gate = (await gamesStore.getManifest(record.slug, record.previewVersion))?.previewGate;
+    const gate = (await gamesStore.getManifest(record.slug, version))?.previewGate;
     return gate ? { ...status, previewGate: { green: gate.green, ranAt: gate.ranAt } } : status;
   } catch {
     return status;

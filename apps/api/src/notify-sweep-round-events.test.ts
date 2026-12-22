@@ -78,4 +78,18 @@ describe('notify sweep round events', () => {
     await sweepOnce(store, gamesStore);
     expect((await ids(store)).filter((id) => id.startsWith('sub-503-draft-'))).toHaveLength(1);
   });
+
+  it('draft ready still fires when the green verdict moves the round into review', async () => {
+    const store = new InMemoryStore();
+    await building(store, 504);
+    await store.setSubmissionSlug(504, 'sky-dodge');
+    await store.setSubmissionPreviewVersion(504, 'v1');
+    await store.recordJobTransition(504, { to: 'ready_for_review', at: new Date().toISOString(), by: 'gate' });
+    const gamesStore: Partial<GamesStore> = {
+      getManifest: async () => ({ previewGate: { green: true, ranAt: new Date().toISOString() } }) as never,
+    };
+    await sweepOnce(store, gamesStore);
+    await sweepOnce(store, gamesStore);
+    expect((await ids(store)).filter((id) => id.startsWith('sub-504-draft-'))).toHaveLength(1);
+  });
 });

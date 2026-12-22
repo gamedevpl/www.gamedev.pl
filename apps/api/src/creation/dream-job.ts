@@ -233,7 +233,8 @@ export function createDreamJob(deps: DreamJobDeps): DreamJob {
     // No capture plan means no still: ask the owner, once.
     if (record.slug && !screenshotPath && !(await gamesStore.getSourceFile(record.slug, version, CAPTURE_PLAN_FILE))) {
       const offer = await offerDreamsSetup(store, record, new Date(now()).toISOString());
-      if (offer) deps.onStudioReply?.({ record, uid: record.ownerUid, message: offer });
+      // The owner now, not the author a transfer left behind.
+      if (offer) deps.onStudioReply?.({ record, uid: await gameOwnerUid(store, record), message: offer });
       return 'no_capture';
     }
     if (!record.slug || !screenshotPath) return 'no_screenshot';
