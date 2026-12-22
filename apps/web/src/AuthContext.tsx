@@ -21,6 +21,8 @@ export interface User {
   admin?: boolean;
   // Reviewer desk hint only; routes re-check the allowlist.
   reviewer?: boolean;
+  // Studio v3 per-user rollout flag; operators always receive true.
+  studioRedesign?: boolean;
   /** Public handle when claimed — required to publish, never the Google/Apple name. */
   handle?: string;
   profileName?: string;

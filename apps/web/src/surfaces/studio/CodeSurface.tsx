@@ -69,6 +69,11 @@ import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameEditor, type EditorContentDoc, type EditorParamValue } from '../../studioApi.js';
 import type { EditorContentPush } from '../../editorBridge.js';
 import { recordCodeStep, recordCodeCompletion, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
+import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
+import { CodeSurfaceStatusFooter } from './CodeSurfaceStatusFooter.js';
+import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import { useCodeSurfaceAgentRecovery } from './useCodeSurfaceAgentRecovery.js';
+import { useCodeSurfaceV3Handle } from './useCodeSurfaceV3Handle.js';
 import './code-surface.css';
 import './code-surface-agent.css';
 import './code-surface-explorer.css';
@@ -100,6 +105,8 @@ export type CodeSurfaceProps = {
   onPreviewReady?: (html: string) => void;
   // Fires when the menu closes with nothing picked.
   onActionsMenuCancelled?: () => void;
+  embeddedInStudioV3?: boolean;
+  editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
 };
 
 export function CodeSurface({
@@ -110,6 +117,8 @@ export function CodeSurface({
   onPendingActionsModeConsumed,
   onPreviewReady,
   onActionsMenuCancelled,
+  embeddedInStudioV3 = false,
+  editHandleRef,
 }: CodeSurfaceProps) {
   const { t, i18n } = useTranslation();
   const [sources, setSources] = useState<CodeSurfaceSources | null>(null);
@@ -851,6 +860,33 @@ export function CodeSurface({
     return t('studioPanel.code.workingCopy.clean');
   })();
 
+  const agentRecovery = useCodeSurfaceAgentRecovery({
+    sources,
+    drafts,
+    selected,
+    clearDraftsForPaths: useCallback((paths: string[]) => {
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const p of paths) delete next[p];
+        return next;
+      });
+    }, []),
+    applyRestoredDraft: (path: string, text: string) => {
+      setSelected(path);
+      onEdit(text);
+    },
+    cancelSaveTimers: useCallback(() => {
+      saveTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      saveTimersRef.current.clear();
+    }, []),
+  });
+  useCodeSurfaceV3Handle(editHandleRef, {
+    flushPendingSaves,
+    deliver,
+    canDeliver: hasWorkingCopy && editable && deliverState !== 'delivering' && discardState === 'idle',
+    saveState,
+  });
+
   if (loadError) {
     return (
       <div className="code-surface" data-testid="code-surface">
@@ -1019,6 +1055,25 @@ export function CodeSurface({
         </button>
       </div>
 
+      {agentRecovery.showLockedBanner ? (
+        <CodeSurfaceAgentRecovery
+          mode="locked"
+          filePath={selected ?? undefined}
+          heldContent={agentRecovery.heldForSelected}
+        />
+      ) : agentRecovery.showPostRoundDiff ? (
+        <CodeSurfaceAgentRecovery
+          mode="diff"
+          filePath={selected ?? undefined}
+          heldContent={agentRecovery.heldForSelected}
+          serverContent={agentRecovery.serverContent}
+          onTakeAgentVersion={agentRecovery.dropHeldForSelected}
+          onRestoreMyChange={agentRecovery.restoreHeldForSelected}
+        />
+      ) : agentRecovery.showSelfWarning ? (
+        <CodeSurfaceAgentRecovery mode="self_warning" />
+      ) : null}
+
       <div className="code-surface-body">
         <nav className="code-surface-rail" aria-label={t('studioPanel.tabs.code')} ref={railRef}>
           <CodeSurfaceExplorerTree variant="rail" {...tree.treeProps} />
@@ -1170,107 +1225,26 @@ export function CodeSurface({
       ) : null}
 
       {editable ? (
-        // A thin VS Code-style status bar, not a padded footer.
-        <footer className="code-surface-statusbar">
-          <div className="code-surface-statusbar-row">
-            <div className="code-surface-statusbar-left">
-              {liveBudget ? (
-                <span
-                  className={`code-surface-statusbar-item code-surface-budget${liveBudget.oversize ? ' is-oversize' : ''}`}
-                >
-                  {t('studioPanel.code.budget', { lines: liveBudget.lines, maxLines: liveBudget.maxLines })}
-                </span>
-              ) : null}
-              <span
-                className={`code-surface-statusbar-item code-surface-save-state is-${saveState}${hasWorkingCopy ? ' has-changes' : ''}`}
-                aria-live="polite"
-                data-testid="code-working-copy-status"
-              >
-                {workingCopyLabel}
-              </span>
-              {syncPreviewState === 'pending' ? (
-                <span className="code-surface-statusbar-item code-surface-preview-status is-pending" aria-live="polite">
-                  <span className="status-preview-spinner" aria-hidden="true" /> {t('studioPanel.code.previewSyncing')}
-                </span>
-              ) : null}
-              {syncPreviewState === 'ready' ? (
-                <button
-                  type="button"
-                  className="code-surface-statusbar-item code-surface-preview-status is-ready"
-                  onClick={onBack}
-                >
-                  {t('studioPanel.code.previewSyncReady')}
-                </button>
-              ) : null}
-              {livePush ? (
-                <span className="code-surface-statusbar-item code-surface-live-push" aria-live="polite">
-                  {t('studioPanel.code.livePush')}
-                </span>
-              ) : null}
-              {roundOpenedNotice ? (
-                <span className="code-surface-statusbar-item code-surface-round-opened" aria-live="polite">
-                  {t('studioPanel.code.roundOpened')}
-                </span>
-              ) : null}
-              {rebuildError ? (
-                <span className="code-surface-statusbar-item code-surface-rebuild-error">
-                  {t('studioPanel.code.rebuildError')}
-                </span>
-              ) : null}
-            </div>
-
-            <div className="code-surface-deliver">
-              {hasWorkingCopy ? (
-                <button
-                  type="button"
-                  className="code-surface-statusbar-item code-surface-discard"
-                  disabled={discardState === 'discarding' || deliverState === 'delivering'}
-                  onClick={() => tree.requestDiscard()}
-                >
-                  {discardState === 'discarding' ? t('studioPanel.code.discarding') : t('studioPanel.code.discard')}
-                </button>
-              ) : null}
-              <span
-                className="code-surface-statusbar-item code-surface-publish-hint"
-                aria-label={t('studioPanel.code.publishHintTitle')}
-                tabIndex={0}
-                title={t('studioPanel.code.publishHintTitle')}
-              >
-                {t('studioPanel.code.publishHint')}
-              </span>
-              <button
-                type="button"
-                className="code-surface-statusbar-item code-surface-deliver-btn"
-                disabled={!hasWorkingCopy || deliverState === 'delivering' || discardState === 'discarding'}
-                onClick={() => void deliver()}
-              >
-                {deliverState === 'delivering' ? t('studioPanel.code.delivering') : t('studioPanel.code.deliver')}
-              </button>
-            </div>
-          </div>
-
-          {deliverMessage ? (
-            // Outside the scroller — a failure must stay visible, not hide.
-            <span
-              className={`code-surface-deliver-message${deliverState === 'delivered' ? '' : ' is-error'}`}
-              role="status"
-            >
-              {deliverMessage}
-              {missingRequiredPath ? (
-                <button
-                  type="button"
-                  className="code-surface-deliver-fix"
-                  disabled={restoringPath !== null}
-                  onClick={() => void restoreMissingFile(missingRequiredPath)}
-                >
-                  {restoringPath === missingRequiredPath
-                    ? t('studioPanel.code.restoring')
-                    : t('studioPanel.code.restoreFile', { path: missingRequiredPath })}
-                </button>
-              ) : null}
-            </span>
-          ) : null}
-        </footer>
+        <CodeSurfaceStatusFooter
+          liveBudget={liveBudget}
+          saveState={saveState}
+          hasWorkingCopy={hasWorkingCopy}
+          workingCopyLabel={workingCopyLabel}
+          syncPreviewState={syncPreviewState}
+          onBack={onBack}
+          livePush={livePush}
+          roundOpenedNotice={roundOpenedNotice}
+          rebuildError={rebuildError}
+          discardState={discardState}
+          deliverState={deliverState}
+          onRequestDiscard={() => tree.requestDiscard()}
+          embeddedInStudioV3={embeddedInStudioV3}
+          onDeliver={() => void deliver()}
+          deliverMessage={deliverMessage}
+          missingRequiredPath={missingRequiredPath}
+          restoringPath={restoringPath}
+          onRestoreMissing={(path) => void restoreMissingFile(path)}
+        />
       ) : null}
 
       {filePickerOpen ? (

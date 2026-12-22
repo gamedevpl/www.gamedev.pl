@@ -62,22 +62,22 @@ afterEach(() => {
 });
 
 describe('DetailsPanel build pane visibility for published games', () => {
-  it('shows the build pane icon for a published game with no active handoff round', async () => {
+  it('shows the Versions & media tab for a published game with no active handoff round', async () => {
     const { host, onPaneChange } = await renderPanel({ lastKnownStatus: 'published' });
-    const buildIcon = host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-icon-build"]');
-    expect(buildIcon).not.toBeNull();
+    const versionsTab = host.querySelector<HTMLButtonElement>('[data-testid="studio-manage-tab-versions"]');
+    expect(versionsTab).not.toBeNull();
 
     await act(async () => {
-      buildIcon?.click();
+      versionsTab?.click();
     });
 
     expect(onPaneChange).toHaveBeenCalledWith('build');
   });
 
-  it('renders the build pane content when pane is set to build on a published game', async () => {
+  it('renders the Versions & media content when pane is set to build on a published game', async () => {
     const { host } = await renderPanel({ lastKnownStatus: 'published' }, 'build');
-    const buildIcon = host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-icon-build"]');
-    expect(buildIcon?.getAttribute('aria-pressed')).toBe('true');
-    expect(host.querySelector('.studio-rail-head h3')?.textContent).toBe('Build progress');
+    const versionsTab = host.querySelector<HTMLButtonElement>('[data-testid="studio-manage-tab-versions"]');
+    expect(versionsTab?.getAttribute('aria-selected')).toBe('true');
+    expect(host.querySelector('[data-testid="studio-manage-pane-versions"]')).not.toBeNull();
   });
 });

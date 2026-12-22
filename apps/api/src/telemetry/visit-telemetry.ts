@@ -302,6 +302,8 @@ export async function registerVisitTelemetryRoutes(
         case 'studio_details_pane_opened':
         case 'studio_publish_cta_clicked':
         case 'settings_modal_opened':
+        case 'settings_section_opened':
+        case 'studio_mode_opened':
           return toStudioUiVisitEvent(base, event);
         case 'code_step':
           return {

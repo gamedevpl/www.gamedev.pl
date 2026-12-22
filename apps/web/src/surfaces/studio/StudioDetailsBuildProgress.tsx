@@ -17,6 +17,7 @@ export function StudioDetailsBuildProgress({
   published,
   publishedVersion,
   onReverted,
+  isOwner = true,
 }: Omit<Parameters<typeof StudioBuildHistory>[0], 'status' | 'onSealed' | 'onRetried'> & { token: string }) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<SubmissionStatus | null>(null);
@@ -53,6 +54,7 @@ export function StudioDetailsBuildProgress({
       published={published}
       publishedVersion={publishedVersion}
       onReverted={onReverted}
+      isOwner={isOwner}
       onSealed={() => pokeStudioStatus(token, i18n.language)}
       onRetried={() => pokeStudioStatus(token, i18n.language)}
     />

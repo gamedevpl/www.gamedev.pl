@@ -1,0 +1,177 @@
+/* Mobile bottom bar & drawer */
+.studio-v3-mobile-tabs {
+  display: none;
+}
+
+.studio-v3-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  z-index: 920;
+  display: flex;
+}
+
+.studio-v3-drawer {
+  width: min(310px, 86vw);
+  height: 100%;
+  background: #0e1420;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.studio-v3-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.studio-v3-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.studio-v3-drawer-foot {
+  flex: none;
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: #0b1019;
+}
+
+.studio-v3-drawer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.35rem;
+  font-size: 0.82rem;
+}
+
+.studio-v3-drawer-row-label {
+  color: #cbd5e1;
+}
+
+.studio-v3-drawer-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Below 1100px: Edit stacks live preview above editor */
+@media (max-width: 1099px) {
+  .studio-v3-edit-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
+  }
+
+  .studio-v3-edit-right {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .studio-v3-build-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+/* Phone / compact landscape: stacked Build + bottom 3-mode bar */
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-v3-project-rail {
+    display: none;
+  }
+
+  .studio-v3-build-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(190px, 42dvh) minmax(0, 1fr);
+  }
+
+  .studio-v3-side-panel {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Collapse preview and bottom bar when typing in code with keyboard. */
+  .studio-v3-edit-layout:has(.code-surface:focus-within) {
+    grid-template-rows: 0px minmax(0, 1fr);
+  }
+
+  .studio-v3-edit-layout:has(.code-surface:focus-within) .studio-v3-stage-pane {
+    display: none;
+  }
+
+  .studio-v3-shell:has(.code-surface:focus-within) .studio-v3-mobile-tabs {
+    display: none;
+  }
+
+  .studio-v3-mobile-tabs {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0d121c;
+  }
+
+  .studio-v3-mobile-tab {
+    padding: 0.5rem 0.4rem;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .studio-v3-mobile-tab.is-active {
+    background: rgba(45, 212, 191, 0.16);
+    border-color: rgba(45, 212, 191, 0.42);
+    color: #5eead4;
+  }
+}
+
+/* Keep bottom install/update banners in column above bottom bar. */
+.app:has(.studio-v3-shell) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app:has(.studio-v3-shell) > .content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  max-width: none;
+}
+
+.app:has(.studio-v3-shell) > .site-footer {
+  display: none;
+}
+
+.app:has(.studio-v3-shell) > .install-prompt,
+.app:has(.studio-v3-shell) > .app-update {
+  position: static;
+  flex: none;
+}

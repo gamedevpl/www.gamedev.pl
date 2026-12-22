@@ -3,10 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { catalogMediaUrl, isPlatformAuthor, normalizeCatalogEntry, type CatalogEntry } from './catalog.js';
 import { fetchCreatorPage, type PublicCreatorProfile } from './creatorProfileApi.js';
-import { EditProfileModal } from './EditProfileModal.js';
+import { AccountSettingsModal } from './AccountSettingsModal.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath, gamePath, studioPath } from './core/router.js';
-import { StudioCreatorProfileProvider } from './studioCreatorProfile.js';
 
 /**
  * Public creator profile — identity header + published games grid.
@@ -189,17 +188,16 @@ export function CreatorProfilePage({
       ) : null}
 
       {isOwner ? (
-        <StudioCreatorProfileProvider>
-          <EditProfileModal
-            isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            onSaved={() => setReloadToken((n) => n + 1)}
-            onHandleChanged={(nextHandle) => {
-              setEditOpen(false);
-              onNavigate?.(creatorPath(nextHandle));
-            }}
-          />
-        </StudioCreatorProfileProvider>
+        <AccountSettingsModal
+          isOpen={editOpen}
+          initialSection="profile"
+          onClose={() => setEditOpen(false)}
+          onProfileSaved={() => setReloadToken((n) => n + 1)}
+          onHandleChanged={(nextHandle) => {
+            setEditOpen(false);
+            onNavigate?.(creatorPath(nextHandle));
+          }}
+        />
       ) : null}
     </article>
   );

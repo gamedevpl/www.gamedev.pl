@@ -133,8 +133,8 @@ describe('CreatorProfilePage owner edit', () => {
       edit!.click();
       await Promise.resolve();
     });
-    expect(document.body.querySelector('.edit-profile-modal-card')).not.toBeNull();
-    expect(document.body.querySelector('.edit-profile-modal-card')?.textContent).toContain('Your public profile');
+    const panel = document.body.querySelector<HTMLElement>('.account-settings-modal-card [data-section="profile"]');
+    expect(panel?.hidden).toBe(false);
   });
 
   it('shows screenshots and per-game Studio links to the owner', async () => {

@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useState, type FormE
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import {
-  checkHandleAvailability,
   claimHandle,
   fetchMyProfile,
   updateMyProfile,
@@ -10,6 +9,7 @@ import {
   type HandleClaimError,
   type MeProfile,
 } from './creatorProfileApi.js';
+import { useHandleAvailability } from './useHandleAvailability.js';
 
 type ProfileStatus = 'loading' | 'ready' | 'saving' | 'error';
 
@@ -21,6 +21,7 @@ export type StudioCreatorProfile = {
   bioInput: string;
   avatarMode: AvatarMode;
   availability: { available: boolean; reason?: HandleClaimError } | null;
+  checkingAvailability: boolean;
   message: string | null;
   setHandleInput: (value: string) => void;
   setNameInput: (value: string) => void;
@@ -45,7 +46,7 @@ export function StudioCreatorProfileProvider({ children }: { children: ReactNode
   const [nameInput, setNameInput] = useState('');
   const [bioInput, setBioInput] = useState('');
   const [avatarMode, setAvatarMode] = useState<AvatarMode>('letter');
-  const [availability, setAvailability] = useState<{ available: boolean; reason?: HandleClaimError } | null>(null);
+  const { availability, checkingAvailability } = useHandleAvailability(handleInput, me?.handle);
   const [status, setStatus] = useState<ProfileStatus>('loading');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -68,30 +69,6 @@ export function StudioCreatorProfileProvider({ children }: { children: ReactNode
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!handleInput.trim() || (me?.handle && handleInput.trim().toLowerCase() === me.handle)) {
-      setAvailability(null);
-      return;
-    }
-    const handle = handleInput.trim().toLowerCase();
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void checkHandleAvailability(handle)
-        .then((result) => {
-          // Ignore stale responses from a previous keystroke after the user typed again.
-          if (cancelled) return;
-          setAvailability({ available: result.available, reason: result.reason });
-        })
-        .catch(() => {
-          if (!cancelled) setAvailability(null);
-        });
-    }, 300);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [handleInput, me?.handle]);
 
   const refusalCopy = (code: HandleClaimError): string => {
     switch (code) {
@@ -170,6 +147,7 @@ export function StudioCreatorProfileProvider({ children }: { children: ReactNode
     bioInput,
     avatarMode,
     availability,
+    checkingAvailability,
     message,
     setHandleInput,
     setNameInput,

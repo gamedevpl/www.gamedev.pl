@@ -121,6 +121,8 @@ export interface VisitEvent {
     | 'studio_details_pane_opened'
     | 'studio_publish_cta_clicked'
     | 'settings_modal_opened'
+    | 'settings_section_opened'
+    | 'studio_mode_opened'
     | 'editor_step'
     | 'assist_step'
     | 'code_step'
@@ -162,6 +164,10 @@ export interface VisitEvent {
   pane?: string;
   // settings_modal_opened: which settings modal opened, no user id.
   modal?: string;
+  // settings_section_opened: active section inside unified Settings modal.
+  section?: string;
+  // studio_mode_opened: active Studio v3 mode, no slug.
+  mode?: string;
   kind?: string;
   outcome?: string;
   latencyMs?: number;

@@ -947,8 +947,8 @@ describe('CreatorStudioView', () => {
       button.textContent?.includes('Details'),
     );
     expect(details?.getAttribute('aria-pressed')).toBe('true');
-    // And the tab strip is gone for good.
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    // Details renders the 5-tab Manage view.
+    expect(container.querySelector('[data-testid="studio-manage-panel"]')).not.toBeNull();
 
     root.unmount();
   });
@@ -1055,26 +1055,25 @@ describe('CreatorStudioView', () => {
 
     const { container, root, rerender } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
-    // Rail lands on overview; a missing icon is the assertion below.
-    const railIcon = () => container.querySelector('[data-testid="studio-rail-icon-workspace"]');
-    const openWorkspace = async () => {
+    // Workspace checkout lives in CLI tab on slugged games.
+    const cliTab = () => container.querySelector('[data-testid="studio-manage-tab-cli"]');
+    const openCli = async () => {
       await act(async () => {
-        railIcon()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        cliTab()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
     };
 
-    expect(railIcon()).not.toBeNull();
-    await openWorkspace();
+    expect(cliTab()).not.toBeNull();
+    await openCli();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).not.toBeNull();
     expect(container.textContent).toContain('Work on this game in your own IDE');
 
-    // No slug yet: no pane to open, so the rail must not advertise one.
+    // No slug yet: no checkout to open.
     await rerender({ selectedGame: 'token-fresh', selectedTab: 'details' });
-    expect(railIcon()).toBeNull();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
     await rerender({ selectedGame: 'dead-end', selectedTab: 'details' });
-    expect(railIcon()).toBeNull();
+    expect(cliTab()).toBeNull();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
     root.unmount();
@@ -1171,46 +1170,33 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
-    // Cursor-shaped strip: icons pick one pane. Overview is the landing surface — Share
-    // lives there; Connect / Build / Keys are not dumped into the same scroll.
-    const overview = container.querySelector('[data-testid="studio-rail-icon-overview"]');
-    const connect = container.querySelector('[data-testid="studio-rail-icon-connect"]');
-    const build = container.querySelector('[data-testid="studio-rail-icon-build"]');
-    const media = container.querySelector('[data-testid="studio-rail-icon-media"]');
-    const keys = container.querySelector('[data-testid="studio-rail-icon-keys"]');
-    expect(overview?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-overview"]')).not.toBeNull();
+    // 5-tab Manage view switches panes cleanly.
+    const overview = container.querySelector('[data-testid="studio-manage-tab-overview"]');
+    const cli = container.querySelector('[data-testid="studio-manage-tab-cli"]');
+    const versions = container.querySelector('[data-testid="studio-manage-tab-versions"]');
+    const landing = container.querySelector('[data-testid="studio-manage-tab-landing"]');
+    const team = container.querySelector('[data-testid="studio-manage-tab-team"]');
+    expect(overview?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
     expect(container.querySelector('.studio-share-toggle')).not.toBeNull();
     expect(container.querySelector('[data-testid="studio-details-progress"]')).toBeNull();
-    expect(media).not.toBeNull();
+    expect(landing).not.toBeNull();
+    expect(team).not.toBeNull();
 
     await act(async () => {
-      connect!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      cli!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(connect?.getAttribute('aria-pressed')).toBe('true');
-    expect(overview?.getAttribute('aria-pressed')).toBe('false');
-    expect(container.querySelector('[data-testid="studio-rail-pane-connect"]')).not.toBeNull();
+    expect(cli?.getAttribute('aria-selected')).toBe('true');
+    expect(overview?.getAttribute('aria-selected')).toBe('false');
+    expect(container.querySelector('[data-testid="studio-manage-pane-cli"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-manage-keys-link"]')).not.toBeNull();
     expect(container.querySelector('.studio-share-toggle')).toBeNull();
 
     await act(async () => {
-      build!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      versions!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(build?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-build"]')).not.toBeNull();
-
-    await act(async () => {
-      media!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(media?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-media"]')).not.toBeNull();
-
-    await act(async () => {
-      keys!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(keys?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-rail-pane-keys"]')).not.toBeNull();
-    expect(container.textContent).toContain('Coding-agent key');
-    expect(container.textContent).not.toMatch(/legacy|per-game key/i);
+    expect(versions?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-manage-pane-versions"]')).not.toBeNull();
 
     // Header Details always re-opens on Overview — not whatever pane was left selected.
     const details = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
@@ -1222,7 +1208,7 @@ describe('CreatorStudioView', () => {
     await act(async () => {
       details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[data-testid="studio-rail-icon-overview"]')?.getAttribute('aria-pressed')).toBe(
+    expect(container.querySelector('[data-testid="studio-manage-tab-overview"]')?.getAttribute('aria-selected')).toBe(
       'true',
     );
     expect(container.querySelector('.studio-share-toggle')).not.toBeNull();

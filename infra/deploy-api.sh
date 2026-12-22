@@ -495,6 +495,9 @@ fi
 if [ -n "${REVIEWER_UIDS:-}" ]; then
   ENV_VARS="${ENV_VARS}|REVIEWER_UIDS=${REVIEWER_UIDS}"
 fi
+if [ -n "${STUDIO_REDESIGN_UIDS:-}" ]; then
+  ENV_VARS="${ENV_VARS}|STUDIO_REDESIGN_UIDS=${STUDIO_REDESIGN_UIDS}"
+fi
 # OpenAI Apps domain-verification token (openai-apps-challenge.ts). Per-submission,
 # not a secret, and rotates — a repo/shell variable, not Secret Manager. Unset means
 # the route 404s, which is the correct default outside an active submission.

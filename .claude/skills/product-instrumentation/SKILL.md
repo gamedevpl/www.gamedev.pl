@@ -509,3 +509,20 @@ Shared creator candidates in Review are not published yet. The API may accept th
 play batches only from authenticated reviewers/admins while the candidate remains
 reviewable; preserve slug gating for everyone else. Review HTML must return its
 content hash, just like published HTML. Never label it with the delivery version.
+
+## Studio navigation & Settings UI telemetry
+
+Anonymous visit-stream events for Studio and Account Settings live in
+`packages/contract/src/studio-ui-vocab.ts` (never carry slug, uid, or handle):
+
+- `studio_details_pane_opened` (`pane`): Manage/Details section entries (`overview`,
+  `build`, `media`, `stats`, `landing`, `connect`, `workspace`, `keys`, `members`,
+  `transfer`).
+- `studio_publish_cta_clicked` (`via`): `history` | `editor` | `code` | `bar`
+  (top-bar Submit CTA in Studio v3).
+- `settings_modal_opened` (`via`): `account_settings` | `edit_profile`.
+- `settings_section_opened` (`section`): `profile` | `notifications` | `keys` | `account`.
+- `studio_mode_opened` (`mode`): `build` | `edit` | `manage`.
+
+Read-side rollups for these events remain an open gap in the private ops console; the
+visit stream persists them cleanly for before/after Studio redesign comparisons.

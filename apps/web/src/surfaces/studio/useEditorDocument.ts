@@ -113,6 +113,10 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
   // Every save joins the tail, so none of them race the revision.
   const saveNow = useCallback(
     (overwrite = false): Promise<boolean> => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       const attempt = tailRef.current.then(() => flush(overwrite));
       tailRef.current = attempt.catch(() => false);
       return attempt;
@@ -166,12 +170,7 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
     );
   }, []);
 
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    },
-    [],
-  );
+  useEffect(() => () => void (timerRef.current !== null && window.clearTimeout(timerRef.current)), []);
 
   return {
     content,

@@ -27,8 +27,10 @@ import {
   type PartyVia,
   type PlayVia,
   type SettingsModalKind,
+  type SettingsSection,
   type ShareStep,
   type StudioDetailsPane,
+  type StudioMode,
   type StudioPublishCtaVia,
   type StudioStep,
   type StudioStepDetail,
@@ -60,8 +62,10 @@ export type {
   InviteStep,
   PlayVia,
   SettingsModalKind,
+  SettingsSection,
   ShareStep,
   StudioDetailsPane,
+  StudioMode,
   StudioPublishCtaVia,
   StudioStep,
   StudioStepDetail,
@@ -143,6 +147,8 @@ export type VisitEvent =
   | { type: 'studio_details_pane_opened'; pane: StudioDetailsPane }
   | { type: 'studio_publish_cta_clicked'; via: StudioPublishCtaVia }
   | { type: 'settings_modal_opened'; modal: SettingsModalKind }
+  | { type: 'settings_section_opened'; section: SettingsSection }
+  | { type: 'studio_mode_opened'; mode: StudioMode }
   | { type: 'editor_step'; step: EditorStep }
   | { type: 'assist_step'; step: AssistStep }
   | { type: 'code_step'; step: CodeStep; codeSurface?: CodeTelemetrySurface }
@@ -406,20 +412,12 @@ export function currentVisitId(): string | null {
  * Deduping in the recorder rather than at each call site means a new call site cannot
  * get it wrong.
  */
-let recordedSteps = new Set<CreateStep>();
-
-export function recordCreateStep(step: CreateStep, builder?: BuilderDimension): void {
-  if (!currentSession || recordedSteps.has(step)) return;
-  recordedSteps.add(step);
-  currentSession.record({
-    type: 'create_step',
-    step,
-    ...(builder ? { builder } : {}),
-  });
-}
-
 function recordOnce(key: string, event: VisitEvent): void {
   currentSession?.recordOnce(key, event);
+}
+
+export function recordCreateStep(step: CreateStep, builder?: BuilderDimension): void {
+  recordOnce(`create:${step}`, { type: 'create_step', step, ...(builder ? { builder } : {}) });
 }
 
 export const recordWaitlistStep = (step: WaitlistStep): void =>
@@ -435,6 +433,10 @@ export const recordStudioPublishCtaClicked = (via: StudioPublishCtaVia): void =>
 
 export const recordSettingsModalOpened = (modal: SettingsModalKind): void =>
   recordOnce(`settings_modal:${modal}`, { type: 'settings_modal_opened', modal });
+export const recordSettingsSectionOpened = (section: SettingsSection): void =>
+  recordOnce(`settings_section:${section}`, { type: 'settings_section_opened', section });
+export const recordStudioModeOpened = (mode: StudioMode): void =>
+  recordOnce(`studio_mode:${mode}`, { type: 'studio_mode_opened', mode });
 
 let recordedFramedPlaySteps = new Set<FramedPlayStep>();
 
@@ -455,16 +457,11 @@ export function recordEmbedStep(step: EmbedStep): void {
   if (step === 'open_on_site') currentSession.flush();
 }
 
-let recordedFrameSteps = new Set<string>();
-
 // Outcomes of game-raised prompts; never a filename, address or game.
 function recordFrameStep(
   event: Extract<VisitEvent, { type: `${'image_export' | 'video_export' | 'game_link'}_step` }>,
 ) {
-  const key = `${event.type}:${event.step}`;
-  if (!currentSession || recordedFrameSteps.has(key)) return;
-  recordedFrameSteps.add(key);
-  currentSession.record(event);
+  recordOnce(`frame:${event.type}:${event.step}`, event);
 }
 
 export const recordImageExportStep = (step: ImageExportStep) => recordFrameStep({ type: 'image_export_step', step });
@@ -643,12 +640,10 @@ export function setVisitSessionForTesting(session: VisitSession | null): void {
   currentSession = session;
   session?.resetSeen();
   // Otherwise one test's steps would silence the next test's identical steps.
-  recordedSteps = new Set();
   recordedFramedPlaySteps = new Set();
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
-  recordedFrameSteps = new Set();
   recordedStudioSteps = new Set();
   recordedEditorSteps = new Set();
   recordedAssistSteps = new Set();
@@ -687,12 +682,10 @@ export function startVisitTracking(options: StartVisitTrackingOptions = {}): () 
   currentSession = session;
   // A reload continues the visit but re-runs this module, so the funnel would silently
   // stop deduping across it if these were not cleared with the session that owns them.
-  recordedSteps = new Set();
   recordedFramedPlaySteps = new Set();
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
-  recordedFrameSteps = new Set();
   recordedStudioSteps = new Set();
 
   if (identity.isNew) {

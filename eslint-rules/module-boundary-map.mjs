@@ -88,6 +88,7 @@ const FILE_BUCKET = {
   admin: 'platform',
   'admin-session': 'platform',
   'reviewer-role': 'platform',
+  'studio-redesign-flag': 'platform',
   'rate-limit': 'platform',
   moderation: 'platform',
   'moderation-terms': 'platform',

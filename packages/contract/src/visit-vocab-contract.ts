@@ -63,9 +63,13 @@ export {
 } from './image-export-vocab.js';
 export {
   SETTINGS_MODAL_KINDS,
+  SETTINGS_SECTIONS,
   STUDIO_DETAILS_PANES,
+  STUDIO_MODES,
   STUDIO_PUBLISH_CTA_VIAS,
   type SettingsModalKind,
+  type SettingsSection,
   type StudioDetailsPane,
+  type StudioMode,
   type StudioPublishCtaVia,
 } from './studio-ui-vocab.js';

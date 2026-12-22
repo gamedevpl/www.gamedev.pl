@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
 import { PathPainter } from '../../PathPainter.js';
 import {
   blankItem,
@@ -25,6 +24,9 @@ import { EditorSurfaceSwitch } from './EditorSurfaceSwitch.js';
 import { useEditorSurfaceChoice } from './editorSurfaceChoice.js';
 import { editorSurfaceModeForDefinition } from './editorSurfaceMode.js';
 import { useEditorDocument } from './useEditorDocument.js';
+import { EditorPanelHeadActions } from './EditorPanelHeadActions.js';
+import { useEditorV3Handle } from './useEditorV3Handle.js';
+import type { StudioV3EditHandle } from './studioV3EditHandle.js';
 import { recordAssistStep, recordEditorStep, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
@@ -104,6 +106,8 @@ export function EditorPanel(props: {
   onSurfaceModeChange?: (mode: 'docked' | 'full') => void;
   onOpenPlaytest: () => void;
   onBack: () => void;
+  embeddedInStudioV3?: boolean;
+  editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
 }) {
   const { t, i18n } = useTranslation();
   const name = useLabel();
@@ -514,10 +518,21 @@ export function EditorPanel(props: {
     }
   }
 
-  // Latest publishNow, so the poll loop below never uses a stale saveState.
   const publishNowRef = useRef(publishNow);
   useEffect(() => {
     publishNowRef.current = publishNow;
+  });
+  useEditorV3Handle(props.editHandleRef, {
+    saveState,
+    saveNow,
+    reload: reloadNewest,
+    publishNow,
+    canPublish:
+      props.game.viewerRole !== 'editor' &&
+      publish.kind !== 'publishing' &&
+      publish.kind !== 'waiting' &&
+      state === 'ready' &&
+      !checksBlock,
   });
 
   // Poll the round's status, retry publish once sealed (see StudioWelcomeView.isReady).
@@ -606,46 +621,29 @@ export function EditorPanel(props: {
                 ? t('studioPanel.editor.saveError')
                 : ''}
         </span>
-        <div className="editor-panel-actions">
-          <button type="button" className="studio-head-action" disabled={!canUndo} onClick={() => undo()}>
-            ↶
-          </button>
-          <button type="button" className="studio-head-action" disabled={!canRedo} onClick={() => redo()}>
-            ↷
-          </button>
-          <button
-            type="button"
-            className="studio-head-action"
-            // Flush first: the panel unmounts on navigation and its cleanup cancels
-            // the debounce timer, so a click inside that window would have sent the
-            // creator to a playtest of the draft *before* their last edit.
-            onClick={() => {
-              // Leaving unmounts the panel, so anything not on the server is gone.
-              if (saveState === 'clean' || saveState === 'saved') {
-                recordEditorStep('previewed');
-                props.onOpenPlaytest();
-                return;
-              }
-              void saveNow().then((saved) => {
-                if (!saved) return;
-                recordEditorStep('previewed');
-                props.onOpenPlaytest();
-              });
-            }}
-          >
-            <PixelIcon name="play" size={12} /> {t('studioPanel.editor.tryDraft')}
-          </button>
-          <button
-            type="button"
-            className="studio-head-action is-primary"
-            disabled={publish.kind === 'publishing' || publish.kind === 'waiting' || allProblems.length > 0}
-            onClick={() => void publishNow(true)}
-          >
-            {publish.kind === 'publishing' || publish.kind === 'waiting'
-              ? t('studioPanel.editor.publishing')
-              : t('studioPanel.editor.publish')}
-          </button>
-        </div>
+        <EditorPanelHeadActions
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={() => undo()}
+          onRedo={() => redo()}
+          onTryDraft={() => {
+            if (saveState === 'clean' || saveState === 'saved') {
+              recordEditorStep('previewed');
+              props.onOpenPlaytest();
+              return;
+            }
+            void saveNow().then((saved) => {
+              if (!saved) return;
+              recordEditorStep('previewed');
+              props.onOpenPlaytest();
+            });
+          }}
+          embeddedInStudioV3={props.embeddedInStudioV3}
+          isEditorRole={props.game.viewerRole === 'editor'}
+          publishing={publish.kind === 'publishing' || publish.kind === 'waiting'}
+          publishDisabled={publish.kind === 'publishing' || publish.kind === 'waiting' || allProblems.length > 0}
+          onPublish={() => void publishNow(true)}
+        />
       </div>
 
       <div className="editor-banner-slot">

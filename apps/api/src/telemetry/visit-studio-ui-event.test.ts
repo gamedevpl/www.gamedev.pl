@@ -1,4 +1,10 @@
-import { SETTINGS_MODAL_KINDS, STUDIO_DETAILS_PANES, STUDIO_PUBLISH_CTA_VIAS } from '@gamedevpl/contract';
+import {
+  SETTINGS_MODAL_KINDS,
+  SETTINGS_SECTIONS,
+  STUDIO_DETAILS_PANES,
+  STUDIO_MODES,
+  STUDIO_PUBLISH_CTA_VIAS,
+} from '@gamedevpl/contract';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
@@ -49,9 +55,19 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
         modal,
         msSinceStart: 300 + idx * 10,
       })),
+      ...SETTINGS_SECTIONS.map((section, idx) => ({
+        type: 'settings_section_opened' as const,
+        section,
+        msSinceStart: 340 + idx * 10,
+      })),
+      ...STUDIO_MODES.map((mode, idx) => ({
+        type: 'studio_mode_opened' as const,
+        mode,
+        msSinceStart: 380 + idx * 10,
+      })),
     ];
 
-    const res = await post(app, { visitId, flushMsSinceStart: 400, events });
+    const res = await post(app, { visitId, flushMsSinceStart: 420, events });
     expect(res.statusCode).toBe(202);
     expect(res.json()).toEqual({ accepted: events.length });
 
@@ -64,8 +80,13 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
         expect.objectContaining({ type: 'studio_publish_cta_clicked', via: 'history', signedIn: true }),
         expect.objectContaining({ type: 'studio_publish_cta_clicked', via: 'editor', signedIn: true }),
         expect.objectContaining({ type: 'studio_publish_cta_clicked', via: 'code', signedIn: true }),
+        expect.objectContaining({ type: 'studio_publish_cta_clicked', via: 'bar', signedIn: true }),
         expect.objectContaining({ type: 'settings_modal_opened', modal: 'account_settings', signedIn: true }),
         expect.objectContaining({ type: 'settings_modal_opened', modal: 'edit_profile', signedIn: true }),
+        expect.objectContaining({ type: 'settings_section_opened', section: 'profile', signedIn: true }),
+        expect.objectContaining({ type: 'settings_section_opened', section: 'keys', signedIn: true }),
+        expect.objectContaining({ type: 'studio_mode_opened', mode: 'build', signedIn: true }),
+        expect.objectContaining({ type: 'studio_mode_opened', mode: 'manage', signedIn: true }),
       ]),
     );
   });
@@ -94,10 +115,12 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
     const badPayloads = [
       { type: 'studio_details_pane_opened', pane: 'bogus', msSinceStart: 0 },
       { type: 'studio_details_pane_opened', msSinceStart: 0 },
-      { type: 'studio_publish_cta_clicked', via: 'bar', msSinceStart: 0 },
+      { type: 'studio_publish_cta_clicked', via: 'bogus', msSinceStart: 0 },
       { type: 'studio_publish_cta_clicked', msSinceStart: 0 },
       { type: 'settings_modal_opened', modal: 'profile', msSinceStart: 0 },
       { type: 'settings_modal_opened', msSinceStart: 0 },
+      { type: 'settings_section_opened', section: 'bogus', msSinceStart: 0 },
+      { type: 'studio_mode_opened', mode: 'bogus', msSinceStart: 0 },
     ];
 
     for (const event of badPayloads) {

@@ -1,0 +1,334 @@
+import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { StudioTab } from '../../core/router.js';
+import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
+import type { GameHealth } from '../../healthApi.js';
+import { stageCheckVerdict } from '../../stageCheckVerdict.js';
+import type { StudioGame, StudioScorecard } from '../../studioApi.js';
+import type { StudioShelfFilter, StudioShelfGame } from '../../studioShelf.js';
+import { handoffToPlatform, type SubmissionStatus } from '../../submissionApi.js';
+import type { UseStageSourceResult } from '../../useStageSource.js';
+import type { CodeActionsMode } from './CodeActionsMenu.js';
+import { StudioHeadShareButton } from './StudioHeadShareButton.js';
+import type { ComposerDraft } from './FeedbackPanel.js';
+import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
+import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
+import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
+import { StudioV3Shell } from './StudioV3Shell.js';
+import { SubmissionStatusView } from './SubmissionStatusView.js';
+import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
+
+export type StudioV3ContainerProps = {
+  activeGame: StudioShelfGame;
+  games: readonly StudioGame[];
+  shelfGames: StudioShelfGame[];
+  visibleGames: StudioShelfGame[];
+  shelfListEmptyLabel: string;
+  studioStatus: SubmissionStatus | null;
+  userHandle?: string | null;
+  selected: string | null;
+  selectedRef: MutableRefObject<string | null>;
+  setSelected: Dispatch<SetStateAction<string | null>>;
+  setGames: Dispatch<SetStateAction<StudioGame[]>>;
+  applyShelfPage: Parameters<typeof createStudioRemovalHandlers>[0]['applyShelfPage'];
+  setAbandonNotice: (title: string | null) => void;
+  tab: StudioTab;
+  openTab: (next: StudioTab) => void;
+  selectGame: (token: string) => void;
+  onNavigate: (path: string) => void;
+  onPlay: (slug: string) => void;
+  onRetryConcept?: (concept: string) => void;
+  shelfIsDrawer: boolean;
+  stageSource: UseStageSourceResult;
+  theaterSlug?: string;
+  playtestGame: StudioShelfGame | null;
+  playtestPublished: boolean;
+  posture: StagePosture;
+  setPosture: Dispatch<SetStateAction<StagePosture>>;
+  setStageStatus: (status: StageStatus) => void;
+  setChatDraft: (draft: ComposerDraft | null) => void;
+  chatDraft: ComposerDraft | null;
+  setNewerStageWaiting: (waiting: boolean) => void;
+  newerStageWaiting: boolean;
+  setHandoffToken: (token: string | null) => void;
+  handoffToken: string | null;
+  editorPushRef: MutableRefObject<EditorContentPush | null>;
+  editorController: EditorControllerState | null;
+  setEditorController: (controller: EditorControllerState | null) => void;
+  notePlayChromeActivity: () => void;
+  setShownStageVersion: (version: string | null) => void;
+  threadToken: string | null;
+  canShare: boolean;
+  shareMenuOpen: boolean;
+  setShareMenuOpen: Dispatch<SetStateAction<boolean>>;
+  shareContainerRef: MutableRefObject<HTMLDivElement | null>;
+  shareTitle: string;
+  shareIsLive: boolean;
+  shelfSearchId: string;
+  shelfSearchRef: MutableRefObject<HTMLInputElement>;
+  shelfQuery: string;
+  setShelfQuery: (q: string) => void;
+  shelfFilter: StudioShelfFilter;
+  setShelfFilter: (f: StudioShelfFilter) => void;
+  buildingCount: number;
+  liveCount: number;
+  shelfSummaryCount: number;
+  inviteInboxes: ReactNode;
+  hasPendingInboxes: boolean;
+  selectedHealth: GameHealth | null;
+  days: number;
+  setDays: (d: number) => void;
+  healthDays: string[] | null;
+  truncated: boolean;
+  selectedScorecard: StudioScorecard | null;
+  activePreviewVersion: string | null;
+  setActivePreviewVersion: (v: string | null) => void;
+  playingVersion: string | null;
+  pendingCodeActions: { mode: CodeActionsMode; nonce: number } | null;
+  setPendingCodeActions: (v: { mode: CodeActionsMode; nonce: number } | null) => void;
+  handleCodeActionsMenuCancelled: () => void;
+};
+
+export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps }) {
+  const {
+    activeGame,
+    games,
+    shelfGames,
+    visibleGames,
+    shelfListEmptyLabel,
+    studioStatus,
+    userHandle,
+    selected,
+    selectedRef,
+    setSelected,
+    setGames,
+    applyShelfPage,
+    setAbandonNotice,
+    tab,
+    openTab,
+    selectGame,
+    onNavigate,
+    onPlay,
+    onRetryConcept,
+    shelfIsDrawer,
+    stageSource,
+    theaterSlug,
+    playtestGame,
+    playtestPublished,
+    posture,
+    setPosture,
+    setStageStatus,
+    setChatDraft,
+    chatDraft,
+    setNewerStageWaiting,
+    newerStageWaiting,
+    setHandoffToken,
+    handoffToken,
+    editorPushRef,
+    editorController,
+    setEditorController,
+    notePlayChromeActivity,
+    setShownStageVersion,
+    threadToken,
+    canShare,
+    shareMenuOpen,
+    setShareMenuOpen,
+    shareContainerRef,
+    shareTitle,
+    shareIsLive,
+    shelfSearchId,
+    shelfSearchRef,
+    shelfQuery,
+    setShelfQuery,
+    shelfFilter,
+    setShelfFilter,
+    buildingCount,
+    liveCount,
+    shelfSummaryCount,
+    inviteInboxes,
+    hasPendingInboxes,
+    selectedHealth,
+    days,
+    setDays,
+    healthDays,
+    truncated,
+    selectedScorecard,
+    activePreviewVersion,
+    setActivePreviewVersion,
+    playingVersion,
+    pendingCodeActions,
+    setPendingCodeActions,
+    handleCodeActionsMenuCancelled,
+  } = p;
+  const { t, i18n } = useTranslation();
+  const { onRemoved, onLeftGame } = createStudioRemovalHandlers({
+    activeGame,
+    games,
+    selectedRef,
+    setSelected,
+    setGames,
+    applyShelfPage,
+    setAbandonNotice,
+    onNavigate,
+  });
+
+  const shareSlot = canShare ? (
+    <StudioHeadShareButton
+      activeGame={activeGame}
+      shareContainerRef={shareContainerRef}
+      shareMenuOpen={shareMenuOpen}
+      setShareMenuOpen={setShareMenuOpen}
+      shareTitle={shareTitle}
+      shareIsLive={shareIsLive}
+      setGames={setGames}
+    />
+  ) : null;
+
+  const stageNode = (
+    <StudioStage
+      key={playtestGame?.token ?? activeGame.token}
+      token={playtestGame?.token ?? activeGame.token}
+      title={activeGame.title}
+      slug={activeGame.slug ?? undefined}
+      editable={activeGame.editable}
+      journalEnabled={studioStatus?.builder === 'platform'}
+      published={playtestPublished}
+      source={stageSource}
+      posture={posture}
+      onPostureChange={setPosture}
+      covered={false}
+      telemetryEnabled
+      onStatusChange={setStageStatus}
+      onFixIt={(message) => {
+        setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
+        if (tab !== 'thread') openTab('thread');
+      }}
+      onNewerStageWaiting={setNewerStageWaiting}
+      onImproved={(newToken) => setHandoffToken(newToken)}
+      editorPushRef={editorPushRef}
+      onEditorControllerChange={setEditorController}
+      onPlayActivity={notePlayChromeActivity}
+      publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
+      deliveryInGate={Boolean(studioStatus?.gateProgress)}
+      newerStageWaiting={newerStageWaiting}
+      checkVerdict={(version) => stageCheckVerdict(studioStatus, version)}
+      onShownVersionChange={setShownStageVersion}
+    />
+  );
+
+  const threadNode = (
+    <SubmissionStatusView
+      key={threadToken ?? activeGame.token}
+      token={threadToken ?? activeGame.token}
+      embedded
+      draft={chatDraft}
+      onDraftConsumed={() => setChatDraft(null)}
+      justHandedOff={handoffToken != null}
+      onImproved={(newToken) => setHandoffToken(newToken)}
+      onPlaytest={() => setPosture('play')}
+      onOpenConnect={() => openTab('details')}
+      onRetry={
+        onRetryConcept
+          ? (concept) => {
+              onRetryConcept(concept);
+              onNavigate('/');
+            }
+          : undefined
+      }
+    />
+  );
+
+  return (
+    <StudioJournalCreatorProvider gameKey={selected}>
+      <StudioV3Shell
+        game={activeGame}
+        shelfGames={shelfGames}
+        studioStatus={studioStatus}
+        userHandle={userHandle}
+        tab={tab}
+        openTab={openTab}
+        onSelectGame={selectGame}
+        onNavigate={onNavigate}
+        onPlay={onPlay}
+        isCompact={shelfIsDrawer}
+        stageHasHtml={Boolean(stageSource.html)}
+        stageRawHtml={stageSource.rawHtml}
+        stageOrientation={stageSource.orientation}
+        theaterSlug={theaterSlug}
+        stageNode={stageNode}
+        threadNode={threadNode}
+        renderShelfSidebar={(onSelect) => (
+          <>
+            <StudioShelfControls
+              searchInputId={shelfSearchId}
+              searchRef={shelfSearchRef}
+              query={shelfQuery}
+              filter={shelfFilter}
+              showTools={shelfGames.length > 1}
+              buildingCount={buildingCount}
+              liveCount={liveCount}
+              totalCount={shelfSummaryCount}
+              partial={shelfGames.length < shelfSummaryCount}
+              onQueryChange={setShelfQuery}
+              onFilterChange={setShelfFilter}
+            />
+            <StudioShelfList
+              games={visibleGames}
+              allGames={shelfGames}
+              selected={selected}
+              locale={i18n.language}
+              emptyLabel={shelfListEmptyLabel}
+              onSelect={onSelect}
+            />
+          </>
+        )}
+        inviteInboxesNode={inviteInboxes}
+        hasPendingInboxes={hasPendingInboxes}
+        shareSlot={shareSlot}
+        health={selectedHealth}
+        days={days}
+        healthDays={healthDays}
+        truncated={truncated}
+        scorecard={selectedScorecard}
+        onDaysChange={setDays}
+        onOpenPlaytest={() => setPosture('play')}
+        onSelectPreviewVersion={setActivePreviewVersion}
+        activePreviewVersion={activePreviewVersion}
+        playingVersion={playingVersion}
+        onReverted={(result) => {
+          setActivePreviewVersion(null);
+          if (result.token) setHandoffToken(result.token);
+          openTab('thread');
+        }}
+        onSwitchToPlatform={async () => {
+          await handoffToPlatform(activeGame.token);
+          openTab('thread');
+        }}
+        onDraftSharedChange={(shared) =>
+          setGames((prev) =>
+            prev.map((game) => (game.token === activeGame.token ? { ...game, draftShared: shared } : game)),
+          )
+        }
+        onUnpublished={() =>
+          setGames((prev) =>
+            prev.map((game) =>
+              game.slug === activeGame.slug
+                ? { ...game, live: false, draftShared: false, livePublishedAt: undefined }
+                : game,
+            ),
+          )
+        }
+        onRemoved={onRemoved}
+        onLeftGame={onLeftGame}
+        editorPushRef={editorPushRef}
+        editorController={editorController}
+        pendingCodeActions={pendingCodeActions}
+        onPendingCodeActionsConsumed={() => setPendingCodeActions(null)}
+        onPreviewReady={stageSource.pushPreview}
+        onActionsMenuCancelled={handleCodeActionsMenuCancelled}
+        onPrefillChat={(text) => setChatDraft({ text, seq: Date.now() })}
+        mediaToken={threadToken ?? activeGame.token}
+      />
+    </StudioJournalCreatorProvider>
+  );
+}

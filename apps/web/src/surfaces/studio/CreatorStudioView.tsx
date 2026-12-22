@@ -3,7 +3,7 @@ import { canShareStudioGame, canClaimPublishHandle } from './studio-header-permi
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../AuthContext.js';
-import { AuthModal } from '../../AuthModal.js';
+import { StudioSignedOutPanel } from './StudioSignedOutPanel.js';
 import { ClaimHandleModal } from '../../ClaimHandleModal.js';
 import type { GameHealth } from '../../healthApi.js';
 import { PixelIcon } from '../../PixelIcon.js';
@@ -40,20 +40,17 @@ import {
 } from '../../studioShelf.js';
 import { StudioDetailsRail } from './StudioDetailsRail.js';
 import { DetailsPanel, type DetailsPaneId } from './StudioDetailsPanel.js';
-import { DraftShareControl } from './DraftShareControl.js';
+import { StudioV3Container } from './StudioV3Container.js';
+import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
+import { isStudioV3Enabled } from './useStudioV3Flag.js';
+import { StudioHeadShareButton } from './StudioHeadShareButton.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
 import { StudioEditorInviteInbox } from './StudioEditorInviteInbox.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { healthFor } from './studioHealth.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
-import {
-  fetchStudioGames,
-  fetchStudioHealth,
-  fetchStudioScorecards,
-  type StudioGame,
-  type StudioScorecard,
-} from '../../studioApi.js';
+import { fetchStudioGames, fetchStudioHealth, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import './studio-connect.css';
 import './studio-credentials.css';
@@ -105,6 +102,8 @@ export function CreatorStudioView({
   useHandoffClickGuard();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const studioV3 = isStudioV3Enabled(user);
+  const [hasPendingInboxes, setHasPendingInboxes] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const [shelfQuery, setShelfQuery] = useState('');
@@ -380,6 +379,7 @@ export function CreatorStudioView({
   // A waiting invitation opens the shelf once: the notification's link lands here.
   const offerOpenedShelf = useRef(false);
   const openShelfForOffer = useCallback(() => {
+    setHasPendingInboxes(true);
     if (offerOpenedShelf.current) return;
     offerOpenedShelf.current = true;
     setShelfOpen(true);
@@ -409,16 +409,14 @@ export function CreatorStudioView({
     if (selectedGame && selected !== requestedShelfGame?.token) return;
     const game = shelfGames.find((entry) => entry.token === selected);
     if (!game) return;
-    const next = resolveTab(game, selectedTab);
+    const next = resolveTab(game, selectedTab, studioV3);
     setTab(next);
-    // The route carried no game, so nothing is written back: this is bare `/studio`,
-    // where the shelf's convenience selection is the view's business and not the URL's.
     if (!selectedGame) return;
     const canonical = studioPath(studioAddress(game), next);
     if (window.location.pathname !== canonical) {
       onNavigate(canonical, { replace: true });
     }
-  }, [selected, selectedTab, selectedGame, requestedShelfGame, shelfGames, onNavigate]);
+  }, [selected, selectedTab, selectedGame, requestedShelfGame, shelfGames, onNavigate, studioV3]);
 
   /**
    * Below the rail breakpoint the details panel is a sheet over the thread, and a sheet
@@ -526,7 +524,7 @@ export function CreatorStudioView({
   });
 
   function openTab(next: StudioTab, options?: NavigateOptions) {
-    if (!activeGame || !tabAvailable(activeGame, next)) return;
+    if (!activeGame || !tabAvailable(activeGame, next, studioV3)) return;
     setShareMenuOpen(false);
     setTab(next);
     if ((next === 'edit' || next === 'code' || next === 'details') && posture === 'play') {
@@ -606,23 +604,7 @@ export function CreatorStudioView({
     };
   }, [shareMenuOpen]);
 
-  if (!user) {
-    return (
-      <section className="studio-panel">
-        <header className="studio-panel-header">
-          <div>
-            <p className="studio-kicker">{t('studioPanel.kicker')}</p>
-            <h1 className="section-title">{t('studioPanel.title')}</h1>
-            <p className="panel-copy">{t('studioPanel.signInHint')}</p>
-          </div>
-          <button type="button" className="primary-btn" onClick={() => setAuthOpen(true)}>
-            <PixelIcon name="user" size={14} /> {t('header.signIn')}
-          </button>
-        </header>
-        <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
-      </section>
-    );
-  }
+  if (!user) return <StudioSignedOutPanel authOpen={authOpen} setAuthOpen={setAuthOpen} />;
 
   const onInviteAccepted = async (slug: string) => {
     try {
@@ -654,18 +636,97 @@ export function CreatorStudioView({
     visibleGames.length < shelfSummaryCount
       ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
       : t('studioPanel.shelf.count', { count: shelfSummaryCount });
+  const shelfListEmptyLabel = shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches');
   const shelfList = (
     <StudioShelfList
       games={visibleGames}
       allGames={shelfGames}
       selected={selected}
       locale={i18n.language}
-      emptyLabel={shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches')}
+      emptyLabel={shelfListEmptyLabel}
       onSelect={selectGame}
     />
   );
 
   const theaterSlug = stageSource.origin.kind === 'delivered' ? activeGame?.slug : undefined;
+
+  if (studioV3 && !shelfPending && !shelfError && activeGame) {
+    return (
+      <StudioV3Container
+        props={{
+          activeGame,
+          games,
+          shelfGames,
+          visibleGames,
+          shelfListEmptyLabel,
+          studioStatus,
+          userHandle: user.handle,
+          selected,
+          selectedRef,
+          setSelected,
+          setGames,
+          applyShelfPage,
+          setAbandonNotice,
+          tab,
+          openTab,
+          selectGame,
+          onNavigate,
+          onPlay,
+          onRetryConcept,
+          shelfIsDrawer,
+          stageSource,
+          theaterSlug: theaterSlug ?? undefined,
+          playtestGame,
+          playtestPublished,
+          posture,
+          setPosture,
+          setStageStatus,
+          setChatDraft,
+          chatDraft,
+          setNewerStageWaiting,
+          newerStageWaiting,
+          setHandoffToken,
+          handoffToken,
+          editorPushRef,
+          editorController,
+          setEditorController,
+          notePlayChromeActivity,
+          setShownStageVersion,
+          threadToken,
+          canShare,
+          shareMenuOpen,
+          setShareMenuOpen,
+          shareContainerRef,
+          shareTitle,
+          shareIsLive,
+          shelfSearchId,
+          shelfSearchRef,
+          shelfQuery,
+          setShelfQuery,
+          shelfFilter,
+          setShelfFilter,
+          buildingCount,
+          liveCount,
+          shelfSummaryCount,
+          inviteInboxes,
+          hasPendingInboxes,
+          selectedHealth,
+          days,
+          setDays,
+          healthDays,
+          truncated,
+          selectedScorecard,
+          activePreviewVersion,
+          setActivePreviewVersion,
+          playingVersion,
+          pendingCodeActions,
+          setPendingCodeActions,
+          handleCodeActionsMenuCancelled,
+        }}
+      />
+    );
+  }
+
   return (
     <StudioJournalCreatorProvider gameKey={selected}>
       <section
@@ -863,36 +924,16 @@ export function CreatorStudioView({
                     setPosture(next);
                   };
                   const shareSlot = canShare ? (
-                    <div className="studio-head-share" ref={shareContainerRef}>
-                      <button
-                        type="button"
-                        className={`studio-head-action is-icon-only${shareMenuOpen ? ' is-active' : ''}`}
-                        aria-pressed={shareMenuOpen}
-                        aria-expanded={shareMenuOpen}
-                        aria-label={shareTitle}
-                        data-testid="studio-head-share"
-                        onClick={() => setShareMenuOpen((open) => !open)}
-                      >
-                        <PixelIcon name="share" size={14} />{' '}
-                        <span className="studio-head-action-label">{shareTitle}</span>
-                      </button>
-                      {shareMenuOpen ? (
-                        <div className="studio-head-share-popover" role="dialog" aria-label={shareTitle}>
-                          <DraftShareControl
-                            game={activeGame}
-                            compact
-                            live={shareIsLive}
-                            onSharedChange={(shared) => {
-                              setGames((prev) =>
-                                prev.map((game) =>
-                                  game.token === activeGame.token ? { ...game, draftShared: shared } : game,
-                                ),
-                              );
-                            }}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
+                    <StudioHeadShareButton
+                      activeGame={activeGame}
+                      shareContainerRef={shareContainerRef}
+                      shareMenuOpen={shareMenuOpen}
+                      setShareMenuOpen={setShareMenuOpen}
+                      shareTitle={shareTitle}
+                      shareIsLive={shareIsLive}
+                      setGames={setGames}
+                      iconOnly
+                    />
                   ) : null;
 
                   return (
@@ -1153,55 +1194,16 @@ export function CreatorStudioView({
                                     ),
                                   )
                                 }
-                                onRemoved={async (token) => {
-                                  const abandonedSlug = activeGame.slug;
-                                  const abandonedTitle = activeGame.title;
-                                  if (selectedRef.current === token) selectedRef.current = null;
-                                  setSelected((current) => (current === token ? null : current));
-                                  // Hide tip first; refetch may restore a published sibling.
-                                  setGames((prev) => prev.filter((game) => game.token !== token));
-                                  const fallbackToken = (list: readonly StudioGame[]) =>
-                                    sortStudioGames(collapseStudioGames(list))[0]?.token ?? null;
-                                  try {
-                                    // Include published siblings beyond the shelf limit.
-                                    const shelfPage = await fetchStudioGames(abandonedSlug);
-                                    applyShelfPage(shelfPage, abandonedSlug);
-                                    // Keep selections made during the refresh.
-                                    if (selectedRef.current !== null) return;
-                                    const sibling =
-                                      abandonedSlug &&
-                                      shelfPage.games.find(
-                                        (game) => game.slug === abandonedSlug && game.token !== token,
-                                      );
-                                    onNavigate(sibling && abandonedSlug ? studioPath(abandonedSlug) : studioPath());
-                                    if (sibling) {
-                                      setSelected(sibling.token);
-                                    } else {
-                                      setAbandonNotice(abandonedTitle);
-                                      setSelected(fallbackToken(shelfPage.games));
-                                    }
-                                  } catch {
-                                    // Optimistic remove stands if refetch fails.
-                                    if (selectedRef.current !== null) return;
-                                    onNavigate(studioPath());
-                                    setAbandonNotice(abandonedTitle);
-                                    setSelected(fallbackToken(games.filter((game) => game.token !== token)));
-                                  }
-                                }}
-                                onLeftGame={() => {
-                                  const token = activeGame.token;
-                                  if (selectedRef.current === token) selectedRef.current = null;
-                                  setSelected((current) => (current === token ? null : current));
-                                  setGames((prev) => prev.filter((game) => game.token !== token));
-                                  void fetchStudioGames()
-                                    .then((shelfPage) => {
-                                      applyShelfPage(shelfPage);
-                                      onNavigate(studioPath());
-                                    })
-                                    .catch(() => {
-                                      onNavigate(studioPath());
-                                    });
-                                }}
+                                {...createStudioRemovalHandlers({
+                                  activeGame,
+                                  games,
+                                  selectedRef,
+                                  setSelected,
+                                  setGames,
+                                  applyShelfPage,
+                                  setAbandonNotice,
+                                  onNavigate,
+                                })}
                               />
                             </StudioDetailsRail>
                           </>

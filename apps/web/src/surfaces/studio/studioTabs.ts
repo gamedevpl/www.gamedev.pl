@@ -6,17 +6,17 @@ export function defaultTabFor(): StudioTab {
   return 'thread';
 }
 
-export function tabAvailable(game: StudioGame, tab: StudioTab): boolean {
-  // Edit exists only where the latest build ships an editor definition.
-  if (tab === 'edit') return Boolean(game.editable && game.slug);
+export function tabAvailable(game: StudioGame, tab: StudioTab, allowEmptyEdit = false): boolean {
+  // Studio v3 allows /edit on any slugged game.
+  if (tab === 'edit') return Boolean(game.slug && (game.editable || allowEmptyEdit));
 
   // Code surface: any owned game with a slug, no manifest gate.
   if (tab === 'code') return Boolean(game.codeSurface && game.slug);
   return true;
 }
 
-export function resolveTab(game: StudioGame, requested?: StudioTab): StudioTab {
-  if (requested && tabAvailable(game, requested)) return requested;
+export function resolveTab(game: StudioGame, requested?: StudioTab, allowEmptyEdit = false): StudioTab {
+  if (requested && tabAvailable(game, requested, allowEmptyEdit)) return requested;
   return defaultTabFor();
 }
 
