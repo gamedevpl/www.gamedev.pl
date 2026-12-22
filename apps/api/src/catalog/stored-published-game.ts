@@ -5,6 +5,7 @@ import type { GamesStore } from '../delivery/games-store.js';
 import { catalogEntryFromSpec } from './github-client.js';
 import { withGameOrientation, type CachedAssembledGame } from './assembled-game-cache.js';
 import { parseGamePublisher } from './game-publisher.js';
+import { declaresOwnShell } from './own-shell.js';
 
 export async function readStoredPublishedGame(options: {
   slug: string;
@@ -28,7 +29,13 @@ export async function readStoredPublishedGame(options: {
   const entry = spec ? catalogEntryFromSpec(slug, spec, () => null) : null;
   const publisher = parseGamePublisher(gameJson);
   return withGameOrientation(
-    { slug, title: entry?.title || slug, html: bundle.toString('utf8'), ...(publisher ? { publisher } : {}) },
+    {
+      slug,
+      title: entry?.title || slug,
+      html: bundle.toString('utf8'),
+      ...(publisher ? { publisher } : {}),
+      ...(declaresOwnShell(gameJson) ? { ownShell: true as const } : {}),
+    },
     entry?.orientation,
   );
 }

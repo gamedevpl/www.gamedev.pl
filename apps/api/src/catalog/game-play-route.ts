@@ -8,6 +8,7 @@ import type { GitHubClient } from './github-client.js';
 import type { CatalogRoutesHandle } from './catalog-routes.js';
 import type { DraftPreviewRoutesHandle } from '../delivery/draft-preview-routes.js';
 import type { Store } from '../platform/store.js';
+import { createOwnShellApproval } from './own-shell.js';
 import { createAssembledGameCache, type CachedAssembledGame } from './assembled-game-cache.js';
 
 // Bounded by the revocation window: the promotional list refreshes each minute.
@@ -43,6 +44,7 @@ export async function registerGamePlayRoute(
   // Byte+entry LRU so 24 MiB documents cannot fill RAM.
   const gameCache = createAssembledGameCache();
   const gamesByIp = new Map<string, number[]>();
+  const ownShellApproved = createOwnShellApproval({ store: options.store, now });
   const artifactVersions = new WeakMap<CachedAssembledGame, string>();
 
   // Drafts never pass here; only published games get widened.
@@ -50,7 +52,10 @@ export async function registerGamePlayRoute(
     if (await playableWithoutSession(value.slug)) reply.header('cache-control', PUBLISHED_GAME_CACHE_CONTROL);
     const artifactVersion = artifactVersions.get(value) ?? createHash('sha256').update(value.html).digest('hex');
     artifactVersions.set(value, artifactVersion);
-    return reply.send({ ...value, artifactVersion });
+    const { ownShell, ...game } = value;
+    // Checked per response: a withdrawal must not wait for the game cache.
+    const approved = ownShell === true && (await ownShellApproved(value.slug));
+    return reply.send({ ...game, ...(approved ? { ownShell } : {}), artifactVersion });
   }
 
   // Same sandboxed, opaque-origin trust model as the preview endpoint.

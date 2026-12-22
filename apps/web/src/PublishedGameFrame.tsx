@@ -38,6 +38,8 @@ type PublishedGameFrameProps = {
   onOrientation?: (orientation: CatalogOrientation | null) => void;
   // The legal publisher the loaded game declares, or null.
   onPublisher?: (publisher: GamePublisherIdentity | null) => void;
+  // Whether this game is approved to draw its own menu button.
+  onOwnShell?: (approved: boolean) => void;
 };
 
 /**
@@ -63,6 +65,7 @@ export function PublishedGameFrame({
   language,
   onOrientation,
   onPublisher,
+  onOwnShell,
 }: PublishedGameFrameProps) {
   const { t } = useTranslation();
   const [gameTitle, setGameTitle] = useState<string>(title);
@@ -113,7 +116,8 @@ export function PublishedGameFrame({
     if (game?.title) setGameTitle(game.title);
     onOrientation?.(game?.orientation ?? null);
     onPublisher?.(game?.publisher ?? null);
-  }, [game, onOrientation, onPublisher]);
+    onOwnShell?.(game?.ownShell === true);
+  }, [game, onOrientation, onPublisher, onOwnShell]);
 
   if (error) {
     return (

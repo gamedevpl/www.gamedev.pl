@@ -1,0 +1,78 @@
+/* The game draws the menu button, so the bar shows nothing but its open menu.
+   Written once: every width uses the same panel. docs/own-shell.md */
+.is-own-shell .game-theater-bar,
+.is-own-shell .game-theater-bar:has(.theater-more.is-open) {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+/* The panel hangs from the corner, under the game's own button. */
+.is-own-shell .game-theater-actions .theater-more {
+  position: static;
+}
+
+.is-own-shell .game-theater-actions .theater-more-panel {
+  top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+  right: max(12px, env(safe-area-inset-right));
+  width: min(300px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - 56px - max(12px, env(safe-area-inset-bottom)));
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Controls the bar would hold are menu rows at every width. */
+.is-own-shell .game-theater-actions .theater-more-panel .theater-menu-item.theater-mobile-chrome {
+  display: flex;
+}
+
+/* The wide-bar container query hides these two with !important. */
+.is-own-shell .game-theater-actions .theater-more-panel .theater-menu-item.howto-menu,
+.is-own-shell .game-theater-actions .theater-more-panel .theater-menu-item.mic-menu {
+  display: flex !important;
+}
+
+.is-own-shell .game-theater-actions .theater-more-panel .theater-menu-divider.theater-mobile-chrome {
+  display: block;
+}
+
+.own-shell-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 14px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.own-shell-title {
+  color: #fff;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.own-shell-author,
+.own-shell-badge {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.own-shell-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.own-shell-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

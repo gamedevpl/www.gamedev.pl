@@ -1,5 +1,6 @@
 import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
+import { OwnShellGames } from './slices/own-shell-games.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
 import { FirestoreShelfStore } from './slices/shelf.js';
@@ -111,6 +112,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   private db: GuardedFirestore;
   readonly landingStats: LandingStatsStore;
   readonly releaseAlerts: ReleaseAlerts;
+  readonly ownShellGames: OwnShellGames;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
   listTelemetryEventsAcross?: TelemetryStore['listTelemetryEventsAcross'];
@@ -158,6 +160,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     this.gameTrash = new FirestoreGameTrash(this.db);
     this.landingStats = new LandingStatsStore(this.db);
     this.releaseAlerts = new ReleaseAlerts(this.db);
+    this.ownShellGames = new OwnShellGames(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
     this.discoveryJournalStore = discoveryJournalStoreFor();

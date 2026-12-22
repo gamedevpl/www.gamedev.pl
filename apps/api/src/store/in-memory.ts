@@ -1,5 +1,6 @@
 import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
+import { OwnShellGames } from './slices/own-shell-games.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
 import { InMemoryShelfStore } from './slices/shelf.js';
@@ -235,6 +236,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   private discoveryJournalStore = new InMemoryDiscoveryJournalStore();
   readonly landingStats = new LandingStatsStore();
   readonly releaseAlerts = new ReleaseAlerts();
+  readonly ownShellGames = new OwnShellGames();
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
   private reviewStore = new InMemoryReviewStore();

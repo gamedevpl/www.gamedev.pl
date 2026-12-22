@@ -303,6 +303,7 @@ export interface Store
     CliChatStore {
   readonly landingStats: import('../store/slices/landing-stats.js').LandingStatsStore;
   readonly releaseAlerts: import('../store/slices/release-alerts.js').ReleaseAlerts;
+  readonly ownShellGames: import('../store/slices/own-shell-games.js').OwnShellGames;
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
 }
 

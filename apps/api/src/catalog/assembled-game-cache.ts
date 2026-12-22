@@ -7,6 +7,8 @@ export type CachedAssembledGame = {
   orientation?: CatalogOrientation;
   // Declared in GAME.json; see game-publisher.ts.
   publisher?: GamePublisherIdentity;
+  // Declared in GAME.json; reaches players only for approved games.
+  ownShell?: true;
 };
 
 export function withGameOrientation(
