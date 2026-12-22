@@ -111,6 +111,7 @@ export interface VisitEvent {
     | 'embed_step'
     | 'image_export_step'
     | 'video_export_step'
+    | 'game_link_step'
     | 'invite_step'
     | 'party_step'
     | 'transfer_step'

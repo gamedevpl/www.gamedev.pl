@@ -12,6 +12,7 @@ import {
   FRAMED_PLAY_STEPS,
   IMAGE_EXPORT_STEPS,
   VIDEO_EXPORT_STEPS,
+  GAME_LINK_STEPS,
   HOW_TO_PLAY_VIAS,
   INVITE_STEPS,
   PARTY_STEPS,
@@ -116,6 +117,7 @@ const EventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('embed_step'), step: EmbedStepSchema, ...offsetField }),
   z.object({ type: z.literal('image_export_step'), step: z.enum(IMAGE_EXPORT_STEPS), ...offsetField }),
   z.object({ type: z.literal('video_export_step'), step: z.enum(VIDEO_EXPORT_STEPS), ...offsetField }),
+  z.object({ type: z.literal('game_link_step'), step: z.enum(GAME_LINK_STEPS), ...offsetField }),
   z.object({ type: z.literal('invite_step'), step: InviteStepSchema, ...offsetField }),
   z.object({
     type: z.literal('party_step'),
@@ -274,6 +276,7 @@ export async function registerVisitTelemetryRoutes(
         case 'embed_step':
         case 'image_export_step':
         case 'video_export_step':
+        case 'game_link_step':
           return { ...base, type: event.type, step: event.step };
         case 'invite_step':
           return { ...base, type: event.type, step: event.step };

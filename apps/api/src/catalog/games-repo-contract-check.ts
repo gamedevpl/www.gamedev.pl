@@ -344,6 +344,7 @@ export async function runGamesRepoContractCheck(options: ContractCheckOptions): 
     ['gamepad', Date.parse('2026-10-30T00:00:00.000Z')],
     ['auth', Date.parse('2026-12-28T00:00:00.000Z')],
     ['cursor', Date.parse('2026-12-29T00:00:00.000Z')],
+    ['links', Date.parse('2027-01-05T00:00:00.000Z')],
   ]);
   const websiteExtras = localModules.filter((m) => !remoteModules.includes(m));
   const now = options.now?.() ?? Date.now();

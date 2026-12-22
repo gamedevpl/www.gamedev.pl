@@ -106,6 +106,24 @@ plays the clip. Outcomes are counted as `video_export_step` with the same steps 
 filename or video data. The bootstrap's send function forwards a transfer list, so the
 kit moves the buffer across the bridge instead of cloning it.
 
+#### Store links
+
+A game may offer its own store page, such as a Steam wishlist (`apps/web/src/gameLink.ts`). The
+sandbox still has no `allow-popups`, so the game only posts `{ t: 'link:open', id, url }` over the
+authenticated bridge and the shell decides. `gameLink` (`@gamedevpl/contract`) accepts a game page
+on Steam, Epic Games Store, App Store or Google Play and **rebuilds** the address: the page's
+own id, plus `utm_source`, `utm_medium` and `utm_campaign` of at most 40 word characters each. Any
+other host, path, query, port or credential is dropped or refused, so a link cannot lead to a
+phishing page or an open redirect and has little room to carry player data out. Id echo,
+current-document check, 1.5 s throttle, one pending request across all prompts, the 500 ms arming
+and the 60 s timeout are the same as for images, with `link:open-pending` and `link:opened` replies.
+The prompt (`GameLinkPrompt`, mounted in `GameFrame`) names the store from the shell's own list, never
+text from the game. Only the click on its Open button opens the page, in a new tab with
+`noopener,noreferrer`. `ok: true` means the player chose to open it; a browser that blocks the tab is
+not visible to the shell. Outcomes are counted as `game_link_step` (`requested` / `opened` /
+`dismissed` / `failed` / `rejected`), with no slug or address. To allow another store, add it to
+`STORES` in `packages/contract/src/game-link.ts` with a pattern that rebuilds its page address.
+
 Older assembled GameKit versions are adapted in the browser before their document executes.
 A JavaScript parser rewrites direct global `parent.postMessage`, `window.parent.postMessage`
 and `globalThis.parent.postMessage` calls to the bootstrap send function. Comments, strings,

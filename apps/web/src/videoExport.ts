@@ -1,11 +1,11 @@
 import type { MutableRefObject } from 'react';
 import {
+  fileExportKind,
   isFileExportMessage,
   readFileExportId,
   sanitizeFileName,
-  useFileExportBridge,
-  type FileExportKind,
-  type FileExportPrompt,
+  useFrameAsk,
+  type FrameAskPrompt,
   type FileExportRequest,
 } from './fileExport.js';
 import { recordVideoExportStep } from './visitTelemetry.js';
@@ -49,17 +49,17 @@ export function parseVideoExportMessage(raw: unknown): VideoExportRequest | null
   return format ? { id, filename: sanitizeVideoName(name, format.extension), mime: format.mime, bytes } : null;
 }
 
-const VIDEO_EXPORT: FileExportKind = {
+const VIDEO_EXPORT = fileExportKind({
   request: 'video:export',
   pending: 'video:export-pending',
   done: 'video:exported',
   parse: parseVideoExportMessage,
   record: recordVideoExportStep,
-};
+});
 
 export function useVideoExportBridge(
   frameRef: MutableRefObject<HTMLIFrameElement | null>,
   enabled = true,
-): FileExportPrompt | null {
-  return useFileExportBridge(frameRef, VIDEO_EXPORT, enabled);
+): FrameAskPrompt | null {
+  return useFrameAsk(frameRef, VIDEO_EXPORT, enabled);
 }

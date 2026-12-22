@@ -2606,6 +2606,10 @@
     "save": "Save",
     "notNow": "Not now"
   },
+  "gameLink": {
+    "prompt": "This game wants to open its page on {{store}}, in a new tab.",
+    "open": "Open {{store}}"
+  },
   "studioPerformance": {
     "title": "Performance on player devices",
     "cohort": "Sessions",

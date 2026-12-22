@@ -97,6 +97,8 @@ export const GAME_KIT_MODULES = [
   'wasm',
   // Shell-owned Google/Apple sign-in bridge; local fallback when absent.
   'auth',
+  // Store links; the shell asks the player and opens them.
+  'links',
 ] as const;
 
 export type GameKitModuleName = (typeof GAME_KIT_MODULES)[number];
