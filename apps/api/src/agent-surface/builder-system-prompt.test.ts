@@ -69,6 +69,7 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('How you get there is your decision');
     expect(shell).toContain('painted in `.hud(...)`, not in `.render(...)`');
     expect(shell).toContain('not the stock `GameKit.createHeroScene(...)`');
+    expect(shell).toContain('pass `card: false` to `.win(...)` and `.lose(...)`');
     expect(shell).toContain('real values in the language of the brief');
     expect(shell.length).toBeLessThan(13_500);
   });
