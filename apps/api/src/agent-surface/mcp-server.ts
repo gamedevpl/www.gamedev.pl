@@ -35,7 +35,7 @@ import { createConceptTools } from './mcp-concept-tools.js';
 import type { VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
 import { createOptionalManagedTools, type CraftCritic } from './mcp-craft-critic-tools.js';
 import { createManagedContextTools } from './mcp-managed-context-tools.js';
-import { MCP_HIDDEN_FROM_MANAGED } from './managed-tool-filter.js';
+import { offeredToManaged } from './managed-tool-filter.js';
 import { createProposalTools, type ProposalDomain } from './mcp-proposal-tools.js';
 import { createSourceStageTools } from './mcp-source-stage-tools.js';
 import { createSourceReadTools } from './mcp-source-read-tools.js';
@@ -391,7 +391,7 @@ function startToolResult(structured: { sessionKey: string } & Record<string, unk
     ...base,
     content: [
       ...base.content,
-      { type: 'text', text: ROUND_SEQUENCE_TEXT },
+      ...(structured.sequence === undefined ? [] : [{ type: 'text' as const, text: ROUND_SEQUENCE_TEXT }]),
       { type: 'text', text: `sessionKey: ${structured.sessionKey}` },
     ],
   };
@@ -987,7 +987,7 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
             properties: { status: { type: 'string' }, deliveryId: { type: 'string' } },
           },
         },
-        required: ['sessionKey', 'jobId', 'sequence', 'seedAvailable', 'seedStatus', 'canPublish'],
+        required: ['sessionKey', 'jobId', 'seedAvailable', 'seedStatus', 'canPublish'],
       },
       description:
         'Bind this MCP client to a round with Bearer (creator key or OAuth) plus slug, or a legacy round key. ' +
@@ -1279,8 +1279,10 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
           locales: briefLocales(record.locale),
           deliveriesRemaining: cap === null ? null : Math.max(0, cap - used),
           expiresAt: sessionClaims.exp,
-          sequence: ROUND_SEQUENCE,
-          workflow: ROUND_SEQUENCE,
+          // A managed kickoff already numbers its steps.
+          ...(managedOpenerClaims(ctx.bearerToken) === null
+            ? { sequence: ROUND_SEQUENCE, workflow: ROUND_SEQUENCE }
+            : {}),
           nextSuggestedTool: 'get_brief',
           guideVersion: MCP_GUIDE_VERSION,
           inboxPolicy: INBOX_POLICY,
@@ -1529,7 +1531,7 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
       // Managed-only tools need an opener; URL-only ones also a shell.
       const offered = (name: string) =>
         (!MCP_MANAGED_ONLY_TOOLS.has(name) || (opener !== null && (!MCP_SHELL_ONLY_TOOLS.has(name) || opener.shell))) &&
-        !(opener !== null && MCP_HIDDEN_FROM_MANAGED.has(name));
+        (opener === null || offeredToManaged(name, opener));
       // `_meta.ui` is added only for a client that negotiated the extension, so this
       // list stays byte-identical for every client that shipped before views existed.
       const withUi = !modern && sessionWantsUi(sessionHeader);

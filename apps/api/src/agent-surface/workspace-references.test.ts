@@ -51,7 +51,7 @@ describe('mounted reference images', () => {
       workspace: [lines],
       mountedReferences: true,
     });
-    expect(prompt).toContain('`read` the mounted ones above');
+    expect(prompt).toContain('`read` every mounted reference image');
     const startSession = vi.fn(async () => ({ id: 's', state: 'queued' as const }));
     const provider = { startSession, workspaceArchiveDir: '/mnt/session/uploads' } as unknown as ManagedAgentProvider;
     await startWithWorkspace(

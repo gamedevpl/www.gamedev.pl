@@ -56,13 +56,19 @@ const ADVISOR_STEP =
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
 
 // 2026-11-16: the system prompt alone lost to the clock.
-const PROGRESS_POINTS =
-  'While you build, call `report_progress` at each of these points, one sentence in the creator’s language (each is required; the clock is no reason to skip one): when the game first typechecks, after each capture, saying what the frames showed, and just before `submit_sources`.';
+export const PROGRESS_POINTS =
+  'While you build, call `report_progress` at each of these points, one sentence in the language of the creator’s own words (each is required; the clock is no reason to skip one; the creator sees nothing you do in the shell): when the game first typechecks, after each capture, saying what the frames showed, and just before `submit_sources`.';
 
 // Reads the kickoff already carries are not asked for again.
 export function openingSteps(
   brief: BuildBrief,
-  lane: { workspace?: unknown; mountedSources?: unknown; mountedReferences?: boolean; inlined?: KickoffInlined },
+  lane: {
+    shell?: boolean;
+    workspace?: unknown;
+    mountedSources?: unknown;
+    mountedReferences?: boolean;
+    inlined?: KickoffInlined;
+  },
 ): string[] {
   // get_brief stays: start names it as the next call.
   const reads = [
@@ -78,14 +84,14 @@ export function openingSteps(
     `\`start\` with exactly \`{ "slug": "${brief.slug ?? '(slug)'}", "key": "${brief.channelToken}" }\`.`,
     ...(list ? [`${list}.`] : []),
     ...(lane.workspace ? [KNOWLEDGE_STEP] : []),
-    'One short `report_progress`, in the creator’s language, of what you will change, before you open any kit or game file.',
+    'One short `report_progress`, in the language of the creator’s own words, of what you will change, before you open any kit or game file.',
     ...(advise && lane.mountedReferences ? [REFERENCES_STEP] : []),
     ...(advise ? [ADVISOR_STEP] : []),
   ];
   return [
     'Before your first edit, in this order (each step is required and takes seconds; the clock is no reason to skip one):',
     ...steps.map((step, index) => `${index + 1}. ${step}`),
-    ...(lane.workspace ? [PROGRESS_POINTS] : []),
+    ...(lane.workspace || lane.shell ? [PROGRESS_POINTS] : []),
   ];
 }
 
