@@ -170,7 +170,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-new-game"]')?.click();
       await flush();
     });
-    expect(onNavigate).toHaveBeenCalledWith('/');
+    expect(onNavigate).toHaveBeenCalledWith('/create');
 
     await act(async () => {
       root.render(
