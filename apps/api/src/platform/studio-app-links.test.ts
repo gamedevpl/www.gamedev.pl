@@ -24,7 +24,8 @@ describe('Studio app OAuth redirect', () => {
     const app = await buildOAuthApp(new InMemoryStore());
     const res = await app.inject({ method: 'GET', url: STUDIO_APP_CALLBACK_PATH });
     expect(res.body).toContain('#Intent;scheme=https;package=pl.gamedev.studio;end');
-    const script = /<script>([\s\S]*)<\/script>/.exec(res.body)?.[1] ?? '';
+    const start = res.body.indexOf('<script>') + '<script>'.length;
+    const script = res.body.slice(start, res.body.indexOf('</script>', start));
     const hash = createHash('sha256').update(script).digest('base64');
     expect(STUDIO_APP_CALLBACK_CSP).toContain(`'sha256-${hash}'`);
     expect(STUDIO_APP_CALLBACK_CSP).toContain("default-src 'none'");
