@@ -203,6 +203,26 @@
     border-top: none;
     border-left: 1px solid rgba(255, 255, 255, 0.1);
   }
+
+  .studio-side-head {
+    padding: 0.22rem 0.6rem;
+  }
+
+  .studio-build-banner {
+    flex: 0 1 auto;
+    max-height: 36%;
+    overflow-y: auto;
+    padding: 0.3rem 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .studio-side-body .studio-thread {
+    padding: 4px 8px 6px;
+  }
+
+  .studio-mobile-tabs {
+    padding: 0.2rem 0.45rem calc(0.2rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Keep bottom install/update banners in column above bottom bar. */
