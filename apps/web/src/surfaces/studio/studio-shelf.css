@@ -7,22 +7,24 @@
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 8px 11px;
-  border-radius: 10px;
-  border: 1px dashed var(--panel-border);
-  background: transparent;
-  color: var(--muted);
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1.5px dashed rgba(0, 228, 172, 0.35);
+  background: rgba(0, 228, 172, 0.04);
+  color: #cbd5e1;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition:
     color 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .studio-shelf-new:hover {
   color: var(--turquoise);
-  border-color: rgba(0, 228, 172, 0.4);
+  border-color: var(--turquoise);
+  background: rgba(0, 228, 172, 0.1);
 }
 
 /* Shelf mark: two title letters beside each row. Colour carries live/published. */
@@ -139,9 +141,11 @@
 }
 
 .studio-shelf-filter.is-active {
-  color: #08241d;
+  color: #06211a;
   background: var(--turquoise);
   border-color: var(--turquoise);
+  font-weight: 800;
+  box-shadow: 0 3px 12px rgba(0, 228, 172, 0.25);
 }
 
 .studio-shelf-filter-count {

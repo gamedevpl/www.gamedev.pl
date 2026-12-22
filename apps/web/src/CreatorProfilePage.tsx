@@ -7,7 +7,7 @@ import { EditProfileModal } from './EditProfileModal.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath, gamePath, studioPath } from './core/router.js';
 import { StudioCreatorProfileProvider } from './studioCreatorProfile.js';
-
+import './creator-profile-ac.css';
 /**
  * Public creator profile — identity header + published games grid.
  * Reachable without a session (same posture as contact/legal).

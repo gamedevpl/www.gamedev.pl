@@ -11,7 +11,9 @@ function payloadToSignals(payload: CatalogSortPayload): CatalogSortSignals {
   return {
     recommended: payload.items.map((item) => item.slug),
     newest: payload.newest,
+    newThisWeek: new Set(payload.newThisWeek ?? []),
     sessions: new Map(payload.popularity.map((row) => [row.slug, row.sessions])),
+    stats: new Map((payload.stats ?? []).map((row) => [row.slug, row])),
     affinityLastPlayed: new Map(payload.lastPlayed.map((row) => [row.slug, row.lastPlayedAt])),
   };
 }
@@ -19,6 +21,8 @@ function payloadToSignals(payload: CatalogSortPayload): CatalogSortSignals {
 function sameCatalogSortSignals(a: CatalogSortSignals, b: CatalogSortSignals): boolean {
   if (a.recommended.length !== b.recommended.length || a.newest.length !== b.newest.length) return false;
   if (a.sessions.size !== b.sessions.size || a.affinityLastPlayed.size !== b.affinityLastPlayed.size) return false;
+  if ((a.stats?.size ?? 0) !== (b.stats?.size ?? 0)) return false;
+  if ((a.newThisWeek?.size ?? 0) !== (b.newThisWeek?.size ?? 0)) return false;
   for (let i = 0; i < a.recommended.length; i++) {
     if (a.recommended[i] !== b.recommended[i]) return false;
   }
@@ -27,6 +31,20 @@ function sameCatalogSortSignals(a: CatalogSortSignals, b: CatalogSortSignals): b
   }
   for (const [slug, sessions] of a.sessions) {
     if (b.sessions.get(slug) !== sessions) return false;
+  }
+  for (const [slug, stat] of a.stats ?? []) {
+    const other = b.stats?.get(slug);
+    if (
+      !other ||
+      other.sessions !== stat.sessions ||
+      other.votesUp !== stat.votesUp ||
+      other.medianPlaySeconds !== stat.medianPlaySeconds
+    ) {
+      return false;
+    }
+  }
+  for (const slug of a.newThisWeek ?? []) {
+    if (!b.newThisWeek?.has(slug)) return false;
   }
   for (const [slug, at] of a.affinityLastPlayed) {
     if (b.affinityLastPlayed.get(slug) !== at) return false;

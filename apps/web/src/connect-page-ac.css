@@ -1,0 +1,192 @@
+/* A×C polish for /connect (MCP, CLI, and agent plugins guide). */
+
+.connect-page {
+  width: min(1040px, calc(100% - 2rem));
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.25rem 0 4rem;
+}
+
+.connect-hero-shell {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.connect-hero-sticker {
+  position: absolute;
+  top: -11px;
+  left: 16px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 7px;
+  border: 2px solid #070b0f;
+  background: var(--turquoise);
+  color: #06211a;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 #070b0f;
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.connect-hero-mascot {
+  position: absolute;
+  top: -26px;
+  right: 16px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: flex-start;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+
+.connect-hero-bang {
+  margin-right: -4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f5fbf8;
+  border: 2px solid #070b0f;
+  color: #009973;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 #070b0f;
+}
+
+.connect-page .contact-header {
+  position: relative;
+  margin: 0;
+  padding: 34px 28px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.12), transparent 55%),
+    linear-gradient(155deg, #0d151d 0%, #090e13 100%);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(0, 228, 172, 0.1);
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px,
+    14px 14px
+  );
+}
+
+.connect-page .contact-title {
+  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #fff;
+  margin: 12px 0 8px;
+}
+
+.connect-page .contact-intro {
+  margin: 0;
+  max-width: 60ch;
+  color: rgba(214, 228, 240, 0.84);
+}
+
+.connect-page .connect-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+
+.connect-page .connect-jump a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 22, 30, 0.92);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.connect-page .connect-jump a:first-child {
+  background: var(--turquoise);
+  border-color: var(--turquoise);
+  color: #06211a;
+  font-weight: 800;
+}
+
+.connect-page .connect-jump a:hover {
+  border-color: var(--turquoise);
+  transform: translateY(-1px);
+}
+
+.connect-page .connect-section {
+  margin: 0 0 20px;
+  padding: 24px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(16, 23, 31, 0.96) 0%, rgba(10, 15, 21, 0.98) 100%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+}
+
+.connect-page .connect-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.connect-page .connect-section-title svg {
+  color: var(--turquoise);
+}
+
+.connect-page .connect-snippet {
+  margin: 12px 0;
+  padding: 13px 16px;
+  border-radius: 11px;
+  border: 1px solid rgba(0, 228, 172, 0.22);
+  border-left: 3px solid var(--turquoise);
+  background: #060a0e;
+  color: #e6f4f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .connect-hero-mascot {
+    display: none;
+  }
+
+  .connect-hero-sticker {
+    top: 10px;
+    left: 12px;
+    transform: none;
+    font-size: 0.62rem;
+    padding: 3px 8px;
+  }
+
+  .connect-page .contact-header {
+    padding: 44px 18px 20px;
+    clip-path: none;
+  }
+
+  .connect-page .connect-section {
+    padding: 18px 16px;
+  }
+}

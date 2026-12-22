@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './catalog-rail.css';
-import {
-  catalogMediaUrl,
-  defaultScreenshotIndex,
-  gamePageHandle,
-  isPlatformAuthor,
-  type CatalogEntry,
-} from '../../catalog.js';
+import { catalogMediaUrl, defaultScreenshotIndex, gamePageHandle, type CatalogEntry } from '../../catalog.js';
+import type { GameCommunityStats } from '../../recommendationStats.js';
 import { isCatalogScrolling, whenCatalogScrollIdle } from './catalogScrollIdle.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { creatorPath, gamePath } from '../../core/router.js';
 import { useInView } from '../../useInView.js';
 import type { PlayVia } from '../../visitTelemetry.js';
+import {
+  formatLikeCount,
+  formatPlayCount,
+  formatSessionDuration,
+  hasCommunityAuthor,
+  inferInputModes,
+  isMobilePlayable,
+} from './catalogCardMeta.js';
+import { localizeGenre } from './catalogGenreLocale.js';
 
-// Curated home page surfaces above the full catalog grid.
+export { FeaturedGame, type FeaturedGameProps } from './FeaturedHero.js';
 
 // Rail length before it scrolls, same for every rail.
 export const RAIL_CARD_LIMIT = 12;
@@ -25,16 +29,20 @@ const RAIL_HOVER_INTENT_MS = 240;
 function RailCard({
   entry,
   via,
+  stats,
+  isNewThisWeek = false,
   onPlayGame,
   onPlayTogether,
 }: {
   entry: CatalogEntry;
   via: PlayVia;
+  stats?: GameCommunityStats;
+  isNewThisWeek?: boolean;
   onPlayGame: (game: CatalogEntry, via?: PlayVia) => void;
   // Only the party rail passes this — other rails stay single-CTA.
   onPlayTogether?: (game: CatalogEntry, via?: PlayVia) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const hoveringRef = useRef(false);
@@ -123,6 +131,25 @@ function RailCard({
     setPreviewArmed(true);
   }
 
+  const inputModes = inferInputModes(entry);
+  const inputLabel = inputModes
+    .slice(0, 2)
+    .map((mode) => t(`catalog.input.${mode}`))
+    .join(' · ');
+  const mobilePlayable = isMobilePlayable(entry);
+  const duration = formatSessionDuration(stats);
+  const durationLabel = duration
+    ? duration.key === 'underMinute'
+      ? t('catalog.durationUnderMinute')
+      : duration.key === 'tenPlus'
+        ? t('catalog.durationTenPlus')
+        : t('catalog.durationMinutes', { count: duration.count })
+    : null;
+  const likesCount = formatLikeCount(stats?.votesUp);
+  const playsCount = formatPlayCount(stats?.sessions);
+  const showAuthor = hasCommunityAuthor(entry);
+  const genreLabel = localizeGenre(entry.genre, i18n.resolvedLanguage ?? i18n.language);
+
   return (
     <article className="rail-card">
       <div
@@ -165,12 +192,30 @@ function RailCard({
             <span>{entry.title.charAt(0)}</span>
           </div>
         )}
-        <span className="rail-card-genre">{entry.genre}</span>
-        {entry.multiplayer && (
+        {isNewThisWeek ? <span className="rail-card-new">{t('catalog.newBadge')}</span> : null}
+        <span className="rail-card-genre">{genreLabel}</span>
+        {(entry.multiplayer || mobilePlayable || entry.sensing) && (
           <div className="rail-card-capabilities">
-            <span className="rail-card-party-badge">
-              <PixelIcon name="phone" size={11} /> {t('party.playersBadge', { max: entry.multiplayer.maxPlayers })}
-            </span>
+            {entry.multiplayer ? (
+              <span className="rail-card-party-badge">
+                <PixelIcon name="phone" size={10} /> {t('party.playersBadge', { max: entry.multiplayer.maxPlayers })}
+              </span>
+            ) : null}
+            {mobilePlayable && !entry.multiplayer ? (
+              <span className="rail-card-mobile-badge" title={t('catalog.mobileTooltip')}>
+                <PixelIcon name="phone" size={10} /> {t('catalog.mobileBadge')}
+              </span>
+            ) : null}
+            {entry.sensing === 'tilt' ? (
+              <span className="rail-card-party-badge" title={t('catalog.tiltTooltip')}>
+                {t('catalog.tiltBadge')}
+              </span>
+            ) : null}
+            {entry.sensing === 'backdrop' ? (
+              <span className="rail-card-party-badge" title={t('catalog.cameraTooltip')}>
+                {t('catalog.cameraBadge')}
+              </span>
+            ) : null}
           </div>
         )}
         {hasVideo && (
@@ -186,28 +231,62 @@ function RailCard({
         )}
       </div>
       <div className="rail-card-body">
-        <h4 className="rail-card-title">{entry.title}</h4>
-        <div className="rail-card-actions">
-          <button
-            type="button"
-            className={
-              entry.multiplayer && onPlayTogether ? 'secondary-btn rail-card-play' : 'primary-btn rail-card-play'
-            }
-            onClick={() => onPlayGame(entry, via)}
-          >
-            <PixelIcon name="play" size={12} /> {t('catalog.play')}
-          </button>
-          {entry.multiplayer && onPlayTogether && (
+        <div className="rail-card-head-row">
+          <div className="rail-card-copy">
+            <h4 className="rail-card-title" title={entry.title}>
+              {entry.title}
+            </h4>
+            {showAuthor ? (
+              <p className="rail-card-author">
+                {entry.creatorHandle ? (
+                  <a href={creatorPath(entry.creatorHandle)}>@{entry.creatorHandle}</a>
+                ) : (
+                  entry.submittedBy
+                )}
+              </p>
+            ) : null}
+            {inputLabel || durationLabel || likesCount || playsCount ? (
+              <div className="rail-card-meta">
+                {inputLabel ? <span className="rail-card-meta-item">{inputLabel}</span> : null}
+                {durationLabel ? (
+                  <span className="rail-card-meta-item">
+                    <PixelIcon name="clock" size={10} /> {durationLabel}
+                  </span>
+                ) : null}
+                {likesCount ? (
+                  <span className="rail-card-meta-item rail-card-meta-item--proof">
+                    <PixelIcon name="thumbUp" size={10} /> {likesCount}
+                  </span>
+                ) : playsCount ? (
+                  <span className="rail-card-meta-item rail-card-meta-item--proof">
+                    {t('catalog.playsCount', { count: playsCount })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <div className="rail-card-actions">
             <button
               type="button"
-              className="primary-btn rail-card-party"
-              onClick={() => onPlayTogether(entry, via)}
-              aria-label={t('party.playTogether')}
-              title={t('party.playTogether')}
+              className="primary-btn rail-card-play"
+              onClick={() => onPlayGame(entry, via)}
+              aria-label={`${t('catalog.play')} — ${entry.title}`}
+              title={t('catalog.play')}
             >
-              <PixelIcon name="phone" size={13} />
+              <PixelIcon name="play" size={12} />
             </button>
-          )}
+            {entry.multiplayer && onPlayTogether && (
+              <button
+                type="button"
+                className="secondary-btn rail-card-party"
+                onClick={() => onPlayTogether(entry, via)}
+                aria-label={t('party.playTogether')}
+                title={t('party.playTogether')}
+              >
+                <PixelIcon name="phone" size={13} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>
@@ -221,12 +300,11 @@ type CatalogRailProps = {
   onPlayGame: (game: CatalogEntry, via?: PlayVia) => void;
   // Only the party rail passes this — other rails stay single-CTA.
   onPlayTogether?: (game: CatalogEntry, via?: PlayVia) => void;
-  // Right-aligned count/link next to the heading.
   headingAside?: string;
-  // Only shelves pass this — curated rails have nowhere to send it.
   onSeeAll?: () => void;
-  // Scroll target for the header nav; only the party rail needs it.
   id?: string;
+  statsMap?: ReadonlyMap<string, GameCommunityStats>;
+  newThisWeek?: ReadonlySet<string>;
 };
 
 // Hides itself when empty — no empty-rail state to design.
@@ -239,6 +317,8 @@ export function CatalogRail({
   headingAside,
   onSeeAll,
   id,
+  statsMap,
+  newThisWeek,
 }: CatalogRailProps) {
   const { t } = useTranslation();
   if (entries.length === 0) return null;
@@ -255,157 +335,17 @@ export function CatalogRail({
       </div>
       <div className="catalog-rail-track">
         {entries.map((entry) => (
-          <RailCard key={entry.slug} entry={entry} via={via} onPlayGame={onPlayGame} onPlayTogether={onPlayTogether} />
+          <RailCard
+            key={entry.slug}
+            entry={entry}
+            via={via}
+            stats={statsMap?.get(entry.slug)}
+            isNewThisWeek={newThisWeek?.has(entry.slug)}
+            onPlayGame={onPlayGame}
+            onPlayTogether={onPlayTogether}
+          />
         ))}
       </div>
     </section>
-  );
-}
-
-type FeaturedGameProps = {
-  entry: CatalogEntry;
-  onPlayGame: (game: CatalogEntry, via?: PlayVia) => void;
-  onPlayTogether: (game: CatalogEntry, via?: PlayVia) => void;
-  // Same shelf as the featured pick, minus itself.
-  moreLikeThis?: CatalogEntry[];
-};
-
-function MoreLikeThisThumb({ entry }: { entry: CatalogEntry }) {
-  const screenshots = entry.media?.screenshots ?? [];
-  const selected = screenshots[defaultScreenshotIndex(screenshots)];
-  const posterUrl = selected ? catalogMediaUrl(entry.slug, selected.file, 160) : undefined;
-  return (
-    <a className="more-like-this-thumb" href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=featured_similar`}>
-      {posterUrl ? (
-        <img src={posterUrl} alt="" loading="lazy" decoding="async" />
-      ) : (
-        <div className="more-like-this-thumb-fallback" aria-hidden="true">
-          {entry.title.charAt(0)}
-        </div>
-      )}
-      <span>{entry.title}</span>
-    </a>
-  );
-}
-
-// The curated, daily rotating hero pick above the rails.
-export function FeaturedGame({ entry, onPlayGame, onPlayTogether, moreLikeThis = [] }: FeaturedGameProps) {
-  const { t, i18n } = useTranslation();
-  const language = (i18n.resolvedLanguage ?? i18n.language).toLowerCase().startsWith('pl') ? 'pl' : 'en';
-  const tagline = (entry.tagline?.[language]?.trim() || entry.tagline?.en?.trim() || '').replace(/\s+/g, ' ');
-  const description = tagline.length > 180 ? `${tagline.slice(0, 179).replace(/\s+\S*$/, '')}…` : tagline;
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [previewPlaying, setPreviewPlaying] = useState(false);
-  const screenshots = entry.media?.screenshots ?? [];
-  const selected = screenshots[defaultScreenshotIndex(screenshots)];
-  const posterUrl = selected ? catalogMediaUrl(entry.slug, selected.file, 960) : undefined;
-  const videoUrl = entry.media?.video ? catalogMediaUrl(entry.slug, entry.media.video) : null;
-
-  // Tap-to-play, not autoplay — this is the page's heaviest asset.
-  useEffect(() => setPreviewPlaying(false), [entry.slug]);
-
-  // The video only mounts once playing flips true — wait for that first.
-  useEffect(() => {
-    if (!previewPlaying) return;
-    void Promise.resolve(videoRef.current?.play()).catch(() => setPreviewPlaying(false));
-  }, [previewPlaying]);
-
-  function togglePreview() {
-    if (!videoUrl) return;
-    if (previewPlaying) {
-      videoRef.current?.pause();
-      setPreviewPlaying(false);
-      return;
-    }
-    setPreviewPlaying(true);
-  }
-
-  return (
-    <article className="featured-game">
-      <div className="featured-game-media">
-        <a
-          className="featured-game-hit-area"
-          href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=featured`}
-          aria-label={`${entry.title} — ${t('catalog.openGame')}`}
-        />
-        {previewPlaying && videoUrl ? (
-          <video
-            ref={videoRef}
-            className="featured-game-preview"
-            src={videoUrl}
-            poster={posterUrl}
-            muted
-            loop
-            playsInline
-            preload="auto"
-            aria-label={t('catalog.previewVideo', { title: entry.title })}
-            onPlay={() => setPreviewPlaying(true)}
-            onPause={() => setPreviewPlaying(false)}
-          />
-        ) : posterUrl ? (
-          <img src={posterUrl} alt="" loading="eager" decoding="async" />
-        ) : null}
-        {videoUrl && (
-          <button
-            type="button"
-            className={`featured-game-preview-toggle${previewPlaying ? ' is-playing' : ''}`}
-            aria-pressed={previewPlaying}
-            aria-label={previewPlaying ? t('catalog.pausePreview') : t('catalog.watchPreview')}
-            onClick={togglePreview}
-          >
-            <PixelIcon name={previewPlaying ? 'pause' : 'play'} size={previewPlaying ? 14 : 22} />
-          </button>
-        )}
-      </div>
-      <div className="featured-game-body">
-        <span className="featured-game-kicker">
-          <PixelIcon name="sparkle" size={12} /> {t('catalog.featuredKicker')}
-        </span>
-        <h3 className="featured-game-title">
-          <a className="featured-game-title-link" href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=featured`}>
-            {entry.title}
-          </a>
-        </h3>
-        {description && <p className="featured-game-meta">{description}</p>}
-        <p className="featured-game-author">
-          {entry.creatorHandle && !isPlatformAuthor(entry.submittedBy) ? (
-            <>
-              {t('player.byAuthorPrefix')}{' '}
-              <a className="featured-game-author-link" href={creatorPath(entry.creatorHandle)}>
-                {entry.submittedBy}
-              </a>
-            </>
-          ) : (
-            t('player.byAuthor', {
-              author: isPlatformAuthor(entry.submittedBy) ? t('catalog.platformAuthor') : entry.submittedBy,
-            })
-          )}
-        </p>
-        <div className="featured-game-actions">
-          <button type="button" className="primary-btn inline-btn" onClick={() => onPlayGame(entry, 'featured')}>
-            <PixelIcon name="play" size={13} /> {t('catalog.play')}
-          </button>
-          {entry.multiplayer && (
-            <button
-              type="button"
-              className="secondary-btn inline-btn party-btn"
-              onClick={() => onPlayTogether(entry, 'featured')}
-            >
-              <PixelIcon name="phone" size={13} /> {t('party.playTogether')}
-            </button>
-          )}
-        </div>
-        {moreLikeThis.length > 0 ? (
-          <div className="more-like-this">
-            <div className="more-like-this-label">{t('catalog.moreLikeThis')}</div>
-            <div className="more-like-this-thumbs">
-              {moreLikeThis.map((similar) => (
-                <MoreLikeThisThumb key={similar.slug} entry={similar} />
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </article>
   );
 }

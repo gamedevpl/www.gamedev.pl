@@ -124,7 +124,9 @@ export function useGameTheater({
   function handlePlayGame(game: CatalogEntry, via?: PlayVia) {
     const fullEntry = catalogEntries.find((e) => e.slug === game.slug) ?? game;
     setStageContent({ type: 'catalog', game: fullEntry, ...(via === undefined ? {} : { via }) });
-    if (route.view !== 'game' && route.view !== 'creator') {
+    // A game page hosts only its own game.
+    const hostedHere = route.view === 'creator' || (route.view === 'game' && route.slug === game.slug);
+    if (!hostedHere) {
       navigate(playPath(game.slug));
     }
     // Soft refresh so "continue" / genre picks update after the next home visit.

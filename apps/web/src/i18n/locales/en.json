@@ -231,6 +231,9 @@
     "exitFullscreen": "Exit Fullscreen",
     "rotateLandscape": "Turn your phone sideways to play",
     "rotatePortrait": "Hold your phone upright to play",
+    "rotateCardTitle": "Rotate your phone for the best view",
+    "rotateCardHint": "This game is built for landscape. Turn your phone sideways — or continue in portrait below.",
+    "playPortraitAnyway": "Play in portrait anyway",
     "lockLandscape": "Lock landscape",
     "lockPortrait": "Lock portrait",
     "share": "Share",
@@ -302,6 +305,38 @@
     "title": "Games",
     "subtitle": "Discover and play open source games built by AI agents.",
     "featuredKicker": "Featured",
+    "noInstallNoSignUp": "No install, no sign-up",
+    "newThisWeek": "New this week",
+    "newBadge": "New",
+    "mobileBadge": "Mobile",
+    "mobileTooltip": "Playable with touch controls on a phone",
+    "playsCount": "{{count}} plays",
+    "likesCount": "{{count}} likes",
+    "durationUnderMinute": "<1 min",
+    "durationMinutes": "{{count}} min",
+    "durationTenPlus": "10+ min",
+    "input": {
+      "keyboard": "Keys",
+      "mouse": "Mouse",
+      "touch": "Touch"
+    },
+    "search": {
+      "placeholder": "Search games by name or genre…",
+      "aria": "Search games",
+      "clear": "Clear search",
+      "searching": "Searching catalog…",
+      "resultsCount": "{{count}} games",
+      "empty": "No games match “{{query}}”.",
+      "emptyCreateCta": "Make your own game"
+    },
+    "postPlay": {
+      "upNext": "Up next",
+      "nextGame": "Next game",
+      "playNext": "Next: {{title}}",
+      "justPlayed": "Finished {{title}}?",
+      "keepPlaying": "Keep playing — more like {{title}}",
+      "dismiss": "Dismiss suggestions"
+    },
     "rails": {
       "startHere": "Start here",
       "continuePlaying": "Continue playing",
@@ -323,6 +358,17 @@
     "categoryFilterActive": "Showing: {{category}}",
     "emptyCategory": "No {{category}} games match your filters yet.",
     "moreLikeThis": "More like this",
+    "spotlight": {
+      "aria": "Featured games",
+      "upNext": "Spotlight",
+      "pickGame": "Preview {{title}}",
+      "surpriseMe": "Random game",
+      "startRightHere": "Start right here",
+      "noSignUpSticker": "No sign-up!",
+      "trySticker": "Try now",
+      "partySticker": "{{max}}P Party",
+      "bentoAria": "Featured picks"
+    },
     "openGame": "Open game",
     "pagination": {
       "label": "Pages",
@@ -365,7 +411,8 @@
     "yoursBadge": "Yours",
     "filter": {
       "your_games": "My games",
-      "not_played": "Not played"
+      "not_played": "Not played",
+      "mobile": "Mobile"
     },
     "emptyNotPlayed": "You've played every game here.",
     "emptyYourGames": "You haven't published a game yet.",
@@ -395,6 +442,18 @@
     "sub": "Describe it above and an AI agent will build it live for everyone to play.",
     "action": "Describe your idea"
   },
+  "homeCreator": {
+    "kicker": "For creators",
+    "headline": "Make your own game",
+    "sub": "Describe an idea right here or build with your own coding agent via CLI and MCP.",
+    "promptPlaceholder": "Describe your game idea...",
+    "openCreate": "Full create guide",
+    "devTitle": "Bring your own agent (CLI & MCP)",
+    "devSub": "Use gamedevpl CLI or connect Claude Code, Codex, Cursor, or any MCP client to build and publish straight from your terminal.",
+    "devCta": "Connect CLI / MCP",
+    "devCli": "CLI guide",
+    "devMcp": "MCP setup"
+  },
   "recommendations": {
     "reasonContinue": "Continue playing",
     "reasonForYou": "Matches what you play",
@@ -423,6 +482,32 @@
     "empty": "You have not commissioned a game yet.",
     "gameNotFound": "We couldn't find that game on your shelf. It may have been stopped, or the link may belong to someone else.",
     "createFirst": "Create your first game",
+    "hub": {
+      "sticker": "Creator Studio",
+      "headline": "Your games, live playtests, and agent builds — in one place.",
+      "subhead": "Start from an idea in the browser, or connect Claude Code, Cursor, or Codex over CLI/MCP.",
+      "startHereNote": "Start here",
+      "buildNew": "Build a new game",
+      "connectCli": "Connect CLI / MCP",
+      "signInCta": "Sign in to open Studio",
+      "previewSticker": "Live playtest",
+      "previewTabPlay": "Playtest",
+      "previewTabEdit": "Edit",
+      "previewTabPublish": "Publish",
+      "previewMsg1": "Add drift sparks on boost",
+      "previewMsg2": "Updated physics & HUD",
+      "startProjectTitle": "Start a new project",
+      "fromWebTitle": "From web prompt",
+      "fromWebDetail": "Build directly in browser",
+      "fromCliTitle": "From local repo via CLI",
+      "fromCliDetail": "Claude Code, Cursor, MCP",
+      "feature1Title": "Live playtest",
+      "feature1Detail": "Play every draft right beside your agent thread.",
+      "feature2Title": "Iterate & inspect",
+      "feature2Detail": "Tweak mechanics, inspect files, or share a draft link.",
+      "feature3Title": "Publish to catalog",
+      "feature3Detail": "Ship playable browser and party games with one link."
+    },
     "close": "Close",
     "shelfAria": "Your games",
     "shelf": {
@@ -1236,7 +1321,10 @@
     "title": "Your games",
     "liveCount": "{{count}} in progress",
     "checking": "Checking…",
-    "play": "Play",
+    "play": "Play Game",
+    "instantPlaySticker": "Instant play",
+    "jumpInNote": "Jump straight in",
+    "controlsLabel": "Controls",
     "open": "Open",
     "openStudio": "Studio"
   },
@@ -1725,8 +1813,25 @@
     "orEmail": "Or write directly to"
   },
   "create": {
-    "headline": "Describe a game. An AI agent builds it.",
+    "headline": "Describe a game. Play it in your browser.",
     "subhead": "Real code written by an AI agent, reviewed by a human, playable in the browser.",
+    "composerPlaceholder": "Describe your game idea, genre, or core loop…",
+    "playableSticker": "Playable in browser",
+    "noSetupSticker": "No setup",
+    "cliSticker": "CLI & MCP",
+    "tryStarterNote": "Try a starter idea",
+    "bringAgentTitle": "Bring your own agent",
+    "builtHereTitle": "Built here",
+    "starters": {
+      "rallyLabel": "3D Canyon Rally",
+      "rallyPrompt": "3D canyon rally time trial with drift boost, ghost car, and dust trails",
+      "brawlerLabel": "4-Player Couch Brawler",
+      "brawlerPrompt": "Fast 4-player arena brawler with phone controllers, knockback power-ups, and shrinking ring",
+      "fishingLabel": "Cozy Pixel Fishing",
+      "fishingPrompt": "Cozy pixel-art lake fishing game with calm weather cycles, rare catches, and boat upgrades",
+      "rhythmLabel": "Neon Rhythm Duel",
+      "rhythmPrompt": "Synthwave rhythm duel with 4 lanes, combo multipliers, and boss drops"
+    },
     "stepsHeading": "What happens after you press Build",
     "step1Title": "Quick questions",
     "step1Detail": "Fine-tune the theme and mechanics, or skip and let AI decide.",
@@ -1765,7 +1870,7 @@
     "generatedBadge": "AI-generated game",
     "generatedShort": "AI",
     "generatedTooltip": "This game's code, graphics and sound were generated by artificial intelligence.",
-    "creatorNotice": "You are describing your idea to an AI system, which writes the game. What you type is processed by AI models —"
+    "creatorNotice": "You're describing your game to an AI system that writes it. What you type is processed by AI models —"
   },
   "report": {
     "action": "Report game",
@@ -1800,6 +1905,15 @@
     "badge": "Party mode",
     "pageHeadline": "One screen, everyone's phone",
     "pageSubhead": "Pick a game, share the code, and every phone in the room becomes a controller — no app to install, no account to make.",
+    "phonesSticker": "Phones = Controllers",
+    "startRoomNote": "Start a room",
+    "playTogetherQr": "Play together (QR)",
+    "playSolo": "Play solo",
+    "duelSticker": "{{max}}P Duel",
+    "partyGridAria": "Featured party games",
+    "step1Short": "Pick a game",
+    "step2Short": "Scan QR",
+    "step3Short": "Play together",
     "diagramAlt": "Three phones, each a different color, each moving its own matching-colored character on the shared screen.",
     "diagramCaption": "Each phone only moves its own character — same color, button, direction.",
     "diagramPhonesLabel": "Your phones",
@@ -1888,7 +2002,7 @@
     "handTracking": "Hand"
   },
   "pageTitle": {
-    "home": "Gamedev.pl — Describe a game, play it",
+    "home": "Gamedev.pl — Play browser games instantly",
     "status": "Your game is in the works",
     "join": "Join the game",
     "invite": "Beta invitation",
@@ -2360,7 +2474,10 @@
     "error": "Could not load the game page. Try again in a moment.",
     "loadError": "Could not load this game page.",
     "actions": "Game actions",
-    "play": "Play",
+    "play": "Play Game",
+    "instantPlaySticker": "Instant play",
+    "jumpInNote": "Jump straight in",
+    "controlsLabel": "Controls",
     "openStudio": "Open in Studio",
     "playPreview": "Play {{title}} in theater mode",
     "openTheater": "Play in theater",

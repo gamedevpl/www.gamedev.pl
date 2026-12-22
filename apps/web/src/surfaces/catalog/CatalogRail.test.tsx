@@ -216,39 +216,58 @@ describe('FeaturedGame hero preview', () => {
     expect(description.slice(0, -1)).toMatch(/[\w.]$/);
   });
 
-  it('starts on the poster and swaps in the trailer on tap, without autoplaying', () => {
-    // Regression guard: play must fire from an effect, after the video mounts.
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  it('autoplays muted looped trailer in view, pauses on click, and resumes on second click', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event('play'));
+      this.dispatchEvent(new Event('playing'));
+      return Promise.resolve();
+    });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event('pause'));
+    });
     renderHero(withVideo);
-
-    expect(container.querySelector('img')).not.toBeNull();
-    expect(container.querySelector('video')).toBeNull();
-
-    const toggle = container.querySelector<HTMLButtonElement>('.featured-game-preview-toggle');
-    expect(toggle).not.toBeNull();
-    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
-
-    act(() => toggle?.click());
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     const video = container.querySelector<HTMLVideoElement>('video');
     expect(video?.getAttribute('src')).toBe('/api/games/neon-courier/media/trailer.mp4');
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('.featured-game-preview-toggle')?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.featured-game-preview-toggle')?.classList.contains('is-playing')).toBe(true);
+    expect(video?.muted).toBe(true);
+    expect(video?.loop).toBe(true);
+    expect(container.querySelector('.featured-game-poster')).not.toBeNull();
+    expect(container.querySelector('.featured-game-promise')?.textContent).toContain('No install, no sign-up');
     expect(play).toHaveBeenCalled();
-  });
-
-  it('pauses back to the poster on a second tap', () => {
-    renderHero(withVideo);
 
     const toggle = () => container.querySelector<HTMLButtonElement>('.featured-game-preview-toggle')!;
-    act(() => toggle().click());
-    expect(container.querySelector('video')).not.toBeNull();
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
 
     act(() => toggle().click());
+    expect(pause).toHaveBeenCalled();
     expect(container.querySelector('video')).toBeNull();
-    expect(container.querySelector('img')).not.toBeNull();
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => {
+      toggle().click();
+      await Promise.resolve();
+    });
+    expect(container.querySelector('video')).not.toBeNull();
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('respects prefers-reduced-motion and hides platform byline', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('prefers-reduced-motion'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderHero({ ...withVideo, submittedBy: 'gamedev-platform', creatorHandle: null });
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('.featured-game-author')).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('has no preview toggle for a game with no video', () => {

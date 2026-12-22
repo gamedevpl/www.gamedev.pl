@@ -3,6 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { PublishedSlugGate } from './published-slugs.js';
 import { rankRecommendations, type RecommendGame, type RecommendScorecardSignals } from './recommend.js';
+import {
+  buildNewThisWeekSlugs,
+  buildNewestOrder,
+  buildPublicGameStats,
+  parseRecentHints,
+  type PublicGameStats,
+} from './recommendation-signals.js';
 import type { Scorecard, Store } from '../platform/store.js';
 
 /**
@@ -31,9 +38,9 @@ const RecentQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
-const MAX_RECENT_HINTS = 8;
+const RECOMMENDATION_SHARED_TTL_MS_DEFAULT = 5 * 60_000;
 /** Shared community signals: scorecards are nightly; a few minutes of staleness is fine. */
-export const RECOMMENDATION_SHARED_TTL_MS = 5 * 60_000;
+export const RECOMMENDATION_SHARED_TTL_MS = RECOMMENDATION_SHARED_TTL_MS_DEFAULT;
 
 export interface CatalogGenreSource {
   listPublished(): Promise<RecommendGame[]>;
@@ -56,22 +63,10 @@ type SharedCommunitySignals = {
   games: RecommendGame[];
   scorecards: Map<string, RecommendScorecardSignals>;
   popularity: Array<{ slug: string; sessions: number }>;
+  stats: PublicGameStats[];
   newest: string[];
+  newThisWeek: string[];
 };
-
-function parseRecentHints(raw: string | undefined): string[] {
-  if (!raw) return [];
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const part of raw.split(',')) {
-    const slug = part.trim().toLowerCase();
-    if (!SLUG_PATTERN.test(slug) || seen.has(slug)) continue;
-    seen.add(slug);
-    out.push(slug);
-    if (out.length >= MAX_RECENT_HINTS) break;
-  }
-  return out;
-}
 
 function scorecardSignals(card: Scorecard): RecommendScorecardSignals {
   return {
@@ -86,23 +81,6 @@ function scorecardSignals(card: Scorecard): RecommendScorecardSignals {
 /** Automation accounts must not train the recommender (same rule as activeDays). */
 function isBotUid(uid: string): boolean {
   return uid.startsWith('bot:');
-}
-
-function buildNewestOrder(games: RecommendGame[], publishedAtBySlug: Map<string, string>): string[] {
-  const dated = games
-    .filter((game) => publishedAtBySlug.has(game.slug))
-    .sort(
-      (a, b) =>
-        (publishedAtBySlug.get(b.slug) ?? '').localeCompare(publishedAtBySlug.get(a.slug) ?? '') ||
-        a.slug.localeCompare(b.slug),
-    )
-    .map((game) => game.slug);
-  const datedSet = new Set(dated);
-  const undatedNewestFirst = [...games]
-    .reverse()
-    .filter((game) => !datedSet.has(game.slug))
-    .map((game) => game.slug);
-  return [...dated, ...undatedNewestFirst];
 }
 
 export async function registerRecommendationRoutes(
@@ -128,7 +106,9 @@ export async function registerRecommendationRoutes(
         games: [],
         scorecards: new Map(),
         popularity: [],
+        stats: [],
         newest: [],
+        newThisWeek: [],
       };
     }
 
@@ -159,7 +139,9 @@ export async function registerRecommendationRoutes(
       games,
       scorecards: scorecardMap,
       popularity,
+      stats: buildPublicGameStats(scorecardMap),
       newest: buildNewestOrder(games, publishedAtBySlug),
+      newThisWeek: buildNewThisWeekSlugs(publishedAtBySlug, now()),
     };
     sharedCache = entry;
     return entry;
@@ -218,7 +200,7 @@ export async function registerRecommendationRoutes(
 
     const shared = await getSharedSignals();
     if (shared.games.length === 0) {
-      return reply.send({ items: [], popularity: [], lastPlayed: [], newest: [] });
+      return reply.send({ items: [], popularity: [], stats: [], lastPlayed: [], newest: [], newThisWeek: [] });
     }
 
     const published = new Set(shared.games.map((game) => game.slug));
@@ -245,8 +227,10 @@ export async function registerRecommendationRoutes(
     return reply.send({
       items: ranked.map((item) => ({ slug: item.slug, reason: item.reason })),
       popularity: shared.popularity,
+      stats: shared.stats,
       lastPlayed,
       newest: shared.newest,
+      newThisWeek: shared.newThisWeek,
     });
   });
 }

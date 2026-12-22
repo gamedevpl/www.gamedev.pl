@@ -1,0 +1,356 @@
+/* A×C Party hero stage, peeking mascot diagram, and asymmetric Party Bento. */
+
+.party-hero-wrap {
+  position: relative;
+  margin-bottom: 28px;
+}
+
+.party-hero-ambient {
+  position: absolute;
+  inset: -14px 0 -10px;
+  width: 100%;
+  height: calc(100% + 24px);
+  object-fit: cover;
+  filter: blur(56px) saturate(1.4);
+  opacity: 0.28;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 32px;
+}
+
+.party-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.party-hero-stage-shell,
+.party-bento-wide-wrap,
+.party-bento-tile-wrap {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+
+.party-hero-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 416px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at 60% 30%, rgba(0, 228, 172, 0.16), transparent 62%), #090e13;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(0, 228, 172, 0.12);
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px,
+    14px 14px
+  );
+}
+
+.party-hero-bg,
+.party-bento-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.party-hero-bg {
+  opacity: 0.72;
+}
+
+.party-bento-img {
+  transition: transform 0.34s ease;
+}
+
+.party-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(96deg, rgba(6, 10, 15, 0.94) 0%, rgba(6, 10, 15, 0.76) 44%, rgba(6, 10, 15, 0.28) 100%),
+    linear-gradient(0deg, rgba(6, 10, 15, 0.92) 0%, rgba(6, 10, 15, 0.25) 55%, rgba(6, 10, 15, 0) 100%);
+}
+
+.party-hero-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 520px;
+  padding: 40px 30px 26px;
+}
+
+.party-hero-body .party-headline {
+  margin: 0;
+  font-size: clamp(1.95rem, 3.4vw, 2.85rem);
+  line-height: 1.04;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.03em;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.8);
+}
+
+.party-hero-body .party-subhead {
+  margin: 0;
+  max-width: 44ch;
+  text-align: left;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: rgba(232, 242, 248, 0.88);
+}
+
+.party-hero-cta-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.party-hand-note {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: -4px;
+  color: rgba(232, 250, 244, 0.9);
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.party-hand-arrow {
+  color: var(--turquoise);
+  margin-bottom: -4px;
+}
+
+.party-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.party-hero-primary,
+.party-hero-secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  border-radius: 13px;
+}
+
+.party-hero-primary {
+  gap: 8px;
+  padding: 0 24px;
+  font-size: 0.98rem;
+  font-weight: 900;
+  box-shadow:
+    0 12px 30px rgba(0, 228, 172, 0.4),
+    3px 3px 0 rgba(5, 11, 15, 0.85);
+}
+
+.party-hero-secondary {
+  gap: 7px;
+  padding: 0 18px;
+  background: rgba(12, 18, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f1f5f9;
+  font-weight: 700;
+}
+
+.party-hero-secondary:hover {
+  border-color: var(--turquoise);
+  color: var(--turquoise);
+}
+
+.party-sticker {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 2px solid #070b0f;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #070b0f;
+  pointer-events: none;
+}
+
+.party-sticker--players {
+  top: 16px;
+  left: -10px;
+  background: #ffd54a;
+  color: #091015;
+  transform: rotate(-3.5deg);
+}
+
+.party-sticker--phones {
+  top: 16px;
+  right: -10px;
+  background: var(--turquoise);
+  color: #06211a;
+  transform: rotate(3.2deg);
+}
+
+.party-sticker--coral {
+  top: -10px;
+  left: 14px;
+  background: #ff6b81;
+  color: #14080c;
+  transform: rotate(-3deg);
+}
+
+.party-hero-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.party-diagram-shell {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+}
+
+.party-side-mascot {
+  position: absolute;
+  top: -26px;
+  right: 12px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: flex-start;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+
+.party-side-bang {
+  margin-right: -4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f5fbf8;
+  border: 2px solid #070b0f;
+  color: #009973;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 #070b0f;
+}
+
+.party-diagram-card {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 14px 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(16, 24, 33, 0.94) 0%, rgba(10, 15, 21, 0.96) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+}
+
+.party-diagram-card .party-diagram {
+  margin: 0;
+  width: 100%;
+}
+
+.party-diagram-card .party-diagram figcaption,
+.party-hero-ambient.is-hidden {
+  display: none;
+}
+
+.party-mini-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.party-mini-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 22, 30, 0.92);
+}
+
+.party-mini-step-n {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--turquoise);
+  letter-spacing: 0.05em;
+}
+
+.party-mini-step-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+@media (max-width: 1024px) {
+  .party-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .party-side-mascot {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .party-hero-ambient,
+  .party-hand-note {
+    display: none;
+  }
+
+  .party-hero-stage {
+    min-height: 0;
+    clip-path: none;
+  }
+
+  .party-hero-body {
+    padding: 50px 18px 20px;
+  }
+
+  .party-sticker--players,
+  .party-sticker--phones,
+  .party-sticker--coral {
+    top: 10px;
+    left: 10px;
+    right: auto;
+    transform: none;
+    font-size: 0.62rem;
+    padding: 3px 8px;
+  }
+
+  .party-sticker--phones {
+    left: auto;
+    right: 10px;
+  }
+}

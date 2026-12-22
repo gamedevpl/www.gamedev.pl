@@ -34,6 +34,8 @@ type HeroPromptSectionProps = {
   // Fires once the quota poll resolves.
   onPlatformBuilderAvailability?: (availability: PlatformBuilderAvailability | undefined) => void;
   enableCatalogMatch?: boolean;
+  autoFocus?: boolean;
+  placeholder?: string;
 };
 
 export type VisualAttachment = {
@@ -82,10 +84,13 @@ export function HeroPromptSection({
   onSubmitSpec,
   onPlatformBuilderAvailability,
   enableCatalogMatch = true,
+  autoFocus = true,
+  placeholder,
 }: HeroPromptSectionProps) {
   const { t, i18n } = useTranslation();
   // Skip autofocus on phone — keyboard would hide the composer.
-  const shouldAutoFocusPrompt = typeof matchMedia !== 'function' || !matchMedia('(max-width: 768px)').matches;
+  const shouldAutoFocusPrompt =
+    autoFocus && (typeof matchMedia !== 'function' || !matchMedia('(max-width: 768px)').matches);
   const [promptText, setPromptText] = useState(initialPrompt);
   const [attachments, setAttachments] = useState<VisualAttachment[]>([]);
   // FileReader work not yet landed in attachments.
@@ -526,7 +531,7 @@ export function HeroPromptSection({
                 if (e.target.value.trim()) recordCreateStep('prompt_started');
                 setPromptText(e.target.value);
               }}
-              placeholder={t('hero.bigPromptPlaceholder')}
+              placeholder={placeholder ?? t('hero.bigPromptPlaceholder')}
               enterKeyHint="go"
               autoComplete="off"
               disabled={isBusy}

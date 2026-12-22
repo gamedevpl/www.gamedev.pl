@@ -1,5 +1,7 @@
 import { RECOMMEND_REASONS, type RecommendReason } from '@gamedevpl/contract';
+import { parseGameStats, parseSlugList, type GameCommunityStats } from './recommendationStats.js';
 
+export type { GameCommunityStats };
 export type RecommendationReason = RecommendReason;
 
 export interface RecommendationItem {
@@ -10,8 +12,10 @@ export interface RecommendationItem {
 export interface CatalogSortPayload {
   items: RecommendationItem[];
   popularity: Array<{ slug: string; sessions: number }>;
+  stats?: GameCommunityStats[];
   lastPlayed: Array<{ slug: string; lastPlayedAt: string }>;
   newest: string[];
+  newThisWeek?: string[];
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -40,10 +44,10 @@ function parsePopularity(body: unknown): Array<{ slug: string; sessions: number 
   }
   return (body as { popularity: unknown[] }).popularity.flatMap((item) => {
     if (typeof item !== 'object' || item === null) return [];
-    const slug = (item as { slug?: unknown }).slug;
-    const sessions = (item as { sessions?: unknown }).sessions;
-    if (typeof slug !== 'string' || typeof sessions !== 'number' || !Number.isFinite(sessions)) return [];
-    return [{ slug, sessions: Math.max(0, Math.floor(sessions)) }];
+    const { slug, sessions } = item as { slug?: unknown; sessions?: unknown };
+    return typeof slug === 'string' && typeof sessions === 'number' && Number.isFinite(sessions)
+      ? [{ slug, sessions: Math.max(0, Math.floor(sessions)) }]
+      : [];
   });
 }
 
@@ -53,20 +57,9 @@ function parseLastPlayed(body: unknown): Array<{ slug: string; lastPlayedAt: str
   }
   return (body as { lastPlayed: unknown[] }).lastPlayed.flatMap((item) => {
     if (typeof item !== 'object' || item === null) return [];
-    const slug = (item as { slug?: unknown }).slug;
-    const lastPlayedAt = (item as { lastPlayedAt?: unknown }).lastPlayedAt;
-    if (typeof slug !== 'string' || typeof lastPlayedAt !== 'string' || !lastPlayedAt) return [];
-    return [{ slug, lastPlayedAt }];
+    const { slug, lastPlayedAt } = item as { slug?: unknown; lastPlayedAt?: unknown };
+    return typeof slug === 'string' && typeof lastPlayedAt === 'string' && lastPlayedAt ? [{ slug, lastPlayedAt }] : [];
   });
-}
-
-function parseNewest(body: unknown): string[] {
-  if (typeof body !== 'object' || body === null || !Array.isArray((body as { newest?: unknown }).newest)) {
-    return [];
-  }
-  return (body as { newest: unknown[] }).newest.filter(
-    (slug): slug is string => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(slug),
-  );
 }
 
 function parseCachedPayload(raw: string): (CatalogSortPayload & { viewer: string }) | null {
@@ -74,14 +67,16 @@ function parseCachedPayload(raw: string): (CatalogSortPayload & { viewer: string
     const body: unknown = JSON.parse(raw);
     if (typeof body !== 'object' || body === null) return null;
     const viewer = (body as { viewer?: unknown }).viewer;
-    // Unscoped legacy entries are unusable — affinity is account-specific.
     if (typeof viewer !== 'string') return null;
+    const record = body as Record<string, unknown>;
     return {
       viewer,
       items: parseItems(body),
       popularity: parsePopularity(body),
+      ...(Array.isArray(record.stats) ? { stats: parseGameStats(body) } : {}),
       lastPlayed: parseLastPlayed(body),
-      newest: parseNewest(body),
+      newest: parseSlugList(body, 'newest'),
+      ...(Array.isArray(record.newThisWeek) ? { newThisWeek: parseSlugList(body, 'newThisWeek') } : {}),
     };
   } catch {
     return null;
@@ -92,21 +87,13 @@ function viewerKey(viewerUid: string | null | undefined): string {
   return viewerUid ?? '';
 }
 
-/**
- * Last recommendations payload for this viewer — used so reload does not flash
- * catalog-default order. Returns null when missing or cached for another account.
- */
 export function readCachedCatalogSortPayload(viewerUid: string | null = null): CatalogSortPayload | null {
   try {
     const raw = sessionStorage.getItem(SIGNALS_CACHE_KEY);
     const parsed = raw ? parseCachedPayload(raw) : null;
     if (!parsed || parsed.viewer !== viewerKey(viewerUid)) return null;
-    return {
-      items: parsed.items,
-      popularity: parsed.popularity,
-      lastPlayed: parsed.lastPlayed,
-      newest: parsed.newest,
-    };
+    const { viewer: _viewer, ...rest } = parsed;
+    return rest;
   } catch {
     return null;
   }
@@ -136,7 +123,14 @@ export async function fetchCatalogSortSignals(
   const params = new URLSearchParams();
   if (recent.length > 0) params.set('recent', recent.slice(0, 8).join(','));
   const query = params.toString();
-  const empty: CatalogSortPayload = { items: [], popularity: [], lastPlayed: [], newest: [] };
+  const empty: CatalogSortPayload = {
+    items: [],
+    popularity: [],
+    stats: [],
+    lastPlayed: [],
+    newest: [],
+    newThisWeek: [],
+  };
   const response = await fetch(`${API_BASE}/api/recommendations${query ? `?${query}` : ''}`, {
     credentials: 'include',
   });
@@ -146,8 +140,10 @@ export async function fetchCatalogSortSignals(
     const payload: CatalogSortPayload = {
       items: parseItems(body),
       popularity: parsePopularity(body),
+      stats: parseGameStats(body),
       lastPlayed: parseLastPlayed(body),
-      newest: parseNewest(body),
+      newest: parseSlugList(body, 'newest'),
+      newThisWeek: parseSlugList(body, 'newThisWeek'),
     };
     writeCachedCatalogSortPayload(payload, viewerUid);
     return payload;

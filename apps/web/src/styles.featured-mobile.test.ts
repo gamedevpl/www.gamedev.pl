@@ -2,44 +2,33 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(fileURLToPath(new URL('./styles.css', import.meta.url)), 'utf8');
+const heroCss = readFileSync(fileURLToPath(new URL('./surfaces/catalog/featured-hero.css', import.meta.url)), 'utf8');
 
-function ruleBody(selector: string, which: 'first' | 'last'): string {
+function ruleBody(css: string, selector: string, which: 'first' | 'last'): string {
   const marker = `${selector} {`;
   const start = which === 'first' ? css.indexOf(marker) : css.lastIndexOf(marker);
-  expect(start, `no ${selector} rule in styles.css`).toBeGreaterThan(-1);
+  expect(start, `no ${selector} rule`).toBeGreaterThan(-1);
   const end = css.indexOf('}', start);
   expect(end, `${selector} rule is never closed`).toBeGreaterThan(start);
   return css.slice(start + marker.length, end);
 }
 
-describe('mobile featured slot', () => {
-  it('keeps the desktop poster wide and the blurb unclamped', () => {
-    const media = ruleBody('.featured-game-media', 'first');
-    expect(media).toMatch(/aspect-ratio:\s*16\s*\/\s*10/);
-    expect(ruleBody('.featured-game-meta', 'first')).not.toMatch(/line-clamp/);
-    expect(ruleBody('.hero-prompt-section', 'first')).toMatch(/margin-bottom:\s*48px/);
+describe('featured hero layout', () => {
+  it('keeps desktop media wide and more-like-this pinned to a 3-column grid', () => {
+    expect(ruleBody(heroCss, '.featured-game-media', 'first')).toMatch(/aspect-ratio:\s*16\s*\/\s*10/);
+    expect(ruleBody(heroCss, '.featured-game-meta', 'first')).not.toMatch(/line-clamp/);
+    expect(ruleBody(heroCss, '.more-like-this-thumbs', 'first')).toMatch(/grid-template-columns:\s*repeat\(3/);
   });
 
-  it('keeps a phone card to the poster, the title, and play', () => {
-    expect(ruleBody('.featured-game-media', 'last')).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
-
-    const hiddenStart = css.lastIndexOf('.featured-game-kicker,');
-    expect(hiddenStart).toBeGreaterThan(-1);
-    const hidden = css.slice(hiddenStart, css.indexOf('}', hiddenStart));
-    expect(hidden).toMatch(/\.featured-game-meta,/);
-    expect(hidden).toMatch(/\.featured-game-author/);
-    expect(hidden).toMatch(/display:\s*none/);
-    expect(ruleBody('.featured-game-kicker', 'first')).toMatch(/display:\s*inline-flex/);
-
-    expect(ruleBody('.featured-game-body', 'last')).toMatch(/flex-wrap:\s*wrap/);
-    const title = ruleBody('.featured-game-title', 'last');
-    expect(title).toMatch(/flex:\s*1\s+1\s+40%/);
-    expect(title).toMatch(/min-width:\s*40%/);
-    expect(title).toMatch(/overflow:\s*hidden/);
-    expect(ruleBody('.featured-game-title-link', 'last')).toMatch(/-webkit-line-clamp:\s*2/);
-    expect(ruleBody('.featured-game-title-link', 'first')).toMatch(/overflow-wrap:\s*anywhere/);
-    expect(ruleBody('.featured-game-actions', 'last')).toMatch(/margin-top:\s*0/);
-    expect(ruleBody('.hero-prompt-section', 'last')).toMatch(/margin-bottom:\s*12px/);
+  it('stacks cleanly on mobile with full-width play CTA and clamped text', () => {
+    expect(ruleBody(heroCss, '.featured-game-media', 'last')).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
+    expect(ruleBody(heroCss, '.featured-game-title-link', 'last')).toMatch(/-webkit-line-clamp:\s*2/);
+    expect(ruleBody(heroCss, '.featured-game-title-link', 'first')).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(ruleBody(heroCss, '.featured-play-btn', 'first')).toMatch(/min-height:\s*(?:4[6-9]|5\d)px/);
+    expect(heroCss).toMatch(
+      /@media\s*\(max-width:\s*768px\)[\s\S]*\.featured-play-btn\s*\{[^}]*min-height:\s*4[4-9]px/,
+    );
+    expect(ruleBody(heroCss, '.featured-game-stage', 'first')).toMatch(/min-width:\s*0/);
+    expect(heroCss).toMatch(/@media\s*\(max-width:\s*1024px\)[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   });
 });

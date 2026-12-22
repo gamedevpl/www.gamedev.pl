@@ -673,6 +673,7 @@ const FILE_BUCKET = {
   'affinity-cache': 'catalog',
   recommend: 'catalog',
   recommendations: 'catalog',
+  'recommendation-signals': 'catalog',
   'published-slugs': 'catalog',
   'published-slugs-source': 'catalog',
   'game-page-description': 'catalog',

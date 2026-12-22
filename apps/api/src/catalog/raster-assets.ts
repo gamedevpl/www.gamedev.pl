@@ -56,11 +56,13 @@ export function parseGameImages(images: unknown): ImageManifest {
 // Loader chrome while embedded bitmaps decode.
 export function imageLoaderHtml(): string {
   return `    <style>
-      .gk-load{position:fixed;inset:0;z-index:1100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin:0;background:#070b14;color:#eff8ff;font:600 16px system-ui,sans-serif}
+      .gk-load{position:fixed;inset:0;z-index:1100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0;background:#0a0e12;color:#e6edf3;font:600 15px system-ui,sans-serif}
       .gk-load[hidden]{display:none}
-      .gk-load-track{width:min(240px,70vw);height:8px;border-radius:99px;background:#1c2740;overflow:hidden}
-      .gk-load-fill{width:0;height:100%;background:#7aa2ff;transition:width .2s linear}
-      @media (prefers-reduced-motion:reduce){.gk-load-fill{transition:none}}
+      .gk-load-track{position:relative;width:min(220px,68vw);height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+      .gk-load-fill{width:38%;height:100%;border-radius:99px;background:#00e4ac;transition:width .2s linear;animation:gk-load-sweep 1.2s ease-in-out infinite}
+      .gk-load-fill.is-det{animation:none}
+      @keyframes gk-load-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+      @media (prefers-reduced-motion:reduce){.gk-load-fill{transition:none;animation:none}}
     </style>
     <div id="gk-load" class="gk-load" role="status" aria-live="polite">
       <div class="gk-load-track"><div id="gk-load-fill" class="gk-load-fill"></div></div>
@@ -81,7 +83,10 @@ export function imageLoaderBootJs(names: string[]): string {
   }
   function tick() {
     var fill = document.getElementById('gk-load-fill');
-    if (fill && progress.total) fill.style.width = (100 * progress.done / progress.total) + '%';
+    if (fill && progress.total && progress.done > 0) {
+      fill.classList.add('is-det');
+      fill.style.width = (100 * progress.done / progress.total) + '%';
+    }
     if (progress.done >= progress.total) hide();
   }
   try {

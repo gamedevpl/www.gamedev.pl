@@ -8,6 +8,7 @@ export function ArcadeToolbar({
   canFilterYourGames,
   yourGamesOnly,
   notPlayedOnly,
+  mobileOnly = false,
   onToggleFilter,
   sortMode,
   sortMenuOpen,
@@ -18,6 +19,7 @@ export function ArcadeToolbar({
   canFilterYourGames: boolean;
   yourGamesOnly: boolean;
   notPlayedOnly: boolean;
+  mobileOnly?: boolean;
   onToggleFilter: (id: CatalogFilterId) => void;
   sortMode: CatalogSortMode;
   sortMenuOpen: boolean;
@@ -46,6 +48,14 @@ export function ArcadeToolbar({
         onClick={() => onToggleFilter('not_played')}
       >
         {t('catalog.filter.not_played')}
+      </button>
+      <button
+        type="button"
+        className={`catalog-filter-trigger${mobileOnly ? ' is-active' : ''}`}
+        aria-pressed={mobileOnly}
+        onClick={() => onToggleFilter('mobile')}
+      >
+        <PixelIcon name="phone" size={12} /> {t('catalog.filter.mobile')}
       </button>
       <div className={`catalog-sort-menu${sortMenuOpen ? ' is-open' : ''}`} ref={sortMenuRef}>
         <button
