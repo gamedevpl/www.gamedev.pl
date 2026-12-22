@@ -1,6 +1,6 @@
 name: CLI release
 
-# Publishes gamedevpl to GitHub Releases. Three doors, one job:
+# Publishes gamedevpl to GitHub Releases, then to npm. Three doors, one path:
 #   - master push that changes apps/cli/package.json — the release PR was merged,
 #     so its version is the cutoff (see .claude/skills/cli-release/SKILL.md)
 #   - a cli-v* tag push, for a by-hand cut
@@ -33,6 +33,8 @@ jobs:
   release:
     name: Bundle and publish gamedevpl CLI
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -131,3 +133,56 @@ jobs:
             --latest \
             --notes-file /tmp/notes.md \
             apps/cli/dist/release/*
+
+  # Republishes the released bundle as `gamedevpl` on npm through trusted publishing (OIDC),
+  # so no npm token is stored. Runs for already released versions too: dispatching with an
+  # existing version retries npm alone.
+  npm:
+    name: Publish gamedevpl to npm
+    needs: release
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    # A branch can edit this file, so the real gate lives outside it: the `npm` environment
+    # allows only master, and npm accepts only tokens issued for that environment.
+    environment: npm
+    permissions:
+      attestations: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          # Trusted publishing needs npm 11.5.1+, which Node 22 does not ship.
+          node-version: '24'
+
+      - name: Publish the released bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(npm view "gamedevpl@$VERSION" version 2>/dev/null || true)" ]; then
+            echo "gamedevpl@$VERSION is already on npm; nothing to do."
+            exit 0
+          fi
+          # A retry of an old version must not move `latest` backwards.
+          latest="$(npm view gamedevpl version)"
+          newest="$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)"
+          if [ "$newest" != "$VERSION" ]; then
+            echo "npm already has the newer $latest; not publishing $VERSION." >&2
+            exit 1
+          fi
+          tag=latest
+          case "$VERSION" in *-*) tag=next ;; esac
+
+          work="$(mktemp -d)"
+          gh release download "cli-v$VERSION" --dir "$work" --pattern gamedevpl
+          # Release assets are replaceable; accept only a bundle this workflow built from master.
+          gh attestation verify "$work/gamedevpl" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/cli-release.yml" \
+            --source-ref refs/heads/master
+          archive="$(node apps/cli/scripts/build-registry-package.mjs "$work/gamedevpl" "$VERSION" "$work/npm")"
+          npm install --prefix "$work/test" --offline --ignore-scripts --no-audit "$archive"
+          "$work/test/node_modules/.bin/gamedevpl" help | grep -q 'gamedevpl '
+          npm publish "$archive" --access public --ignore-scripts --tag "$tag"

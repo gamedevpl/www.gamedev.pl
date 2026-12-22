@@ -39,6 +39,15 @@ header by hand when the CLI is ready to promise stability.
 3. **Merging the release PR is the cutoff commit.** It lands the version on master.
 4. `cli-release.yml` sees `apps/cli/package.json` change, builds the bundle, attests
    provenance, and publishes `cli-vX.Y.Z` with the changelog section as notes.
+   Its `npm` job then publishes the same bundle to npm as `gamedevpl` (what `npx gamedevpl`
+   runs) through trusted publishing: no token, but npmjs.com must list this repo and
+   `cli-release.yml` as the package's trusted publisher, with environment `npm` and
+   `npm publish` allowed. The GitHub environment `npm` must allow only `master`: that, not
+   the workflow file, stops a branch from publishing. Tag pushes do not reach npm. npm
+   drops a new publisher entry that has not published within 2 days. If only that job
+   fails, dispatch the workflow from master with the same version: the GitHub release is skipped and
+   npm is retried. The release archive `gamedevpl-npm.tgz` stays `@gamedevpl/cli`, because
+   Creator Kits and `gamedevpl update` pin that name.
 5. `curl | bash` and `gamedevpl update` pick it up. The installer falls back to the
    latest release if its baked-in default is not published yet, so the site deploy and
    the release may land in either order.

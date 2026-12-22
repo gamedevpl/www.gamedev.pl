@@ -16,6 +16,9 @@ file is a shebang script, not a native binary (no Apple/Windows code signing).
 curl -fsSL https://www.gamedev.pl/install.sh | bash
 ```
 
+Or run it from npm without installing: `npx gamedevpl`. The npm package `gamedevpl` carries
+the same script as the GitHub release of that version.
+
 The installer is 404 until the `CLI_SURFACE` deploy flag is on. Checksums come from GitHub
 Releases tagged `cli-v*` carry the standalone `gamedevpl` script and an npm-installable
 `gamedevpl-npm.tgz` archive. Both contain the same bundled CLI. `gamedevpl update`
@@ -101,8 +104,9 @@ node apps/cli/dist/gamedevpl.mjs help
 The GitHub Release also carries `gamedevpl-npm.tgz`, a self-contained npm package
 with `gamedevpl` and `git-remote-gamedevpl` bins. A Creator Kit can pin its
 versioned release URL in `devDependencies` and lock it with `npm ci`; users then
-run `npm exec -- gamedevpl ...` inside that checkout. No npm Registry publication
-is involved.
+run `npm exec -- gamedevpl ...` inside that checkout. That archive keeps the name
+`@gamedevpl/cli`; the npm registry package is `gamedevpl`, built from the same bundle by
+`scripts/build-registry-package.mjs`.
 
 ## Verbs
 
