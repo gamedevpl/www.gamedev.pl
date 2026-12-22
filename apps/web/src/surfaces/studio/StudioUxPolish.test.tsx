@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, createElement, useEffect, useState, type MutableRefObject } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +33,7 @@ const mockEditState = vi.hoisted(() => ({
   hasBoard: false,
   canPublish: true,
   changes: ['Gravity: 9.8 → 12'],
+  flushResult: 'ok' as 'ok' | 'error' | 'conflict',
 }));
 
 vi.mock('../../AuthContext.js', () => ({
@@ -55,7 +58,7 @@ vi.mock('./EditorPanel.js', () => ({
       onCanPublishChange?.(mockEditState.canPublish);
       if (editHandleRef) {
         editHandleRef.current = {
-          flushBeforeLeave: async () => 'ok',
+          flushBeforeLeave: async () => mockEditState.flushResult,
           publish: async () => ({ ok: true }),
           canPublish: () => mockEditState.canPublish,
           describeChanges: () => ({ versionTag: '#3fa9c1', items: mockEditState.changes }),
@@ -149,6 +152,7 @@ describe('Studio UX polish', () => {
     mockEditState.hasBoard = false;
     mockEditState.canPublish = true;
     mockEditState.changes = ['Gravity: 9.8 → 12'];
+    mockEditState.flushResult = 'ok';
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -417,5 +421,36 @@ describe('Studio UX polish', () => {
     expect(shotBtn?.textContent).toContain('Track preview');
     await act(async () => shotBtn?.click());
     expect(onOpenMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('guards command palette Manage tab navigation when leaving Edit fails to save', async () => {
+    mockEditState.flushResult = 'error';
+    const openTab = vi.fn();
+    await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'edit', openTab }))));
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+    });
+    const statsItem = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-cmd-item')).find((b) =>
+      b.textContent?.includes('Stats'),
+    );
+    expect(statsItem).toBeDefined();
+    await act(async () => statsItem!.click());
+    expect(openTab).not.toHaveBeenCalled();
+    expect(document.body.querySelector('[data-testid="studio-save-guard-error"]')).not.toBeNull();
+  });
+
+  it('keeps maximized stage single-cell across Edit subtabs and compact mobile CSS', () => {
+    const shellCss = readFileSync(join(import.meta.dirname, './studio-shell.css'), 'utf8');
+    const mobileCss = readFileSync(join(import.meta.dirname, './studio-mobile.css'), 'utf8');
+    expect(shellCss).toMatch(
+      /\.studio-workspace-grid\.is-stage-maximized\s*\{[\s\S]*grid-template-rows:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(shellCss).toContain(
+      ".studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized)",
+    );
+    expect(mobileCss).toContain('.studio-workspace-grid.studio-build-layout:not(.is-stage-maximized)');
+    expect(mobileCss).toContain(
+      ".studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized)",
+    );
   });
 });

@@ -113,9 +113,9 @@
 
 /* Below 1100px: Edit stacks live preview above editor; splitter hidden in Edit */
 @media (max-width: 1099px) {
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params'],
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code'],
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board'] {
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
   }
@@ -124,7 +124,7 @@
     display: none;
   }
 
-  .studio-workspace-grid.studio-build-layout {
+  .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
     grid-template-columns: minmax(0, 1fr) 6px var(--studio-right-width, 340px);
   }
 }
@@ -136,7 +136,7 @@
     display: none;
   }
 
-  .studio-workspace-grid.studio-build-layout {
+  .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(135px, 32dvh) minmax(0, 1fr);
   }
@@ -206,7 +206,7 @@
 
 /* Short portrait phones (e.g. 390x667): shrink stage so composer stays visible. */
 @media (max-width: 800px) and (max-height: 700px) {
-  .studio-workspace-grid.studio-build-layout {
+  .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
     grid-template-rows: minmax(96px, 22dvh) minmax(0, 1fr);
   }
 
@@ -222,14 +222,14 @@
 
 /* Landscape phones (e.g. 844x390): place stage beside chat/edit so controls stay usable. */
 @media (max-height: 500px) and (min-width: 560px) {
-  .studio-workspace-grid.studio-build-layout {
+  .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
     grid-template-columns: minmax(220px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params'],
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code'],
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board'] {
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
     grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }

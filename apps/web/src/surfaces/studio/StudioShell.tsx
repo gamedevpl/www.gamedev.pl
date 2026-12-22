@@ -447,7 +447,7 @@ export function StudioShell({
           showProjectRail={showProjectRail && !isCompact}
           onSelectGame={guardedSelectGame}
           onModeChange={handleModeChange}
-          onOpenManageTab={(next) => openTab('details', next)}
+          onOpenManageTab={(next) => void guardAndRun(() => openTab('details', next))}
           onPlayAndNote={() => {
             if (mode === 'manage') openTab('thread');
             onOpenPlaytest();
