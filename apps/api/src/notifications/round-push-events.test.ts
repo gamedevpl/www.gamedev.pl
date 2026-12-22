@@ -190,4 +190,16 @@ describe('round push events', () => {
     await notifyOnTransition(deps, failedRec, { status: 'needs_changes', phase: 'failed' }, 'tok');
     expect((await ids()).filter((id) => id.includes('failed'))).toHaveLength(1);
   });
+
+  it('failed keeps one id when the round close persists a new roundStartedAt', async () => {
+    const failedAt = at(25);
+    const transitions = [{ to: 'failed' as const, at: failedAt, by: 'agent' as const }];
+    const status: SubmissionStatusResponse = { status: 'needs_changes', phase: 'failed' };
+    await notifyOnTransition(deps, { ...(await record()), transitions }, status, 'tok');
+    await store.setSubmissionNotifiedStatus(7, 'needs_changes');
+    const closed = { ...(await record()), roundStartedAt: failedAt, lastNotifiedStatus: 'needs_changes' as const };
+    await notifyOnTransition(deps, { ...closed, transitions }, status, 'tok');
+    expect(await ids()).toEqual([`sub-7-failed-${Date.parse(failedAt).toString(36)}`]);
+    expect(sent).toHaveLength(1);
+  });
 });

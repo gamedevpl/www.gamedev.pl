@@ -30,10 +30,10 @@ import type { JobAlert } from './operator-alerts.js';
 import { gameOwnerUid } from '../platform/game-access-resolve.js';
 import { createPusherFromEnv, type Pusher } from './pusher.js';
 import {
+  failedKey,
   failedRecently,
   isRoundNotification,
   notifyRoundEvents,
-  roundKey,
   roundPushContent,
   type RoundSubmission,
 } from './round-push-events.js';
@@ -698,7 +698,7 @@ export async function notifyOnTransition(
   await emitSubmissionNotification(deps, {
     uid: recipientUid,
     type: failed ? 'submission.failed' : event,
-    ...(failed ? { idSuffix: roundKey(submission, status) } : {}),
+    ...(failed ? { idSuffix: failedKey(submission, status) } : {}),
     jobId: submission.jobId,
     gameTitle: submission.title,
     statusToken,

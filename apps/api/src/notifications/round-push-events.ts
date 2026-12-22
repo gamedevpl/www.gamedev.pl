@@ -91,8 +91,17 @@ export function detectRoundEvents(
 
 // Whether the record moved to failed within the freshness window.
 export function failedRecently(submission: RoundSubmission, nowMs: number): boolean {
-  const failed = [...(submission.transitions ?? [])].reverse().find((t) => t.to === 'failed');
-  return nowMs - ms(failed?.at) <= ROUND_EVENT_FRESH_MS;
+  return nowMs - ms(lastFailedAt(submission)) <= ROUND_EVENT_FRESH_MS;
+}
+
+function lastFailedAt(submission: RoundSubmission): string | undefined {
+  return [...(submission.transitions ?? [])].reverse().find((t) => t.to === 'failed')?.at;
+}
+
+// Stable across the round close that persists a new roundStartedAt.
+export function failedKey(submission: RoundSubmission, status: SubmissionStatusResponse): string {
+  const at = ms(lastFailedAt(submission));
+  return Number.isFinite(at) ? at.toString(36) : roundKey(submission, status);
 }
 
 // The sweep's status skips detail; add the preview verdict back cheaply.

@@ -78,7 +78,7 @@ sweep and the status poll can both see the same moment without a second push.
 | Draft ready   | `round.draft_ready`  | `sub-<job>-draft-<round>`                            | Preview gate green in this round, once per round                           |
 | Agent asks    | `round.agent_asking` | `sub-<job>-ask-<eventId>` / `sub-<job>-ask-r<round>` | Each `asking` build event; or once per round on the `awaiting_input` stall |
 | Agent replied | `round.agent_reply`  | `sub-<job>-reply-<createdAt>-<hash>`                 | A Studio message posted in the background (sketch proposal, sketch offer)  |
-| Failed        | `submission.failed`  | `sub-<job>-failed-<round>`                           | Round state `failed`, in place of "needs changes"                          |
+| Failed        | `submission.failed`  | `sub-<job>-failed-<failedAt>`                        | Round state `failed`, in place of "needs changes"                          |
 
 `<round>` is the round start time (base 36 ms). Draft ready, agent asks and failed are
 detected by the notify sweep (no open status page needed) and by the status poll; the
