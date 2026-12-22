@@ -55,7 +55,7 @@ const ADVISOR_STEP =
 // 2026-11-17: the advisor planned before seeing references.
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
 
-// A new game reads images as a step or by the system prompt.
+// A new game gets this from its opening steps.
 export const referencesLine = (mounted?: boolean) =>
   mounted
     ? 'Creator images are part of the request: `read` the mounted ones above before your first edit.'
