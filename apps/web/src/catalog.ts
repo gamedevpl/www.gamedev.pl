@@ -3,7 +3,6 @@ import {
   CATALOG_TOUCH_VALUES,
   type CatalogOrientation,
   type CatalogTouch,
-  type GamePublisherIdentity,
 } from '@gamedevpl/contract';
 
 /** The orientation a game was designed for; 'any' unless its spec says otherwise. */
@@ -66,15 +65,7 @@ export function gamePageHandle(entry: Pick<CatalogEntry, 'creatorHandle'>): stri
   return entry.creatorHandle ?? PLATFORM_HANDLE;
 }
 
-/** A published game assembled by the API, ready for the sandboxed iframe's srcDoc. */
-export interface PublishedGame {
-  artifactVersion?: string;
-  slug: string;
-  title: string;
-  html: string;
-  orientation?: CatalogOrientation;
-  publisher?: GamePublisherIdentity;
-}
+export type { PublishedGame } from './publishedGame.js';
 
 // The catalog and published games are served by our own API (which reads the —
 // possibly private — games repo through the authenticated GitHub API), so the

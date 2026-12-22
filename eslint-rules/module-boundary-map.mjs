@@ -680,6 +680,7 @@ const FILE_BUCKET = {
   'game-page-description': 'catalog',
   'game-page-routes': 'catalog',
   'game-landing-route': 'catalog',
+  'own-shell': 'catalog',
   'game-landing-images': 'catalog',
   'game-landing-preview': 'catalog',
   'game-health': 'catalog',

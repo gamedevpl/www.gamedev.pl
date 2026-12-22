@@ -20,6 +20,8 @@ import { HowToPlayPanel } from './HowToPlayPanel.js';
 import { GameLanguageMenuItem } from './GameLanguageMenuItem.js';
 import { useGameLanguage } from './useGameLanguage.js';
 import { PublisherByline, PublisherMenuItem, PublisherPanel } from './PublisherPanel.js';
+import { OwnShellMenuHeader } from './OwnShellMenuHeader.js';
+import { useOwnShell } from './useOwnShell.js';
 import { usePublisherCard } from './usePublisherCard.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
@@ -144,7 +146,7 @@ export function GameTheater({
   useEffect(() => setAgentModeEnabled(agentModeKey, agentOpen), [agentModeKey, agentOpen]);
   const tracksViewport = useAgentViewportTrack(agentOpen, stageRef);
   const [playerEngaged, setPlayerEngaged] = useState(false);
-  const [chromeIdle, setChromeIdle] = useState(false);
+  const [barIdle, setChromeIdle] = useState(false);
   const [chromeFocused, setChromeFocused] = useState(false);
   const [chromeManuallyHidden, setChromeManuallyHidden] = useState(false);
   const [upNextOpen, setUpNextOpen] = useState(false);
@@ -293,6 +295,16 @@ export function GameTheater({
   const voiceMeter = useVoiceMeterBridge(frameRef);
   const sensing = useSensingBridge(frameRef);
   useGamepadSpike(frameRef);
+  const ownShell = useOwnShell({
+    frameRef,
+    menuRef: moreRef,
+    menuOpen: moreOpen,
+    setMenuOpen: setMoreOpen,
+    // Permission buttons live on the bar and need a tap there.
+    barNeeded: (sensing.engaged && sensing.needsPermission) || sensing.backdrop.engaged,
+    onLapse: revealChrome,
+  });
+  const chromeIdle = barIdle && !ownShell.active;
 
   // The game reports its own (localized) title over the bridge. Prefer it: on a
   // direct `/play/<slug>` link there's no catalog entry to take a title from, so
@@ -415,6 +427,7 @@ export function GameTheater({
   const gameLinks = useGameLinks(reportSlug, links);
   const social = reportSlug ? gameSocialLinks(reportSlug, gameLinks, 'player_menu') : null;
   const showMoreMenu =
+    ownShell.active ||
     Boolean(reportSlug) ||
     agentAvailable ||
     isNarrow ||
@@ -541,7 +554,7 @@ export function GameTheater({
 
   return (
     <section
-      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}`}
+      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
@@ -594,7 +607,7 @@ export function GameTheater({
             {player.meta?.desc ? <span className="theater-desc">{player.meta.desc}</span> : meta}
           </div>
           <div className="game-theater-actions">
-            {reportSlug ? <VoteWidget slug={reportSlug} /> : null}
+            {reportSlug && !ownShell.active ? <VoteWidget slug={reportSlug} /> : null}
             <TheaterNextAction
               nextGame={nextGamePrimary}
               onPlayNext={onPlayNext ? handlePlayNext : undefined}
@@ -668,6 +681,14 @@ export function GameTheater({
                   <PixelIcon name="menu" size={14} />
                 </button>
                 <div className="theater-more-panel" role="menu">
+                  {ownShell.active && (
+                    <OwnShellMenuHeader
+                      title={displayTitle}
+                      author={publisherCard.publisher?.legalNameEn ?? authorLabel}
+                      badge={badge}
+                      slug={reportSlug}
+                    />
+                  )}
                   {shellMenu && (
                     <>
                       <button
@@ -813,6 +834,7 @@ export function GameTheater({
             language={gameLanguage.documentLanguage}
             onOrientation={setLoadedOrientation}
             onPublisher={publisherCard.setLoaded}
+            onOwnShell={ownShell.setApproved}
           />
         ) : agentBridge === undefined ? (
           <GameLoadScreen onExit={onExit} />
@@ -849,7 +871,7 @@ export function GameTheater({
       </div>
       {/* After the iframe in DOM order + high z-index so it isn't buried under the
           game surface. Escape still exits fullscreen via the browser. */}
-      {fullscreen ? (
+      {fullscreen && !ownShell.active ? (
         <button
           type="button"
           className="theater-exit-fullscreen"
