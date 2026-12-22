@@ -71,7 +71,7 @@ import type { EditorContentPush } from '../../editorBridge.js';
 import { recordCodeStep, recordCodeCompletion, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
 import { CodeSurfaceStatusFooter } from './CodeSurfaceStatusFooter.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
 import { useCodeSurfaceAgentRecovery } from './useCodeSurfaceAgentRecovery.js';
 import { useCodeSurfaceV3Handle } from './useCodeSurfaceV3Handle.js';
 import './code-surface.css';
@@ -107,6 +107,7 @@ export type CodeSurfaceProps = {
   onActionsMenuCancelled?: () => void;
   embeddedInStudioV3?: boolean;
   editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+  onCanPublishChange?: (can: boolean) => void;
 };
 
 export function CodeSurface({
@@ -119,6 +120,7 @@ export function CodeSurface({
   onActionsMenuCancelled,
   embeddedInStudioV3 = false,
   editHandleRef,
+  onCanPublishChange,
 }: CodeSurfaceProps) {
   const { t, i18n } = useTranslation();
   const [sources, setSources] = useState<CodeSurfaceSources | null>(null);
@@ -163,8 +165,10 @@ export function CodeSurface({
   /** One autosave timer per dirty path, not one shared timer — editing a second file
    * inside the debounce window must not cancel the first file's pending save. */
   const saveTimersRef = useRef<Map<string, number>>(new Map());
-  // In-flight autosave PUTs by path, awaited before delete.
+  // In-flight autosave PUTs by path, awaited before delete or flush.
   const savingPromisesRef = useRef<Map<string, Promise<boolean>>>(new Map());
+  const failedSavePathsRef = useRef<Set<string>>(new Set());
+  const holdUnsavedDraftsRef = useRef<(entries: Record<string, string>) => void>(() => {});
   const typecheckTimerRef = useRef<number | null>(null);
   const livePushTimerRef = useRef<number | null>(null);
   const previewTimerRef = useRef<number | null>(null);
@@ -346,7 +350,7 @@ export function CodeSurface({
       saveTimersRef.current.forEach((_timer, path) => {
         const draft = draftsRef.current[path];
         if (draft !== undefined) {
-          stageCodeSurfaceFile(slug, path, draft, { rebuild: false, keepalive: true }).catch(() => {});
+          stageCodeSurfaceFile(slug, path, draft, { rebuild: false }).catch(() => {});
         }
       });
     }
@@ -602,6 +606,7 @@ export function CodeSurface({
         // Autosave writes the working copy only; preview rebuild is scheduled after
         // the write settles so the stage does not thrash on every keystroke.
         const result = await stageCodeSurfaceFile(slug, path, value, { rebuild: false });
+        failedSavePathsRef.current.delete(path);
         setSources((current) => {
           if (!current) return current;
           return { ...markFileStaged(current, path, value), staged: result.staged };
@@ -621,11 +626,15 @@ export function CodeSurface({
       } catch (error) {
         setSaveState('error');
         if (error instanceof CodeSurfaceApiError && error.code === 'agent_round') {
+          failedSavePathsRef.current.delete(path);
+          holdUnsavedDraftsRef.current({ ...draftsRef.current, [path]: value });
           // The buffer was live-locked out from under an in-progress edit — a real
           // conflict, not a transient network error, and CE-13's "never silent" rule
           // applies to it as much as to a stale-base overwrite.
           recordCodeStep('conflict_seen');
           setSources((current) => (current ? { ...current, readOnly: true, reason: 'agent_round' } : current));
+        } else {
+          failedSavePathsRef.current.add(path);
         }
         return false;
       }
@@ -633,25 +642,36 @@ export function CodeSurface({
     [slug, schedulePreviewRebuild, languageServiceRef],
   );
 
-  // Fires and tracks an autosave so a delete can await it.
-  function runAutosave(path: string, value: string) {
-    const promise = saveNow(path, value);
-    savingPromisesRef.current.set(path, promise);
-    void promise.finally(() => {
-      if (savingPromisesRef.current.get(path) === promise) savingPromisesRef.current.delete(path);
-    });
-  }
+  // Fires and tracks an autosave so delete and flush can await it.
+  const runAutosave = useCallback(
+    (path: string, value: string): Promise<boolean> => {
+      const promise = saveNow(path, value);
+      savingPromisesRef.current.set(path, promise);
+      void promise.finally(() => {
+        if (savingPromisesRef.current.get(path) === promise) savingPromisesRef.current.delete(path);
+      });
+      return promise;
+    },
+    [saveNow],
+  );
 
-  /** Flushes every path with a pending autosave — not just the one currently open —
-   * before deliver acts on the buffer. Returns false if any of them failed to save. */
+  /** Waits for in-flight saves, flushes pending timers, and retries failed paths. */
   const flushPendingSaves = useCallback(async (): Promise<boolean> => {
-    const pending = Array.from(saveTimersRef.current.entries());
+    const inFlight = Array.from(savingPromisesRef.current.values());
+    if (inFlight.length > 0) await Promise.all(inFlight);
+    const toSave = new Set<string>(failedSavePathsRef.current);
+    for (const [path, timer] of saveTimersRef.current.entries()) {
+      window.clearTimeout(timer);
+      toSave.add(path);
+    }
     saveTimersRef.current.clear();
-    for (const [, timer] of pending) window.clearTimeout(timer);
-    if (pending.length === 0) return true;
-    const results = await Promise.all(pending.map(([path]) => saveNow(path, draftsRef.current[path] ?? '')));
-    return results.every(Boolean);
-  }, [saveNow]);
+    const paths = Array.from(toSave).filter((path) => draftsRef.current[path] !== undefined);
+    if (paths.length > 0) {
+      const results = await Promise.all(paths.map((path) => runAutosave(path, draftsRef.current[path] ?? '')));
+      if (!results.every(Boolean)) return false;
+    }
+    return failedSavePathsRef.current.size === 0 && saveTimersRef.current.size === 0;
+  }, [runAutosave]);
 
   const runTypecheck = useCallback(async () => {
     const overlay = Object.entries(draftsRef.current).map(([path, draftContent]) => ({ path, content: draftContent }));
@@ -807,17 +827,18 @@ export function CodeSurface({
     }
   }
 
-  async function deliver() {
-    recordStudioPublishCtaClicked('code');
+  async function deliver(recordClick = true): Promise<StudioV3PublishResult> {
+    if (recordClick) recordStudioPublishCtaClicked('code');
     setDeliverState('delivering');
     setDeliverMessage(null);
     setMissingRequiredPath(null);
     try {
       const flushed = await flushPendingSaves();
       if (!flushed) {
+        const message = t('studioPanel.code.deliverError');
         setDeliverState('idle');
-        setDeliverMessage(t('studioPanel.code.deliverError'));
-        return;
+        setDeliverMessage(message);
+        return { ok: false, error: message };
       }
       // Publish click is the attestation; API still gets attestation:true.
       const outcome = await deliverCodeSurface(slug, 'publish');
@@ -829,21 +850,26 @@ export function CodeSurface({
         setSaveState('clean');
         // Delivery clears the staging buffer server-side — refresh the rail dots.
         load(false);
-      } else {
-        setDeliverState('idle');
-        setDeliverMessage(t(deliverRefusalKey(outcome.rejected)));
+        return { ok: true };
       }
+      const message = t(deliverRefusalKey(outcome.rejected));
+      setDeliverState('idle');
+      setDeliverMessage(message);
+      return { ok: false, error: message };
     } catch (error) {
       setDeliverState('idle');
+      let message: string;
       if (error instanceof CodeSurfaceApiError && error.code === 'no_active_round') {
-        setDeliverMessage(t('studioPanel.code.deliverNoActiveRound'));
+        message = t('studioPanel.code.deliverNoActiveRound');
       } else {
-        setDeliverMessage(error instanceof CodeSurfaceApiError ? error.message : t('studioPanel.code.deliverError'));
+        message = error instanceof CodeSurfaceApiError ? error.message : t('studioPanel.code.deliverError');
         // The one delivery failure the creator can fix from here.
         if (error instanceof CodeSurfaceApiError && error.code === 'invalid_upload') {
           setMissingRequiredPath(error.missing?.[0] ?? null);
         }
       }
+      setDeliverMessage(message);
+      return { ok: false, error: message };
     }
   }
 
@@ -861,6 +887,7 @@ export function CodeSurface({
   })();
 
   const agentRecovery = useCodeSurfaceAgentRecovery({
+    slug,
     sources,
     drafts,
     selected,
@@ -880,11 +907,12 @@ export function CodeSurface({
       saveTimersRef.current.clear();
     }, []),
   });
+  holdUnsavedDraftsRef.current = agentRecovery.holdUnsavedDrafts;
   useCodeSurfaceV3Handle(editHandleRef, {
     flushPendingSaves,
     deliver,
     canDeliver: hasWorkingCopy && editable && deliverState !== 'delivering' && discardState === 'idle',
-    saveState,
+    onCanPublishChange,
   });
 
   if (loadError) {
@@ -978,9 +1006,11 @@ export function CodeSurface({
   return (
     <div className="code-surface" data-testid="code-surface">
       <header className="code-surface-head">
-        <button type="button" className="studio-head-action" onClick={onBack}>
-          {'←'} {t('studioPanel.code.back')}
-        </button>
+        {!embeddedInStudioV3 ? (
+          <button type="button" className="studio-head-action" onClick={onBack}>
+            {'←'} {t('studioPanel.code.back')}
+          </button>
+        ) : null}
         <h2>{t('studioPanel.tabs.code')}</h2>
         {!asset && file?.base !== undefined ? (
           <button

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext.js';
 import { catalogMediaUrl, isPlatformAuthor, normalizeCatalogEntry, type CatalogEntry } from './catalog.js';
 import { fetchCreatorPage, type PublicCreatorProfile } from './creatorProfileApi.js';
-import { AccountSettingsModal } from './AccountSettingsModal.js';
+import { CreatorProfileEditDialog } from './CreatorProfileEditDialog.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath, gamePath, studioPath } from './core/router.js';
 
@@ -188,11 +188,10 @@ export function CreatorProfilePage({
       ) : null}
 
       {isOwner ? (
-        <AccountSettingsModal
+        <CreatorProfileEditDialog
           isOpen={editOpen}
-          initialSection="profile"
           onClose={() => setEditOpen(false)}
-          onProfileSaved={() => setReloadToken((n) => n + 1)}
+          onSaved={() => setReloadToken((n) => n + 1)}
           onHandleChanged={(nextHandle) => {
             setEditOpen(false);
             onNavigate?.(creatorPath(nextHandle));

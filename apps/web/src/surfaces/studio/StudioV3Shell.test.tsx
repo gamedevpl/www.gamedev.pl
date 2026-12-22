@@ -16,7 +16,7 @@ const mockSealPreview = vi.hoisted(() => vi.fn());
 const mockAbandonSubmission = vi.hoisted(() => vi.fn());
 const mockEditHandle = vi.hoisted(() => ({
   flushBeforeLeave: vi.fn<() => Promise<'ok' | 'error' | 'conflict'>>(),
-  publish: vi.fn<() => Promise<void>>(),
+  publish: vi.fn<() => Promise<{ ok: true } | { ok: false; error: string }>>(),
   canPublish: vi.fn<() => boolean>(),
   reloadLatest: vi.fn<() => Promise<void>>(),
   forceKeepMine: vi.fn<() => Promise<boolean>>(),
@@ -40,11 +40,14 @@ vi.mock('./EditorPanel.js', () => ({
   EditorPanel: ({
     editHandleRef,
     embeddedInStudioV3,
+    onCanPublishChange,
   }: {
     editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
     embeddedInStudioV3?: boolean;
+    onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
+      onCanPublishChange?.(mockEditHandle.canPublish());
       if (!editHandleRef) return;
       editHandleRef.current = {
         flushBeforeLeave: mockEditHandle.flushBeforeLeave,
@@ -55,8 +58,9 @@ vi.mock('./EditorPanel.js', () => ({
       };
       return () => {
         editHandleRef.current = null;
+        onCanPublishChange?.(false);
       };
-    }, [editHandleRef]);
+    }, [editHandleRef, onCanPublishChange]);
     return createElement('div', { 'data-testid': 'mock-editor', 'data-embedded': String(Boolean(embeddedInStudioV3)) });
   },
 }));
@@ -64,11 +68,14 @@ vi.mock('./CodeSurface.js', () => ({
   CodeSurface: ({
     editHandleRef,
     embeddedInStudioV3,
+    onCanPublishChange,
   }: {
     editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
     embeddedInStudioV3?: boolean;
+    onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
+      onCanPublishChange?.(mockEditHandle.canPublish());
       if (!editHandleRef) return;
       editHandleRef.current = {
         flushBeforeLeave: mockEditHandle.flushBeforeLeave,
@@ -79,8 +86,9 @@ vi.mock('./CodeSurface.js', () => ({
       };
       return () => {
         editHandleRef.current = null;
+        onCanPublishChange?.(false);
       };
-    }, [editHandleRef]);
+    }, [editHandleRef, onCanPublishChange]);
     return createElement('div', { 'data-testid': 'mock-code', 'data-embedded': String(Boolean(embeddedInStudioV3)) });
   },
 }));
@@ -285,7 +293,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
     vi.clearAllMocks();
     mockEditHandle.flushBeforeLeave.mockResolvedValue('ok');
     mockEditHandle.canPublish.mockReturnValue(true);
-    mockEditHandle.publish.mockResolvedValue();
+    mockEditHandle.publish.mockResolvedValue({ ok: true });
     mockEditHandle.reloadLatest.mockResolvedValue();
     mockEditHandle.forceKeepMine.mockResolvedValue(true);
     mockSealPreview.mockResolvedValue({ version: '20261221-7b2d8e' });

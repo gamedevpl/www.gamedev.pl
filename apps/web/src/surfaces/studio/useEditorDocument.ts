@@ -98,7 +98,6 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
     [slug],
   );
 
-  // True means the server holds what the creator sees.
   const flush = useCallback(
     async (overwrite: boolean): Promise<boolean> => {
       for (let attempt = 0; attempt < FLUSH_ATTEMPTS; attempt += 1) {
@@ -110,7 +109,6 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
     [writeDraft],
   );
 
-  // Every save joins the tail, so none of them race the revision.
   const saveNow = useCallback(
     (overwrite = false): Promise<boolean> => {
       if (timerRef.current !== null) {
@@ -136,8 +134,7 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
   const undo = useCallback(() => {
     const previous = pastRef.current.pop();
     if (!previous) return false;
-    const current = contentRef.current;
-    futureRef.current = [...futureRef.current.slice(-49), current];
+    futureRef.current = [...futureRef.current.slice(-49), contentRef.current];
     setContentState(previous);
     contentRef.current = previous;
     onPush?.(previous);
@@ -150,8 +147,7 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
   const redo = useCallback(() => {
     const next = futureRef.current.pop();
     if (!next) return false;
-    const current = contentRef.current;
-    pastRef.current = [...pastRef.current.slice(-49), current];
+    pastRef.current = [...pastRef.current.slice(-49), contentRef.current];
     setContentState(next);
     contentRef.current = next;
     onPush?.(next);
@@ -162,15 +158,19 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
 
   const markError = useCallback((error: unknown) => {
     setSaveState('error');
-    const typed = error as StudioApiError;
-    setSaveProblems(
-      typed.problems && typed.problems.length > 0
-        ? typed.problems
-        : [error instanceof Error ? error.message : String(error)],
-    );
+    const probs = (error as StudioApiError).problems;
+    setSaveProblems(probs?.length ? probs : [error instanceof Error ? error.message : String(error)]);
   }, []);
 
-  useEffect(() => () => void (timerRef.current !== null && window.clearTimeout(timerRef.current)), []);
+  useEffect(
+    () => () => {
+      if (timerRef.current === null) return;
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+      void putEditorDraft(slug, contentRef.current, revisionRef.current, { keepalive: true }).catch(() => {});
+    },
+    [slug],
+  );
 
   return {
     content,

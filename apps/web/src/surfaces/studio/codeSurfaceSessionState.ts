@@ -1,6 +1,5 @@
 import type { CodeSurfaceEditorState } from './codeSurfaceEditorState.js';
-
-// Selection, drafts, and editor history kept across panel unmounts.
+import { resetCodeSurfaceHeldDrafts } from './codeSurfaceHeldDrafts.js';
 
 export type CodeSurfaceSessionState = {
   selected: string | null;
@@ -26,7 +25,8 @@ export function setCodeSurfaceEditorState(slug: string, path: string, state: Cod
   });
 }
 
-// Test seam: the module-level cache outlives tests.
+// Test seam: module-level caches outlive tests.
 export function resetCodeSurfaceSessionState(): void {
   sessionStateBySlug.clear();
+  resetCodeSurfaceHeldDrafts();
 }

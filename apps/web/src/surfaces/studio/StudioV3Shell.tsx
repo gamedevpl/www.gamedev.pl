@@ -43,7 +43,6 @@ export function StudioV3Shell({
   stageHasHtml,
   stageRawHtml,
   stageOrientation,
-  theaterSlug,
   stageNode,
   threadNode,
   renderShelfSidebar,
@@ -88,10 +87,9 @@ export function StudioV3Shell({
   stageHasHtml: boolean;
   stageRawHtml: string | null;
   stageOrientation?: CatalogOrientation;
-  theaterSlug?: string;
   stageNode: ReactNode;
   threadNode: ReactNode;
-  renderShelfSidebar: (onSelect: (token: string) => void) => ReactNode;
+  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void) => ReactNode;
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;
@@ -129,6 +127,7 @@ export function StudioV3Shell({
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [editCanPublish, setEditCanPublish] = useState(false);
   const [saveGuard, setSaveGuard] = useState<SaveGuardState>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
   const editHandleRef = useRef<StudioV3EditHandle | null>(null);
@@ -139,8 +138,14 @@ export function StudioV3Shell({
   }, [tab, editSubTab]);
 
   useEffect(() => {
+    if (mode !== 'edit') setEditCanPublish(false);
+  }, [mode]);
+
+  useEffect(() => {
     recordStudioModeOpened(mode);
   }, [mode]);
+
+  const activeEditSubTab: StudioEditSubTab = tab === 'code' ? 'code' : editSubTab === 'code' ? 'params' : editSubTab;
 
   const isOwner = game.viewerRole !== 'editor';
   const showProjectRail = shelfGames.length >= 2;
@@ -151,10 +156,10 @@ export function StudioV3Shell({
         status: studioStatus,
         userHandle,
         mode,
-        editSubTab,
+        editSubTab: activeEditSubTab,
         stageHasHtml,
       }),
-    [game, studioStatus, userHandle, mode, editSubTab, stageHasHtml],
+    [game, studioStatus, userHandle, mode, activeEditSubTab, stageHasHtml],
   );
 
   const guardAndRun = useCallback(
@@ -191,9 +196,16 @@ export function StudioV3Shell({
     });
   };
 
+  const guardedNavigate = useCallback(
+    (path: string) => {
+      void guardAndRun(() => onNavigate(path));
+    },
+    [guardAndRun, onNavigate],
+  );
+
   const submitEnabled = (() => {
     if (!isOwner) return false;
-    if (mode === 'edit') return Boolean(editHandleRef.current?.canPublish?.() ?? Boolean(game.slug));
+    if (mode === 'edit') return editCanPublish && Boolean(editHandleRef.current);
     return snapshot.canSubmitPreview;
   })();
 
@@ -202,8 +214,13 @@ export function StudioV3Shell({
     setSubmitError(null);
     recordStudioPublishCtaClicked('bar');
     try {
-      if (mode === 'edit' && editHandleRef.current) {
-        await editHandleRef.current.publish();
+      if (mode === 'edit') {
+        if (!editHandleRef.current) return;
+        const result = await editHandleRef.current.publish();
+        if (!result.ok) {
+          setSubmitError(result.error);
+          return;
+        }
       } else {
         await sealPreview(mediaToken);
       }
@@ -215,6 +232,8 @@ export function StudioV3Shell({
       setSubmitBusy(false);
     }
   };
+
+  const publicPlaySlug = snapshot.catalogLive && game.slug ? game.slug : undefined;
 
   const guardedSelectGame = useCallback(
     (token: string) => {
@@ -229,7 +248,10 @@ export function StudioV3Shell({
     },
     [game.token, guardAndRun, onSelectGame],
   );
-  const shelfSidebarNode = renderShelfSidebar(guardedSelectGame);
+  const shelfSidebarNode = renderShelfSidebar(guardedSelectGame, () => {
+    setDrawerOpen(false);
+    guardedNavigate('/');
+  });
 
   const isPlatformAgentActive = Boolean(
     studioStatus &&
@@ -255,12 +277,12 @@ export function StudioV3Shell({
         }}
         onClickPlayPublic={() => setTheaterOpen(true)}
         shareSlot={shareSlot}
-        onHome={() => onNavigate('/')}
-        onStudio={() => onNavigate('/studio')}
+        onHome={() => guardedNavigate('/')}
+        onStudio={() => guardedNavigate('/studio')}
         onOpenMobileDrawer={() => setDrawerOpen(true)}
         drawerHasBadge={hasPendingInboxes}
         isCompact={isCompact}
-        onNavigate={onNavigate}
+        onNavigate={guardedNavigate}
       />
 
       {!showProjectRail && hasPendingInboxes ? (
@@ -310,7 +332,7 @@ export function StudioV3Shell({
           ) : mode === 'edit' ? (
             <StudioV3EditPane
               game={game}
-              subTab={editSubTab}
+              subTab={activeEditSubTab}
               onSelectSubTab={handleSelectEditSubTab}
               stageNode={stageNode}
               editorPushRef={editorPushRef}
@@ -326,6 +348,7 @@ export function StudioV3Shell({
               onPreviewReady={onPreviewReady}
               onActionsMenuCancelled={onActionsMenuCancelled}
               editHandleRef={editHandleRef}
+              onCanPublishChange={setEditCanPublish}
               isPlatformAgentActive={isPlatformAgentActive}
             />
           ) : (
@@ -350,7 +373,7 @@ export function StudioV3Shell({
               onReverted={onReverted}
               onSwitchToPlatform={onSwitchToPlatform}
               onPlay={() => game.slug && onPlay(game.slug)}
-              onNavigate={onNavigate}
+              onNavigate={guardedNavigate}
               onDraftSharedChange={onDraftSharedChange}
               onUnpublished={onUnpublished}
               onRemoved={onRemoved}
@@ -395,7 +418,7 @@ export function StudioV3Shell({
       <StudioV3MobileDrawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        onNavigateHome={() => onNavigate('/')}
+        onNavigateHome={() => guardedNavigate('/')}
         shelfContent={shelfSidebarNode}
         inviteInboxes={inviteInboxesNode}
       />
@@ -456,15 +479,15 @@ export function StudioV3Shell({
         }}
       />
 
-      {theaterOpen && (theaterSlug || stageRawHtml) ? (
+      {theaterOpen && (publicPlaySlug || stageRawHtml) ? (
         <GameTheater
           title={game.title}
           badge={
-            theaterSlug
+            publicPlaySlug
               ? { icon: 'gamepad', label: t('catalog.playingBadge', { defaultValue: 'Playing' }) }
               : { icon: 'wrench', label: t('statusView.draftBadge') }
           }
-          source={theaterSlug ? { slug: theaterSlug } : { html: stageRawHtml! }}
+          source={publicPlaySlug ? { slug: publicPlaySlug } : { html: stageRawHtml! }}
           orientation={stageOrientation}
           onExit={() => setTheaterOpen(false)}
         />

@@ -721,12 +721,10 @@ describe('NavHeader profile link', () => {
       await Promise.resolve();
     });
 
-    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-trigger"]');
-    expect(trigger).not.toBeNull();
-    expect(trigger?.textContent).toContain('Ada');
-    await act(async () => trigger?.click());
-    const profile = container.querySelector<HTMLAnchorElement>('[data-testid="avatar-menu-profile"]');
+    const profile = container.querySelector<HTMLAnchorElement>('a.user-name--profile');
+    expect(profile).not.toBeNull();
     expect(profile?.getAttribute('href')).toBe('/ada');
+    expect(profile?.textContent).toBe('Ada');
 
     await act(async () => root.unmount());
   });
@@ -764,11 +762,12 @@ describe('NavHeader profile link', () => {
       await Promise.resolve();
     });
 
-    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-trigger"]');
-    expect(trigger).not.toBeNull();
-    expect(trigger?.textContent).toContain('Ada Lovelace');
-    await act(async () => trigger?.click());
-    await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="avatar-menu-settings"]')?.click());
+    expect(container.querySelector('a.user-name--profile')).toBeNull();
+    expect(container.querySelector('.user-name')?.textContent).toBe('Ada Lovelace');
+
+    const avatar = container.querySelector<HTMLButtonElement>('button.user-avatar-btn');
+    expect(avatar).not.toBeNull();
+    await act(async () => avatar?.click());
     expect(document.body.querySelector('.account-settings-modal-card')).not.toBeNull();
 
     await act(async () => root.unmount());

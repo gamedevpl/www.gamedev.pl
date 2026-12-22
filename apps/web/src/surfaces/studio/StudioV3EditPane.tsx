@@ -1,4 +1,4 @@
-import type { MutableRefObject, ReactNode } from 'react';
+import { useEffect, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
@@ -22,6 +22,7 @@ export function StudioV3EditPane({
   onPreviewReady,
   onActionsMenuCancelled,
   editHandleRef,
+  onCanPublishChange,
   isPlatformAgentActive,
 }: {
   game: StudioShelfGame;
@@ -38,12 +39,17 @@ export function StudioV3EditPane({
   onPreviewReady: (html: string) => void;
   onActionsMenuCancelled: () => void;
   editHandleRef: MutableRefObject<StudioV3EditHandle | null>;
+  onCanPublishChange: (can: boolean) => void;
   isPlatformAgentActive: boolean;
 }) {
   const { t } = useTranslation();
   const isCode = subTab === 'code';
   const hasParams = Boolean(game.editable);
   const canCode = Boolean(game.codeSurface && game.slug);
+
+  useEffect(() => {
+    if (!isCode && !hasParams) onCanPublishChange(false);
+  }, [isCode, hasParams, onCanPublishChange]);
 
   return (
     <div className="studio-v3-edit-layout" data-testid="studio-v3-edit-pane">
@@ -110,6 +116,7 @@ export function StudioV3EditPane({
               onActionsMenuCancelled={onActionsMenuCancelled}
               embeddedInStudioV3
               editHandleRef={editHandleRef}
+              onCanPublishChange={onCanPublishChange}
             />
           ) : hasParams ? (
             <EditorPanel
@@ -121,6 +128,7 @@ export function StudioV3EditPane({
               onBack={onBackToBuild}
               embeddedInStudioV3
               editHandleRef={editHandleRef}
+              onCanPublishChange={onCanPublishChange}
             />
           ) : (
             <div className="studio-v3-no-params" data-testid="studio-v3-no-params">

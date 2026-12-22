@@ -675,7 +675,7 @@ export function CreatorStudioView({
           onRetryConcept,
           shelfIsDrawer,
           stageSource,
-          theaterSlug: theaterSlug ?? undefined,
+          stageStatus,
           playtestGame,
           playtestPublished,
           posture,

@@ -43,7 +43,13 @@ export function StudioV3MobileDrawer({
       >
         <div className="studio-v3-drawer-head">
           <strong>{t('studioPanel.shelf.heading')}</strong>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label={t('studioPanel.close')}>
+          <button
+            type="button"
+            className="studio-v3-drawer-close"
+            data-testid="studio-v3-drawer-close"
+            onClick={onClose}
+            aria-label={t('studioPanel.close')}
+          >
             <PixelIcon name="close" size={14} />
           </button>
         </div>

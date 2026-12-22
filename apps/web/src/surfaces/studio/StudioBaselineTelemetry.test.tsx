@@ -166,14 +166,15 @@ describe('Studio and Settings PR 0 baseline telemetry hooks', () => {
         );
       });
 
-    await renderPane('overview');
+    // Unavailable connect pane falls back to overview on published games.
+    await renderPane('connect');
     await renderPane('build');
-    await renderPane('landing');
+    await renderPane('media');
 
     expect(visit.events()).toEqual([
       expect.objectContaining({ type: 'studio_details_pane_opened', pane: 'overview' }),
       expect.objectContaining({ type: 'studio_details_pane_opened', pane: 'build' }),
-      expect.objectContaining({ type: 'studio_details_pane_opened', pane: 'landing' }),
+      expect.objectContaining({ type: 'studio_details_pane_opened', pane: 'media' }),
     ]);
   });
 
@@ -342,12 +343,9 @@ describe('Studio and Settings PR 0 baseline telemetry hooks', () => {
       await flushMicrotasks();
     });
 
-    expect(openVisit.events()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'settings_modal_opened', modal: 'account_settings' }),
-        expect.objectContaining({ type: 'settings_section_opened', section: 'profile' }),
-        expect.objectContaining({ type: 'settings_modal_opened', modal: 'edit_profile' }),
-      ]),
-    );
+    expect(openVisit.events()).toEqual([
+      expect.objectContaining({ type: 'settings_modal_opened', modal: 'account_settings' }),
+      expect.objectContaining({ type: 'settings_modal_opened', modal: 'edit_profile' }),
+    ]);
   });
 });

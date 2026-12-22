@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { GameHealth } from '../../healthApi.js';
+import { PixelIcon } from '../../PixelIcon.js';
 import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import type { StudioGame, StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfFilter, StudioShelfGame } from '../../studioShelf.js';
@@ -14,6 +15,7 @@ import type { ComposerDraft } from './FeedbackPanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
+import { StudioStageCard } from './StudioStageCard.js';
 import { StudioV3Shell } from './StudioV3Shell.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
 import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
@@ -40,7 +42,7 @@ export type StudioV3ContainerProps = {
   onRetryConcept?: (concept: string) => void;
   shelfIsDrawer: boolean;
   stageSource: UseStageSourceResult;
-  theaterSlug?: string;
+  stageStatus: StageStatus;
   playtestGame: StudioShelfGame | null;
   playtestPublished: boolean;
   posture: StagePosture;
@@ -112,7 +114,7 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     onRetryConcept,
     shelfIsDrawer,
     stageSource,
-    theaterSlug,
+    stageStatus,
     playtestGame,
     playtestPublished,
     posture,
@@ -184,36 +186,47 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     />
   ) : null;
 
+  const showAssemblingCard =
+    stageStatus.kind === 'empty' &&
+    !stageSource.html &&
+    studioStatus &&
+    studioStatus.status !== 'published' &&
+    studioStatus.status !== 'abandoned' &&
+    studioStatus.status !== 'needs_changes';
+
   const stageNode = (
-    <StudioStage
-      key={playtestGame?.token ?? activeGame.token}
-      token={playtestGame?.token ?? activeGame.token}
-      title={activeGame.title}
-      slug={activeGame.slug ?? undefined}
-      editable={activeGame.editable}
-      journalEnabled={studioStatus?.builder === 'platform'}
-      published={playtestPublished}
-      source={stageSource}
-      posture={posture}
-      onPostureChange={setPosture}
-      covered={false}
-      telemetryEnabled
-      onStatusChange={setStageStatus}
-      onFixIt={(message) => {
-        setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
-        if (tab !== 'thread') openTab('thread');
-      }}
-      onNewerStageWaiting={setNewerStageWaiting}
-      onImproved={(newToken) => setHandoffToken(newToken)}
-      editorPushRef={editorPushRef}
-      onEditorControllerChange={setEditorController}
-      onPlayActivity={notePlayChromeActivity}
-      publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
-      deliveryInGate={Boolean(studioStatus?.gateProgress)}
-      newerStageWaiting={newerStageWaiting}
-      checkVerdict={(version) => stageCheckVerdict(studioStatus, version)}
-      onShownVersionChange={setShownStageVersion}
-    />
+    <>
+      <StudioStage
+        key={playtestGame?.token ?? activeGame.token}
+        token={playtestGame?.token ?? activeGame.token}
+        title={activeGame.title}
+        slug={activeGame.slug ?? undefined}
+        editable={activeGame.editable}
+        journalEnabled={studioStatus?.builder === 'platform'}
+        published={playtestPublished}
+        source={stageSource}
+        posture={posture}
+        onPostureChange={setPosture}
+        covered={false}
+        telemetryEnabled
+        onStatusChange={setStageStatus}
+        onFixIt={(message) => {
+          setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
+          if (tab !== 'thread') openTab('thread');
+        }}
+        onNewerStageWaiting={setNewerStageWaiting}
+        onImproved={(newToken) => setHandoffToken(newToken)}
+        editorPushRef={editorPushRef}
+        onEditorControllerChange={setEditorController}
+        onPlayActivity={notePlayChromeActivity}
+        publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
+        deliveryInGate={Boolean(studioStatus?.gateProgress)}
+        newerStageWaiting={newerStageWaiting}
+        checkVerdict={(version) => stageCheckVerdict(studioStatus, version)}
+        onShownVersionChange={setShownStageVersion}
+      />
+      {showAssemblingCard ? <StudioStageCard status={studioStatus} /> : null}
+    </>
   );
 
   const threadNode = (
@@ -254,11 +267,14 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         stageHasHtml={Boolean(stageSource.html)}
         stageRawHtml={stageSource.rawHtml}
         stageOrientation={stageSource.orientation}
-        theaterSlug={theaterSlug}
         stageNode={stageNode}
         threadNode={threadNode}
-        renderShelfSidebar={(onSelect) => (
+        renderShelfSidebar={(onSelect, onNewGame) => (
           <>
+            <button type="button" className="studio-shelf-new" data-testid="studio-v3-new-game" onClick={onNewGame}>
+              <PixelIcon name="sparkle" size={12} />{' '}
+              <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
+            </button>
             <StudioShelfControls
               searchInputId={shelfSearchId}
               searchRef={shelfSearchRef}

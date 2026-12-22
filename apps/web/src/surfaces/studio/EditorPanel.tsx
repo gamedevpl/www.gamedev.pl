@@ -25,8 +25,8 @@ import { useEditorSurfaceChoice } from './editorSurfaceChoice.js';
 import { editorSurfaceModeForDefinition } from './editorSurfaceMode.js';
 import { useEditorDocument } from './useEditorDocument.js';
 import { EditorPanelHeadActions } from './EditorPanelHeadActions.js';
-import { useEditorV3Handle } from './useEditorV3Handle.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import { mapEditorPublishError, useEditorV3Handle } from './useEditorV3Handle.js';
+import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
 import { recordAssistStep, recordEditorStep, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
@@ -59,21 +59,8 @@ import {
   useLabel,
 } from './editorPanelHelpers.js';
 
-/**
- * The studio's Edit surface (EditorKit L3): renders a game's own editor
- * definition with the fixed widget vocabulary — collection list, tilemap
- * painter, property sheet, live constraint checks — and keeps the creator's
- * draft saved platform-side as they work, and pushes each change live (§E
- * tier 1).
- *
- * The panel renders only what the definition declares. It never invents
- * structure: an unknown widget cannot reach here (the gate refuses the
- * definition), and every rule shown (grid bounds, ranges, constraints) is the
- * same rule the server enforces on the draft write and the gate enforces on
- * publish. Edits are free and instant; "Publish" is the one deliberate,
- * rate-limited step, and even that only produces a gated candidate an operator
- * still promotes.
- */
+/** Studio Edit surface (EditorKit L3): renders declared widgets, autosaves drafts,
+ * pushes live previews, and exposes gated publish for owners. */
 
 /**
  * What the composer is doing, and what it last said.
@@ -108,6 +95,7 @@ export function EditorPanel(props: {
   onBack: () => void;
   embeddedInStudioV3?: boolean;
   editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+  onCanPublishChange?: (can: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const name = useLabel();
@@ -487,34 +475,38 @@ export function EditorPanel(props: {
     }
   }
 
-  async function publishNow(fromClick = false) {
+  const allProblems = editor
+    ? [
+        ...documentProblems(editor.definition, content),
+        ...(checksBlock ? [t('studioPanel.editor.checksFromGame')] : []),
+      ]
+    : [];
+
+  async function publishNow(fromClick = false): Promise<StudioV3PublishResult> {
     if (fromClick) recordStudioPublishCtaClicked('editor');
     // The not_sealed retry calls this directly, bypassing the disabled button.
     if (allProblems.length > 0) {
       setPublish({ kind: 'idle' });
-      return;
+      return { ok: false, error: allProblems[0] ?? t('studioPanel.editor.saveError') };
     }
-    // Flush any pending edit first, so what publishes is what the creator sees —
-    // and stop if that flush did not land. A rejected save (409 from another tab,
-    // 422 from moderation or the schema, or a dropped connection) leaves the
-    // server holding an older draft, and publishing it anyway would report
-    // success for content the creator is not looking at. The save's own banner
-    // already says what went wrong.
-    if (saveState === 'dirty' && !(await saveNow())) return;
+    // Flush any pending edit first, so what publishes matches what the creator sees.
+    if ((saveState === 'dirty' || saveState === 'error') && !(await saveNow())) {
+      return { ok: false, error: t('studioPanel.editor.saveError') };
+    }
     if (checksBlockRef.current) {
       setPublish({ kind: 'idle' });
-      return;
+      return { ok: false, error: t('studioPanel.editor.checksFromGame') };
     }
     setPublish({ kind: 'publishing' });
     try {
       const result = await publishEditorContent(slug);
       recordEditorStep('published');
       setPublish({ kind: 'published', version: result.version });
+      return { ok: true };
     } catch (error) {
-      const apiError = error as StudioApiError;
-      if (apiError.status === 429) setPublish({ kind: 'cooldown', retryAfterMs: apiError.retryAfterMs });
-      else if (apiError.status === 409 && apiError.code === 'not_sealed') setPublish({ kind: 'waiting' });
-      else setPublish({ kind: 'error', message: apiError.detail ?? apiError.message });
+      const mapped = mapEditorPublishError(error, t);
+      setPublish(mapped.state);
+      return { ok: false, error: mapped.error };
     }
   }
 
@@ -522,17 +514,20 @@ export function EditorPanel(props: {
   useEffect(() => {
     publishNowRef.current = publishNow;
   });
+  const canPublishNow =
+    props.game.viewerRole !== 'editor' &&
+    publish.kind !== 'publishing' &&
+    publish.kind !== 'waiting' &&
+    state === 'ready' &&
+    !checksBlock &&
+    allProblems.length === 0;
   useEditorV3Handle(props.editHandleRef, {
     saveState,
     saveNow,
     reload: reloadNewest,
     publishNow,
-    canPublish:
-      props.game.viewerRole !== 'editor' &&
-      publish.kind !== 'publishing' &&
-      publish.kind !== 'waiting' &&
-      state === 'ready' &&
-      !checksBlock,
+    canPublish: canPublishNow,
+    onCanPublishChange: props.onCanPublishChange,
   });
 
   // Poll the round's status, retry publish once sealed (see StudioWelcomeView.isReady).
@@ -595,12 +590,6 @@ export function EditorPanel(props: {
   const layeredWideProblems = editor?.definition.layers
     ? layeredProblems(editor.definition.layers, editor.definition.constraints, layersContent)
     : [];
-  const allProblems = editor
-    ? [
-        ...documentProblems(editor.definition, content),
-        ...(checksBlock ? [t('studioPanel.editor.checksFromGame')] : []),
-      ]
-    : [];
   const tilemapItem = item && isTilemapItem(item) ? item : null;
   const pathItem = item && isPathItem(item) ? item : null;
   const boardSpec = tilemapCollection(spec);
@@ -609,9 +598,11 @@ export function EditorPanel(props: {
   return (
     <div className="editor-panel">
       <div className="editor-panel-head">
-        <button type="button" className="studio-head-action" onClick={props.onBack}>
-          ← {t('studioPanel.editor.back')}
-        </button>
+        {!props.embeddedInStudioV3 ? (
+          <button type="button" className="studio-head-action" onClick={props.onBack}>
+            ← {t('studioPanel.editor.back')}
+          </button>
+        ) : null}
         <span className="editor-save-state" aria-live="polite">
           {saveState === 'saving' || saveState === 'dirty'
             ? t('studioPanel.editor.saving')

@@ -5,10 +5,9 @@ import { useAuth } from './AuthContext.js';
 import { subscribeOpenAccountSettings } from './accountSettingsBus.js';
 import { AccountSettingsModal } from './AccountSettingsModal.js';
 import { AuthModal } from './AuthModal.js';
-import { AvatarAccountMenu } from './AvatarAccountMenu.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 import { Mascot } from './Mascot.js';
-import { NotificationBell } from './NotificationBell.js';
+import { NavHeaderUserBadge } from './NavHeaderUserBadge.js';
 import { PixelIcon } from './PixelIcon.js';
 import { fetchReviewStatus } from './surfaces/review/reviewApi.js';
 import { PROJECTS_URL } from './github.js';
@@ -170,10 +169,7 @@ export function NavHeader({
 
       <div className="header-actions">
         {user ? (
-          <div className="user-profile-badge">
-            <NotificationBell />
-            <AvatarAccountMenu onStudio={onStudio} onOpenSettings={openAccountSettings} onNavigate={onUp} />
-          </div>
+          <NavHeaderUserBadge user={user} onStudio={onStudio} onOpenSettings={openAccountSettings} onNavigate={onUp} />
         ) : (
           <button className="sign-in-btn" onClick={() => setIsAuthModalOpen(true)}>
             {t('header.signIn')}

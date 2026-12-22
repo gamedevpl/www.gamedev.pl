@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CodeSurfaceSources } from './codeSurfaceApi.js';
+import { getCodeSurfaceHeldDrafts, setCodeSurfaceHeldDrafts } from './codeSurfaceHeldDrafts.js';
 
-// Preserves unsaved edits across platform agent lockouts without masking new files.
+// Persists unsaved edits across agent lockouts and tab unmounts.
 export function useCodeSurfaceAgentRecovery({
+  slug,
   sources,
   drafts,
   selected,
@@ -10,6 +12,7 @@ export function useCodeSurfaceAgentRecovery({
   applyRestoredDraft,
   cancelSaveTimers,
 }: {
+  slug: string;
   sources: CodeSurfaceSources | null;
   drafts: Record<string, string>;
   selected: string | null;
@@ -17,21 +20,37 @@ export function useCodeSurfaceAgentRecovery({
   applyRestoredDraft: (path: string, text: string) => void;
   cancelSaveTimers: () => void;
 }) {
-  const [heldDrafts, setHeldDrafts] = useState<Record<string, string>>({});
+  const [heldDrafts, setHeldDrafts] = useState<Record<string, string>>(() => getCodeSurfaceHeldDrafts(slug));
   const wasReadOnlyRef = useRef(false);
+
+  useEffect(() => {
+    setHeldDrafts(getCodeSurfaceHeldDrafts(slug));
+    wasReadOnlyRef.current = false;
+  }, [slug]);
+
+  const updateHeld = useCallback(
+    (updater: (prev: Record<string, string>) => Record<string, string>) => {
+      setHeldDrafts((prev) => {
+        const next = updater(prev);
+        setCodeSurfaceHeldDrafts(slug, next);
+        return next;
+      });
+    },
+    [slug],
+  );
 
   const holdUnsavedDrafts = useCallback(
     (entries: Record<string, string>) => {
       const paths = Object.keys(entries);
       if (paths.length === 0) return;
       cancelSaveTimers();
-      setHeldDrafts((prev) => ({ ...prev, ...entries }));
+      updateHeld((prev) => ({ ...prev, ...entries }));
       clearDraftsForPaths(paths);
     },
-    [cancelSaveTimers, clearDraftsForPaths],
+    [cancelSaveTimers, clearDraftsForPaths, updateHeld],
   );
 
-  // When a poll detects readOnly mid-edit, move drafts into heldDrafts immediately.
+  // Move dirty drafts into heldDrafts when poll detects platform lockout.
   useEffect(() => {
     const isReadOnly = Boolean(sources?.readOnly);
     if (isReadOnly && !wasReadOnlyRef.current && Object.keys(drafts).length > 0) {
@@ -54,13 +73,13 @@ export function useCodeSurfaceAgentRecovery({
 
   const dropHeldForSelected = useCallback(() => {
     if (selected === null) return;
-    setHeldDrafts((prev) => {
+    updateHeld((prev) => {
       if (!(selected in prev)) return prev;
       const next = { ...prev };
       delete next[selected];
       return next;
     });
-  }, [selected]);
+  }, [selected, updateHeld]);
 
   const restoreHeldForSelected = useCallback(() => {
     if (selected === null || heldForSelected === undefined) return;

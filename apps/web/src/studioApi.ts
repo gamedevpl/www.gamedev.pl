@@ -100,10 +100,12 @@ export async function putEditorDraft(
   slug: string,
   content: EditorContentDoc,
   baseRevision?: number,
+  options?: { keepalive?: boolean },
 ): Promise<EditorDraftSaved> {
   const response = await fetch(`${API_BASE}/api/me/games/${encodeURIComponent(slug)}/editor/draft`, {
     method: 'PUT',
     credentials: 'include',
+    keepalive: options?.keepalive,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(baseRevision === undefined ? { content } : { content, baseRevision }),
   });
