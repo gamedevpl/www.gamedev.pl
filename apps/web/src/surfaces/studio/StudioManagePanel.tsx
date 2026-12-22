@@ -42,6 +42,7 @@ export function StudioManagePanel({
   onReverted,
   onSwitchToPlatform,
   onNavigate,
+  onDraftSharedChange,
   onUnpublished,
   onRemoved,
   onLeftGame,
@@ -295,6 +296,8 @@ export function StudioManagePanel({
             publishedJob={publishedJob}
             catalogLive={catalogLive}
             canRemove={canRemove}
+            canShare={isOwner && hasSlug}
+            onDraftSharedChange={onDraftSharedChange}
             onUnpublished={onUnpublished}
             onRemoved={onRemoved}
           />

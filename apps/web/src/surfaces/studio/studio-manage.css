@@ -386,3 +386,7 @@
     transition: none;
   }
 }
+
+.studio-manage-settings .studio-share.is-compact {
+  padding: 0;
+}
