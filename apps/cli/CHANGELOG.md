@@ -7,6 +7,8 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+## 0.75.0 — 2026-12-22
+
 ### Added
 
 - Run the CLI without installing it: `npx gamedevpl`. Each release is now published to npm as `gamedevpl`.
