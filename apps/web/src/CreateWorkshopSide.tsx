@@ -73,7 +73,7 @@ export function CreateWorkshopSide({
               <span className="create-cli-prompt" aria-hidden="true">
                 $
               </span>{' '}
-              {`curl -fsSL ${window.location.origin}/install.sh | bash`}
+              npx gamedevpl
             </code>
           ) : null}
           <div className="create-cli-pills">
