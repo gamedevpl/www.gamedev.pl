@@ -1,23 +1,20 @@
 import { SUBMISSION_IN_FLIGHT_STATES } from '@gamedevpl/contract';
 import type { SubmissionState } from './submissionApi.js';
 import type { StudioGame } from './studioApi.js';
+import { needsStudioAttention } from './studioShelfStatus.js';
+export {
+  STUDIO_ATTENTION_WINDOW_MS,
+  needsStudioAttention,
+  studioShelfStatusKind,
+  type StudioShelfStatusKind,
+} from './studioShelfStatus.js';
 
 /** In-progress builds — same “live” treatment as the home rail / studio shelf. */
 export const STUDIO_LIVE_STATUSES: ReadonlySet<SubmissionState> = new Set(SUBMISSION_IN_FLIGHT_STATES);
 
-export type StudioShelfFilter = 'all' | 'building' | 'live';
+export type StudioShelfFilter = 'all' | 'attention' | 'building' | 'live';
 
-/**
- * A shelf row. One game, even when the store still holds both the published job and an
- * in-flight improvement on the same slug.
- *
- * `livePublishedAt` is stamped only when the open row is that improvement: the tip to
- * talk to is the new job (no `publishedAt` of its own), but the game is still live in
- * the catalog, so Live filters / Play / stats need the sibling's publish time without
- * flipping the composer onto `improve()` (that path requires the published job's token).
- * Empty string means “catalog-live, publish time unknown” (`lastKnownStatus` said
- * published but no timestamp) — present for liveness, falsy so the UI skips the date.
- */
+// One shelf row per game; livePublishedAt marks a live sibling behind an improve tip.
 export type StudioShelfGame = StudioGame & { livePublishedAt?: string };
 
 /** Show search + filter chips once the shelf is no longer a glanceable handful. */
@@ -49,12 +46,7 @@ export function sortStudioGames(games: readonly StudioShelfGame[]): StudioShelfG
   });
 }
 
-/**
- * One row per game. An improvement is a new job on an existing slug — listing both the
- * live game and the revise tip as separate picks is the same title twice in the switcher.
- * Prefer the newest job (the tip); keep the sibling's publish time when the tip itself
- * is not yet published.
- */
+// Collapse published game + active improve tip into one shelf row.
 export function collapseStudioGames(games: readonly StudioGame[]): StudioShelfGame[] {
   const bySlug = new Map<string, StudioGame[]>();
   const unslugged: StudioShelfGame[] = [];
@@ -83,8 +75,15 @@ export function collapseStudioGames(games: readonly StudioGame[]): StudioShelfGa
   return [...collapsed, ...unslugged];
 }
 
-export function matchesStudioShelfFilter(game: StudioShelfGame, filter: StudioShelfFilter): boolean {
+export function matchesStudioShelfFilter(
+  game: StudioShelfGame,
+  filter: StudioShelfFilter,
+  nowMs = Date.now(),
+): boolean {
   if (filter === 'all') return true;
+  if (filter === 'attention') {
+    return needsStudioAttention(game, nowMs);
+  }
   if (filter === 'building') {
     return Boolean(game.lastKnownStatus && STUDIO_LIVE_STATUSES.has(game.lastKnownStatus));
   }
@@ -108,10 +107,7 @@ export function filterStudioGames(
   );
 }
 
-/**
- * Two-letter mark for shelf rows — first letter of the first two words.
- * One-word titles take the first two letters. Skips empty tokens; prefers letters/digits.
- */
+// Two-letter mark from first two words, or first two letters of one word.
 export function studioGameInitials(title: string): string {
   const words = title
     .trim()

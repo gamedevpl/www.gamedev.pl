@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANDING_DEPTHS, type LandingReport, type LandingTags } from '@gamedevpl/contract';
 import { CampaignLinks } from './CampaignLinks.js';
+import { StudioDaysSwitch } from './StudioDaysSwitch.js';
 import './studio-landing-stats.css';
 
 function Summary({ data }: { data: LandingReport }) {
@@ -147,40 +148,31 @@ function Report({ slug, path, canManage }: Props) {
   }, [slug, period, refresh]);
   return (
     <>
-      <div className="ls-period">
-        {(
-          [
-            [1, 'today'],
-            [7, 'week'],
-            [30, 'month'],
-          ] as const
-        ).map(([days, label]) => (
+      <StudioDaysSwitch
+        value={period}
+        onChange={(next) => {
+          if (period !== next) {
+            setData(null);
+            setPeriod(next);
+          }
+        }}
+        ariaLabel={t('studioManage.windowGroup')}
+        className="ls-period"
+        trailingSlot={
           <button
             type="button"
-            key={days}
-            aria-pressed={period === days}
+            className="studio-days-reload"
+            aria-label={t('landingStats.reload')}
+            title={t('landingStats.reload')}
             onClick={() => {
-              if (period !== days) {
-                setData(null);
-                setPeriod(days);
-              }
+              setData(null);
+              setRefresh((n) => n + 1);
             }}
           >
-            {t('landingStats.' + label)}
+            ↻
           </button>
-        ))}
-        <button
-          type="button"
-          aria-label={t('landingStats.reload')}
-          title={t('landingStats.reload')}
-          onClick={() => {
-            setData(null);
-            setRefresh((n) => n + 1);
-          }}
-        >
-          ↻
-        </button>
-      </div>
+        }
+      />
       {data === 'error' ? (
         <p role="alert">{t('landingStats.error')}</p>
       ) : data ? (

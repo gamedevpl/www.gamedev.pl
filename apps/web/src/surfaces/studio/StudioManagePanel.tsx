@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAccountSettings } from '../../accountSettingsBus.js';
 import { formatBuildTag } from '../../buildBarModel.js';
@@ -13,6 +13,7 @@ import { StudioDetailsMedia } from './StudioDetailsMedia.js';
 import { StudioLandingPanel } from './StudioLandingPanel.js';
 import { StudioManageOverview } from './StudioManageOverview.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
+import { StatsSection } from './StudioStatsSection.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { StudioWorkspaceCheckoutPanel } from './StudioWorkspaceCheckoutPanel.js';
 import { detailsPaneForManageTab, type StudioManageTab } from './studioManageTabs.js';
@@ -33,14 +34,13 @@ export function StudioManagePanel({
   onClose,
   onDaysChange,
   onOpenPlaytest,
+  onOpenBuild,
   onSelectPreviewVersion,
   activePreviewVersion,
   playingVersion,
   onReverted,
   onSwitchToPlatform,
-  onPlay,
   onNavigate,
-  onDraftSharedChange,
   onUnpublished,
   onRemoved,
   onLeftGame,
@@ -58,14 +58,15 @@ export function StudioManagePanel({
   onClose?: () => void;
   onDaysChange: (days: number) => void;
   onOpenPlaytest: () => void;
+  onOpenBuild?: () => void;
   onSelectPreviewVersion?: (version: string | null) => void;
   activePreviewVersion?: string | null;
   playingVersion?: string | null;
   onReverted?: (result: { version: string; token?: string; roundOpened?: number }) => void;
   onSwitchToPlatform: () => Promise<void>;
-  onPlay: () => void;
+  onPlay?: () => void;
   onNavigate?: (path: string) => void;
-  onDraftSharedChange: (shared: boolean) => void;
+  onDraftSharedChange?: (shared: boolean) => void;
   onUnpublished: () => void;
   onRemoved: (token: string) => void | Promise<void>;
   onLeftGame?: () => void;
@@ -80,9 +81,11 @@ export function StudioManagePanel({
   const showConnect = game.lastKnownStatus !== 'abandoned' && (game.lastKnownStatus !== 'published' || hasHandoffRound);
   const showBuild = game.lastKnownStatus !== 'abandoned';
   const hasSlug = Boolean(game.slug && showBuild);
+  const showStats = Boolean(catalogLive && game.slug);
 
   const tabs: { id: StudioManageTab; label: string }[] = [
     { id: 'overview', label: t('studioManage.tabOverview') },
+    ...(showStats ? [{ id: 'stats' as const, label: t('studioManage.tabStats') }] : []),
     { id: 'versions', label: t('studioManage.tabVersions') },
     ...(hasSlug ? [{ id: 'landing' as const, label: t('studioManage.tabLanding') }] : []),
     ...(showConnect || hasSlug ? [{ id: 'cli' as const, label: t('studioManage.tabCli') }] : []),
@@ -99,16 +102,37 @@ export function StudioManagePanel({
 
   const previewTag = formatBuildTag(activePreviewVersion);
 
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex((entry) => entry.id === resolvedTab);
+    if (index < 0) return;
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    const target = tabs[nextIndex]!;
+    onTabChange(target.id);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="studio-manage-tab-${target.id}"]`)?.focus();
+  };
+
   return (
     <div className={`studio-manage-shell${standalone ? ' is-standalone' : ''}`} data-testid="studio-manage-panel">
       <div className="studio-manage-header">
-        <div className="studio-manage-tablist" role="tablist" aria-label={t('studioShell.modeManage')}>
+        <div
+          className="studio-manage-tablist"
+          role="tablist"
+          aria-label={t('studioShell.modeManage')}
+          onKeyDown={handleTabKeyDown}
+        >
           {tabs.map((entry) => (
             <button
               key={entry.id}
               type="button"
               role="tab"
               aria-selected={resolvedTab === entry.id}
+              tabIndex={resolvedTab === entry.id ? 0 : -1}
               className={`studio-manage-tab${resolvedTab === entry.id ? ' is-active' : ''}`}
               data-testid={`studio-manage-tab-${entry.id}`}
               onClick={() => onTabChange(entry.id)}
@@ -135,16 +159,29 @@ export function StudioManagePanel({
             health={health}
             days={days}
             healthDays={healthDays}
-            truncated={truncated}
             scorecard={scorecard}
             onDaysChange={onDaysChange}
-            onPlay={onPlay}
             onOpenPlaytest={onOpenPlaytest}
             onOpenVersions={() => onTabChange('versions')}
-            onDraftSharedChange={onDraftSharedChange}
+            onOpenStats={() => onTabChange('stats')}
             onUnpublished={onUnpublished}
             onRemoved={onRemoved}
           />
+        ) : null}
+
+        {resolvedTab === 'stats' && showStats ? (
+          <div className="studio-manage-stats-full" data-testid="studio-manage-stats-tab">
+            <StatsSection
+              game={game}
+              health={health}
+              days={days}
+              healthDays={healthDays}
+              truncated={truncated}
+              scorecard={scorecard}
+              onDaysChange={onDaysChange}
+              hideImprovements
+            />
+          </div>
         ) : null}
 
         {resolvedTab === 'versions' ? (
@@ -183,15 +220,21 @@ export function StudioManagePanel({
 
         {resolvedTab === 'landing' && game.slug ? (
           <section className="studio-manage-card">
-            <StudioLandingPanel slug={game.slug} live={catalogLive} onNavigate={onNavigate} />
+            <StudioLandingPanel slug={game.slug} live={catalogLive} onNavigate={onNavigate} onOpenBuild={onOpenBuild} />
           </section>
         ) : null}
 
         {resolvedTab === 'cli' ? (
           <div className="studio-manage-stack">
-            <section className="studio-manage-card">
-              <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
-              {showConnect ? (
+            {game.slug && showBuild ? (
+              <section className="studio-manage-card">
+                <StudioWorkspaceCheckoutPanel slug={game.slug} />
+              </section>
+            ) : null}
+
+            {showConnect ? (
+              <section className="studio-manage-card">
+                <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
                 <StudioConnectGuide
                   token={shotToken}
                   key={shotToken}
@@ -200,16 +243,20 @@ export function StudioManagePanel({
                   panel
                   onSwitchToPlatform={onSwitchToPlatform}
                 />
-              ) : (
-                <p className="studio-manage-muted">{t('studioManage.connectPublishedHint')}</p>
-              )}
-            </section>
-
-            {game.slug && showBuild ? (
-              <section className="studio-manage-card">
-                <StudioWorkspaceCheckoutPanel slug={game.slug} />
               </section>
-            ) : null}
+            ) : (
+              <section className="studio-manage-card studio-manage-keys-link" data-testid="studio-manage-start-round">
+                <div className="studio-manage-keys-link-copy">
+                  <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
+                  <p className="studio-manage-muted">{t('studioManage.connectPublishedHint')}</p>
+                </div>
+                {onOpenBuild ? (
+                  <button type="button" className="secondary-btn" onClick={onOpenBuild}>
+                    <PixelIcon name="wrench" size={12} /> {t('studioManage.openBuildToConnect')}
+                  </button>
+                ) : null}
+              </section>
+            )}
 
             <section className="studio-manage-card studio-manage-keys-link" data-testid="studio-manage-keys-link">
               <div className="studio-manage-keys-link-copy">

@@ -1,0 +1,118 @@
+.studio-cmd-backdrop {
+  align-items: flex-start;
+  padding-top: min(14vh, 110px);
+  animation: studio-fade-in 120ms ease-out;
+}
+
+.studio-cmd-dialog {
+  width: min(540px, calc(100vw - 24px));
+  max-height: min(460px, 72dvh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: #101724;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: studio-pop-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.studio-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+
+.studio-cmd-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font: inherit;
+  font-size: var(--studio-fs-md, 14px);
+  outline: none;
+}
+
+.studio-cmd-input::placeholder {
+  color: #64748b;
+}
+
+.studio-cmd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.studio-cmd-item.is-active,
+.studio-cmd-item:hover {
+  background: rgba(0, 228, 172, 0.12);
+  color: #f8fafc;
+}
+
+.studio-cmd-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-cmd-hint {
+  font-size: var(--studio-fs-xs, 12px);
+  color: #94a3b8;
+  flex: none;
+}
+
+.studio-cmd-kbd {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #94a3b8;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.studio-cmd-empty {
+  padding: 1.25rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: var(--studio-fs-sm, 13px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-cmd-backdrop,
+  .studio-cmd-dialog {
+    animation: none;
+  }
+}

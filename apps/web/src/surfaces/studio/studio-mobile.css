@@ -1,4 +1,4 @@
-/* Mobile bottom bar & drawer */
+/* Mobile bottom bar, drawer, and responsive bands for unified workspace grid */
 .studio-mobile-tabs {
   display: none;
 }
@@ -9,6 +9,7 @@
   background: rgba(0, 0, 0, 0.62);
   z-index: 920;
   display: flex;
+  animation: studio-fade-in 140ms ease-out;
 }
 
 .studio-drawer {
@@ -19,6 +20,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: studio-pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .studio-drawer-head {
@@ -27,7 +29,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.75rem 0.9rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .studio-drawer-close {
@@ -61,7 +63,7 @@
 .studio-drawer-foot {
   flex: none;
   padding: 0.65rem 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -73,7 +75,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.25rem 0.35rem;
-  font-size: 0.82rem;
+  font-size: var(--studio-fs-sm, 13px);
 }
 
 .studio-drawer-row-label {
@@ -85,40 +87,56 @@
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.5rem 0.55rem;
+  min-height: 36px;
+  padding: 0 0.6rem;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
   color: #f1f5f9;
-  font-size: 0.82rem;
+  font-size: var(--studio-fs-sm, 13px);
   text-align: left;
   cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 90ms ease;
 }
 
-/* Below 1100px: Edit stacks live preview above editor */
+.studio-drawer-action:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.studio-drawer-action:active {
+  transform: scale(0.98);
+}
+
+/* Below 1100px: Edit stacks live preview above editor; splitter hidden in Edit */
 @media (max-width: 1099px) {
-  .studio-edit-layout {
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params'],
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code'],
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board'] {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
   }
 
-  .studio-edit-right {
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  .studio-workspace-grid.studio-edit-layout > .studio-splitter {
+    display: none;
   }
 
-  .studio-build-layout {
-    grid-template-columns: minmax(0, 1fr) 340px;
+  .studio-workspace-grid.studio-build-layout {
+    grid-template-columns: minmax(0, 1fr) 6px var(--studio-right-width, 340px);
   }
 }
 
 /* Phone / compact landscape: stacked Build + bottom 3-mode bar */
 @media (max-width: 800px), (max-height: 500px) {
-  .studio-project-rail {
+  .studio-project-rail,
+  .studio-splitter {
     display: none;
   }
 
-  .studio-build-layout {
+  .studio-workspace-grid.studio-build-layout {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(135px, 32dvh) minmax(0, 1fr);
   }
@@ -128,31 +146,21 @@
   }
 
   .studio-side-head {
-    padding: 0.38rem 0.7rem;
+    padding: 0.4rem 0.7rem;
   }
 
   .studio-build-banner {
     padding: 0.45rem 0.7rem;
   }
 
-  .studio-side-panel {
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
   /* Collapse preview and bottom bar when typing in code with keyboard. */
-  .studio-edit-layout:has(.code-surface:focus-within) {
+  .studio-workspace-grid.studio-edit-layout:has(.code-surface:focus-within) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-edit-layout:has(.code-surface:focus-within) .studio-stage-pane {
+  .studio-workspace-grid.studio-edit-layout:has(.code-surface:focus-within) .studio-stage-pane {
     display: none;
-  }
-
-  .studio-edit-layout:has(.code-surface:focus-within) .studio-edit-right {
-    border-left: none;
-    border-top: none;
   }
 
   .studio-shell:has(.code-surface:focus-within) .studio-mobile-tabs {
@@ -165,7 +173,7 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 0.25rem;
     padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
     background: #0d121c;
   }
 
@@ -176,55 +184,54 @@
     border-radius: 8px;
     background: transparent;
     color: #94a3b8;
-    font-size: 0.82rem;
+    font-size: var(--studio-fs-sm, 13px);
     font-weight: 700;
     cursor: pointer;
+    transition:
+      color 140ms ease,
+      background 140ms ease,
+      transform 90ms ease;
+  }
+
+  .studio-mobile-tab:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .studio-mobile-tab.is-active {
-    background: rgba(45, 212, 191, 0.16);
-    border-color: rgba(45, 212, 191, 0.42);
-    color: #5eead4;
+    background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
+    border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+    color: var(--studio-accent, #00e4ac);
   }
 }
 
 /* Short portrait phones (e.g. 390x667): shrink stage so composer stays visible. */
 @media (max-width: 800px) and (max-height: 700px) {
-  .studio-build-layout {
+  .studio-workspace-grid.studio-build-layout {
     grid-template-rows: minmax(96px, 22dvh) minmax(0, 1fr);
   }
 
-  .studio-build-layout:has(.studio-side-panel:focus-within) {
+  .studio-workspace-grid.studio-build-layout:has(.studio-side-panel:focus-within) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-stage-pane {
+  .studio-workspace-grid.studio-build-layout:has(.studio-side-panel:focus-within) .studio-stage-pane {
     display: none;
-  }
-
-  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-side-panel {
-    border-left: none;
-    border-top: none;
   }
 }
 
 /* Landscape phones (e.g. 844x390): place stage beside chat/edit so controls stay usable. */
 @media (max-height: 500px) and (min-width: 560px) {
-  .studio-build-layout {
+  .studio-workspace-grid.studio-build-layout {
     grid-template-columns: minmax(220px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-edit-layout {
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params'],
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code'],
+  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board'] {
     grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-  }
-
-  .studio-side-panel,
-  .studio-edit-right {
-    border-top: none;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .studio-subtabs {
@@ -288,4 +295,16 @@
 .app:has(.studio-shell) > .app-update {
   position: static;
   flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-drawer-backdrop,
+  .studio-drawer {
+    animation: none;
+  }
+
+  .studio-drawer-action,
+  .studio-mobile-tab {
+    transition: none;
+  }
 }

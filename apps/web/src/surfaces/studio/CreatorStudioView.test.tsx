@@ -76,15 +76,18 @@ function studioShelf(games: StudioGame[], truncated = false, totalGames?: number
 }
 
 function manyGames(count: number): StudioGame[] {
-  return Array.from({ length: count }, (_, index) => ({
-    token: `token-${index}`,
-    title: index === 3 ? 'Sky Dodge' : `Game ${index + 1}`,
-    createdAt: new Date(Date.UTC(2026, 6, count - index)).toISOString(),
-    lastKnownStatus: index % 4 === 0 ? 'building' : 'published',
-    ...(index % 4 === 0
-      ? {}
-      : { slug: `game-${index + 1}`, publishedAt: new Date(Date.UTC(2026, 6, count - index)).toISOString() }),
-  }));
+  const now = Date.now();
+  return Array.from({ length: count }, (_, index) => {
+    const recentIso = new Date(now - index * 3600_000).toISOString();
+    return {
+      token: `token-${index}`,
+      title: index === 3 ? 'Sky Dodge' : `Game ${index + 1}`,
+      createdAt: recentIso,
+      lastActivityAt: recentIso,
+      lastKnownStatus: index % 4 === 0 ? 'building' : 'published',
+      ...(index % 4 === 0 ? {} : { slug: `game-${index + 1}`, publishedAt: recentIso }),
+    };
+  });
 }
 
 const INITIAL_INNER_WIDTH = window.innerWidth;
@@ -247,17 +250,17 @@ describe('CreatorStudioView', () => {
 
     expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/10 of 11/i);
     expect(container.querySelector('input[type="search"]')).toBeTruthy();
-    expect(container.textContent).toContain('Building');
+    expect(container.textContent).toContain('Needs attention');
     expect(container.textContent).toContain('Live');
     expect(container.querySelectorAll('.studio-shelf-item').length).toBe(10);
 
-    const buildingFilter = Array.from(container.querySelectorAll('.studio-shelf-filter')).find((button) =>
-      button.textContent?.startsWith('Building'),
+    const attentionFilter = Array.from(container.querySelectorAll('.studio-shelf-filter')).find((button) =>
+      button.textContent?.startsWith('Needs attention'),
     );
-    expect(buildingFilter).toBeTruthy();
+    expect(attentionFilter).toBeTruthy();
 
     await act(async () => {
-      buildingFilter!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      attentionFilter!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
     const items = Array.from(container.querySelectorAll('.studio-shelf-item'));
@@ -289,7 +292,7 @@ describe('CreatorStudioView', () => {
           token: 'tip-mw',
           title: 'Miniature Warfare 2D',
           slug: 'miniature-warfare-2d',
-          createdAt: '2026-07-20T00:00:00.000Z',
+          createdAt: new Date(Date.now() - 3600_000).toISOString(),
           lastKnownStatus: 'building',
         },
         {
@@ -304,7 +307,7 @@ describe('CreatorStudioView', () => {
           token: 'tip-gts',
           title: 'Global Thermonuclear Strategy',
           slug: 'global-thermonuclear-strategy',
-          createdAt: '2026-07-21T00:00:00.000Z',
+          createdAt: new Date(Date.now() - 1800_000).toISOString(),
           lastKnownStatus: 'building',
         },
         {
@@ -333,7 +336,7 @@ describe('CreatorStudioView', () => {
     const drawer = container.querySelector('[data-testid="studio-mobile-drawer"]');
     expect(drawer?.textContent).toMatch(/3 games/i);
     expect(drawer?.querySelectorAll('.studio-shelf-item').length).toBe(3);
-    expect(drawer?.textContent).toMatch(/Building\s*2/);
+    expect(drawer?.textContent).toMatch(/Needs attention\s*2/);
     expect(drawer?.textContent).toMatch(/Live\s*3/);
 
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
@@ -692,6 +695,11 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
+    await act(async () => {
+      container
+        .querySelector('[data-testid="studio-head-share"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     const toggle = container.querySelector<HTMLButtonElement>('.studio-share-toggle');
     expect(toggle?.getAttribute('aria-checked')).toBe('false');
     // Off means off: no link on screen to copy, because there is nothing that works.
@@ -729,6 +737,11 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
 
+    await act(async () => {
+      container
+        .querySelector('[data-testid="studio-head-share"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     await act(async () => {
       container.querySelector('.studio-share-toggle')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -857,7 +870,7 @@ describe('CreatorStudioView', () => {
     const team = container.querySelector('[data-testid="studio-manage-tab-team"]');
     expect(overview?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
-    expect(container.querySelector('.studio-share-toggle')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-head-share"]')).not.toBeNull();
     expect(versions).not.toBeNull();
     expect(landing).not.toBeNull();
     expect(cli).not.toBeNull();
@@ -907,8 +920,13 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'live-game', selectedTab: 'details' });
 
-    // Nothing left to toggle — the game is public — but the permalink must still be here,
-    // otherwise a published game has no share affordance anywhere in Studio.
+    // Share lives in the top Studio header without duplicating inside Overview.
+    expect(container.querySelector('[data-testid="studio-manage-pane-overview"] .studio-share')).toBeNull();
+    await act(async () => {
+      container
+        .querySelector('[data-testid="studio-head-share"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     expect(container.querySelector('.studio-share-toggle')).toBeNull();
     expect(container.querySelector('.studio-share.is-live .inline-link')?.textContent).toContain('/play/live-game');
     expect(container.querySelector('.studio-share .status-share-copy')).not.toBeNull();
@@ -945,9 +963,19 @@ describe('CreatorStudioView', () => {
       selectedGame: 'tv-tycoon',
       selectedTab: 'details',
     });
+    await act(async () => {
+      container
+        .querySelector('[data-testid="studio-head-share"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     expect(container.querySelector('.studio-share-toggle')?.getAttribute('aria-checked')).toBe('true');
 
     await rerender({ selectedGame: 'space-miner', selectedTab: 'details' });
+    await act(async () => {
+      container
+        .querySelector('[data-testid="studio-head-share"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
 
     // The second game has never been shared, and the switch must say so.
     expect(container.querySelector('.studio-share-toggle')?.getAttribute('aria-checked')).toBe('false');

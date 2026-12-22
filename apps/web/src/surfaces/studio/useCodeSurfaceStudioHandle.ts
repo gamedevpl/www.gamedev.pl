@@ -1,4 +1,5 @@
 import { useEffect, type MutableRefObject } from 'react';
+import { formatBuildTag } from '../../buildBarModel.js';
 import type { StudioEditHandle, StudioFlushOutcome, StudioPublishResult } from './studioEditHandle.js';
 
 export function useCodeSurfaceStudioHandle(
@@ -7,10 +8,23 @@ export function useCodeSurfaceStudioHandle(
     flushPendingSaves: () => Promise<boolean>;
     deliver: () => Promise<StudioPublishResult>;
     canDeliver: boolean;
+    changedPaths?: string[];
+    baseVersion?: string | null;
+    disabledReason?: string | null;
     onCanPublishChange?: (can: boolean) => void;
+    onDisabledReasonChange?: (reason: string | null) => void;
   },
 ): void {
-  const { flushPendingSaves, deliver, canDeliver, onCanPublishChange } = deps;
+  const {
+    flushPendingSaves,
+    deliver,
+    canDeliver,
+    changedPaths,
+    baseVersion,
+    disabledReason,
+    onCanPublishChange,
+    onDisabledReasonChange,
+  } = deps;
 
   useEffect(() => {
     onCanPublishChange?.(canDeliver);
@@ -18,6 +32,13 @@ export function useCodeSurfaceStudioHandle(
       onCanPublishChange?.(false);
     };
   }, [canDeliver, onCanPublishChange]);
+
+  useEffect(() => {
+    onDisabledReasonChange?.(disabledReason ?? null);
+    return () => {
+      onDisabledReasonChange?.(null);
+    };
+  }, [disabledReason, onDisabledReasonChange]);
 
   useEffect(() => {
     if (!handleRef) return;
@@ -28,9 +49,14 @@ export function useCodeSurfaceStudioHandle(
       },
       publish: () => deliver(),
       canPublish: () => canDeliver,
+      disabledReason: () => disabledReason ?? null,
+      describeChanges: () => ({
+        versionTag: formatBuildTag(baseVersion ?? null),
+        items: changedPaths ?? [],
+      }),
     };
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, flushPendingSaves, deliver, canDeliver]);
+  }, [handleRef, flushPendingSaves, deliver, canDeliver, changedPaths, baseVersion, disabledReason]);
 }

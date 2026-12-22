@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { SettingsSection } from '@gamedevpl/contract';
 import { AccountDeletionControl } from './AccountDeletionControl.js';
+import { AccountIdentityCard } from './AccountIdentityCard.js';
 import { AccountSettingsProfileSection } from './AccountSettingsProfileSection.js';
 import { NotificationSettingsPanel } from './NotificationSettingsPanel.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
@@ -72,6 +73,7 @@ export function AccountSettingsModalBody({
         ) : null}
       </div>
       <div className="account-settings-panel" data-section="account" hidden={section !== 'account'}>
+        <AccountIdentityCard onOpenProfile={() => onSelectSection('profile')} />
         <RecipientCodePanel />
         <AccountDeletionControl labelledBy={`${headingId}-danger`} />
       </div>

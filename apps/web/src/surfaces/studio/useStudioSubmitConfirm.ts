@@ -13,6 +13,7 @@ export type SubmitConfirmContext = {
   mediaToken: string;
   target: StudioSubmitTarget;
   tag: string | null;
+  changes: string[];
 };
 
 // Owns submit confirm dialog state, context binding, and async retry updates.
@@ -62,15 +63,17 @@ export function useStudioSubmitConfirm({
     if (!submitEnabled) return;
     setSubmitError(null);
     setSubmitWaiting(null);
+    const summary = mode === 'edit' ? editHandleRef.current?.describeChanges?.() : undefined;
     setSubmitConfirm({
       gameToken,
       mode,
       editSubTab: activeEditSubTab,
       mediaToken,
       target: submitTarget,
-      tag: draftTag ?? null,
+      tag: summary?.versionTag ?? draftTag ?? null,
+      changes: summary?.items ?? [],
     });
-  }, [submitEnabled, gameToken, mode, activeEditSubTab, mediaToken, submitTarget, draftTag]);
+  }, [submitEnabled, gameToken, mode, activeEditSubTab, mediaToken, submitTarget, draftTag, editHandleRef]);
 
   const closeSubmitConfirm = useCallback(() => {
     setSubmitConfirm(null);

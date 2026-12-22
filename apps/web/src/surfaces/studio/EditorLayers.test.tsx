@@ -147,7 +147,16 @@ describe('layered editor surfaces', () => {
   });
 
   it('renders a stacked Studio board with a declaration-driven layer rail', async () => {
-    fetchGameEditor.mockResolvedValue(editorState({ definition: layeredDefinition, content: layeredContent }));
+    const draftContent: EditorContentDoc = {
+      layers: { ...layeredContent.layers, triggers: [{ properties: { kind: 'goal-exit' } }] },
+    };
+    fetchGameEditor.mockResolvedValue(
+      editorState({
+        definition: layeredDefinition,
+        content: layeredContent,
+        draft: { content: draftContent, revision: 1, updatedAt: '2026-08-07T00:00:01.000Z' },
+      }),
+    );
     await renderEditor();
 
     expect(container.querySelectorAll('.editor-layer-board')).toHaveLength(2);

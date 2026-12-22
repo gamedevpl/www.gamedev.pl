@@ -11,6 +11,7 @@ export function StudioShellDialogs({
   submitConfirmOpen,
   submitTarget,
   submitTag,
+  submitChanges,
   submitBusy,
   submitWaiting,
   submitError,
@@ -33,6 +34,7 @@ export function StudioShellDialogs({
   submitConfirmOpen: boolean;
   submitTarget?: StudioSubmitTarget;
   submitTag?: string | null;
+  submitChanges?: string[];
   submitBusy: boolean;
   submitWaiting?: string | null;
   submitError: string | null;
@@ -55,8 +57,10 @@ export function StudioShellDialogs({
     <>
       <StudioSubmitConfirmDialog
         isOpen={submitConfirmOpen}
+        gameTitle={title}
         target={submitTarget ?? snapshot.submitTarget}
         tag={submitTag !== undefined ? submitTag : snapshot.draftTag}
+        changes={submitChanges}
         busy={submitBusy}
         waiting={submitWaiting}
         error={submitError}

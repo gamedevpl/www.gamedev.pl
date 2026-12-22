@@ -47,11 +47,13 @@ export function StudioLandingPanel({
   slug,
   live,
   onNavigate,
+  onOpenBuild,
 }: {
   slug: string;
   // Published: the game's address exists, so the preview can open there.
   live: boolean;
   onNavigate?: (path: string) => void;
+  onOpenBuild?: () => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<GameLandingStatus | null>(null);
@@ -104,7 +106,27 @@ export function StudioLandingPanel({
           <p>{t('studioPanel.landing.intro')}</p>
         </div>
       </details>
-      {!status.allowed && <p className="studio-landing-warning">{t('studioPanel.landing.notAllowed')}</p>}
+      {!status.allowed && (
+        <div className="studio-landing-next" data-testid="studio-landing-next-steps">
+          <p className="studio-landing-warning">{t('studioPanel.landing.notAllowed')}</p>
+          <div className="studio-actions">
+            {live && status.pagePath && onNavigate ? (
+              <button type="button" className="secondary-btn" onClick={() => onNavigate(status.pagePath!)}>
+                <PixelIcon name="eye" size={12} /> {t('studioManage.landingOpenGamePage')}
+              </button>
+            ) : onOpenBuild ? (
+              <button type="button" className="secondary-btn" onClick={onOpenBuild}>
+                <PixelIcon name="wrench" size={12} /> {t('studioManage.landingGoBuild')}
+              </button>
+            ) : null}
+            {onNavigate ? (
+              <button type="button" className="secondary-btn" onClick={() => onNavigate('/contact')}>
+                {t('studioManage.landingRequestAccess')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      )}
       {latest && (
         <div className="studio-landing-preview">
           <ScaledLandingFrame

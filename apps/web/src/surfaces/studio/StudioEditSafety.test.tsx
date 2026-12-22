@@ -283,7 +283,7 @@ describe('Studio Edit & Code save/publish safety', () => {
     apiMocks.fetchGameEditor.mockResolvedValue({
       definition: SPEED_DEF,
       content: { params: { speed: 5 } },
-      draft: null,
+      draft: { content: { params: { speed: 6 } }, revision: 1, updatedAt: 'now' },
     });
     apiMocks.publishEditorContent
       .mockRejectedValueOnce(Object.assign(new Error('not_sealed'), { status: 409, code: 'not_sealed' }))
@@ -443,6 +443,9 @@ describe('Studio Edit & Code save/publish safety', () => {
 
     await act(async () => {
       setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '6');
+      await flush();
+    });
+    await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')!.click();
       await vi.advanceTimersByTimeAsync(1600);
       await flush();

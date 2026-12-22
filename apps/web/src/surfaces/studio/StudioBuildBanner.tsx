@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildBarModel } from '../../buildBarModel.js';
 import { PixelIcon } from '../../PixelIcon.js';
-import { abandonSubmission, type SubmissionStatus } from '../../submissionApi.js';
+import { abandonSubmission, buildMediaUrl, type SubmissionStatus } from '../../submissionApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import { StudioRetryGateButton } from './StudioRetryGateButton.js';
@@ -16,6 +16,7 @@ export function StudioBuildBanner({
   onSendErrorsToOwnAgent,
   onFixWithAssistant,
   onOpenManageRemoval,
+  onOpenMedia,
   onAbandoned,
   onRetried,
 }: {
@@ -27,6 +28,7 @@ export function StudioBuildBanner({
   onSendErrorsToOwnAgent: () => void;
   onFixWithAssistant: () => void;
   onOpenManageRemoval: () => void;
+  onOpenMedia?: () => void;
   onAbandoned: (token: string) => void | Promise<void>;
   onRetried: () => void;
 }) {
@@ -41,6 +43,12 @@ export function StudioBuildBanner({
   const reported = status.events?.find((ev) => ev.progress)?.progress;
   const doneCount = reported?.done ?? checklist.filter((item) => item.checked).length;
   const totalCount = reported?.total ?? checklist.length;
+  const latestEvent = status.events?.[0] ?? null;
+  const currentChecklistItem = checklist.find((item) => !item.checked);
+  const activeStepText =
+    latestEvent?.text?.trim() || currentChecklistItem?.text?.trim() || status.progress?.note?.trim() || null;
+  const activeStepKicker = latestEvent?.step ? t(`statusView.progress.steps.${latestEvent.step}`) : null;
+  const latestShot = status.media?.[0] ?? null;
   const gateBar = buildBarModel(status, t, { liveVersion: game.publishedVersion });
   const latestBuild = status.recentBuilds?.[0];
   const isGateFailure = status.status === 'needs_changes' || latestBuild?.verdict === 'red' || Boolean(status.failure);
@@ -115,6 +123,25 @@ export function StudioBuildBanner({
               style={totalCount > 0 ? { width: `${Math.round((doneCount / totalCount) * 100)}%` } : undefined}
             />
           </div>
+          {activeStepText ? (
+            <p className="studio-progress-step" data-testid="studio-agent-active-step">
+              {activeStepKicker ? <span className="studio-progress-kicker">{activeStepKicker}</span> : null}
+              <span>{activeStepText}</span>
+            </p>
+          ) : null}
+          {latestShot ? (
+            <button
+              type="button"
+              className="studio-progress-shot"
+              data-testid="studio-agent-latest-shot"
+              onClick={onOpenMedia}
+            >
+              <img src={buildMediaUrl(token, latestShot)} alt="" loading="lazy" />
+              <span className="studio-progress-shot-caption">
+                {latestShot.label?.trim() || t('studioPanel.preview.shot')}
+              </span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 

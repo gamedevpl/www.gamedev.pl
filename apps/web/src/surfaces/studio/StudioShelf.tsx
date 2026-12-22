@@ -1,14 +1,63 @@
 import { useTranslation } from 'react-i18next';
-import { useMemo, type RefObject } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { PixelIcon } from '../../PixelIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import {
   isStudioGameShelfLive,
   studioGameInitials,
+  studioShelfStatusKind,
   STUDIO_LIVE_STATUSES,
   type StudioShelfFilter,
   type StudioShelfGame,
+  type StudioShelfStatusKind,
 } from '../../studioShelf.js';
+
+function statusToneFor(kind: StudioShelfStatusKind): 'live' | 'error' | 'preview' | 'warning' | 'pending' | 'muted' {
+  switch (kind) {
+    case 'live':
+      return 'live';
+    case 'needs_fixes':
+      return 'error';
+    case 'ready_to_submit':
+    case 'publishing':
+      return 'preview';
+    case 'waiting_on_you':
+      return 'warning';
+    case 'building':
+      return 'pending';
+    default:
+      return 'muted';
+  }
+}
+
+function StudioShelfThumb({
+  title,
+  src,
+  building,
+  live,
+}: {
+  title: string;
+  src?: string;
+  building: boolean;
+  live: boolean;
+}) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return (
+      <span
+        className={`studio-shelf-thumb${building ? ' is-live' : ''}${live ? ' is-published' : ''}`}
+        aria-hidden="true"
+      >
+        <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
+      </span>
+    );
+  }
+  return (
+    <span className={`studio-shelf-mark${building ? ' is-live' : ''}${live ? ' is-published' : ''}`} aria-hidden="true">
+      {studioGameInitials(title)}
+    </span>
+  );
+}
 
 export function StudioShelfControls({
   searchInputId,
@@ -16,24 +65,26 @@ export function StudioShelfControls({
   query,
   filter,
   showTools,
-  buildingCount,
+  attentionCount,
   liveCount,
   totalCount,
   partial,
   onQueryChange,
   onFilterChange,
+  onSelectFirst,
 }: {
   searchInputId: string;
   searchRef?: RefObject<HTMLInputElement>;
   query: string;
   filter: StudioShelfFilter;
   showTools: boolean;
-  buildingCount: number;
+  attentionCount: number;
   liveCount: number;
   totalCount: number;
   partial: boolean;
   onQueryChange: (value: string) => void;
   onFilterChange: (value: StudioShelfFilter) => void;
+  onSelectFirst?: () => void;
 }) {
   const { t } = useTranslation();
   if (!showTools) return null;
@@ -49,6 +100,12 @@ export function StudioShelfControls({
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && onSelectFirst) {
+              event.preventDefault();
+              onSelectFirst();
+            }
+          }}
           placeholder={t('studioPanel.shelf.searchPlaceholder')}
           autoComplete="off"
         />
@@ -57,7 +114,7 @@ export function StudioShelfControls({
         {(
           [
             ['all', t('studioPanel.shelf.filters.all'), totalCount],
-            ['building', t('studioPanel.shelf.filters.building'), buildingCount],
+            ['attention', t('studioPanel.shelf.filters.attention'), attentionCount],
             ['live', t('studioPanel.shelf.filters.live'), liveCount],
           ] as const
         ).map(([id, label, count]) => (
@@ -66,6 +123,7 @@ export function StudioShelfControls({
             type="button"
             className={`studio-shelf-filter${filter === id ? ' is-active' : ''}`}
             aria-pressed={filter === id}
+            data-filter={id}
             onClick={() => onFilterChange(id)}
           >
             {label}
@@ -86,6 +144,8 @@ export function StudioShelfList({
   selected,
   locale,
   emptyLabel,
+  posterBySlug,
+  thumbByToken,
   onSelect,
 }: {
   games: StudioShelfGame[];
@@ -93,6 +153,8 @@ export function StudioShelfList({
   selected: string | null;
   locale: string;
   emptyLabel: string;
+  posterBySlug?: ReadonlyMap<string, string>;
+  thumbByToken?: ReadonlyMap<string, string>;
   onSelect: (token: string) => void;
 }) {
   const { t } = useTranslation();
@@ -127,6 +189,10 @@ export function StudioShelfList({
         const building = Boolean(status && STUDIO_LIVE_STATUSES.has(status));
         // Building wins the dot: a revise tip is still moving.
         const live = !building && isStudioGameShelfLive(game);
+        const statusKind = studioShelfStatusKind(game);
+        const statusLabel = t(`studioPanel.shelf.status.${statusKind}`);
+        const statusTone = statusToneFor(statusKind);
+        const thumbSrc = (game.slug ? posterBySlug?.get(game.slug) : undefined) ?? thumbByToken?.get(game.token);
         return (
           <li key={game.token}>
             <button
@@ -136,14 +202,19 @@ export function StudioShelfList({
               aria-current={active ? 'true' : undefined}
               title={[game.title, descriptions.get(game.token)].filter(Boolean).join(' · ')}
             >
-              <span
-                className={`studio-shelf-mark${building ? ' is-live' : ''}${live ? ' is-published' : ''}`}
-                aria-hidden="true"
-              >
-                {studioGameInitials(game.title)}
-              </span>
+              <StudioShelfThumb
+                key={thumbSrc ?? 'fallback'}
+                title={game.title}
+                src={thumbSrc}
+                building={building}
+                live={live}
+              />
               <span className="studio-shelf-copy">
                 <span className="studio-shelf-title">{game.title}</span>
+                <span className={`studio-shelf-status is-${statusTone}`} data-status-kind={statusKind}>
+                  <span className="studio-shelf-status-dot" aria-hidden="true" />
+                  <span>{statusLabel}</span>
+                </span>
                 {descriptions.has(game.token) && (
                   <span className="studio-shelf-identifier">{descriptions.get(game.token)}</span>
                 )}

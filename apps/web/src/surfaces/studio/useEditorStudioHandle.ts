@@ -1,5 +1,7 @@
-import { useEffect, type MutableRefObject } from 'react';
-import type { StudioApiError } from '../../studioApi.js';
+import { useEffect, useMemo, type MutableRefObject } from 'react';
+import { formatBuildTag } from '../../buildBarModel.js';
+import type { EditorContentDoc, EditorLabel, GameEditorState, StudioApiError } from '../../studioApi.js';
+import { computeEditorChangeSummary, editorHasBoard } from './editorChangeSummary.js';
 import type { StudioEditHandle, StudioFlushOutcome, StudioPublishResult } from './studioEditHandle.js';
 
 export type EditorPublishErrorResult =
@@ -25,16 +27,53 @@ export function mapEditorPublishError(error: unknown, t: (key: string) => string
 export function useEditorStudioHandle(
   handleRef: MutableRefObject<StudioEditHandle | null> | undefined,
   deps: {
+    editor: GameEditorState | null;
+    content: EditorContentDoc;
+    labelFor: (label: EditorLabel) => string;
+    controllerLive: boolean;
     ensureSaved: () => Promise<StudioFlushOutcome>;
     saveNow: (overwrite?: boolean) => Promise<boolean>;
     reload: () => Promise<void>;
     publishNow: () => Promise<StudioPublishResult>;
     canPublish: boolean;
     disabledReason?: string | null;
+    noChangesReason?: string;
     onCanPublishChange?: (can: boolean) => void;
+    onDisabledReasonChange?: (reason: string | null) => void;
+    onHasBoardChange?: (hasBoard: boolean) => void;
   },
 ): void {
-  const { ensureSaved, saveNow, reload, publishNow, canPublish, disabledReason, onCanPublishChange } = deps;
+  const {
+    editor,
+    content,
+    labelFor,
+    controllerLive,
+    ensureSaved,
+    saveNow,
+    reload,
+    publishNow,
+    canPublish: canPublishBase,
+    disabledReason,
+    noChangesReason,
+    onCanPublishChange,
+    onDisabledReasonChange,
+    onHasBoardChange,
+  } = deps;
+
+  const hasBoard = useMemo(
+    () => editorHasBoard(editor?.definition, controllerLive),
+    [editor?.definition, controllerLive],
+  );
+  const summary = useMemo(() => computeEditorChangeSummary(editor, content, labelFor), [editor, content, labelFor]);
+  const canPublish = canPublishBase && summary.hasChanges;
+  const effectiveReason = disabledReason ?? (!summary.hasChanges ? (noChangesReason ?? null) : null);
+
+  useEffect(() => {
+    onHasBoardChange?.(hasBoard);
+    return () => {
+      onHasBoardChange?.(false);
+    };
+  }, [hasBoard, onHasBoardChange]);
 
   useEffect(() => {
     onCanPublishChange?.(canPublish);
@@ -44,7 +83,15 @@ export function useEditorStudioHandle(
   }, [canPublish, onCanPublishChange]);
 
   useEffect(() => {
+    onDisabledReasonChange?.(effectiveReason);
+    return () => {
+      onDisabledReasonChange?.(null);
+    };
+  }, [effectiveReason, onDisabledReasonChange]);
+
+  useEffect(() => {
     if (!handleRef) return;
+    const versionTag = formatBuildTag(editor?.version ?? null);
     handleRef.current = {
       flushBeforeLeave: () => ensureSaved(),
       publish: () => publishNow(),
@@ -53,10 +100,21 @@ export function useEditorStudioHandle(
       },
       forceKeepMine: async () => saveNow(true),
       canPublish: () => canPublish,
-      disabledReason: () => disabledReason ?? null,
+      disabledReason: () => effectiveReason,
+      describeChanges: () => ({ versionTag, items: summary.items }),
     };
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, ensureSaved, saveNow, reload, publishNow, canPublish, disabledReason]);
+  }, [
+    handleRef,
+    editor?.version,
+    ensureSaved,
+    saveNow,
+    reload,
+    publishNow,
+    canPublish,
+    effectiveReason,
+    summary.items,
+  ]);
 }

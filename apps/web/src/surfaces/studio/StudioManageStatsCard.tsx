@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GameHealth } from '../../healthApi.js';
 import { formatSeconds } from '../../relativeTime.js';
-import type { StudioGame, StudioScorecard } from '../../studioApi.js';
-import { PlayerReactions, StatsSection } from './StudioStatsSection.js';
-
-const WINDOWS = [1, 7, 30];
+import type { StudioScorecard } from '../../studioApi.js';
+import { StudioDaysSwitch } from './StudioDaysSwitch.js';
+import { PlayerReactions } from './StudioStatsSection.js';
 
 function hasRoundEndEvents(health: GameHealth | null | undefined): boolean {
   if (!health?.outcomes) return false;
@@ -18,43 +16,28 @@ function formatFinishRate(health: GameHealth | null | undefined): string | null 
 }
 
 export function StudioManageStatsCard({
-  game,
   health,
   days,
   healthDays,
-  truncated,
   scorecard,
   onDaysChange,
+  onOpenFullStats,
 }: {
-  game: StudioGame;
   health: GameHealth | null;
   days: number;
   healthDays: string[] | null;
-  truncated: boolean;
   scorecard: StudioScorecard | null;
   onDaysChange: (days: number) => void;
+  onOpenFullStats: () => void;
 }) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
   const finishPct = formatFinishRate(health);
 
   return (
     <section className="studio-manage-card studio-manage-stats-card" aria-label={t('studioManage.statsTitle')}>
       <div className="studio-manage-card-head">
         <h4 className="studio-manage-card-title">{t('studioManage.statsTitle')}</h4>
-        <div className="health-windows" role="group" aria-label={t('studioManage.windowGroup')}>
-          {WINDOWS.map((win) => (
-            <button
-              key={win}
-              type="button"
-              className={win === days ? 'health-window is-active' : 'health-window'}
-              aria-pressed={win === days}
-              onClick={() => onDaysChange(win)}
-            >
-              {win}d
-            </button>
-          ))}
-        </div>
+        <StudioDaysSwitch value={days} onChange={onDaysChange} ariaLabel={t('studioManage.windowGroup')} />
       </div>
 
       {healthDays === null && !health ? (
@@ -91,7 +74,7 @@ export function StudioManageStatsCard({
         <div className="studio-manage-reactions-row" data-testid="studio-manage-reactions">
           <div className="studio-manage-reactions-meta">
             <span className="studio-manage-reactions-window">
-              {t('studioManage.reactionsWindow', { days: scorecard.windowDays })}
+              {t('studioManage.reactionsWindow', { days: scorecard.windowDays ?? 28 })}
             </span>
           </div>
           <PlayerReactions scorecard={scorecard} />
@@ -102,27 +85,12 @@ export function StudioManageStatsCard({
         <button
           type="button"
           className="secondary-btn"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((prev) => !prev)}
+          data-testid="studio-manage-open-stats-btn"
+          onClick={onOpenFullStats}
         >
-          {expanded ? t('studioManage.hideFullStats') : t('studioManage.openFullStats')}
+          {t('studioManage.openFullStats')}
         </button>
       </div>
-
-      {expanded ? (
-        <div className="studio-manage-full-stats">
-          <StatsSection
-            game={game}
-            health={health}
-            days={days}
-            healthDays={healthDays}
-            truncated={truncated}
-            scorecard={scorecard}
-            onDaysChange={onDaysChange}
-            hideImprovements
-          />
-        </div>
-      ) : null}
     </section>
   );
 }

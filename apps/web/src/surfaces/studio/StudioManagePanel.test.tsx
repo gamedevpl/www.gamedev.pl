@@ -140,11 +140,18 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     return { onTabChange };
   };
 
-  it('renders 5 labeled tabs, finishRate 84%, 28-day reactions window, and #tag without v14', async () => {
+  it('renders 6 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
     await renderPanel(sampleGame(), 'overview');
 
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
-    expect(tabs).toEqual(['Przegląd', 'Wersje i media', 'Strona gry i sklepy', 'CLI i agent', 'Zespół i własność']);
+    expect(tabs).toEqual([
+      'Przegląd',
+      'Statystyki',
+      'Wersje i media',
+      'Strona gry i sklepy',
+      'CLI i agent',
+      'Zespół i własność',
+    ]);
     expect(host.querySelector('[data-testid="studio-manage-finish-rate"] .studio-manage-kpi-val')?.textContent).toBe(
       '84%',
     );

@@ -12,9 +12,9 @@
 
 .editor-side-group h4 {
   margin: 0 0 8px;
-  font-size: 0.72rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -48,7 +48,7 @@
 
 .editor-count {
   font-family: ui-monospace, monospace;
-  font-size: 0.68rem;
+  font-size: var(--studio-fs-xs, 12px);
   color: var(--muted);
   text-transform: none;
   letter-spacing: 0;
@@ -170,7 +170,7 @@
 .editor-tuning-row input[type='range'] {
   width: 100%;
   min-height: 28px;
-  accent-color: var(--accent, #62dcff);
+  accent-color: var(--studio-accent, #00e4ac);
   touch-action: pan-y;
 }
 
@@ -186,8 +186,8 @@
 .editor-prop em {
   font-style: normal;
   font-family: ui-monospace, monospace;
-  font-size: 0.68rem;
-  opacity: 0.7;
+  font-size: var(--studio-fs-xs, 12px);
+  opacity: 0.75;
 }
 
 .editor-prop input[type='text'],
@@ -231,7 +231,7 @@
 
 .editor-footnote {
   margin: 8px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--studio-fs-xs, 12px);
   color: var(--muted);
 }
 

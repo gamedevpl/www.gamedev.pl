@@ -6,9 +6,13 @@ import { recordAppleLinkStep } from './visitTelemetry.js';
 export interface User {
   uid: string;
   email?: string;
+  emailVerified?: boolean;
   name?: string;
   picture?: string;
   tier: 'standard' | 'trusted' | 'blocked';
+  createdAt?: string;
+  lastLoginAt?: string;
+  appleSub?: string;
   /**
    * Present, and true, only for an operator on a browser session.
    *

@@ -65,11 +65,13 @@ export {
   SETTINGS_MODAL_KINDS,
   SETTINGS_SECTIONS,
   STUDIO_DETAILS_PANES,
+  STUDIO_MANAGE_TABS,
   STUDIO_MODES,
   STUDIO_PUBLISH_CTA_VIAS,
   type SettingsModalKind,
   type SettingsSection,
   type StudioDetailsPane,
+  type StudioManageTab,
   type StudioMode,
   type StudioPublishCtaVia,
 } from './studio-ui-vocab.js';

@@ -8,7 +8,6 @@ import type { StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { ProposalReviewPanel } from '../review/ProposalReviewPanel.js';
 import { AutonomySetting } from './AutonomySetting.js';
-import { DraftShareControl } from './DraftShareControl.js';
 import { DreamsSetting } from './DreamsSetting.js';
 import { StudioManageStatsCard } from './StudioManageStatsCard.js';
 import { StudioRemovalActions } from './StudioRemovalActions.js';
@@ -23,13 +22,11 @@ export function StudioManageOverview({
   health,
   days,
   healthDays,
-  truncated,
   scorecard,
   onDaysChange,
-  onPlay,
   onOpenPlaytest,
   onOpenVersions,
-  onDraftSharedChange,
+  onOpenStats,
   onUnpublished,
   onRemoved,
 }: {
@@ -41,118 +38,118 @@ export function StudioManageOverview({
   health: GameHealth | null;
   days: number;
   healthDays: string[] | null;
-  truncated: boolean;
   scorecard: StudioScorecard | null;
   onDaysChange: (days: number) => void;
-  onPlay: () => void;
   onOpenPlaytest: () => void;
   onOpenVersions: () => void;
-  onDraftSharedChange: (shared: boolean) => void;
+  onOpenStats: () => void;
   onUnpublished: () => void;
   onRemoved: (token: string) => void | Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const publishedAt = game.publishedAt ?? game.livePublishedAt;
   const pubTag = formatBuildTag(game.publishedVersion);
+  const showRightColumn = Boolean(isOwner && game.slug && (catalogLive || showBuild));
 
   return (
     <div className="studio-manage-overview">
-      <div className="studio-manage-cards">
-        <section className="studio-manage-card" aria-label={t('studioPanel.overview.status')}>
-          <div className="studio-manage-card-head">
-            <h4 className="studio-manage-card-title">{t('studioManage.statusTitle')}</h4>
-            <span className={`studio-manage-pill${catalogLive ? ' is-live' : ''}`}>
-              {catalogLive
-                ? pubTag
-                  ? t('studioManage.publishedWithTag', { tag: pubTag })
-                  : t('studioManage.publishedNoTag')
-                : t('studioManage.draftStatus')}
-            </span>
-          </div>
-
-          {!isOwner ? (
-            <p className="studio-manage-role-note" data-testid="studio-manage-editor-notice">
-              <strong>{t('studioShell.roleEditor')}</strong> · {t('studioShell.ownerPublishes')}
-            </p>
-          ) : null}
-
-          <dl className="studio-manage-meta-list">
-            <div>
-              <dt>{t('studioPanel.overview.created')}</dt>
-              <dd>{formatRelativeTime(Date.parse(game.createdAt), i18n.language)}</dd>
+      <div className={`studio-manage-columns${showRightColumn ? '' : ' is-single'}`}>
+        <div className="studio-manage-col">
+          <section className="studio-manage-card" aria-label={t('studioPanel.overview.status')}>
+            <div className="studio-manage-card-head">
+              <h4 className="studio-manage-card-title">{t('studioManage.detailsTitle')}</h4>
             </div>
-            {publishedAt ? (
+
+            {!isOwner ? (
+              <p className="studio-manage-role-note" data-testid="studio-manage-editor-notice">
+                <strong>{t('studioShell.roleEditor')}</strong> · {t('studioShell.ownerPublishes')}
+              </p>
+            ) : null}
+
+            <dl className="studio-manage-meta-list">
               <div>
-                <dt>{t('studioPanel.overview.published')}</dt>
-                <dd>{formatRelativeTime(Date.parse(publishedAt), i18n.language)}</dd>
+                <dt>{t('studioPanel.overview.created')}</dt>
+                <dd>{formatRelativeTime(Date.parse(game.createdAt), i18n.language)}</dd>
               </div>
-            ) : null}
-          </dl>
+              {publishedAt ? (
+                <div>
+                  <dt>{t('studioPanel.overview.published')}</dt>
+                  <dd>{formatRelativeTime(Date.parse(publishedAt), i18n.language)}</dd>
+                </div>
+              ) : null}
+              {pubTag ? (
+                <div>
+                  <dt>{t('studioManage.liveBuildLabel')}</dt>
+                  <dd>{pubTag}</dd>
+                </div>
+              ) : null}
+              {game.slug ? (
+                <div>
+                  <dt>{t('studioManage.slugLabel')}</dt>
+                  <dd>
+                    <code>{game.slug}</code>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
 
-          <div className="studio-actions">
-            {catalogLive && game.slug ? (
-              <button type="button" className="primary-btn" onClick={onPlay}>
-                <PixelIcon name="play" size={12} /> {t('studioShell.playPublic')}
+            <div className="studio-actions">
+              <button type="button" className="secondary-btn" onClick={onOpenPlaytest}>
+                <PixelIcon name="play" size={12} /> {t('studioPanel.overview.playtest')}
               </button>
+              {showBuild ? (
+                <button type="button" className="secondary-btn" onClick={onOpenVersions}>
+                  <PixelIcon name="wrench" size={12} /> {t('studioManage.tabVersions')}
+                </button>
+              ) : null}
+            </div>
+          </section>
+
+          {catalogLive && game.slug ? (
+            <StudioManageStatsCard
+              health={health}
+              days={days}
+              healthDays={healthDays}
+              scorecard={scorecard}
+              onDaysChange={onDaysChange}
+              onOpenFullStats={onOpenStats}
+            />
+          ) : null}
+        </div>
+
+        {showRightColumn ? (
+          <div className="studio-manage-col">
+            {isOwner && catalogLive && game.slug ? (
+              <section
+                className="studio-manage-card"
+                data-testid="studio-manage-improvements-card"
+                aria-label={t('studioManage.improvementsTitle')}
+              >
+                <h4 className="studio-manage-card-title">{t('studioManage.improvementsTitle')}</h4>
+                <SuggestedImprovements slug={game.slug} />
+                <div className="studio-manage-subblock">
+                  <AutonomySetting slug={game.slug} />
+                </div>
+              </section>
             ) : null}
-            <button type="button" className="secondary-btn" onClick={onOpenPlaytest}>
-              <PixelIcon name="play" size={12} /> {t('studioPanel.overview.playtest')}
-            </button>
-            {showBuild ? (
-              <button type="button" className="secondary-btn" onClick={onOpenVersions}>
-                <PixelIcon name="wrench" size={12} /> {t('studioManage.tabVersions')}
-              </button>
+
+            {isOwner && game.slug && showBuild ? (
+              <section
+                className="studio-manage-card"
+                data-testid="studio-manage-community-card"
+                aria-label={t('studioManage.communityTitle')}
+              >
+                <h4 className="studio-manage-card-title">{t('studioManage.communityTitle')}</h4>
+                <DreamsSetting slug={game.slug} />
+                {catalogLive ? (
+                  <div className="studio-manage-subblock">
+                    <ContributionsSetting slug={game.slug} />
+                    <ProposalReviewPanel scope="mine" slug={game.slug} />
+                  </div>
+                ) : null}
+              </section>
             ) : null}
           </div>
-
-          {game.slug && showBuild && isOwner ? (
-            <div className="studio-manage-share-block">
-              <DraftShareControl game={game} live={catalogLive} onSharedChange={onDraftSharedChange} />
-            </div>
-          ) : null}
-        </section>
-
-        {catalogLive && game.slug ? (
-          <StudioManageStatsCard
-            game={game}
-            health={health}
-            days={days}
-            healthDays={healthDays}
-            truncated={truncated}
-            scorecard={scorecard}
-            onDaysChange={onDaysChange}
-          />
-        ) : null}
-
-        {isOwner && catalogLive && game.slug ? (
-          <section
-            className="studio-manage-card"
-            data-testid="studio-manage-improvements-card"
-            aria-label={t('studioManage.improvementsTitle')}
-          >
-            <h4 className="studio-manage-card-title">{t('studioManage.improvementsTitle')}</h4>
-            <SuggestedImprovements slug={game.slug} />
-            <div className="studio-manage-subblock">
-              <AutonomySetting slug={game.slug} />
-            </div>
-          </section>
-        ) : null}
-
-        {isOwner && game.slug && showBuild ? (
-          <section
-            className="studio-manage-card"
-            data-testid="studio-manage-community-card"
-            aria-label={t('studioManage.communityTitle')}
-          >
-            <h4 className="studio-manage-card-title">{t('studioManage.communityTitle')}</h4>
-            <DreamsSetting slug={game.slug} />
-            {catalogLive ? (
-              <div className="studio-manage-subblock">
-                <ContributionsSetting slug={game.slug} />
-                <ProposalReviewPanel scope="mine" slug={game.slug} />
-              </div>
-            ) : null}
-          </section>
         ) : null}
       </div>
 

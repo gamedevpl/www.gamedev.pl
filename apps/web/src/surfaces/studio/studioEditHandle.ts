@@ -7,6 +7,11 @@ export type StudioPublishResult = { ok: true } | { ok: false; error: string; wai
 export type StudioPublishStateUpdate =
   { kind: 'waiting'; message: string } | { kind: 'published' } | { kind: 'error'; message: string };
 
+export type StudioEditChangeSummary = {
+  versionTag?: string | null;
+  items: string[];
+};
+
 export interface StudioEditHandle {
   flushBeforeLeave: () => Promise<StudioFlushOutcome>;
   publish: () => Promise<StudioPublishResult>;
@@ -14,4 +19,5 @@ export interface StudioEditHandle {
   forceKeepMine?: () => Promise<boolean>;
   canPublish: () => boolean;
   disabledReason?: () => string | null;
+  describeChanges?: () => StudioEditChangeSummary;
 }

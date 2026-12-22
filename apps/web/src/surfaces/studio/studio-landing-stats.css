@@ -27,7 +27,6 @@
   border-top: 1px solid var(--ls-line);
   padding-top: 12px;
 }
-.ls-period,
 .ls-dates,
 .ls-chart,
 .ls-campaign-row > div {
@@ -36,34 +35,11 @@
   gap: 4px;
 }
 .ls-period {
-  background: var(--bg);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 2px;
+  width: 100%;
+  justify-content: stretch;
 }
-.ls-period button {
-  cursor: pointer;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.8125rem;
-  border-radius: 6px;
-  min-height: 34px;
+.ls-period .studio-days-btn {
   flex: 1;
-  padding: 2px;
-}
-.ls-period button:last-child {
-  font-size: 1.125rem;
-  flex: 0 0 34px;
-}
-.ls-period button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--panel-border);
-}
-.ls-period button:hover {
-  color: var(--turquoise);
 }
 .ls-counts {
   display: grid;

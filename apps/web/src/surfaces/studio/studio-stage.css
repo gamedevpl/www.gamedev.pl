@@ -40,6 +40,98 @@
   background: radial-gradient(ellipse at center, rgba(0, 228, 172, 0.06), transparent 65%);
 }
 
+/* Loading cover shown while switching games or waiting for iframe ready. */
+.studio-stage-cover {
+  position: absolute;
+  inset: 0 0 34px 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #070b13;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.studio-stage-cover.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.studio-stage-cover-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.32);
+  transform: scale(1.08);
+}
+
+.studio-stage-cover-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: rgba(10, 15, 26, 0.78);
+  width: min(320px, calc(100% - 32px));
+  text-align: center;
+}
+
+.studio-stage-cover-title {
+  font-size: var(--studio-fs-lg, 16px);
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.studio-stage-cover-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.studio-stage-cover-bar-fill {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--studio-accent, #00e4ac);
+  animation: studio-pulse 1.35s infinite ease-in-out;
+}
+
+.studio-stage-cover-label {
+  font-size: var(--studio-fs-xs, 12px);
+  color: #94a3b8;
+}
+
+.studio-stage-ready-toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(4, 28, 22, 0.92);
+  border: 1px solid var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  color: var(--studio-accent, #00e4ac);
+  font-size: var(--studio-fs-xs, 12px);
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  animation: studio-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
 .studio-stage.is-shimmering .studio-stage-frame {
   animation: studio-stage-shimmer 0.4s ease-out;
 }
@@ -56,8 +148,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio-stage.is-shimmering .studio-stage-frame {
+  .studio-stage.is-shimmering .studio-stage-frame,
+  .studio-stage-cover-bar-fill,
+  .studio-stage-ready-toast {
     animation: none;
+  }
+
+  .studio-stage-cover,
+  .studio-stage-statusbar-btn {
+    transition: none;
   }
 }
 
@@ -129,15 +228,15 @@
 }
 
 .studio-stage-card-kicker {
-  font-size: 0.62rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--turquoise);
+  color: var(--studio-accent, #00e4ac);
 }
 
 .studio-stage-card-working-text {
-  font-size: 0.82rem;
+  font-size: var(--studio-fs-sm, 13px);
   /* Explicit, so the clamped box is a whole number of lines and cuts no descenders. */
   line-height: 1.45;
   color: var(--text);
@@ -165,7 +264,7 @@
 .studio-stage-card-count,
 .studio-stage-card-heartbeat {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: var(--studio-fs-xs, 12px);
   color: var(--muted);
 }
 
@@ -181,16 +280,15 @@
   justify-content: center;
 }
 
-/* Stage statusbar — VS Code / CodeSurface-style bar at bottom of stage. */
+/* Stage statusbar — pinned at bottom of stage with Play & note + Maximize controls. */
 .studio-stage-statusbar {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 28px;
-  padding: 3px 10px;
-  border-top: 1px solid var(--panel-border);
-  background: rgba(148, 163, 184, 0.05);
+  min-height: 36px;
+  padding: 4px 10px;
+  background: rgba(15, 22, 34, 0.92);
 }
 
 .studio-stage-statusbar-row {
@@ -198,7 +296,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 22px;
+  min-height: 28px;
 }
 
 /* Narrow viewports: let the bar wrap into two lines rather than clip controls (CodeSurface parity). */
@@ -234,7 +332,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
@@ -282,36 +380,48 @@
 .studio-stage-statusbar-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.72rem;
-  line-height: 1.4;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: var(--studio-fs-xs, 12px);
+  line-height: 1.3;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 90ms ease;
+}
+
+.studio-stage-statusbar-btn:active {
+  transform: scale(0.97);
 }
 
 .studio-stage-statusbar-btn.primary-btn {
-  border: 1px solid var(--turquoise);
-  background: var(--turquoise);
-  color: #08241d;
+  border: 1px solid var(--studio-accent, #00e4ac);
+  background: var(--studio-accent, #00e4ac);
+  color: var(--studio-accent-ink, #041c16);
   font-weight: 700;
 }
 
 .studio-stage-statusbar-btn.primary-btn:hover {
-  background: #34ecd0;
+  filter: brightness(1.07);
 }
 
 .studio-stage-statusbar-btn.secondary-btn {
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--muted);
-  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-weight: 600;
 }
 
 .studio-stage-statusbar-btn.secondary-btn:hover {
-  color: var(--text);
-  border-color: var(--muted);
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .studio-stage-sheet {
