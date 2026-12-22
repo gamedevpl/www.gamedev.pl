@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ContributionsSetting } from '../../ContributionsSetting.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { AutonomySetting } from './AutonomySetting.js';
+import { DraftShareControl } from './DraftShareControl.js';
 import { DreamsSetting } from './DreamsSetting.js';
 import { StudioRemovalActions } from './StudioRemovalActions.js';
 
@@ -10,6 +11,8 @@ export function StudioManageSettings({
   publishedJob,
   catalogLive,
   canRemove,
+  canShare,
+  onDraftSharedChange,
   onUnpublished,
   onRemoved,
 }: {
@@ -17,6 +20,8 @@ export function StudioManageSettings({
   publishedJob: boolean;
   catalogLive: boolean;
   canRemove: boolean;
+  canShare: boolean;
+  onDraftSharedChange?: (shared: boolean) => void;
   onUnpublished: () => void;
   onRemoved: (token: string) => void | Promise<void>;
 }) {
@@ -25,6 +30,11 @@ export function StudioManageSettings({
 
   return (
     <div className="studio-manage-stack studio-manage-settings">
+      {canShare ? (
+        <div className="studio-manage-card" data-testid="studio-manage-share">
+          <DraftShareControl game={game} compact live={catalogLive} onSharedChange={onDraftSharedChange} />
+        </div>
+      ) : null}
       {slug && catalogLive ? (
         <div className="studio-manage-card">
           <AutonomySetting slug={slug} />

@@ -182,6 +182,13 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.textContent).not.toContain('0%');
   });
 
+  it('keeps draft sharing in Settings, where phones can reach it', async () => {
+    const draft = sampleGame({ lastKnownStatus: 'in_review', publishedAt: undefined, draftShared: true });
+    await renderPanel(draft, 'settings');
+    const share = host.querySelector('[data-testid="studio-manage-share"]');
+    expect(share?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('enforces Editor role visibility and hides owner-only controls', async () => {
     await renderPanel(sampleGame({ viewerRole: 'editor' }), 'overview');
     const teamTab = host.querySelector('[data-testid="studio-manage-tab-team"]');
