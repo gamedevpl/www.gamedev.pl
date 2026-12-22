@@ -582,19 +582,14 @@ describe('CreatorStudioView', () => {
     const { container, root } = await renderStudio({ selectedGame: 'token-coded', selectedPosture: 'play' });
     expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
 
+    const codeTab = container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-code"]');
+    expect(codeTab).not.toBeNull();
     await act(async () => {
-      container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    const codeSubtab = container.querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]');
-    expect(codeSubtab).not.toBeNull();
-    await act(async () => {
-      codeSubtab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      codeTab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
     expect(container.querySelector('.studio-stage')?.classList.contains('is-watch')).toBe(true);
-    expect(codeSubtab?.getAttribute('aria-selected')).toBe('true');
+    expect(codeTab?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
   });
@@ -628,15 +623,10 @@ describe('CreatorStudioView', () => {
 
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-code"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    await act(async () => {
-      container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
 
     const activeItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find((item) =>
       item.classList.contains('is-active'),
@@ -646,7 +636,7 @@ describe('CreatorStudioView', () => {
       activeItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.code-surface')).not.toBeNull();
 
     const otherItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find(

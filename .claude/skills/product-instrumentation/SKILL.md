@@ -527,7 +527,7 @@ Anonymous visit-stream events for Studio and Account Settings live in
   (top-bar Submit CTA in Studio v3).
 - `settings_modal_opened` (`via`): `account_settings` | `edit_profile`.
 - `settings_section_opened` (`section`): `profile` | `notifications` | `keys` | `account`.
-- `studio_mode_opened` (`mode`): `build` | `edit` | `manage`.
+- `studio_mode_opened` (`mode`): `build` | `edit` | `code` | `manage` (`code` split out of `edit` on 2026-12-22).
 
 Read-side rollups for these events remain an open gap in the private ops console; the
 visit stream persists them cleanly for before/after Studio redesign comparisons.

@@ -400,7 +400,6 @@ describe('Studio UX polish', () => {
       status,
       userHandle: 'gtanczyk',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     await act(async () => {

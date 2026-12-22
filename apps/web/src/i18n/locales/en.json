@@ -2883,12 +2883,12 @@
   "studioShell": {
     "modeBuild": "Build",
     "modeEdit": "Edit",
+    "modeCode": "Code",
     "modeManage": "Manage",
     "modesAria": "Studio modes",
     "editAvailableAfterFirstBuild": "Available after first build",
     "subTabParams": "Parameters",
     "subTabBoard": "Board",
-    "subTabCode": "Code",
     "editSubTabsAria": "Edit sub-tabs",
     "draftUnpublished": "Draft, unpublished",
     "submitForReview": "Submit for review",

@@ -27,7 +27,7 @@ export const SETTINGS_SECTIONS = ['profile', 'notifications', 'keys', 'account']
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 // Top-level modes in Creator Studio; never carries a slug.
-export const STUDIO_MODES = ['build', 'edit', 'manage'] as const;
+export const STUDIO_MODES = ['build', 'edit', 'code', 'manage'] as const;
 export type StudioMode = (typeof STUDIO_MODES)[number];
 
 // Manage mode tabs persisted in URL; never carries a slug.

@@ -114,7 +114,7 @@
 /* Below 1100px: Edit stacks live preview above editor; splitter hidden in Edit */
 @media (max-width: 1099px) {
   .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized),
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-mode='code']:not(.is-stage-maximized),
   .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
@@ -129,7 +129,7 @@
   }
 }
 
-/* Phone / compact landscape: stacked Build + bottom 3-mode bar */
+/* Phone / compact landscape: stacked Build + bottom mode bar */
 @media (max-width: 800px), (max-height: 500px) {
   .studio-workspace-grid.is-stage-maximized {
     grid-template-columns: minmax(0, 1fr);
@@ -158,7 +158,7 @@
   }
 
   /* Collapse preview and bottom bar when typing in code with keyboard. */
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab]:has(.code-surface:focus-within) {
+  .studio-workspace-grid.studio-edit-layout[data-mode='code']:has(.code-surface:focus-within) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
@@ -174,7 +174,7 @@
   .studio-mobile-tabs {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 0.25rem;
     padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -232,7 +232,7 @@
   }
 
   .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized),
-  .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+  .studio-workspace-grid.studio-edit-layout[data-mode='code']:not(.is-stage-maximized),
   .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
     grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);

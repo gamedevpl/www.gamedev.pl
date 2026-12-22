@@ -1,4 +1,4 @@
-export type StudioEditSubTab = 'params' | 'board' | 'code';
+export type StudioEditSubTab = 'params' | 'board';
 
 export type StudioFlushOutcome = 'ok' | 'error' | 'conflict';
 

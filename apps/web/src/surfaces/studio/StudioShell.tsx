@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { openAccountSettings } from '../../accountSettingsBus.js';
 import { recordStudioModeOpened } from '../../visitTelemetry.js';
-import type { StudioTab } from '../../core/router.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
@@ -15,6 +14,7 @@ import { StudioHeader } from './StudioHeader.js';
 import { StudioMobileDrawer } from './StudioMobileDrawer.js';
 import { StudioAbandonNotice, StudioMobileTabs } from './StudioMobileTabs.js';
 import { StudioShellDialogs } from './StudioShellDialogs.js';
+import { isEditorMode, modeForStudioTab, tabForStudioMode } from './studioModes.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
 import { StudioCollapsedPanel, StudioPanelCollapse, StudioProjectRail, StudioSplitter } from './StudioProjectRail.js';
@@ -26,12 +26,6 @@ import { useStudioSubmitConfirm } from './useStudioSubmitConfirm.js';
 import './studio-banners.css';
 import './studio-shell.css';
 import './studio-mobile.css';
-
-function modeForStudioTab(tab: StudioTab): StudioMode {
-  if (tab === 'details') return 'manage';
-  if (tab === 'edit' || tab === 'code') return 'edit';
-  return 'build';
-}
 
 export function StudioShell({
   game,
@@ -91,7 +85,8 @@ export function StudioShell({
 }: StudioShellProps) {
   const { t, i18n } = useTranslation();
   const mode = modeForStudioTab(tab);
-  const [editSubTab, setEditSubTab] = useState<StudioEditSubTab>(tab === 'code' ? 'code' : 'params');
+  const editorMode = isEditorMode(mode);
+  const [editSubTab, setEditSubTab] = useState<StudioEditSubTab>('params');
   const [editHasBoard, setEditHasBoard] = useState(false);
   const [localManageTab, setLocalManageTab] = useState<StudioManageTab>('overview');
   const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
@@ -112,34 +107,28 @@ export function StudioShell({
   const editHandleRef = useRef<StudioEditHandle | null>(null);
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
   const { saveGuard, guardAndRun, onStay, onLeaveWithoutSaving, onRetry, onLoadLatest, onKeepMine } =
-    useStudioSaveGuard(mode === 'edit', editHandleRef);
+    useStudioSaveGuard(editorMode, editHandleRef);
 
   useEffect(() => {
     setEditHasBoard(false);
   }, [game.token]);
 
   useEffect(() => {
-    if (tab === 'code') setEditSubTab('code');
-    else if (tab === 'edit' && editSubTab === 'code') setEditSubTab('params');
-  }, [tab, editSubTab]);
-
-  useEffect(() => {
     if (editSubTab === 'board' && !editHasBoard) setEditSubTab('params');
   }, [editSubTab, editHasBoard]);
 
   useEffect(() => {
-    if (mode !== 'edit') {
-      setEditCanPublish(false);
-      setEditDisabledReason(null);
-    }
-  }, [mode]);
+    if (editorMode) return;
+    setEditCanPublish(false);
+    setEditDisabledReason(null);
+  }, [editorMode]);
 
   useEffect(() => {
     recordStudioModeOpened(mode);
   }, [mode]);
 
-  const activeEditSubTab: StudioEditSubTab =
-    tab === 'code' ? 'code' : editSubTab === 'board' && editHasBoard ? 'board' : 'params';
+  const activeEditSubTab: StudioEditSubTab = editSubTab === 'board' && editHasBoard ? 'board' : 'params';
+  const modeAccess = { hasSlug: Boolean(game.slug), canCode: Boolean(game.codeSurface && game.slug) };
 
   const isOwner = game.viewerRole !== 'editor';
   const showProjectRail = shelfGames.length >= 2;
@@ -150,31 +139,23 @@ export function StudioShell({
         status: studioStatus,
         userHandle,
         mode,
-        editSubTab: activeEditSubTab,
         stageHasHtml,
       }),
-    [game, studioStatus, userHandle, mode, activeEditSubTab, stageHasHtml],
+    [game, studioStatus, userHandle, mode, stageHasHtml],
   );
 
   const handleModeChange = useCallback(
     (next: StudioMode) => {
-      if (next === 'edit' || next === mode) setStageMaximized(false);
+      if (isEditorMode(next) || next === mode) setStageMaximized(false);
       if (next === mode) return;
-      void guardAndRun(() => {
-        if (next === 'build') openTab('thread');
-        else if (next === 'manage') openTab('details');
-        else openTab(editSubTab === 'code' ? 'code' : 'edit');
-      });
+      void guardAndRun(() => openTab(tabForStudioMode(next)));
     },
-    [mode, guardAndRun, openTab, editSubTab, setStageMaximized],
+    [mode, guardAndRun, openTab, setStageMaximized],
   );
 
   const handleSelectEditSubTab = (next: StudioEditSubTab) => {
     if (next === editSubTab) return;
-    void guardAndRun(() => {
-      setEditSubTab(next);
-      openTab(next === 'code' ? 'code' : 'edit');
-    });
+    void guardAndRun(() => setEditSubTab(next));
   };
 
   const guardedNavigate = useCallback(
@@ -186,7 +167,7 @@ export function StudioShell({
 
   const submitEnabled = (() => {
     if (!isOwner) return false;
-    if (mode === 'edit') return editCanPublish && Boolean(editHandleRef.current);
+    if (editorMode) return editCanPublish && Boolean(editHandleRef.current);
     return snapshot.canSubmitPreview;
   })();
 
@@ -252,7 +233,7 @@ export function StudioShell({
   });
 
   useStudioShortcuts({
-    hasSlug: Boolean(game.slug),
+    ...modeAccess,
     disabled: Boolean(submitConfirm || saveGuard || theaterOpen || drawerOpen || isPlayPosture),
     stageMaximized,
     onToggleCommandPalette: () => setCommandPaletteOpen((open) => !open),
@@ -262,7 +243,7 @@ export function StudioShell({
 
   const workspaceGridClass = [
     'studio-workspace-grid',
-    mode === 'build' ? 'studio-build-layout' : mode === 'edit' ? 'studio-edit-layout' : 'studio-manage-layout',
+    mode === 'build' ? 'studio-build-layout' : editorMode ? 'studio-edit-layout' : 'studio-manage-layout',
     stageMaximized ? 'is-stage-maximized' : '',
     split.dragging ? 'is-resizing' : '',
   ]
@@ -281,13 +262,13 @@ export function StudioShell({
       <div className="studio-shell" data-testid="studio-shell">
         <StudioHeader
           title={game.title}
-          hasSlug={Boolean(game.slug)}
+          {...modeAccess}
           isOwner={isOwner}
           mode={mode}
           onModeChange={handleModeChange}
           snapshot={snapshot}
           submitEnabled={submitEnabled}
-          submitDisabledReason={mode === 'edit' ? editDisabledReason : null}
+          submitDisabledReason={editorMode ? editDisabledReason : null}
           submitBusy={submitBusy}
           onClickSubmit={openSubmitConfirm}
           onClickPlayPublic={() => setTheaterOpen(true)}
@@ -321,7 +302,7 @@ export function StudioShell({
               ref={workspaceGridRef}
               className={workspaceGridClass}
               data-mode={mode}
-              data-edit-subtab={activeEditSubTab}
+              data-edit-subtab={mode === 'edit' ? activeEditSubTab : undefined}
               data-testid={mode === 'build' ? 'studio-build-pane' : undefined}
               style={workspaceStyle}
             >
@@ -363,10 +344,11 @@ export function StudioShell({
                   />
                   <div className="studio-side-body">{threadNode}</div>
                 </aside>
-              ) : mode === 'edit' ? (
+              ) : editorMode ? (
                 <div className="studio-edit-pane-slot" hidden={stageMaximized}>
                   <StudioEditPane
                     game={game}
+                    isCode={mode === 'code'}
                     subTab={activeEditSubTab}
                     hasBoard={editHasBoard}
                     onHasBoardChange={setEditHasBoard}
@@ -375,6 +357,7 @@ export function StudioShell({
                     editorPushRef={editorPushRef}
                     editorController={editorController}
                     onOpenPlaytest={onOpenPlaytest}
+                    onOpenCode={modeAccess.canCode ? () => handleModeChange('code') : undefined}
                     onBackToBuild={() => handleModeChange('build')}
                     onAskAssistantForSliders={() => {
                       onPrefillChat(t('studioShell.askSlidersPrompt'));
@@ -426,7 +409,7 @@ export function StudioShell({
               )}
               {stageMaximized && !isCompact ? (
                 <StudioCollapsedPanel
-                  label={mode === 'edit' ? t('studioShell.modeEdit') : panelTitle}
+                  label={editorMode ? t(mode === 'code' ? 'studioShell.modeCode' : 'studioShell.modeEdit') : panelTitle}
                   onExpand={() => setStageMaximized(false)}
                 />
               ) : null}
@@ -434,7 +417,7 @@ export function StudioShell({
           </div>
         </div>
 
-        <StudioMobileTabs mode={mode} hasSlug={Boolean(game.slug)} onModeChange={handleModeChange} />
+        <StudioMobileTabs mode={mode} {...modeAccess} onModeChange={handleModeChange} />
 
         <StudioMobileDrawer
           isOpen={drawerOpen}
@@ -449,7 +432,7 @@ export function StudioShell({
           onClose={() => setCommandPaletteOpen(false)}
           games={shelfGames}
           activeGameToken={game.token}
-          hasSlug={Boolean(game.slug)}
+          {...modeAccess}
           canPlayPublic={snapshot.canPlayPublic}
           isStageMaximized={stageMaximized}
           isRailCollapsed={rail.railCollapsed}

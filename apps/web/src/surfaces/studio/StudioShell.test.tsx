@@ -131,7 +131,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       status: { status: 'in_review', slug: 'biplane-skirmish', canSeal: true },
       userHandle: null,
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(noHandle.kind).toBe('handle_required');
@@ -148,7 +147,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(greenPreview.kind).toBe('preview_green');
@@ -165,7 +163,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(gateRunning.kind).toBe('full_gate_running');
@@ -181,7 +178,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(awaiting.kind).toBe('awaiting_operator');
@@ -193,7 +189,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'publishing', slug: 'biplane-skirmish' },
         userHandle: 'marek',
         mode: 'build',
-        editSubTab: 'params',
         stageHasHtml: true,
       }).kind,
     ).toBe('publishing');
@@ -204,7 +199,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       status: { status: 'building', slug: 'biplane-skirmish' },
       userHandle: 'marek',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(dual.kind).toBe('live_and_draft');
@@ -223,7 +217,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      editSubTab: 'params',
       stageHasHtml: true,
     });
     expect(selfRed.kind).toBe('live_and_draft');
@@ -239,7 +232,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         },
         userHandle: 'marek',
         mode: 'build',
-        editSubTab: 'params',
         stageHasHtml: false,
       }).kind,
     ).toBe('needs_changes');
@@ -251,7 +243,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'building' },
         userHandle: 'marek',
         mode: 'build',
-        editSubTab: 'params',
         stageHasHtml: false,
       }).abandonVariant,
     ).toBe('abandon_unslugged');
@@ -261,7 +252,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'building', slug: 'biplane-skirmish' },
         userHandle: 'marek',
         mode: 'build',
-        editSubTab: 'params',
         stageHasHtml: false,
       }).abandonVariant,
     ).toBe('trash_game');

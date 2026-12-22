@@ -7,12 +7,14 @@ import { LanguageSwitcher } from '../../LanguageSwitcher.js';
 import { Mascot } from '../../Mascot.js';
 import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
+import { studioModeItems } from './studioModes.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import './studio-bar.css';
 
 export function StudioHeader({
   title,
   hasSlug,
+  canCode,
   isOwner,
   mode,
   onModeChange,
@@ -33,6 +35,7 @@ export function StudioHeader({
 }: {
   title: string;
   hasSlug: boolean;
+  canCode: boolean;
   isOwner: boolean;
   mode: StudioMode;
   onModeChange: (next: StudioMode) => void;
@@ -53,6 +56,7 @@ export function StudioHeader({
 }) {
   const { t, i18n } = useTranslation();
   const [narrowLang, setNarrowLang] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1300);
+  const modeItems = studioModeItems({ hasSlug, canCode });
   const modesRef = useRef<HTMLElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
 
@@ -85,7 +89,7 @@ export function StudioHeader({
   }, [mode, isCompact, i18n.language]);
 
   const handleModeKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const available: StudioMode[] = hasSlug ? ['build', 'edit', 'manage'] : ['build', 'manage'];
+    const available = modeItems.filter((item) => item.available).map((item) => item.mode);
     const idx = available.indexOf(mode);
     if (idx < 0) return;
     let nextIdx = -1;
@@ -210,41 +214,22 @@ export function StudioHeader({
               style={{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }}
             />
           ) : null}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'build'}
-            tabIndex={mode === 'build' ? 0 : -1}
-            className={`studio-mode-btn${mode === 'build' ? ' is-active' : ''}`}
-            data-testid="studio-mode-build"
-            onClick={() => onModeChange('build')}
-          >
-            {t('studioShell.modeBuild')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'edit'}
-            tabIndex={mode === 'edit' ? 0 : -1}
-            disabled={!hasSlug}
-            title={!hasSlug ? t('studioShell.editAvailableAfterFirstBuild') : undefined}
-            className={`studio-mode-btn${mode === 'edit' ? ' is-active' : ''}`}
-            data-testid="studio-mode-edit"
-            onClick={() => onModeChange('edit')}
-          >
-            {t('studioShell.modeEdit')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'manage'}
-            tabIndex={mode === 'manage' ? 0 : -1}
-            className={`studio-mode-btn${mode === 'manage' ? ' is-active' : ''}`}
-            data-testid="studio-mode-manage"
-            onClick={() => onModeChange('manage')}
-          >
-            {t('studioShell.modeManage')}
-          </button>
+          {modeItems.map((item) => (
+            <button
+              key={item.mode}
+              type="button"
+              role="tab"
+              aria-selected={mode === item.mode}
+              tabIndex={mode === item.mode ? 0 : -1}
+              disabled={!item.available}
+              title={item.available ? undefined : t('studioShell.editAvailableAfterFirstBuild')}
+              className={`studio-mode-btn${mode === item.mode ? ' is-active' : ''}`}
+              data-testid={`studio-mode-${item.mode}`}
+              onClick={() => onModeChange(item.mode)}
+            >
+              {t(item.labelKey)}
+            </button>
+          ))}
         </nav>
       ) : null}
 

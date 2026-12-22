@@ -19,6 +19,11 @@
   cursor: pointer;
 }
 
+/* The panel buttons sit right beside Actions, not spread apart. */
+.code-surface-head .code-surface-actions-trigger ~ * {
+  margin-left: 0;
+}
+
 /* The read-only banner already claims the free space when it is present. */
 .code-surface-readonly-banner ~ .code-surface-actions-trigger {
   margin-left: 0;
@@ -247,6 +252,7 @@
   .code-surface-actions-trigger,
   .code-surface-readonly-banner ~ .code-surface-actions-trigger {
     flex: 1 1 100%;
+    order: 1;
     margin-left: 0;
     justify-content: center;
     padding: 8px;
