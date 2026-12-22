@@ -1,12 +1,5 @@
 /* Studio header action pills and draft-share popover (StudioHeadShareButton, EditorPanel). */
 
-.studio-head-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .studio-head-action {
   display: inline-flex;
   align-items: center;

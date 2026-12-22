@@ -52,8 +52,8 @@ export function AccountSettingsProfileSection({
     !checkingAvailability &&
     availability?.available === true;
 
-  const previewHandle = (me?.handle || normalizedInput || 'you').toLowerCase();
-  const previewName = (nameInput.trim() || me?.profileName || previewHandle).trim();
+  const previewHandle = (me?.handle ?? '').toLowerCase();
+  const previewName = (nameInput.trim() || me?.profileName || previewHandle || t('settingsModal.tabProfile')).trim();
   const previewLetter = previewName.charAt(0).toUpperCase() || '?';
   const showGoogleAvatar = avatarMode === 'google' && Boolean(me?.picture);
 
@@ -137,8 +137,13 @@ export function AccountSettingsProfileSection({
               {renderAvailability()}
             </label>
             <div className="creator-profile-form-actions">
-              <button type="submit" className="primary-btn" disabled={!canSubmitHandle}>
-                {t('creatorProfile.claimAction')}
+              <button
+                type="submit"
+                className="primary-btn"
+                data-testid="settings-claim-handle-btn"
+                disabled={!canSubmitHandle}
+              >
+                {t('avatarMenu.claimHandle')}
               </button>
             </div>
           </form>
@@ -159,8 +164,12 @@ export function AccountSettingsProfileSection({
           )}
           <div className="creator-profile-preview-meta">
             <p className="creator-profile-preview-name">{previewName}</p>
-            <p className="creator-profile-preview-handle">@{previewHandle}</p>
-            <p className="creator-profile-preview-path">gamedev.pl/{previewHandle}</p>
+            {hasHandle ? (
+              <>
+                <p className="creator-profile-preview-handle">@{previewHandle}</p>
+                <p className="creator-profile-preview-path">gamedev.pl/{previewHandle}</p>
+              </>
+            ) : null}
           </div>
           {me?.handle ? (
             <a className="creator-profile-text-link settings-preview-link" href={creatorPath(me.handle)}>

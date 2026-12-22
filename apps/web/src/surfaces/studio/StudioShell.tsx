@@ -270,15 +270,13 @@ export function StudioShell({
         </aside>
       ) : null}
 
-      {!isCompact && !showProjectRail && hasPendingInboxes ? (
-        <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes">
+      {!isCompact && !showProjectRail ? (
+        <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes" hidden={!hasPendingInboxes}>
           {inviteInboxesNode}
         </div>
       ) : null}
 
-      {(!isCompact && !showProjectRail && !hasPendingInboxes) || (isCompact && !drawerOpen) ? (
-        <div hidden>{inviteInboxesNode}</div>
-      ) : null}
+      {isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
 
       <div className="studio-workspace">
         {!isCompact && showProjectRail ? (

@@ -1,17 +1,5 @@
-/* The full-bleed stage and every layer that sits over it: stage frame/void/idle poster,
-   stage cards, version ribbon, full-bleed toggle, the Details rail shell and the edit /
-   code overlays (CreatorStudioView.tsx, StudioStage.tsx, StudioStageCard.tsx,
-   StudioVersionRibbon.tsx). */
-
-.studio-stage-layout {
-  position: relative;
-  flex: 1;
-  min-height: 320px;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 14px;
-  background: #05070a;
-}
+/* The stage frame/void/idle poster, stage cards, and version ribbon
+   (StudioStage.tsx, StudioStageCard.tsx, StudioVersionRibbon.tsx). */
 
 .studio-stage {
   position: absolute;

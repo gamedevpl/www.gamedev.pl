@@ -227,6 +227,14 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onQueryChange={setShelfQuery}
         onFilterChange={setShelfFilter}
       />
+      <StudioShelfList
+        games={visibleGames}
+        allGames={shelfGames}
+        selected={selected}
+        locale={i18n.language}
+        emptyLabel={shelfListEmptyLabel}
+        onSelect={onSelect}
+      />
       {shelfPages.hasMore ? (
         <div className="studio-shelf-truncated" data-testid="studio-shelf-load-more">
           {shelfPages.pending ? (
@@ -241,14 +249,6 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           )}
         </div>
       ) : null}
-      <StudioShelfList
-        games={visibleGames}
-        allGames={shelfGames}
-        selected={selected}
-        locale={i18n.language}
-        emptyLabel={shelfListEmptyLabel}
-        onSelect={onSelect}
-      />
     </>
   );
 

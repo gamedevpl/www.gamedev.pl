@@ -241,20 +241,6 @@
   outline-offset: 2px;
 }
 
-.user-name--settings {
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.user-name--settings:hover {
-  text-decoration: underline;
-}
-
 /* HAMBURGER MENU */
 .hamburger-container {
   position: relative;
@@ -3189,18 +3175,6 @@ body.player-open {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
-}
-
-a.user-name--profile {
-  text-decoration: none;
-  color: var(--text);
-}
-
-a.user-name--profile:hover,
-a.user-name--profile:focus-visible {
-  color: var(--turquoise, #3dd6c6);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* How-to-play and Mic shed to the More menu earlier than sound and fullscreen do
@@ -8627,30 +8601,6 @@ button.builder-mode-selector:disabled {
   margin-top: 1rem;
 }
 
-@media (min-width: 640px) {
-  .claim-handle-modal-body,
-  .edit-profile-modal-body {
-    grid-template-columns: 1fr minmax(10rem, 11.5rem);
-    align-items: start;
-  }
-
-  .claim-handle-modal-body .creator-profile-message,
-  .edit-profile-modal-body .creator-profile-message {
-    grid-column: 1 / -1;
-  }
-}
-
-.edit-profile-modal-card {
-  max-width: 640px;
-  width: min(94vw, 640px);
-}
-
-.edit-profile-modal-body {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
 .creator-profile-text-link {
   font-size: 0.85rem;
   color: inherit;
@@ -8712,10 +8662,6 @@ button.builder-mode-selector:disabled {
   opacity: 0.75;
 }
 
-.creator-profile-rename-warning {
-  line-height: 1.35;
-}
-
 .creator-profile-avail.is-taken {
   color: #f5a0a0;
   opacity: 1;
@@ -8746,21 +8692,6 @@ button.builder-mode-selector:disabled {
 .creator-profile-form-actions .secondary-btn {
   width: auto;
   flex: 0 0 auto;
-}
-
-.creator-profile-rename {
-  margin-top: 0.75rem;
-  font-size: 0.85rem;
-}
-
-.creator-profile-rename summary {
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-.creator-profile-rename[open] summary {
-  margin-bottom: 0.5rem;
-  opacity: 1;
 }
 
 /* Fixed height, own scroll: switching tabs must not resize or jump the modal. */

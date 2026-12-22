@@ -92,9 +92,22 @@ describe('Unified AccountSettingsModal profile & handle flows', () => {
 
     const card = document.body.querySelector('.account-settings-modal-card')!;
     expect(card.querySelector('[data-testid="settings-handle-blocked"]')).not.toBeNull();
+    const claimBtn = card.querySelector<HTMLButtonElement>('[data-testid="settings-claim-handle-btn"]');
+    expect(claimBtn?.textContent).toBe('Zajmij handle');
+    expect(card.textContent).not.toContain('creatorProfile.claimAction');
+    expect(card.querySelector('.creator-profile-preview-handle')).toBeNull();
+    expect(card.querySelector('.creator-profile-preview-path')).toBeNull();
+    expect(card.textContent).not.toContain('@you');
+    expect(card.textContent).not.toContain('gamedev.pl/you');
     expect(card.textContent).toContain('gamedev.pl/');
     expect(card.textContent).not.toContain('gamedev.pl/@');
     expect(card.querySelector<HTMLFieldSetElement>('fieldset')?.disabled).toBe(true);
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+      await flush();
+    });
+    expect(card.querySelector('[data-testid="settings-claim-handle-btn"]')?.textContent).toBe('Claim handle');
   });
 
   it('validates leading-letter format and runs separate Change handle confirmation + 30d cooldown', async () => {

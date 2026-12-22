@@ -46,8 +46,31 @@ function fixtureGames() {
     lastKnownStatus: 'published' as const,
     slug: i === 0 ? FIXTURE_SLUG : `${FIXTURE_SLUG}-${i}`,
     publishedAt: '2026-01-02T00:00:00.000Z',
+    editable: i === 0,
     codeSurface: i === 0,
   }));
+}
+
+async function stubEditorData(page: Page) {
+  await page.route(`**/api/me/games/${FIXTURE_SLUG}/editor**`, async (route) => {
+    if (route.request().method() === 'GET') {
+      await fulfillJson(route, {
+        version: '1',
+        definition: {
+          version: 1,
+          params: {
+            speed: { type: 'int', min: 1, max: 20, default: 8, label: { en: 'Speed', pl: 'Prędkość' } },
+            gravity: { type: 'int', min: 1, max: 10, default: 5, label: { en: 'Gravity', pl: 'Grawitacja' } },
+          },
+          content: {},
+        },
+        content: { params: { speed: 8, gravity: 5 } },
+        draft: null,
+      });
+      return;
+    }
+    await fulfillJson(route, { revision: 2, updatedAt: '2026-01-02T00:01:00.000Z' });
+  });
 }
 
 // Code surface sources route, stubbed read-only (#862).
@@ -129,6 +152,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     page = await context.newPage();
     await stubStudioThreadData(page);
     await stubCodeSurfaceData(page);
+    await stubEditorData(page);
   });
 
   afterAll(async () => {
@@ -432,6 +456,48 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     await page.locator('[data-testid="studio-manage-panel"]').waitFor({ state: 'visible' });
     await page.locator('[data-testid="studio-mobile-tab-build"]').click();
     await composer.waitFor({ state: 'visible' });
+  });
+
+  it('keeps Edit sliders visible and interactive beside the game on a landscape phone', async () => {
+    const watcher = collectProblems(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await visit(page, '/studio', 4_000);
+    await page.locator('[data-testid="studio-mobile-tab-edit"]').click();
+    await page.waitForSelector('.editor-panel input[type="range"]', { state: 'visible', timeout: 15_000 });
+
+    const layout = await page.evaluate(() => {
+      const stage = document.querySelector('.studio-stage-pane')?.getBoundingClientRect();
+      const right = document.querySelector('.studio-edit-right')?.getBoundingClientRect();
+      const tabs = document.querySelector('.studio-mobile-tabs')?.getBoundingClientRect();
+      const slider = document.querySelector<HTMLInputElement>('.editor-panel input[type="range"]');
+      const field = slider?.closest('.editor-tuning-row') ?? slider?.closest('label');
+      const sliderRect = slider?.getBoundingClientRect();
+      const fieldRect = field?.getBoundingClientRect();
+      let hittable = false;
+      if (slider && sliderRect) {
+        const hit = document.elementFromPoint(
+          sliderRect.left + sliderRect.width / 2,
+          sliderRect.top + sliderRect.height / 2,
+        );
+        hittable = hit === slider || slider.contains(hit);
+      }
+      return {
+        sideBySide: Boolean(stage && right && right.left >= stage.right - 2),
+        fieldVisible: Boolean(
+          fieldRect && right && tabs && fieldRect.top >= right.top - 1 && fieldRect.bottom <= tabs.top + 1,
+        ),
+        hittable,
+      };
+    });
+
+    expect(layout.sideBySide, 'stage and editor must sit side-by-side at 844x390').toBe(true);
+    expect(layout.fieldVisible, 'at least one full slider with label must fit above bottom tabs').toBe(true);
+    expect(layout.hittable, 'slider must not be covered by the editor toolbar').toBe(true);
+
+    const slider = page.locator('.editor-panel input[type="range"]').first();
+    await slider.fill('14');
+    expect(await slider.inputValue()).toBe('14');
+    expect(describeProblems(watcher.drain())).toBe('');
   });
 
   const CODE_HEADER_VIEWPORTS = [

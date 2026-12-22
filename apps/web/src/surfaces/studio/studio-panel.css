@@ -192,28 +192,6 @@ dialog.qa-confirm-dialog .qa-confirm-actions {
   }
 }
 
-.studio-home-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.studio-home-link:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
-}
-
 .studio-sr-only {
   position: absolute;
   width: 1px;
@@ -224,23 +202,6 @@ dialog.qa-confirm-dialog .qa-confirm-actions {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.studio-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.studio-facts {
-  margin: 0;
-}
-
-.studio-fact-suffix {
-  margin-left: 0.35rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
 }
 
 .studio-actions {

@@ -192,16 +192,36 @@
   }
 }
 
-/* Landscape phones (e.g. 844x390): place stage beside chat so composer never clips. */
+/* Landscape phones (e.g. 844x390): place stage beside chat/edit so controls stay usable. */
 @media (max-height: 500px) and (min-width: 560px) {
   .studio-build-layout {
     grid-template-columns: minmax(220px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-side-panel {
+  .studio-edit-layout {
+    grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .studio-side-panel,
+  .studio-edit-right {
     border-top: none;
     border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .studio-subtabs {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .studio-edit-body .editor-panel {
+    padding: 6px 8px 12px;
+    gap: 8px;
+  }
+
+  .studio-edit-body .editor-panel-head {
+    position: static;
+    padding: 2px 0 4px;
   }
 
   .studio-side-head {
