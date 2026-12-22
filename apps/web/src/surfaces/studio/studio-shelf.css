@@ -1,66 +1,78 @@
-/* Studio shelf: the game list rail — new-game row, marks, search, filters and rows
-   (CreatorStudioView.tsx). */
+/* Studio shelf: game list rail with thumbnails, visible status lines, and interactive feedback */
 
-/* Starting a new game belongs at the top of the list of games, not behind a trip home. */
 .studio-shelf-new {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 11px;
-  border: 1.5px dashed rgba(0, 228, 172, 0.35);
-  background: rgba(0, 228, 172, 0.04);
-  color: #cbd5e1;
-  font-size: 0.88rem;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: rgba(0, 228, 172, 0.05);
+  color: #e2e8f0;
+  font-size: var(--studio-fs-sm, 13px);
   font-weight: 700;
   cursor: pointer;
   transition:
-    color 0.15s,
-    border-color 0.15s,
-    background 0.15s;
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 90ms ease;
 }
 
 .studio-shelf-new:hover {
-  color: var(--turquoise);
-  border-color: var(--turquoise);
-  background: rgba(0, 228, 172, 0.1);
+  color: var(--studio-accent, #00e4ac);
+  border-color: var(--studio-accent, #00e4ac);
+  background: rgba(0, 228, 172, 0.12);
 }
 
-/* Shelf mark: two title letters beside each row. Colour carries live/published. */
+.studio-shelf-new:active {
+  transform: scale(0.98);
+}
+
+.studio-shelf-thumb,
 .studio-shelf-mark {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
-  border: 1px solid var(--panel-border);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(148, 163, 184, 0.08);
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
-.studio-shelf-mark.is-live {
+.studio-shelf-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.studio-shelf-mark.is-live,
+.studio-shelf-thumb.is-live {
   color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(56, 189, 248, 0.5);
   background: rgba(56, 189, 248, 0.12);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
 }
 
-.studio-shelf-mark.is-published {
-  color: var(--turquoise);
-  border-color: rgba(0, 228, 172, 0.4);
-  background: rgba(0, 228, 172, 0.1);
+.studio-shelf-mark.is-published,
+.studio-shelf-thumb.is-published {
+  color: var(--studio-accent, #00e4ac);
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
 }
 
 .studio-shelf-count {
-  font-size: 0.78rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -77,14 +89,18 @@
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid var(--panel-border);
-  background: rgba(13, 17, 21, 0.55);
+  min-height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(13, 17, 25, 0.72);
   color: var(--muted);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .studio-shelf-search:focus-within {
-  border-color: var(--turquoise, #00e4ac);
+  border-color: var(--studio-accent, #00e4ac);
   box-shadow: 0 0 0 2px rgba(0, 228, 172, 0.2);
   color: var(--text);
 }
@@ -96,8 +112,8 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.9rem;
-  padding: 9px 0;
+  font-size: var(--studio-fs-sm, 13px);
+  padding: 6px 0;
   outline: none;
 }
 
@@ -108,45 +124,59 @@
 .studio-shelf-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .studio-shelf-filter {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-height: 28px;
   border-radius: 999px;
-  border: 1px solid var(--panel-border);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
-  color: var(--muted);
-  padding: 5px 10px;
-  font-size: 12px;
+  color: #cbd5e1;
+  padding: 0 10px;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 90ms ease;
+}
+
+.studio-shelf-filter:hover:not(.is-active) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+}
+
+.studio-shelf-filter:active {
+  transform: scale(0.96);
 }
 
 .studio-shelf-filter.is-active {
-  color: #06211a;
-  background: var(--turquoise);
-  border-color: var(--turquoise);
+  color: var(--studio-accent-ink, #041c16);
+  background: var(--studio-accent, #00e4ac);
+  border-color: var(--studio-accent, #00e4ac);
   font-weight: 800;
-  box-shadow: 0 3px 12px rgba(0, 228, 172, 0.25);
 }
 
 .studio-shelf-filter-count {
   font-variant-numeric: tabular-nums;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .studio-shelf-list {
-  /* Keep the absolute screen-reader labels inside this scrollport. */
   position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   overflow-y: auto;
   min-height: 0;
   flex: 1;
@@ -157,50 +187,43 @@
   margin: 0;
   padding: 12px 4px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--studio-fs-sm, 13px);
 }
 
-/* Compact rows — denser than home-rail cards so 10+ games stay scannable. */
 .studio-shelf-item {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 9px;
   text-align: left;
-  padding: 8px 11px;
+  padding: 7px 9px;
   border-radius: 10px;
-  background: var(--panel-card);
-  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid transparent;
   color: var(--text);
   font-weight: 600;
   cursor: pointer;
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s,
-    background 0.2s;
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease,
+    transform 90ms ease;
 }
 
 .studio-shelf-item:hover {
-  border-color: var(--turquoise);
-  background: rgba(0, 228, 172, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.studio-shelf-item.is-live {
-  border-color: rgba(45, 212, 191, 0.35);
+.studio-shelf-item:active {
+  transform: scale(0.99);
 }
 
-/* Deliberately after .is-live, and deliberately more than a border tint.
-   Almost every game in a shelf is building or just built, so a selected state made of
-   the same turquoise border as the status lost to the rule below it and read as "all of
-   these are the same" — which is what the shelf is for denying. The fill and the left
-   marker are what say *here*, and they hold whatever the game's status is. */
 .studio-shelf-item.is-active,
 .studio-shelf-item.is-active:hover {
-  border-color: var(--turquoise);
-  background: rgba(0, 228, 172, 0.12);
-  box-shadow:
-    inset 3px 0 0 var(--turquoise),
-    0 0 14px rgba(0, 228, 172, 0.1);
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
+  box-shadow: inset 3px 0 0 var(--studio-accent, #00e4ac);
 }
 
 .studio-shelf-copy {
@@ -208,13 +231,13 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 2px;
 }
 
 .studio-shelf-title {
   min-width: 0;
   display: block;
-  font-size: 0.92rem;
+  font-size: var(--studio-fs-sm, 13px);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -222,18 +245,65 @@
   line-height: 1.25;
 }
 
+.studio-shelf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--studio-fs-xs, 12px);
+  font-weight: 500;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+
+.studio-shelf-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.studio-shelf-status.is-live {
+  color: var(--studio-accent, #00e4ac);
+}
+
+.studio-shelf-status.is-error {
+  color: #fda4af;
+}
+
+.studio-shelf-status.is-preview {
+  color: #7dd3fc;
+}
+
+.studio-shelf-status.is-warning {
+  color: #fcd34d;
+}
+
+.studio-shelf-status.is-pending {
+  color: #93c5fd;
+}
+
 .studio-shelf-identifier {
-  font-size: 0.75rem;
+  font-size: var(--studio-fs-xs, 12px);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
 .studio-shelf-role {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--studio-fs-xs, 12px);
   font-weight: 500;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-shelf-new,
+  .studio-shelf-search,
+  .studio-shelf-filter,
+  .studio-shelf-item {
+    transition: none;
+  }
 }

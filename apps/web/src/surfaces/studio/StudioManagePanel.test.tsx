@@ -140,18 +140,31 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     return { onTabChange };
   };
 
-  it('renders 5 labeled tabs, finishRate 84%, 28-day reactions window, and #tag without v14', async () => {
+  it('renders 7 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
     await renderPanel(sampleGame(), 'overview');
 
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
-    expect(tabs).toEqual(['Przegląd', 'Wersje i media', 'Strona gry i sklepy', 'CLI i agent', 'Zespół i własność']);
+    expect(tabs).toEqual([
+      'Przegląd',
+      'Statystyki',
+      'Wersje i media',
+      'Strona gry i sklepy',
+      'CLI i agent',
+      'Zespół i własność',
+      'Ustawienia gry',
+    ]);
     expect(host.querySelector('[data-testid="studio-manage-finish-rate"] .studio-manage-kpi-val')?.textContent).toBe(
       '84%',
     );
     expect(host.textContent).toContain('Sesje z końcem rundy');
-    expect(host.textContent).toContain('Do 28 dni');
+    expect(host.querySelector('[data-testid="studio-manage-reactions"]')?.textContent).toContain('28 dni');
     expect(host.textContent).toContain('#3fa9c1');
     expect(host.querySelector('[data-testid="mock-improvements"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="mock-autonomy"]')).toBeNull();
+    expect(host.querySelector('[data-testid="mock-removal"]')).toBeNull();
+
+    await renderPanel(sampleGame(), 'settings');
+    expect(host.querySelector('[data-testid="studio-manage-pane-settings"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-removal"]')).not.toBeNull();
   });
@@ -169,6 +182,13 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.textContent).not.toContain('0%');
   });
 
+  it('keeps draft sharing in Settings, where phones can reach it', async () => {
+    const draft = sampleGame({ lastKnownStatus: 'in_review', publishedAt: undefined, draftShared: true });
+    await renderPanel(draft, 'settings');
+    const share = host.querySelector('[data-testid="studio-manage-share"]');
+    expect(share?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('enforces Editor role visibility and hides owner-only controls', async () => {
     await renderPanel(sampleGame({ viewerRole: 'editor' }), 'overview');
     const teamTab = host.querySelector('[data-testid="studio-manage-tab-team"]');
@@ -179,6 +199,10 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.querySelector('[data-testid="mock-improvements"]')).toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).toBeNull();
     expect(host.querySelector('[data-testid="mock-removal"]')).toBeNull();
+
+    await renderPanel(sampleGame({ viewerRole: 'editor' }), 'settings');
+    expect(host.querySelector('[data-testid="studio-manage-tab-settings"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
 
     // Transfer panel is hidden on Team tab for editors.
     await renderPanel(sampleGame({ viewerRole: 'editor' }), 'team');

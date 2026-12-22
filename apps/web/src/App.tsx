@@ -522,7 +522,9 @@ export function App() {
               <CreatorStudioView
                 selectedGame={route.game}
                 selectedTab={route.tab}
+                selectedManageTab={route.manageTab}
                 selectedPosture={route.posture}
+                catalogEntries={catalogEntries}
                 onNavigate={navigate}
                 onPlay={(slug) => navigate(playPath(slug))}
                 onRetryConcept={(concept) => {

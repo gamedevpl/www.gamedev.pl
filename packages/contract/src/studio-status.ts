@@ -5,8 +5,8 @@ export interface StudioGame {
   token: string;
   title: string;
   createdAt: string;
-  // Last status derived server-side, refreshed by the sweep.
   lastKnownStatus: SubmissionState | null;
+  lastActivityAt?: string;
   slug?: string;
   publishedAt?: string;
   // Catalog publish time when this row is an improvement tip.

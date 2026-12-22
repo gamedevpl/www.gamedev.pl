@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../AuthContext.js';
-import { studioPath, type StudioTab } from '../../core/router.js';
+import { catalogMediaUrl, defaultScreenshotIndex, type CatalogEntry } from '../../catalog.js';
+import { studioPath, type StudioManageTab, type StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { GameHealth } from '../../healthApi.js';
 import { fetchStudioGames, fetchStudioHealth, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
@@ -10,11 +11,12 @@ import {
   filterStudioGames,
   isStudioGamePublished,
   isStudioGameShelfLive,
+  needsStudioAttention,
   sortStudioGames,
-  STUDIO_LIVE_STATUSES,
   type StudioShelfFilter,
   type StudioShelfGame,
 } from '../../studioShelf.js';
+import { buildMediaUrl } from '../../submissionApi.js';
 import { useStageSource } from '../../useStageSource.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { canShareStudioGame } from './studio-header-permissions.js';
@@ -48,7 +50,9 @@ type NavigateOptions = { replace?: boolean };
 type CreatorStudioViewProps = {
   selectedGame?: string;
   selectedTab?: StudioTab;
+  selectedManageTab?: StudioManageTab;
   selectedPosture?: 'play';
+  catalogEntries?: readonly CatalogEntry[];
   onNavigate: (path: string, options?: NavigateOptions) => void;
   onPlay: (slug: string) => void;
   onRetryConcept?: (concept: string) => void;
@@ -57,7 +61,9 @@ type CreatorStudioViewProps = {
 export function CreatorStudioView({
   selectedGame,
   selectedTab,
+  selectedManageTab,
   selectedPosture,
+  catalogEntries,
   onNavigate,
   onPlay,
   onRetryConcept,
@@ -88,6 +94,8 @@ export function CreatorStudioView({
     selectedRef.current = selected;
   }, [selected]);
   const [tab, setTab] = useState<StudioTab>(selectedTab ?? 'thread');
+  const [manageTab, setManageTab] = useState<StudioManageTab>(selectedManageTab ?? 'overview');
+  const [thumbByToken, setThumbByToken] = useState<Map<string, string>>(() => new Map());
   const editorPushRef = useRef<EditorContentPush | null>(null);
   const [editorController, setEditorController] = useState<EditorControllerState | null>(null);
   const [shelfIsDrawer, setShelfIsDrawer] = useState(false);
@@ -228,6 +236,28 @@ export function CreatorStudioView({
   const initialSelectedPostureRef = useRef(selectedPosture);
   const firstStageTokenAppliedRef = useRef(false);
   const studioStatus = useStudioStatusPoll(stageToken);
+  useEffect(() => {
+    const firstShot = studioStatus?.media?.[0];
+    if (!activeGame || !firstShot) return;
+    const url = buildMediaUrl(threadToken ?? activeGame.token, firstShot);
+    setThumbByToken((prev) => {
+      if (prev.get(activeGame.token) === url) return prev;
+      const next = new Map(prev);
+      next.set(activeGame.token, url);
+      return next;
+    });
+  }, [activeGame, threadToken, studioStatus?.media]);
+
+  const posterBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of catalogEntries ?? []) {
+      const shots = entry.media?.screenshots ?? [];
+      if (shots.length === 0) continue;
+      const shot = shots[defaultScreenshotIndex(shots)];
+      if (shot?.file) map.set(entry.slug, catalogMediaUrl(entry.slug, shot.file, 160));
+    }
+    return map;
+  }, [catalogEntries]);
   const [activePreviewVersion, setActivePreviewVersion] = useStudioPreviewSelection(stageToken, studioStatus);
   const stageSource = useStageSource(stageToken ?? '', studioStatus, { selectedPreviewVersion: activePreviewVersion });
   const [stageStatus, setStageStatus] = useState<StageStatus>({ kind: 'empty' });
@@ -256,10 +286,7 @@ export function CreatorStudioView({
   );
   const shelfSummaryCount = shelfTruncated ? totalGames : shelfGames.length;
   const missingGame = Boolean(selectedGame) && !shelfPending && !shelfError && shelfGames.length > 0 && !activeGame;
-  const buildingCount = useMemo(
-    () => shelfGames.filter((game) => game.lastKnownStatus && STUDIO_LIVE_STATUSES.has(game.lastKnownStatus)).length,
-    [shelfGames],
-  );
+  const attentionCount = useMemo(() => shelfGames.filter((game) => needsStudioAttention(game)).length, [shelfGames]);
   const liveCount = useMemo(() => shelfGames.filter((game) => isStudioGameShelfLive(game)).length, [shelfGames]);
 
   useEffect(() => {
@@ -268,13 +295,15 @@ export function CreatorStudioView({
     const game = shelfGames.find((entry) => entry.token === selected);
     if (!game) return;
     const next = resolveTab(game, selectedTab);
+    const nextManage: StudioManageTab = next === 'details' ? (selectedManageTab ?? 'overview') : 'overview';
     setTab(next);
+    if (next === 'details') setManageTab(nextManage);
     if (!selectedGame) return;
-    const canonical = studioPath(studioAddress(game), next);
+    const canonical = studioPath(studioAddress(game), next, next === 'details' ? nextManage : undefined);
     if (window.location.pathname !== canonical) {
       onNavigate(canonical, { replace: true });
     }
-  }, [selected, selectedTab, selectedGame, requestedShelfGame, shelfGames, onNavigate]);
+  }, [selected, selectedTab, selectedManageTab, selectedGame, requestedShelfGame, shelfGames, onNavigate]);
 
   useEffect(() => {
     const query = typeof window.matchMedia === 'function' ? window.matchMedia(SHELF_DRAWER_QUERY) : null;
@@ -298,25 +327,36 @@ export function CreatorStudioView({
     const nextTab = token === selected ? tab : defaultTabFor();
     setSelected(token);
     setTab(nextTab);
+    if (token !== selected) setManageTab('overview');
     if (next) onNavigate(studioPath(studioAddress(next), nextTab));
   }
 
-  const openTabRef = useRef((next: StudioTab) => {
+  const openTabRef = useRef((next: StudioTab, nextManage?: StudioManageTab) => {
     void next;
+    void nextManage;
   });
 
-  function openTab(next: StudioTab, options?: NavigateOptions) {
+  function openTab(next: StudioTab, nextManage?: StudioManageTab, options?: NavigateOptions) {
     if (!activeGame || !tabAvailable(activeGame, next)) return;
     setShareMenuOpen(false);
     setTab(next);
+    const resolvedManage = next === 'details' ? (nextManage ?? manageTab) : undefined;
+    if (next === 'details' && nextManage) setManageTab(nextManage);
     if ((next === 'edit' || next === 'code' || next === 'details') && posture === 'play') {
       setPosture('watch');
     }
-    const path = studioPath(studioAddress(activeGame), next);
+    const path = studioPath(studioAddress(activeGame), next, resolvedManage);
     if (options) onNavigate(path, options);
     else onNavigate(path);
   }
   openTabRef.current = openTab;
+
+  function handleManageTabChange(nextManage: StudioManageTab) {
+    setManageTab(nextManage);
+    if (activeGame && tab === 'details') {
+      onNavigate(studioPath(studioAddress(activeGame), 'details', nextManage));
+    }
+  }
 
   const [pendingCodeActions, setPendingCodeActions] = useState<{ mode: CodeActionsMode; nonce: number } | null>(null);
   const codeShortcutStateRef = useRef({ tab, activeGame, posture });
@@ -348,7 +388,7 @@ export function CreatorStudioView({
     const restore = forcedCodeReturnRef.current;
     forcedCodeReturnRef.current = null;
     if (!restore) return;
-    openTab(restore.tab, { replace: true });
+    openTab(restore.tab, undefined, { replace: true });
     setPosture(restore.posture);
   }
 
@@ -433,7 +473,9 @@ export function CreatorStudioView({
         drawerOpen,
         setDrawerOpen,
         tab,
-        openTab,
+        manageTab,
+        onManageTabChange: handleManageTabChange,
+        openTab: (next, pane) => openTab(next, pane),
         selectGame,
         onNavigate,
         onPlay,
@@ -469,9 +511,11 @@ export function CreatorStudioView({
         setShelfQuery,
         shelfFilter,
         setShelfFilter,
-        buildingCount,
+        attentionCount,
         liveCount,
         shelfSummaryCount,
+        posterBySlug,
+        thumbByToken,
         inviteInboxes,
         hasPendingInboxes,
         selectedHealth,

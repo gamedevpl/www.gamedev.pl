@@ -10,14 +10,11 @@ type GameFrameSource = { title: string; html: string; src?: never } | { title: s
 
 type GameFrameProps = GameFrameSource & {
   frameRef?: MutableRefObject<HTMLIFrameElement | null>;
-  // Player only: hide the game's own chrome and relay its sound.
   embed?: boolean;
-  // False: never steal focus, and leave the tab order.
   autoFocus?: boolean;
-  // Agent executor, served to reviewers only; absent means no mode.
   agentBridge?: string | null;
-  // Picked for this game in the player menu; absent follows the site.
   language?: string | null;
+  onFrameLoad?: () => void;
 };
 
 export function GameFrame(props: GameFrameProps) {
@@ -44,6 +41,11 @@ export function GameFrame(props: GameFrameProps) {
   }, [iframeRef, autoFocus]);
 
   const { onLoad, frameKey } = useHostLoadTracking(iframeRef, shownSource ?? props.src, focusGame);
+  const { onFrameLoad } = props;
+  const handleIframeLoad = useCallback(() => {
+    onLoad();
+    onFrameLoad?.();
+  }, [onLoad, onFrameLoad]);
 
   useEffect(() => {
     const timer = setTimeout(focusGame, 100);
@@ -64,9 +66,7 @@ export function GameFrame(props: GameFrameProps) {
         sandbox="allow-scripts allow-pointer-lock"
         src={props.src}
         srcDoc={prepared.html}
-        // Focuses the game, and flags a document the game navigated to itself.
-        onLoad={onLoad}
-        // Backstop for the iOS long-press callout on the iframe chrome.
+        onLoad={handleIframeLoad}
         onContextMenu={(event) => event.preventDefault()}
         tabIndex={autoFocus ? 0 : -1}
         width="100%"

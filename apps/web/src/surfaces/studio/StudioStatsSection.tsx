@@ -5,9 +5,8 @@ import type { GameHealth } from '../../healthApi.js';
 import type { StudioGame, StudioScorecard } from '../../studioApi.js';
 import { AutonomySetting } from './AutonomySetting.js';
 import { formatSeconds } from '../../relativeTime.js';
+import { StudioDaysSwitch } from './StudioDaysSwitch.js';
 import { SuggestedImprovements } from './StudioSuggestions.js';
-
-const WINDOWS = [1, 7, 30];
 
 function percent(rate: number): string {
   return `${Math.round(rate * 100)}%`;
@@ -54,29 +53,26 @@ export function StatsSection({
 
   return (
     <div className="studio-stats">
-      <nav className="studio-stats-views" aria-label={t('studioPanel.stats.views')}>
-        {views.map((entry) => (
-          <button key={entry} type="button" aria-pressed={activeView === entry} onClick={() => setView(entry)}>
-            {t(`studioPanel.stats.view.${entry}`)}
-            {entry === 'feedback' && scorecard && (
-              <span className="studio-stats-badge">
-                {scorecard.feedbackCount + scorecard.votes.up + scorecard.votes.down}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
-      <div hidden={activeView !== 'traffic' && activeView !== 'performance'} className="health-windows">
-        {WINDOWS.map((window) => (
-          <button
-            key={window}
-            type="button"
-            className={window === days ? 'health-window is-active' : 'health-window'}
-            onClick={() => onDaysChange(window)}
-          >
-            {window}d
-          </button>
-        ))}
+      <div className="studio-stats-toolbar">
+        <nav className="studio-stats-views" aria-label={t('studioPanel.stats.views')}>
+          {views.map((entry) => (
+            <button key={entry} type="button" aria-pressed={activeView === entry} onClick={() => setView(entry)}>
+              {t(`studioPanel.stats.view.${entry}`)}
+              {entry === 'feedback' && scorecard && (
+                <span className="studio-stats-badge">
+                  {scorecard.feedbackCount + scorecard.votes.up + scorecard.votes.down}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <StudioDaysSwitch
+          value={days}
+          onChange={onDaysChange}
+          ariaLabel={t('studioManage.windowGroup')}
+          className="health-windows"
+          hidden={activeView !== 'traffic' && activeView !== 'performance'}
+        />
       </div>
 
       <section hidden={activeView !== 'traffic'} aria-label={t('studioPanel.stats.view.traffic')}>
@@ -133,7 +129,7 @@ export function StatsSection({
           </ul>
         )}
 
-        {health && health.errorSamples.length > 0 ? (
+        {health?.errorSamples && health.errorSamples.length > 0 ? (
           <div className="studio-error-samples">
             <h3 className="health-section-title">{t('studioPanel.stats.errorSamples')}</h3>
             <ul>
@@ -187,7 +183,9 @@ export function PlayerReactions({ scorecard }: { scorecard: StudioScorecard | nu
   return (
     <div className="studio-reactions">
       <h3 className="health-section-title">{t('studioPanel.stats.reactions')}</h3>
-      <p className="studio-stats-range">{t('studioPanel.stats.reactionsWindow', { days: scorecard.windowDays })}</p>
+      <p className="studio-stats-range">
+        {t('studioPanel.stats.reactionsWindow', { days: scorecard.windowDays ?? 28 })}
+      </p>
 
       {nothingYet ? (
         <p className="studio-empty">{t('studioPanel.stats.reactionsEmpty')}</p>

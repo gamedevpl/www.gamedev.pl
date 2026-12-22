@@ -1,0 +1,213 @@
+/* Build progress, active step, latest shot, self-agent and code takeover banners */
+
+.studio-build-banner {
+  flex: none;
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.studio-progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio-progress-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--studio-fs-xs, 12px);
+  color: #cbd5e1;
+}
+
+.studio-progress-step {
+  margin: 0;
+  font-size: var(--studio-fs-xs, 12px);
+  color: #e2e8f0;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.studio-progress-kicker {
+  display: inline-block;
+  margin-right: 0.35rem;
+  font-weight: 700;
+  color: var(--studio-accent, #00e4ac);
+}
+
+.studio-progress-shot {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 90ms ease;
+}
+
+.studio-progress-shot:hover {
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: rgba(0, 228, 172, 0.08);
+  color: #f8fafc;
+}
+
+.studio-progress-shot:active {
+  transform: scale(0.99);
+}
+
+.studio-progress-shot img {
+  width: 56px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex: none;
+  background: #000;
+}
+
+.studio-progress-shot-caption {
+  font-size: var(--studio-fs-xs, 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.studio-fill {
+  height: 100%;
+  background: var(--studio-accent, #00e4ac);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.studio-fill.is-gate {
+  background: #38bdf8;
+}
+
+.studio-track.is-indeterminate .studio-fill {
+  width: 38%;
+  animation: studio-pulse 1.5s infinite ease-in-out;
+}
+
+@keyframes studio-pulse {
+  0% {
+    transform: translateX(-80%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.studio-banner-note {
+  margin: 0;
+  font-size: var(--studio-fs-sm, 13px);
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+}
+
+.studio-banner-note.is-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+}
+
+.studio-banner-note.is-error {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fecdd3;
+}
+
+.studio-banner-actions,
+.studio-abandon-bar,
+.studio-abandon-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--studio-fs-sm, 13px);
+}
+
+/* Code agent takeover & self-agent banners */
+.code-surface-self-warning {
+  padding: 0.45rem 0.75rem;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 600;
+}
+
+.code-surface-agent-held {
+  padding: 0.55rem 0.75rem;
+  background: rgba(244, 63, 94, 0.14);
+  color: #fecdd3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: var(--studio-fs-sm, 13px);
+}
+
+.code-surface-agent-held p {
+  margin: 0;
+}
+
+.code-surface-agent-diff {
+  background: rgba(15, 23, 42, 0.96);
+  padding: 0.55rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.code-surface-agent-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: var(--studio-fs-sm, 13px);
+}
+
+.code-surface-agent-diff-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.code-surface-agent-diff-pre {
+  margin: 0;
+  max-height: 150px;
+  overflow: auto;
+  font-size: var(--studio-fs-xs, 12px);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.45rem;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-progress-shot,
+  .studio-fill {
+    transition: none;
+  }
+
+  .studio-track.is-indeterminate .studio-fill {
+    animation: none;
+  }
+}

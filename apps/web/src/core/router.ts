@@ -1,5 +1,14 @@
 import type { LegalDocId } from '../legal/types.js';
+import { STUDIO_MANAGE_TABS, type StudioManageTab } from '@gamedevpl/contract';
 import { decodeSegment } from '../pathSegment.js';
+
+export type { StudioManageTab };
+
+const STUDIO_MANAGE_TAB_SET = new Set<string>(STUDIO_MANAGE_TABS);
+
+export function parseStudioManageTab(value: string): StudioManageTab | null {
+  return STUDIO_MANAGE_TAB_SET.has(value) ? (value as StudioManageTab) : null;
+}
 
 /** Studio work surface in the URL: thread, details, edit, code. */
 export type StudioTab = 'thread' | 'details' | 'edit' | 'code';
@@ -79,7 +88,7 @@ export type AppRoute =
   // deep-links into a work surface (`/studio/tv-tycoon/build`). Optional `posture`
   // carries the old `/playtest` URL's meaning forward: the stage's full-viewport play
   // posture, engaged on open rather than a separate tab.
-  | { view: 'studio'; game?: string; tab?: StudioTab; posture?: 'play' }
+  | { view: 'studio'; game?: string; tab?: StudioTab; manageTab?: StudioManageTab; posture?: 'play' }
   | { view: 'studioWelcome'; game: string }
   | { view: 'studioConnect'; game: string }
   | { view: 'studioTransferPropose'; game: string; proposalId: string }
@@ -291,10 +300,8 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
     return { view: 'proposals' };
   }
 
-  // `/studio/:game` or `/studio/:game/:tab`. A third segment that is not a known
-  // tab is a 404 rather than a silent fallback to the game-only view: it keeps the
-  // client in step with the API's shell allowlist, which serves those paths a real 404.
-  const studioMatch = normalizedPath.match(/^\/studio\/([^/]+)(?:\/([^/]+))?$/);
+  // `/studio/:game`, `/studio/:game/:tab`, or `/studio/:game/details/:manageTab`.
+  const studioMatch = normalizedPath.match(/^\/studio\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/);
   const proposeMatch = normalizedPath.match(/^\/studio\/([^/]+)\/transfer\/propose\/([^/]+)$/);
   if (proposeMatch?.[1] && proposeMatch[2]) {
     const game = decodeSegment(proposeMatch[1]);
@@ -305,23 +312,28 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
   if (studioMatch?.[1]) {
     const game = decodeSegment(studioMatch[1]);
     const tabSegment = studioMatch[2] ? decodeSegment(studioMatch[2]) : undefined;
-    if (game === null || tabSegment === null) {
+    const subSegment = studioMatch[3] ? decodeSegment(studioMatch[3]) : undefined;
+    if (game === null || tabSegment === null || subSegment === null) {
       return { view: 'notFound' };
     }
     if (!tabSegment) {
       return { view: 'studio', game };
     }
-    if (tabSegment === 'welcome') {
+    if (!subSegment && tabSegment === 'welcome') {
       return { view: 'studioWelcome', game };
     }
-    if (tabSegment === 'connect') {
+    if (!subSegment && tabSegment === 'connect') {
       return { view: 'studioConnect', game };
     }
-    // Resolved, not passed through: the route carries the surface, and an old name for
-    // it stops existing the moment it is parsed.
     const tab = parseStudioTab(tabSegment);
     if (!tab) {
       return { view: 'notFound' };
+    }
+    if (subSegment) {
+      if (tab !== 'details') return { view: 'notFound' };
+      const manageTab = parseStudioManageTab(subSegment);
+      if (!manageTab) return { view: 'notFound' };
+      return manageTab === 'overview' ? { view: 'studio', game, tab } : { view: 'studio', game, tab, manageTab };
     }
     return isPlaytestAliasSegment(tabSegment)
       ? { view: 'studio', game, tab, posture: 'play' }
@@ -431,7 +443,7 @@ export function canonicalPath(pathname: string): string | null {
       // own URL-sync effect settles onto the tab-only address once the posture has
       // been consumed.
       case 'studio':
-        return route.posture ? null : route.game ? studioPath(route.game, route.tab) : null;
+        return route.posture ? null : route.game ? studioPath(route.game, route.tab, route.manageTab) : null;
       case 'studioWelcome':
         return studioWelcomePath(route.game);
       case 'studioConnect':
@@ -466,10 +478,14 @@ export function canonicalPlayPath(pathname: string): string | null {
  * deep-links into one game on the shelf; optional tab deep-links into a work surface
  * on that game.
  */
-export function studioPath(game?: string, tab?: StudioTab): string {
+export function studioPath(game?: string, tab?: StudioTab, manageTab?: StudioManageTab): string {
   if (!game) return '/studio';
   const base = `/studio/${encodeURIComponent(game)}`;
-  return tab ? `${base}/${tab}` : base;
+  if (!tab) return base;
+  if (tab === 'details' && manageTab && manageTab !== 'overview') {
+    return `${base}/details/${manageTab}`;
+  }
+  return `${base}/${tab}`;
 }
 
 /** Platform create handoff. */

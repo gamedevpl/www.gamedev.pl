@@ -216,6 +216,10 @@ export async function registerCreatorStudioRoutes(
       const access = tip.slug ? accessBySlug.get(tip.slug) : undefined;
       const viewerRole = access ? viewerRoleOnGame(access, uid) : 'owner';
       const ownerUid = access?.owner.kind === 'creator' ? access.owner.uid : null;
+      const activityCandidates = [tip.lastAgentSignalAt, tip.stateSince, tip.createdAt].filter(
+        (v): v is string => typeof v === 'string' && v.length > 0,
+      );
+      const lastActivityAt = activityCandidates.sort().at(-1);
       return {
         token: options.mintStatusToken!(tip.jobId),
         title: tip.title,
@@ -225,6 +229,7 @@ export async function registerCreatorStudioRoutes(
         // shares an event with `building`, so the studio would otherwise keep saying
         // "building" for a game waiting on review, or for one that just went live).
         lastKnownStatus: tip.lastStatus ?? tip.lastNotifiedStatus ?? null,
+        ...(lastActivityAt ? { lastActivityAt } : {}),
         ...(tip.slug ? { slug: tip.slug } : {}),
         ...(tip.publishedAt ? { publishedAt: tip.publishedAt } : {}),
         ...(catalogPublishedAt ? { livePublishedAt: catalogPublishedAt } : {}),

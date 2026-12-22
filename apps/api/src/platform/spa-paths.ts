@@ -40,9 +40,9 @@ const GAME_PAGE_PATTERN =
  * path the server calls unknown — that is a 404 served to a crawler for a page a person
  * can see.
  */
-// Also: welcome/connect chapters; edit/editor EditorKit surface; code (the Code surface, CE-06).
+// Also: welcome/connect chapters; edit/editor EditorKit surface; code (the Code surface, CE-06); details/:pane.
 export const STUDIO_PATTERN =
-  /^\/studio(?:\/[^/]+(?:\/(?:thread|details|playtest|overview|build|stats|improve|edit|editor|code|welcome|connect)|\/transfer\/propose\/[^/]+)?)?$/;
+  /^\/studio(?:\/[^/]+(?:\/(?:thread|details(?:\/(?:overview|stats|versions|landing|cli|team|settings))?|playtest|overview|build|stats|improve|edit|editor|code|welcome|connect)|\/transfer\/propose\/[^/]+)?)?$/;
 /** Last path segment looks like a file (`sw.js`, `icon.png`, `foo.woff2`). */
 const STATIC_ASSET_PATTERN = /\/[^/]+\.[a-zA-Z0-9]+$/;
 

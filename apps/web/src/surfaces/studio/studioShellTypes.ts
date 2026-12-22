@@ -15,7 +15,7 @@ export type StudioShellProps = {
   studioStatus: SubmissionStatus | null;
   userHandle?: string | null;
   tab: StudioTab;
-  openTab: (next: StudioTab) => void;
+  openTab: (next: StudioTab, managePane?: StudioManageTab) => void;
   onSelectGame: (token: string) => void;
   onNavigate: (path: string) => void;
   onPlay: (slug: string) => void;
@@ -25,7 +25,7 @@ export type StudioShellProps = {
   stageOrientation?: CatalogOrientation;
   stageNode: ReactNode;
   threadNode: ReactNode;
-  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void) => ReactNode;
+  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => ReactNode;
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;
@@ -61,4 +61,7 @@ export type StudioShellProps = {
   onTheaterOpenChange?: (open: boolean) => void;
   drawerOpen?: boolean;
   onDrawerOpenChange?: (open: boolean) => void;
+  stageMaximized?: boolean;
+  onStageMaximizedChange?: (open: boolean) => void;
+  isPlayPosture?: boolean;
 };

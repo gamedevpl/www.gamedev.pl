@@ -140,8 +140,25 @@
   /* 44px tap floor, same as every other control added since the M0 responsive audit. */
   min-height: 44px;
   padding: 0 0.9rem;
-  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.studio-suggestion-approve {
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
+  color: var(--studio-accent, #00e4ac);
+}
+
+.studio-suggestion-actions button:hover,
+.studio-suggestion-reasons button:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .studio-suggestion-outcome {
@@ -189,43 +206,62 @@
 .studio-stats [hidden] {
   display: none;
 }
-.studio-stats-views {
+.studio-stats-toolbar {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--panel);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   padding-block: 6px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--studio-surface-2, var(--panel));
+}
+.studio-stats-views {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
 }
 .studio-stats-views button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 6px 8px;
+  min-height: 36px;
+  padding: 6px 14px;
   font: inherit;
-  font-size: 0.8rem;
-  border: 1px solid var(--panel-border);
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 90ms ease;
+}
+.studio-stats-views button:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.06);
+}
+.studio-stats-views button:active {
+  transform: scale(0.97);
 }
 .studio-stats-views button[aria-pressed='true'] {
-  color: var(--turquoise);
-  border-color: var(--turquoise);
-  background: rgba(0, 228, 172, 0.08);
+  color: var(--studio-accent, #00e4ac);
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
 }
 .studio-stats-badge {
-  font-size: 0.7rem;
+  font-size: var(--studio-fs-xs, 12px);
   min-width: 1.2rem;
-  padding: 2px 4px;
+  padding: 2px 6px;
   border-radius: 10px;
-  background: var(--panel-card);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
 }
 .studio-stats .studio-empty {

@@ -21,25 +21,16 @@ import './status-feedback.css';
 import './studio-stage.css';
 import type { StageCheck } from '../../stageCheckVerdict.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
+import { StudioStageLoadingCover, StudioStageVersionReadyPill } from './StudioStageOverlays.js';
+import { useStageLifecycleOverlays } from './useStageLifecycleOverlays.js';
 import { noteStudioInteraction } from './studioStatusStore.js';
 import { watchSwap } from './swapWatch.js';
 
-/**
- * The stage: always mounted, always full-bleed, running the game whether or not the
- * creator asked to see it. This is the "game-first" inversion's core claim — every
- * other Studio surface (chat rail, Details, Edit, the shelf) is a layer *over* a stage
- * that keeps running, never a replacement for it. See
- * docs/studio-game-first-implementation-plan.md Workstream A + the ground-state rule.
- */
+// Always-mounted stage running the game beneath Build and Edit surfaces.
 
 export type StagePosture = 'watch' | 'play';
 
-/**
- * What the stage is showing, for the strip/ribbon to read. `crashed` and `drew-nothing`
- * are detected here (the bridge's own uncaught-error report —
- * see gamePlayer.ts job 7 — needs no new bridge message) and surfaced so the ribbon can
- * name the worst exception without re-deriving it.
- */
+// What the stage is showing; crashed/drew-nothing are surfaced by the ribbon.
 export type StageStatus =
   { kind: 'empty' } | { kind: 'ready' } | { kind: 'crashed'; message: string } | { kind: 'drew-nothing' };
 
@@ -66,6 +57,14 @@ export type StudioStageProps = {
   covered: boolean;
   // Keeps editor bridge active beside watch-posture stage in Edit/Code.
   editing?: boolean;
+  // True when hidden in Manage mode: keeps iframe mounted but paused.
+  stageHidden?: boolean;
+  // Optional cover thumbnail shown while loading or switching games.
+  coverUrl?: string | null;
+  // True when an assembling build card already owns the empty stage.
+  assembling?: boolean;
+  isStageMaximized?: boolean;
+  onToggleStageMaximized?: () => void;
   onStatusChange?: (status: StageStatus) => void;
   onFixIt?: (message: string) => void;
   /** A staged swap is being held for the ribbon's "newer stage waiting" exception. */
@@ -99,6 +98,11 @@ export function StudioStage({
   onPostureChange,
   covered,
   editing = false,
+  stageHidden = false,
+  coverUrl,
+  assembling = false,
+  isStageMaximized = false,
+  onToggleStageMaximized,
   onStatusChange,
   onFixIt,
   onNewerStageWaiting,
@@ -154,12 +158,20 @@ export function StudioStage({
   );
 
   const [idle, setIdle] = useState(false);
+  const { frameLoaded, onFrameLoad, versionReady, announceNewVersion } = useStageLifecycleOverlays({
+    frameRef,
+    shownHtml,
+    stageHidden,
+    idle,
+  });
   const idleTimerRef = useRef<number | null>(null);
   const shimmerTimeoutRef = useRef<number | null>(null);
   const swapWatchRef = useRef<{ stop: () => void } | null>(null);
   // A swap watch can outlive a posture change; crash handling reads it fresh.
   const postureRef = useRef(posture);
   postureRef.current = posture;
+  const stageHiddenRef = useRef(stageHidden);
+  stageHiddenRef.current = stageHidden;
 
   useEffect(() => {
     return () => {
@@ -229,11 +241,13 @@ export function StudioStage({
   function applySwap(next: string | null, origin: StageOrigin) {
     swapGenerationRef.current += 1;
     swapWatchRef.current?.stop();
-    const showShimmer = !reducedMotion && next != null && shownHtml != null;
+    const hadHtml = shownHtml !== null;
+    const showShimmer = !reducedMotion && next != null && hadHtml;
     setShimmer(showShimmer);
     setShownHtml(next);
     setShownOrigin(origin);
     setStatusAndReport(next ? { kind: 'ready' } : { kind: 'empty' });
+    if (next && hadHtml) announceNewVersion();
     if (next) watchSwappedDocument(next, origin);
     if (showShimmer) {
       if (shimmerTimeoutRef.current !== null) {
@@ -262,11 +276,7 @@ export function StudioStage({
     }
   }
 
-  /**
-   * Watch the swapped document for a crash or a blank canvas. `candidate` becomes
-   * `lastGoodRef` only after the watch window passes with no crash *and* a painted
-   * frame — otherwise recovery could "restore" the same broken document.
-   */
+  // Mark candidate as lastGood only after watch passes without crash and with paint.
   function watchSwappedDocument(candidate: string, origin: StageOrigin) {
     const stop = watchSwap(() => frameRef.current, {
       crash: reportCrash,
@@ -277,28 +287,24 @@ export function StudioStage({
         lastGoodOriginRef.current = origin;
         lastGoodAtRef.current = origin.at ?? Date.now();
       },
+      hidden: () => stageHiddenRef.current,
     });
     swapWatchRef.current = { stop };
   }
 
-  // Timers/listener installed above must not outlive the component — a candidate that
-  // never gets to finish its watch window (e.g. the creator navigates away) must not
-  // call setState after unmount.
+  // Stop watch timers on unmount so stale candidates never call setState.
   useEffect(() => () => swapWatchRef.current?.stop(), []);
 
   function reportCrash(message: string) {
     if (postureRef.current === 'play') {
-      // The creator's run just vanished under them — restore instantly and say so via
-      // status; a card in the middle of a play session has nowhere honest to sit.
+      // Restore last good document immediately while playing.
       const good = lastGoodRef.current;
       setShownHtml(good);
       setShownOrigin(lastGoodOriginRef.current);
       setStatusAndReport(good ? { kind: 'crashed', message } : { kind: 'empty' });
       return;
     }
-    // Watch posture: the crash stays on screen. Seeing a build compile and then die is
-    // the entire reason this layout exists, and it is the only sensor the platform has
-    // for it — auto-reverting would hide the signal from the creator and the agent both.
+    // Watch posture: keep the crash visible for creator and agent.
     setStatusAndReport({ kind: 'crashed', message });
   }
 
@@ -345,18 +351,13 @@ export function StudioStage({
     resetIdle();
   }
 
-  // Entering play must undo both of watch posture's standing effects: the idle
-  // throttle's `pause` (posture-change alone only clears the *overlay*, per
-  // `resetIdle` above — the frame stays paused until told otherwise) and the mute
-  // below. Idempotent on the bridge either way, so this is safe to send unconditionally.
+  // Resume from idle throttle and unmute when entering play posture.
   useEffect(() => {
     if (posture !== 'play') return;
     postGameHostMessage(frameRef.current, { type: 'resume' });
   }, [posture]);
 
-  // Watch posture: muted, frozen when hidden — the three constraints StudioLivePreview
-  // used to own, now permanent properties of the stage itself. Play posture: audible —
-  // a game only ever watched, never played, must not stay silent forever.
+  // Watch posture stays muted; play posture is audible.
   useEffect(() => {
     if (!shownHtml) return;
     const muted = posture === 'watch';
@@ -368,11 +369,12 @@ export function StudioStage({
   useEffect(() => {
     if (posture !== 'watch') return;
     const onVisibility = () => {
+      if (stageHidden) return;
       postGameHostMessage(frameRef.current, { type: document.visibilityState === 'hidden' ? 'pause' : 'resume' });
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [posture]);
+  }, [posture, stageHidden]);
 
   // Play posture: absorbed from StudioPlaytestPanel's theater internals.
   const active = posture === 'play' && Boolean(shownHtml);
@@ -380,9 +382,9 @@ export function StudioStage({
   useGameTelemetry(
     slug ?? '',
     frameRef,
-    telemetryEnabled && Boolean(slug) && shownOrigin.kind === 'delivered' && active,
+    telemetryEnabled && Boolean(slug) && shownOrigin.kind === 'delivered' && active && !stageHidden,
     undefined,
-    active && !covered && !paused && !idle,
+    active && !covered && !stageHidden && !paused && !idle,
     undefined,
     shownOrigin.artifactVersion,
   );
@@ -399,7 +401,7 @@ export function StudioStage({
     if (!held) lastInputAtRef.current = Date.now();
   }, []);
   useGamePlayer(frameRef, active, requestWatch, undefined, onGameActivity, undefined, onPointerHeldChange);
-  const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered });
+  const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered && !stageHidden });
   const { modalOpen: studioAuthOpen, closeModal: closeStudioAuth } = studioAuth;
   const editorBridgeActive = Boolean(shownHtml) && Boolean(editable) && (posture === 'play' || covered || editing);
   const editorBridge = useEditorDraftBridge(frameRef, editorBridgeActive, slug, Boolean(editable), shownHtml);
@@ -455,6 +457,8 @@ export function StudioStage({
     .filter(Boolean)
     .join(' ');
 
+  const showLoadingCover = !assembling && (!shownHtml || !frameLoaded);
+
   return (
     <div className={stageClasses}>
       {shownHtml ? (
@@ -466,11 +470,14 @@ export function StudioStage({
             agentBridge={journalBridge}
             embed
             autoFocus={posture === 'play'}
+            onFrameLoad={onFrameLoad}
           />
         </div>
       ) : (
         <div className="studio-stage-void" aria-hidden="true" />
       )}
+      <StudioStageLoadingCover title={title} coverUrl={coverUrl} visible={showLoadingCover} />
+      <StudioStageVersionReadyPill visible={versionReady} label={t('studioShell.newVersionReady')} />
 
       {idle ? (
         <button type="button" className="studio-stage-idle-poster" onClick={resumeFromIdle}>
@@ -559,6 +566,9 @@ export function StudioStage({
         onPause={pause}
         onResume={resume}
         onRequestWatch={requestWatch}
+        onPlayAndNote={() => onPostureChange('play')}
+        isMaximized={isStageMaximized}
+        onToggleMaximized={onToggleStageMaximized}
       />
       <AuthModal
         isOpen={studioAuth.modalOpen}

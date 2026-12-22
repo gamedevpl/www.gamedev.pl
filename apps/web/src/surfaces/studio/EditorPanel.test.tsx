@@ -264,9 +264,9 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     vi.useFakeTimers();
     const notSealed = Object.assign(new Error('not_sealed'), { status: 409, code: 'not_sealed' });
     publishEditorContent.mockRejectedValueOnce(notSealed);
-    // Abandoned rounds are dropped from `/api/submissions/mine`.
+    const edited = { content: { params: { width: 150 } }, revision: 1, updatedAt: '2026-08-07T00:00:01.000Z' };
+    fetchGameEditor.mockResolvedValueOnce(editorState({ draft: edited }));
     listMySubmissions.mockResolvedValue([]);
-
     const handleRef: { current: StudioEditHandle | null } = { current: null };
     await renderEditor(undefined, handleRef);
     await act(async () => {

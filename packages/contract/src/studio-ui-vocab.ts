@@ -10,6 +10,7 @@ export const STUDIO_DETAILS_PANES = [
   'keys',
   'members',
   'transfer',
+  'settings',
 ] as const;
 export type StudioDetailsPane = (typeof STUDIO_DETAILS_PANES)[number];
 
@@ -25,6 +26,10 @@ export type SettingsModalKind = (typeof SETTINGS_MODAL_KINDS)[number];
 export const SETTINGS_SECTIONS = ['profile', 'notifications', 'keys', 'account'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-// Top-level modes in Creator Studio v3; never carries a slug.
+// Top-level modes in Creator Studio; never carries a slug.
 export const STUDIO_MODES = ['build', 'edit', 'manage'] as const;
 export type StudioMode = (typeof STUDIO_MODES)[number];
+
+// Manage mode tabs persisted in URL; never carries a slug.
+export const STUDIO_MANAGE_TABS = ['overview', 'stats', 'versions', 'landing', 'cli', 'team', 'settings'] as const;
+export type StudioManageTab = (typeof STUDIO_MANAGE_TABS)[number];

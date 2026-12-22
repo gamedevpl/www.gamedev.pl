@@ -18,6 +18,9 @@ export type StudioStageStatusbarProps = {
   onPause: () => void;
   onResume: () => void;
   onRequestWatch: () => void;
+  onPlayAndNote?: () => void;
+  isMaximized?: boolean;
+  onToggleMaximized?: () => void;
 };
 
 export function StudioStageStatusbar({
@@ -33,6 +36,9 @@ export function StudioStageStatusbar({
   onPause,
   onResume,
   onRequestWatch,
+  onPlayAndNote,
+  isMaximized,
+  onToggleMaximized,
 }: StudioStageStatusbarProps) {
   const { t } = useTranslation();
 
@@ -68,6 +74,30 @@ export function StudioStageStatusbar({
                 <span className="btn-label">{t('studioPanel.stage.stopPlaying')}</span>
               </button>
             </div>
+          ) : posture === 'watch' && shownHtml && onPlayAndNote ? (
+            <button
+              type="button"
+              className="studio-stage-statusbar-btn primary-btn"
+              data-testid="studio-stage-play-note-btn"
+              title={t('studioShell.playAndNoteHint')}
+              onClick={onPlayAndNote}
+            >
+              <PixelIcon name="play" size={11} />{' '}
+              <span className="btn-label">{t('studioPanel.overview.playtest')}</span>
+            </button>
+          ) : null}
+          {onToggleMaximized ? (
+            <button
+              type="button"
+              className="studio-stage-statusbar-btn secondary-btn"
+              data-testid="studio-stage-maximize-btn"
+              aria-pressed={Boolean(isMaximized)}
+              aria-label={isMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage')}
+              title={isMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage')}
+              onClick={onToggleMaximized}
+            >
+              <PixelIcon name={isMaximized ? 'collapse' : 'expand'} size={11} />
+            </button>
           ) : null}
         </div>
       </div>

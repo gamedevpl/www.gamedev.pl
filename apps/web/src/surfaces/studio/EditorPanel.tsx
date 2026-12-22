@@ -62,14 +62,7 @@ import {
 /** Studio Edit surface (EditorKit L3): renders declared widgets, autosaves drafts,
  * pushes live previews, and exposes gated publish for owners. */
 
-/**
- * What the composer is doing, and what it last said.
- *
- * `undo` holds the document from *before* the patch — the panel's whole undo
- * story, per the plan's "apply immediately, one tap back" rule. It is one step
- * and in memory only: the draft tier is a single mutable document, so promising
- * more than one step back would be a lie.
- */
+// Composer state; `undo` holds the pre-patch document for single-step revert.
 type AssistState =
   | { kind: 'idle' }
   | { kind: 'asking' }
@@ -95,6 +88,8 @@ export function EditorPanel(props: {
   onBack: () => void;
   editHandleRef?: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
+  onDisabledReasonChange?: (reason: string | null) => void;
+  onHasBoardChange?: (hasBoard: boolean) => void;
   onPublishStateChange?: (update: StudioPublishStateUpdate) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -317,14 +312,7 @@ export function EditorPanel(props: {
     scheduleSave();
   }
 
-  /**
-   * Send the sentence, apply what comes back, keep one step of undo.
-   *
-   * The patch is applied exactly the way a slider drag is — into draft state,
-   * then through the ordinary autosave — because the server only ever *proposed*
-   * a document. There is no confirm step by design: confirming every tweak kills
-   * the "say it, see it" feel, and the sliders plus this undo are the safety net.
-   */
+  // Send the sentence, apply the proposal immediately, keep one step of undo.
   async function askAssist() {
     const text = utterance.trim();
     if (text.length < 2 || assist.kind === 'asking') return;
@@ -539,13 +527,20 @@ export function EditorPanel(props: {
     !checksBlock &&
     allProblems.length === 0;
   useEditorStudioHandle(props.editHandleRef, {
+    editor,
+    content,
+    labelFor: name,
+    controllerLive,
     ensureSaved,
     saveNow,
     reload: reloadNewest,
     publishNow,
     canPublish: canPublishNow,
     disabledReason: saveState === 'conflict' ? t('studioPanel.editor.conflict') : (allProblems[0] ?? null),
+    noChangesReason: t('studioShell.submitNoChanges'),
     onCanPublishChange: props.onCanPublishChange,
+    onDisabledReasonChange: props.onDisabledReasonChange,
+    onHasBoardChange: props.onHasBoardChange,
   });
 
   // Poll the round's status, retry publish once sealed (see StudioWelcomeView.isReady).

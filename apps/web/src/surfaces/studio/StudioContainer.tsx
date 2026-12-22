@@ -14,6 +14,7 @@ import type { ComposerDraft } from './FeedbackPanel.js';
 import { StudioHeadShareButton } from './StudioHeadShareButton.js';
 import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
+import { useStudioPanelCollapse } from './useStudioRail.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
@@ -53,7 +54,9 @@ export type StudioContainerProps = {
   drawerOpen: boolean;
   setDrawerOpen: Dispatch<SetStateAction<boolean>>;
   tab: StudioTab;
-  openTab: (next: StudioTab) => void;
+  manageTab?: StudioManageTab;
+  onManageTabChange?: (next: StudioManageTab) => void;
+  openTab: (next: StudioTab, managePane?: StudioManageTab) => void;
   selectGame: (token: string) => void;
   onNavigate: (path: string) => void;
   onPlay: (slug: string) => void;
@@ -89,9 +92,11 @@ export type StudioContainerProps = {
   setShelfQuery: (q: string) => void;
   shelfFilter: StudioShelfFilter;
   setShelfFilter: (f: StudioShelfFilter) => void;
-  buildingCount: number;
+  attentionCount: number;
   liveCount: number;
   shelfSummaryCount: number;
+  posterBySlug?: ReadonlyMap<string, string>;
+  thumbByToken?: ReadonlyMap<string, string>;
   inviteInboxes: ReactNode;
   hasPendingInboxes: boolean;
   selectedHealth: GameHealth | null;
@@ -131,6 +136,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     drawerOpen,
     setDrawerOpen,
     tab,
+    manageTab,
+    onManageTabChange,
     openTab,
     selectGame,
     onNavigate,
@@ -167,9 +174,11 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     setShelfQuery,
     shelfFilter,
     setShelfFilter,
-    buildingCount,
+    attentionCount,
     liveCount,
     shelfSummaryCount,
+    posterBySlug,
+    thumbByToken,
     inviteInboxes,
     hasPendingInboxes,
     selectedHealth,
@@ -186,13 +195,18 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     handleCodeActionsMenuCancelled,
   } = p;
   const { t, i18n } = useTranslation();
-  const [manageTab, setManageTab] = useState<StudioManageTab>('overview');
+  const [localManageTab, setLocalManageTab] = useState<StudioManageTab>('overview');
   const [theaterOpen, setTheaterOpen] = useState(false);
+  const [stageMaximized, setStageMaximized] = useStudioPanelCollapse();
+  const resolvedManageTab = manageTab ?? localManageTab;
+  const handleManageTab = onManageTabChange ?? setLocalManageTab;
 
   useEffect(() => {
     setTheaterOpen(false);
-    setManageTab('overview');
-  }, [activeGame?.token]);
+    // Phones have no strip to bring the panel back.
+    if (shelfIsDrawer) setStageMaximized(false);
+    setLocalManageTab('overview');
+  }, [activeGame?.token, shelfIsDrawer, setStageMaximized]);
 
   useEffect(() => {
     if (!theaterOpen) return;
@@ -206,10 +220,11 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
       ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
       : t('studioPanel.shelf.count', { count: shelfSummaryCount });
 
-  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void) => (
+  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => (
     <>
       <div className="studio-shelf-bar">
         <span className="studio-shelf-count">{shelfCountLabel}</span>
+        {railAction}
       </div>
       <button type="button" className="studio-shelf-new" data-testid="studio-new-game" onClick={onNewGame}>
         <PixelIcon name="sparkle" size={12} />{' '}
@@ -221,12 +236,16 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         query={shelfQuery}
         filter={shelfFilter}
         showTools={shelfGames.length > 1}
-        buildingCount={buildingCount}
+        attentionCount={attentionCount}
         liveCount={liveCount}
         totalCount={shelfSummaryCount}
         partial={shelfGames.length < shelfSummaryCount}
         onQueryChange={setShelfQuery}
         onFilterChange={setShelfFilter}
+        onSelectFirst={() => {
+          const first = visibleGames[0];
+          if (first) onSelect(first.token);
+        }}
       />
       <StudioShelfList
         games={visibleGames}
@@ -234,6 +253,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         selected={selected}
         locale={i18n.language}
         emptyLabel={shelfListEmptyLabel}
+        posterBySlug={posterBySlug}
+        thumbByToken={thumbByToken}
         onSelect={onSelect}
       />
       {shelfPages.hasMore ? (
@@ -313,6 +334,9 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     studioStatus.status !== 'abandoned' &&
     studioStatus.status !== 'needs_changes';
 
+  const activeCoverUrl =
+    (activeGame.slug ? posterBySlug?.get(activeGame.slug) : undefined) ?? thumbByToken?.get(activeGame.token) ?? null;
+
   const stageNode = (
     <>
       <StudioStage
@@ -328,6 +352,11 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onPostureChange={setPosture}
         covered={theaterOpen || drawerOpen}
         editing={tab === 'edit' || tab === 'code'}
+        stageHidden={tab === 'details'}
+        coverUrl={activeCoverUrl}
+        assembling={Boolean(showAssemblingCard)}
+        isStageMaximized={stageMaximized}
+        onToggleStageMaximized={() => setStageMaximized(!stageMaximized)}
         telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
         onFixIt={(message) => {
@@ -350,8 +379,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           token={threadToken ?? activeGame.token}
           placement="near-play"
           onOpenMedia={() => {
-            setManageTab('versions');
-            openTab('details');
+            handleManageTab('versions');
+            openTab('details', 'versions');
           }}
         />
       ) : null}
@@ -369,8 +398,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
       onImproved={(newToken) => setHandoffToken(newToken)}
       onPlaytest={() => setPosture('play')}
       onOpenConnect={() => {
-        setManageTab('cli');
-        openTab('details');
+        handleManageTab('cli');
+        openTab('details', 'cli');
       }}
       onRetry={
         onRetryConcept
@@ -452,12 +481,15 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         mediaToken={threadToken ?? activeGame.token}
         abandonNotice={abandonNotice}
         onDismissAbandonNotice={() => setAbandonNotice(null)}
-        manageTab={manageTab}
-        onManageTabChange={setManageTab}
+        manageTab={resolvedManageTab}
+        onManageTabChange={handleManageTab}
         theaterOpen={theaterOpen}
         onTheaterOpenChange={setTheaterOpen}
         drawerOpen={drawerOpen}
         onDrawerOpenChange={setDrawerOpen}
+        stageMaximized={stageMaximized}
+        onStageMaximizedChange={setStageMaximized}
+        isPlayPosture={posture === 'play'}
       />
     </StudioJournalCreatorProvider>
   );

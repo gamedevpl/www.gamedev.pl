@@ -49,7 +49,7 @@ const editorState: GameEditorState = {
   version: 'v1',
   definition,
   content: { params: { width: 140 } },
-  draft: null,
+  draft: { content: { params: { width: 145 } }, revision: 1, updatedAt: '2026-08-07T00:00:01.000Z' },
 };
 
 let container: HTMLDivElement;
@@ -128,6 +128,12 @@ describe("EK2-29 — a controller's own checks gate Publish", () => {
     expect(canPublishNow()).toBe(false);
     // Named in the blocking list, so the creator knows what refuses.
     expect(container.textContent).toContain(i18n.t('studioPanel.editor.checksFromGame'));
+  });
+
+  it('disables Publish when there are zero changes from the delivered defaults', async () => {
+    fetchGameEditor.mockResolvedValueOnce({ ...editorState, draft: null });
+    await renderWithController(controllerState({ checks: { ok: true, problems: [] } }));
+    expect(canPublishNow()).toBe(false);
   });
 
   it('leaves Publish enabled once the game reports its checks green', async () => {

@@ -184,9 +184,15 @@ describe('the entities widget', () => {
     },
   };
 
+  const editedCardsDraft = {
+    content: { cards: [{ properties: { name: 'Strike+', cost: 1 } }, cardTwo] },
+    revision: 1,
+    updatedAt: '2026-08-07T00:00:01.000Z',
+  };
+
   it('renders properties without a board, and passes checks when values are unique', async () => {
     fetchGameEditor.mockResolvedValue(
-      editorState({ definition: entitiesDefinition, content: { cards: [cardOne, cardTwo] } }),
+      editorState({ definition: entitiesDefinition, content: { cards: [cardOne, cardTwo] }, draft: editedCardsDraft }),
     );
     await renderEditor();
 
@@ -201,7 +207,7 @@ describe('the entities widget', () => {
 
   it('clicking Publish carries the slug through to the API and shows the published banner', async () => {
     fetchGameEditor.mockResolvedValue(
-      editorState({ definition: entitiesDefinition, content: { cards: [cardOne, cardTwo] } }),
+      editorState({ definition: entitiesDefinition, content: { cards: [cardOne, cardTwo] }, draft: editedCardsDraft }),
     );
     await renderEditor();
 

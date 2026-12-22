@@ -162,7 +162,7 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
     apiMocks.fetchGameEditor.mockResolvedValue({
       definition: SPEED_DEF,
       content: { params: { speed: 5 } },
-      draft: null,
+      draft: { content: { params: { speed: 6 } }, revision: 1, updatedAt: 'now' },
     });
 
     await act(async () => {

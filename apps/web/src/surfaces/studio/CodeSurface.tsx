@@ -112,6 +112,7 @@ export type CodeSurfaceProps = {
   onActionsMenuCancelled?: () => void;
   editHandleRef?: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
+  onDisabledReasonChange?: (reason: string | null) => void;
 };
 
 export function CodeSurface({
@@ -124,6 +125,7 @@ export function CodeSurface({
   onActionsMenuCancelled,
   editHandleRef,
   onCanPublishChange,
+  onDisabledReasonChange,
 }: CodeSurfaceProps) {
   const { t, i18n } = useTranslation();
   const [sources, setSources] = useState<CodeSurfaceSources | null>(null);
@@ -167,8 +169,7 @@ export function CodeSurface({
   const fileOpenedRecordedRef = useRef(new Set<string>());
   const filePickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const railRef = useRef<HTMLElement | null>(null);
-  /** One autosave timer per dirty path, not one shared timer — editing a second file
-   * inside the debounce window must not cancel the first file's pending save. */
+  // One autosave timer per dirty path so edits don't cancel each other.
   const saveTimersRef = useRef<Map<string, number>>(new Map());
   // In-flight autosave PUTs by path, awaited before delete or flush.
   const savingPromisesRef = useRef<Map<string, TrackedAutosave>>(new Map());
@@ -218,9 +219,7 @@ export function CodeSurface({
         .then((result) => {
           setSources(result);
           setLoadError(null);
-          // Land on the game's entry module, not whatever sorts first alphabetically —
-          // the server's sorted listing puts GAME.json ahead of game.ts, and a creator
-          // opening "Code" came for the code, not the manifest.
+          // Land on the entry module ahead of GAME.json.
           setSelected(
             (current) =>
               current ?? (result.files.some((f) => f.path === 'game.ts') ? 'game.ts' : (result.files[0]?.path ?? null)),
@@ -228,9 +227,7 @@ export function CodeSurface({
           if (result.readOnly) recordCodeStep('read_only_agent');
         })
         .catch((error: unknown) => {
-          // A background poll refresh failing (e.g. its own rate limit) must not blank
-          // an already-loaded surface — only the initial load can put up the error
-          // screen; a stale read-only view beats no view.
+          // Ignore background poll failures; only initial load renders an error screen.
           if (!isInitialLoad) return;
           setLoadError(error instanceof CodeSurfaceApiError ? error.message : 'could not load sources');
         });
@@ -639,9 +636,7 @@ export function CodeSurface({
           failedSavePathsRef.current.delete(path);
           persistSessionState(selectedRef.current, draftsRef.current);
           holdUnsavedDraftsRef.current({ [path]: value, ...draftsRef.current });
-          // The buffer was live-locked out from under an in-progress edit — a real
-          // conflict, not a transient network error, and CE-13's "never silent" rule
-          // applies to it as much as to a stale-base overwrite.
+          // Live-locked out under an edit: real conflict, never silent.
           recordCodeStep('conflict_seen');
           setSources((current) => (current ? { ...current, readOnly: true, reason: 'agent_round' } : current));
         } else {
@@ -927,7 +922,11 @@ export function CodeSurface({
     flushPendingSaves,
     deliver,
     canDeliver: hasWorkingCopy && editable && deliverState !== 'delivering' && discardState === 'idle',
+    changedPaths,
+    baseVersion: sources?.version,
+    disabledReason: hasWorkingCopy ? null : t('studioShell.submitNoChanges'),
     onCanPublishChange,
+    onDisabledReasonChange,
   });
 
   if (loadError) {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { openAccountSettings } from '../../accountSettingsBus.js';
@@ -18,6 +18,7 @@ export function StudioHeader({
   onModeChange,
   snapshot,
   submitEnabled,
+  submitDisabledReason,
   submitBusy,
   onClickSubmit,
   onClickPlayPublic,
@@ -28,6 +29,7 @@ export function StudioHeader({
   drawerHasBadge,
   isCompact,
   onNavigate,
+  onOpenCommandPalette,
 }: {
   title: string;
   hasSlug: boolean;
@@ -36,6 +38,7 @@ export function StudioHeader({
   onModeChange: (next: StudioMode) => void;
   snapshot: StudioPublishSnapshot;
   submitEnabled: boolean;
+  submitDisabledReason?: string | null;
   submitBusy: boolean;
   onClickSubmit: () => void;
   onClickPlayPublic: () => void;
@@ -46,9 +49,12 @@ export function StudioHeader({
   drawerHasBadge: boolean;
   isCompact: boolean;
   onNavigate: (path: string) => void;
+  onOpenCommandPalette?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [narrowLang, setNarrowLang] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1300);
+  const modesRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -57,6 +63,42 @@ export function StudioHeader({
     window.addEventListener('resize', sync);
     return () => window.removeEventListener('resize', sync);
   }, []);
+
+  useLayoutEffect(() => {
+    const nav = modesRef.current;
+    if (!nav || isCompact) {
+      setIndicator(null);
+      return;
+    }
+    const measure = () => {
+      const active = nav.querySelector<HTMLButtonElement>('.studio-mode-btn.is-active');
+      if (!active || active.offsetWidth === 0) {
+        setIndicator(null);
+        return;
+      }
+      setIndicator({ left: active.offsetLeft, width: active.offsetWidth });
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    return () => observer?.disconnect();
+  }, [mode, isCompact, i18n.language]);
+
+  const handleModeKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const available: StudioMode[] = hasSlug ? ['build', 'edit', 'manage'] : ['build', 'manage'];
+    const idx = available.indexOf(mode);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % available.length;
+    else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + available.length) % available.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = available.length - 1;
+    if (nextIdx < 0) return;
+    event.preventDefault();
+    const nextMode = available[nextIdx]!;
+    onModeChange(nextMode);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="studio-mode-${nextMode}"]`)?.focus();
+  };
 
   const statusText = (() => {
     switch (snapshot.kind) {
@@ -95,6 +137,7 @@ export function StudioHeader({
 
   const playFullLabel = snapshot.catalogLive ? t('studioShell.playPublic') : t('studioShell.playGame');
   const submitFullLabel = t('studioShell.submitForReview');
+  const submitTitle = !submitEnabled && submitDisabledReason ? submitDisabledReason : submitFullLabel;
 
   return (
     <header className="studio-bar" data-testid="studio-header">
@@ -111,21 +154,23 @@ export function StudioHeader({
             {drawerHasBadge ? <span className="studio-dot" aria-hidden="true" /> : null}
           </button>
         ) : (
-          <a
-            href="/"
-            className="studio-brand"
-            aria-label="gamedev.pl"
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-              event.preventDefault();
-              onHome();
-            }}
-          >
-            <Mascot className="mascot--logo" emotion="idle" size={26} title="gamedev.pl" />
-            <span className="studio-wordmark">
-              gamedev<span className="turquoise">.pl</span>
-            </span>
-          </a>
+          <>
+            <a
+              href="/"
+              className="studio-brand"
+              aria-label="gamedev.pl"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                onHome();
+              }}
+            >
+              <Mascot className="mascot--logo" emotion="idle" size={26} title="gamedev.pl" />
+              <span className="studio-wordmark">
+                gamedev<span className="turquoise">.pl</span>
+              </span>
+            </a>
+          </>
         )}
 
         <span className="studio-game-title" title={title}>
@@ -151,11 +196,25 @@ export function StudioHeader({
       </div>
 
       {!isCompact ? (
-        <nav className="studio-modes" role="tablist" aria-label={t('studioShell.modesAria')}>
+        <nav
+          ref={modesRef}
+          className={`studio-modes${indicator ? ' has-indicator' : ''}`}
+          role="tablist"
+          aria-label={t('studioShell.modesAria')}
+          onKeyDown={handleModeKeyDown}
+        >
+          {indicator ? (
+            <span
+              className="studio-modes-indicator"
+              aria-hidden="true"
+              style={{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }}
+            />
+          ) : null}
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'build'}
+            tabIndex={mode === 'build' ? 0 : -1}
             className={`studio-mode-btn${mode === 'build' ? ' is-active' : ''}`}
             data-testid="studio-mode-build"
             onClick={() => onModeChange('build')}
@@ -166,6 +225,7 @@ export function StudioHeader({
             type="button"
             role="tab"
             aria-selected={mode === 'edit'}
+            tabIndex={mode === 'edit' ? 0 : -1}
             disabled={!hasSlug}
             title={!hasSlug ? t('studioShell.editAvailableAfterFirstBuild') : undefined}
             className={`studio-mode-btn${mode === 'edit' ? ' is-active' : ''}`}
@@ -178,6 +238,7 @@ export function StudioHeader({
             type="button"
             role="tab"
             aria-selected={mode === 'manage'}
+            tabIndex={mode === 'manage' ? 0 : -1}
             className={`studio-mode-btn${mode === 'manage' ? ' is-active' : ''}`}
             data-testid="studio-mode-manage"
             onClick={() => onModeChange('manage')}
@@ -188,6 +249,20 @@ export function StudioHeader({
       ) : null}
 
       <div className="studio-bar-right">
+        {!isCompact && onOpenCommandPalette ? (
+          <button
+            type="button"
+            className="studio-cmd-trigger"
+            data-testid="studio-cmd-trigger"
+            aria-label={t('studioShell.commandPaletteTitle')}
+            title={`${t('studioShell.commandPaletteTitle')} (⌘K / Ctrl+K)`}
+            onClick={onOpenCommandPalette}
+          >
+            <PixelIcon name="search" size={12} />
+            <kbd>⌘K</kbd>
+          </button>
+        ) : null}
+
         {!isOwner ? (
           <span className="studio-owner-publishes" data-testid="studio-owner-publishes">
             {t('studioShell.ownerPublishes')}
@@ -207,7 +282,7 @@ export function StudioHeader({
             className="studio-btn is-submit"
             disabled={!submitEnabled || submitBusy}
             aria-label={submitFullLabel}
-            title={submitFullLabel}
+            title={submitTitle}
             data-testid="studio-submit-btn"
             onClick={onClickSubmit}
           >
