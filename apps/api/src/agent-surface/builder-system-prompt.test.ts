@@ -40,7 +40,7 @@ describe('builderSystemPrompt', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('npm run --silent capture -- <slug> --stills --out /tmp/shots');
     expect(shell).toContain('compare two frames taken seconds apart');
-    expect(shell).toContain('takes one to three minutes, so capture a 3D revision once, after your edit');
+    expect(shell).toContain('takes one to three minutes, so capture a 3D game once or twice');
     expect(shell).toContain('If no browser starts, do not install one');
     expect(shell).toContain('fix what a player would notice');
     expect(builderSystemPrompt({ shell: false })).not.toContain('npm run --silent capture');
