@@ -7,14 +7,10 @@ import { createNotification, maybePush, type EmitDeps } from './notify.js';
 import type { RoundNotificationType } from '../store/records/notifications.js';
 import type { SubmissionRecord } from '../platform/store.js';
 import type { GamesStore } from '../delivery/games-store.js';
-import type { BuildEvent, CreatorRevision, SubmissionStatusResponse } from '../platform/submission-status.js';
+import type { BuildEvent, SubmissionStatusResponse } from '../platform/submission-status.js';
 
 // Older moments are history; skipping them avoids a backfill burst on deploy.
 export const ROUND_EVENT_FRESH_MS = 2 * 60 * 60 * 1000;
-// Studio replies closer together than this share one push.
-export const REPLY_BURST_MS = 5 * 60 * 1000;
-// A reply this soon after the creator's message answered them inline.
-export const INLINE_REPLY_MS = 60 * 1000;
 
 export type RoundSubmission = Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'slug' | 'builder'> &
   Partial<Pick<SubmissionRecord, 'roundStartedAt' | 'createdAt' | 'agentState' | 'lastAgentSignalAt' | 'transitions'>>;
@@ -66,21 +62,6 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-// First studio row of the newest burst; creator rows or gaps split.
-export function latestReplyBurst(revisions: CreatorRevision[]): CreatorRevision | null {
-  const last = revisions.length - 1;
-  if (last < 0 || revisions[last].origin !== 'studio') return null;
-  let start = last;
-  while (start > 0) {
-    const prev = revisions[start - 1];
-    if (prev.origin !== 'studio' || ms(revisions[start].createdAt) - ms(prev.createdAt) >= REPLY_BURST_MS) break;
-    start -= 1;
-  }
-  const asked = revisions[start - 1];
-  if (asked && ms(revisions[start].createdAt) - ms(asked.createdAt) < INLINE_REPLY_MS) return null;
-  return revisions[start];
-}
-
 // Pure: which round events this status shows, keyed for dedupe.
 export function detectRoundEvents(
   submission: RoundSubmission,
@@ -105,13 +86,6 @@ export function detectRoundEvents(
     events.push({ type: 'round.agent_asking', key: `ask-r${round}` });
   }
 
-  const reply = latestReplyBurst(status.progress?.revisions ?? []);
-  if (reply && fresh(reply.createdAt)) {
-    events.push({
-      type: 'round.agent_reply',
-      key: `reply-${ms(reply.createdAt).toString(36)}-${shortHash(reply.text)}`,
-    });
-  }
   return events;
 }
 
@@ -209,5 +183,29 @@ export async function notifyChannelAsking(
     });
   } catch (err) {
     deps.logError?.(err, 'asking notification failed');
+  }
+}
+
+// Write-path hook for studio rows posted off the creator's request.
+export async function notifyStudioReply(
+  deps: EmitDeps,
+  reply: { record: RoundSubmission; uid: string; message: { text: string; createdAt: string } },
+  tokenSecret: string | undefined,
+): Promise<void> {
+  const { record, uid, message } = reply;
+  const at = ms(message.createdAt);
+  if (!tokenSecret || !((deps.now?.() ?? Date.now()) - at <= ROUND_EVENT_FRESH_MS)) return;
+  try {
+    await emitRoundNotification(deps, {
+      uid,
+      jobId: record.jobId,
+      type: 'round.agent_reply',
+      key: `reply-${at.toString(36)}-${shortHash(message.text)}`,
+      gameTitle: record.title,
+      statusToken: mintToken(record.jobId, tokenSecret),
+      selfBuilt: record.builder === 'self',
+    });
+  } catch (err) {
+    deps.logError?.(err, 'studio reply notification failed');
   }
 }

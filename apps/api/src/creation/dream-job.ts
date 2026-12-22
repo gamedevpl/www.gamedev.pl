@@ -84,6 +84,14 @@ export interface DreamJobDeps {
   wait?: (ms: number) => Promise<void>;
   // Called once a proposal is stored, so the next poll shows it.
   onPosted?: (jobId: number) => void;
+  // A studio message written off the creator's request; push-worthy.
+  onStudioReply?: (reply: StudioReply) => void;
+}
+
+export interface StudioReply {
+  record: SubmissionRecord;
+  uid: string;
+  message: { text: string; createdAt: string };
 }
 
 export interface DreamRunInput {
@@ -224,7 +232,8 @@ export function createDreamJob(deps: DreamJobDeps): DreamJob {
     if (halt) return halt;
     // No capture plan means no still: ask the owner, once.
     if (record.slug && !screenshotPath && !(await gamesStore.getSourceFile(record.slug, version, CAPTURE_PLAN_FILE))) {
-      await offerDreamsSetup(store, record, new Date(now()).toISOString());
+      const offer = await offerDreamsSetup(store, record, new Date(now()).toISOString());
+      if (offer) deps.onStudioReply?.({ record, uid: record.ownerUid, message: offer });
       return 'no_capture';
     }
     if (!record.slug || !screenshotPath) return 'no_screenshot';
@@ -375,6 +384,7 @@ export function createDreamJob(deps: DreamJobDeps): DreamJob {
         return OUTCOME_OF[result.refusedBy];
       }
       deps.onPosted?.(jobId);
+      deps.onStudioReply?.({ record, uid: proposalOwnerUid, message: result.posted });
       return 'posted';
     } catch (error) {
       // The throw may have followed a commit, so ask before deleting.

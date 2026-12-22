@@ -77,15 +77,19 @@ sweep and the status poll can both see the same moment without a second push.
 | ------------- | -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
 | Draft ready   | `round.draft_ready`  | `sub-<job>-draft-<round>`                            | Preview gate green in this round, once per round                           |
 | Agent asks    | `round.agent_asking` | `sub-<job>-ask-<eventId>` / `sub-<job>-ask-r<round>` | Each `asking` build event; or once per round on the `awaiting_input` stall |
-| Agent replied | `round.agent_reply`  | `sub-<job>-reply-<createdAt>-<hash>`                 | First Studio chat reply of a burst                                         |
+| Agent replied | `round.agent_reply`  | `sub-<job>-reply-<createdAt>-<hash>`                 | A Studio message posted in the background (sketch proposal, sketch offer)  |
 | Failed        | `submission.failed`  | `sub-<job>-failed-<round>`                           | Round state `failed`, in place of "needs changes"                          |
 
-`<round>` is the round start time (base 36 ms). A reply burst is a run of Studio replies
-with no creator message between them and gaps under 5 minutes, so a chatty exchange pushes
-once. Rows with origin `agent` are the creator's own words relayed to the builder and never
-push. Round events older than 2 hours are skipped, so a deploy does not replay history. The three
-`round.*` events are not emailed. They belong to the `builds` channel group (`selfBuilds`
-for self-built rounds), and `submission.failed` to `results`.
+`<round>` is the round start time (base 36 ms). Draft ready, agent asks and failed are
+detected by the notify sweep (no open status page needed) and by the status poll; the
+`asking` build event also notifies straight from the agent channel. Agent replied fires
+only where the message is written in the background (`dream-job.ts` via `onStudioReply`):
+a Studio chat answer written inside the creator's own request never pushes, since the
+creator is looking at it. Rows with origin `agent` are the creator's own words relayed to
+the builder and never push. Round events older than 2 hours are skipped, so a deploy does
+not replay history. The three `round.*` events are not emailed. They belong to the
+`builds` channel group (`selfBuilds` for self-built rounds), and `submission.failed` to
+`results`.
 
 ## Games
 

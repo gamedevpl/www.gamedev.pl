@@ -1,7 +1,7 @@
 import type { Store } from '../platform/store.js';
 import { createDreamAvailabilityGate, type DreamAvailabilityGate } from './dream-availability.js';
 import { VertexDreamFrameGenerator, type DreamFrameGenerator } from './dream-frames.js';
-import { createDreamJob, type DreamJob, type DreamLog } from './dream-job.js';
+import { createDreamJob, type DreamJob, type DreamJobDeps, type DreamLog } from './dream-job.js';
 import { createHudRegionsReader } from './hud-regions.js';
 import { NextIdeaModelGenerator, type NextIdeaGenerator } from './next-ideas.js';
 
@@ -17,6 +17,7 @@ export interface DreamJobEnvOptions {
   nextIdeaGenerator?: NextIdeaGenerator;
   dreamFrameGenerator?: DreamFrameGenerator;
   onPosted: (jobId: number) => void;
+  onStudioReply?: DreamJobDeps['onStudioReply'];
   env?: NodeJS.ProcessEnv;
 }
 
@@ -40,6 +41,7 @@ export function createDreamJobFromEnv(options: DreamJobEnvOptions): DreamJob | n
     log: options.log,
     now: options.now,
     onPosted: options.onPosted,
+    ...(options.onStudioReply ? { onStudioReply: options.onStudioReply } : {}),
   });
 }
 

@@ -5,13 +5,12 @@ import { notificationGroup } from './notification-channels.js';
 import type { Pusher, PushPayload } from './pusher.js';
 import {
   detectRoundEvents,
-  latestReplyBurst,
   notifyChannelAsking,
-  REPLY_BURST_MS,
+  notifyStudioReply,
   withSweepRoundSignals,
 } from './round-push-events.js';
 import { verifyToken } from '../platform/submission-token.js';
-import type { CreatorRevision, SubmissionStatusResponse } from '../platform/submission-status.js';
+import type { SubmissionStatusResponse } from '../platform/submission-status.js';
 
 const ROUND_START = '2026-12-22T10:00:00.000Z';
 const NOW = Date.parse('2026-12-22T10:30:00.000Z');
@@ -101,31 +100,34 @@ describe('round push events', () => {
     expect(verifyToken(token, 'secret')).toBe(7);
   });
 
-  it('agent reply fires once per burst of studio messages', async () => {
-    const revisions: CreatorRevision[] = [
-      { text: 'make it red', createdAt: at(1) },
-      { text: 'On it!', createdAt: at(2), origin: 'studio' },
-    ];
-    await sweep({ status: 'building', progress: { headSha: '', commits: [], checklist: [], revisions } });
-    revisions.push({ text: 'Done, try it.', createdAt: at(4), origin: 'studio' });
-    await sweep({ status: 'building', progress: { headSha: '', commits: [], checklist: [], revisions } });
-    expect((await ids()).filter((id) => id.includes('reply'))).toHaveLength(1);
-
-    revisions.push({ text: 'and blue', createdAt: at(5) }, { text: 'Sure.', createdAt: at(6), origin: 'studio' });
-    await sweep({ status: 'building', progress: { headSha: '', commits: [], checklist: [], revisions } });
-    await sweep({ status: 'building', progress: { headSha: '', commits: [], checklist: [], revisions } });
+  it('agent reply pushes once per studio message written off-request', async () => {
+    const reply = {
+      record: await record(),
+      uid: 'g:owner',
+      message: { text: 'Two directions for you', createdAt: at(20) },
+    };
+    await notifyStudioReply(deps, reply, 'secret');
+    await notifyStudioReply(deps, reply, 'secret');
+    await notifyStudioReply(deps, { ...reply, message: { text: 'Another', createdAt: at(25) } }, 'secret');
     expect((await ids()).filter((id) => id.includes('reply'))).toHaveLength(2);
     expect(sent.filter((p) => p.title === 'New reply in Studio')).toHaveLength(2);
+    expect(verifyToken(sent[0].url.split('/status/')[1], 'secret')).toBe(7);
   });
 
-  it('agent reply skips relayed rows and creator rows', () => {
-    expect(latestReplyBurst([{ text: 'relayed', createdAt: at(1), origin: 'agent' }])).toBeNull();
-    expect(latestReplyBurst([{ text: 'mine', createdAt: at(1) }])).toBeNull();
-    const gap: CreatorRevision[] = [
-      { text: 'a', createdAt: at(0), origin: 'studio' },
-      { text: 'b', createdAt: new Date(Date.parse(at(0)) + REPLY_BURST_MS).toISOString(), origin: 'studio' },
+  it('agent reply skips stale messages and a missing token secret', async () => {
+    const reply = { record: await record(), uid: 'g:owner', message: { text: 'old', createdAt: at(-200) } };
+    await notifyStudioReply(deps, reply, 'secret');
+    await notifyStudioReply(deps, { ...reply, message: { text: 'new', createdAt: at(20) } }, undefined);
+    expect(await ids()).toEqual([]);
+  });
+
+  it('status polls and sweeps never push replies; only the write path does', async () => {
+    const revisions = [
+      { text: 'make it red', createdAt: at(1) },
+      { text: 'On it!', createdAt: at(2), origin: 'studio' as const },
     ];
-    expect(latestReplyBurst(gap)?.text).toBe('b');
+    await sweep({ status: 'building', progress: { headSha: '', commits: [], checklist: [], revisions } });
+    expect((await ids()).filter((id) => id.includes('reply'))).toEqual([]);
   });
 
   it('failed replaces needs_changes and fires once per round', async () => {
@@ -157,14 +159,6 @@ describe('round push events', () => {
     expect(notificationGroup({ type: 'round.agent_reply' })).toBe('builds');
     expect(notificationGroup({ type: 'round.draft_ready', params: { builder: 'self' } })).toBe('selfBuilds');
     expect(notificationGroup({ type: 'submission.failed' })).toBe('results');
-  });
-
-  it('skips a studio reply that answered the creator inline', () => {
-    const inline: CreatorRevision[] = [
-      { text: 'make it red', createdAt: at(1) },
-      { text: 'Done.', createdAt: new Date(Date.parse(at(1)) + 5_000).toISOString(), origin: 'studio' },
-    ];
-    expect(latestReplyBurst(inline)).toBeNull();
   });
 
   it('sweep: agent asking comes from the record when the status has no stall', async () => {

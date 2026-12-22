@@ -90,7 +90,7 @@ and **delivery** (in-app, push, email).
 | `submission.failed`         | creator (owner)            | round state `failed` (replaces `needs_changes`) | shipped        |
 | `round.draft_ready`         | creator (owner)            | preview gate green, once per round              | shipped        |
 | `round.agent_asking`        | creator (owner)            | `asking` build event or `awaiting_input` stall  | shipped        |
-| `round.agent_reply`         | creator (owner)            | Studio chat reply burst, not inline answers     | shipped        |
+| `round.agent_reply`         | creator (owner)            | background Studio post (proposal, sketch offer) | shipped        |
 | `game.updated`              | players following the game | new merge touches a game's directory            | M3             |
 | `catalog.new_game`          | opted-in players           | new slug appears in catalog                     | M3             |
 | `quota.reset` / system      | any                        | server-side                                     | later, if ever |
