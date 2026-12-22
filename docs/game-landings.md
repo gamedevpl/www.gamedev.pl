@@ -153,6 +153,8 @@ The sandbox has no popups and no top navigation, so a landing cannot open links 
 The host accepts `open` only for an exact, approved product URL for this game on
 a supported host. Live links embedded in the Trenchline Command and Neon Grand Prix
 landings remain pinned in `embeddedProducts`. The `lang` query carries the site language.
+A landing may also open the game's own YouTube Shorts (`https://www.youtube.com/shorts/<id>`,
+no query or hash). Each one is pinned per game in `embeddedVideos` and changes by pull request.
 
 ## Store release alerts
 

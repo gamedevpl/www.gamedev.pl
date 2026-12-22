@@ -4,6 +4,7 @@ import {
   GAME_LANDING_CSP_HEADER,
   GAME_LANDING_SANDBOX,
   gameLandingPortOffer,
+  gameLandingVideoAllowed,
   parseGameLandingMessage,
   withGameLandingBootstrap,
 } from './game-landing.js';
@@ -36,6 +37,25 @@ describe('game landing contract', () => {
     ]) {
       expect(parseGameLandingMessage({ source, type: 'open', url })).toBeNull();
     }
+  });
+
+  it('opens only pinned YouTube Shorts of the same game', () => {
+    const source = 'gamedev-landing';
+    const short = 'https://www.youtube.com/shorts/5UFV-vsfvqE';
+    expect(parseGameLandingMessage({ source, type: 'open', url: short })).toEqual({ source, type: 'open', url: short });
+    for (const url of [
+      'https://www.youtube.com/watch?v=5UFV-vsfvqE',
+      'https://www.youtube.com/shorts/5UFV-vsfvqE?list=x',
+      'https://www.youtube.com/shorts/5UFV-vsfvqE#t=1',
+      'https://www.youtube.com/@gamedev_pl',
+      'https://youtube.com/shorts/5UFV-vsfvqE',
+      'http://www.youtube.com/shorts/5UFV-vsfvqE',
+    ]) {
+      expect(parseGameLandingMessage({ source, type: 'open', url })).toBeNull();
+    }
+    expect(gameLandingVideoAllowed('trenchline-command', short)).toBe(true);
+    expect(gameLandingVideoAllowed('trenchline-command', 'https://www.youtube.com/shorts/aaaaaaaaaaa')).toBe(false);
+    expect(gameLandingVideoAllowed('neon-grand-prix', short)).toBe(false);
   });
 
   it('accepts only the known messages', () => {
