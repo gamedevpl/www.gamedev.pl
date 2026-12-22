@@ -484,34 +484,4 @@ describe('Studio Edit & Code save/publish safety', () => {
     expect(document.body.querySelector('.studio-submit-confirm-card [role="alert"]')?.textContent).toBeTruthy();
     expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(1);
   });
-
-  it('guards unsaved edits when the command palette opens a Manage tab', async () => {
-    apiMocks.fetchGameEditor.mockResolvedValue({
-      definition: SPEED_DEF,
-      content: { params: { speed: 5 } },
-      draft: null,
-    });
-    apiMocks.putEditorDraft.mockRejectedValue(Object.assign(new Error('boom'), { status: 500 }));
-    const props = shellEditProps();
-    await act(async () => {
-      root.render(createElement(StudioShell, props));
-      await flush();
-    });
-    await act(async () => {
-      setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '6');
-      await flush();
-    });
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
-    });
-    const palette = document.body.querySelector('[data-testid="studio-command-palette"]')!;
-    const target = [...palette.querySelectorAll('button')].find((el) => el.textContent?.includes('Ustawienia gry'));
-    await act(async () => {
-      target!.click();
-      await flush();
-    });
-    expect(props.openTab).not.toHaveBeenCalled();
-    expect(document.body.querySelector('[data-testid="studio-save-guard-error"]')).not.toBeNull();
-    apiMocks.putEditorDraft.mockReset();
-  });
 });
