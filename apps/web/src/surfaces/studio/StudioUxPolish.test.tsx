@@ -15,6 +15,7 @@ import { StudioBuildBanner } from './StudioBuildBanner.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
+import { clampRightWidthForContainer } from './useStudioPanelSplit.js';
 import type { StudioEditHandle } from './studioEditHandle.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 
@@ -452,5 +453,42 @@ describe('Studio UX polish', () => {
     expect(mobileCss).toContain(
       ".studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized)",
     );
+  });
+
+  it('re-clamps persisted wide panel widths when the workspace shrinks', async () => {
+    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(374);
+    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(354);
+    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(174);
+
+    localStorage.setItem('gdpl:studio-split:build', '920');
+    let rectWidth = 760;
+    const origRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.classList.contains('studio-workspace-grid')) {
+        return {
+          width: rectWidth,
+          height: 600,
+          top: 0,
+          left: 0,
+          right: rectWidth,
+          bottom: 600,
+          x: 0,
+          y: 0,
+          toJSON() {},
+        };
+      }
+      return origRect.call(this);
+    };
+    try {
+      await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'thread' }))));
+      const grid = host.querySelector<HTMLElement>('.studio-workspace-grid')!;
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('434px');
+
+      rectWidth = 640;
+      await act(async () => window.dispatchEvent(new Event('resize')));
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('314px');
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origRect;
+    }
   });
 });
