@@ -1,4 +1,4 @@
-import { DELIVERY_EXTRA_WASM_PATTERN } from '@gamedevpl/contract';
+import { DELIVERY_EXTRA_WASM_PATTERN, GAME_LANDING_MAX_BYTES } from '@gamedevpl/contract';
 
 export const RASTER_ASSET_BUDGET_BYTES = 24 * 1024 * 1024;
 
@@ -14,11 +14,16 @@ export const STAGE_JSON_BODY_LIMIT_BYTES = WASM_ASSET_MAX_BASE64_CHARS + 64 * 10
 
 export const DELIVER_JSON_BODY_LIMIT_BYTES = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 64 * 1024;
 
+// A landing inlines its art, so it gets the landing ceiling.
+const LANDING_PATH = 'LANDING.html';
+
 export function maxStagedFileBytes(path: string): number {
+  if (path === LANDING_PATH) return GAME_LANDING_MAX_BYTES;
   return DELIVERY_EXTRA_WASM_PATTERN.test(path) ? WASM_ASSET_MAX_FILE_BYTES : STAGE_TEXT_MAX_FILE_BYTES;
 }
 
 export function maxStagedContentChars(path: string): number {
+  if (path === LANDING_PATH) return GAME_LANDING_MAX_BYTES;
   return DELIVERY_EXTRA_WASM_PATTERN.test(path) ? WASM_ASSET_MAX_BASE64_CHARS : STAGE_TEXT_MAX_FILE_BYTES;
 }
 

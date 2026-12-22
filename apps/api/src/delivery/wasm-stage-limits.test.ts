@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME_LANDING_MAX_BYTES } from '@gamedevpl/contract';
 import { createGcsGamesStore, InvalidUploadError } from './games-store.js';
 import {
   STAGE_LIMITS,
@@ -44,6 +45,14 @@ describe('WASM staging size limits', () => {
     expect(STAGE_LIMITS.maxFileBytes('game.ts')).toBe(STAGE_TEXT_MAX_FILE_BYTES);
     expect(STAGE_LIMITS.withinLimit({ path: 'wasm/core.wasm', content: 'A'.repeat(1_200_000) })).toBe(true);
     expect(STAGE_LIMITS.withinLimit({ path: 'game.ts', content: 'A'.repeat(1_000_001) })).toBe(false);
+  });
+
+  it('lets LANDING.html use the 4 MiB landing ceiling', () => {
+    expect(STAGE_LIMITS.maxFileBytes('LANDING.html')).toBe(GAME_LANDING_MAX_BYTES);
+    expect(STAGE_LIMITS.withinLimit({ path: 'LANDING.html', content: 'A'.repeat(2_000_000) })).toBe(true);
+    expect(STAGE_LIMITS.withinLimit({ path: 'LANDING.html', content: 'A'.repeat(GAME_LANDING_MAX_BYTES + 1) })).toBe(
+      false,
+    );
   });
 
   it('stages a valid WASM binary larger than 1 MB and still caps text files at 1 MB', async () => {
