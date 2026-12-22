@@ -15,6 +15,7 @@
   --studio-surface-1: #0d121c;
   --studio-surface-2: #131b2a;
 
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
