@@ -2183,6 +2183,29 @@ body.player-open {
   line-height: 1.25;
 }
 
+.game-theater-actions .theater-more-panel .theater-language {
+  padding-block: 4px;
+}
+
+.theater-language .btn-label {
+  white-space: nowrap;
+}
+
+/* 16px text keeps iOS from zooming the page when the picker opens. */
+.theater-language select {
+  flex: none;
+  max-width: 55%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #10161c;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
 /* Hidden on desktop; the matching media query reveals them as menu rows on a phone.
    Must come after the shared `.theater-menu-item { display: flex }` rule and beat it
    on specificity, or those rows stay visible on wide screens too. */

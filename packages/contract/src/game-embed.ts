@@ -1,4 +1,5 @@
 import { FRAME_MONITOR_BRIDGE } from './frame-monitor-bridge.js';
+import { LANGUAGE_BRIDGE } from './language-bridge.js';
 
 // Envelope tags distinguish the trusted host from sandbox messages.
 const HOST = 'gdpl-host';
@@ -101,6 +102,7 @@ const BRIDGE = `(function(){
     var rows=legendRows(),kit=kitRows();
     post({type:'controls',rows:rows,kit:kit,hint:text(document.querySelector('.hint'))});
   }
+  ${LANGUAGE_BRIDGE}
   addEventListener('error',function(e){post({type:'error',message:String((e&&e.message)||'error').slice(0,200)});});
   addEventListener('unhandledrejection',function(e){
     var r=e&&e.reason;post({type:'error',message:String((r&&r.message)||r||'unhandled rejection').slice(0,200)});
@@ -358,7 +360,8 @@ const BRIDGE = `(function(){
   addEventListener('message',function(e){
     var m=e.data||{};
     if(m.source!=='${HOST}')return;
-    if(m.type==='hello'){sendMeta();sendControls();}
+    if(m.type==='hello'){sendMeta();sendControls();sendLanguages();}
+    else if(m.type==='setLanguage'){setLanguage(m.language);}
     else if(m.type==='setSound'){var s=el('sound-toggle');if(s&&isMuted()!==!!m.muted){s.click();}sendSound();}
     else if(m.type==='pause'){setPaused(true);}
     else if(m.type==='resume'){setPaused(false);}
@@ -421,11 +424,11 @@ const BRIDGE = `(function(){
     sendMeta();
     var s=el('sound-toggle');
     if(s&&'MutationObserver'in window){new MutationObserver(sendSound).observe(s,{attributes:true,attributeFilter:['aria-pressed']});}
-    sendControls();
+    sendControls();watchLanguage();
     // Same 400ms retry as the title/description, for the same reason (i18n applies
     // just after load) plus one of its own: GameKit resolves its input config when the
     // game calls createInput, which happens after this script runs.
-    setTimeout(function(){sendMeta();sendControls();},400);
+    setTimeout(function(){sendMeta();sendControls();sendLanguages();},400);
   }
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',init);else init();
   // Handle for the agent script, which cannot share this closure.

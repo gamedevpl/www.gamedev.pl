@@ -12,9 +12,12 @@ import { AgentPlayPanel } from './AgentPlayPanel.js';
 import { agentModeRequested, isAgentModeEnabled, setAgentModeEnabled } from './agentPlay.js';
 import { useAgentBridge } from './useAgentBridge.js';
 import { AuthModal } from './AuthModal.js';
+import { BackdropVideo } from './BackdropVideo.js';
 import { GameFrame } from './GameFrame.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { HowToPlayPanel } from './HowToPlayPanel.js';
+import { GameLanguageMenuItem } from './GameLanguageMenuItem.js';
+import { useGameLanguage } from './useGameLanguage.js';
 import { PublisherByline, PublisherMenuItem, PublisherPanel } from './PublisherPanel.js';
 import { usePublisherCard } from './usePublisherCard.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
@@ -33,7 +36,7 @@ import { recordVisitEvent, type PlayVia } from './visitTelemetry.js';
 import { useGameAuthBridge } from './gameAuth.js';
 import { useGameSaveBridge } from './gameSave.js';
 import { usePresenceBridge } from './presence.js';
-import { useSensingBridge, type BackdropFacing } from './sensing.js';
+import { useSensingBridge } from './sensing.js';
 import { useVoiceMeterBridge } from './voiceMeter.js';
 import { shortMic } from './micInput.js';
 import { useWorldBridge } from './world.js';
@@ -43,38 +46,6 @@ import { useScreenWakeLock } from './useScreenWakeLock.js';
 import { useTheaterFullscreen } from './useTheaterFullscreen.js';
 import { useOrientationMismatch } from './useOrientationMismatch.js';
 import { creatorPath, gamePath } from './core/router.js';
-
-/**
- * Shell-owned camera feed under the game iframe. Kept as a tiny component so the
- * `srcObject` attach/detach stays out of the theater's render body — swapping the
- * MediaStream must not remount the iframe.
- */
-function BackdropVideo({ stream, facing }: { stream: MediaStream; facing: BackdropFacing }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.srcObject = stream;
-    // playsInline + muted is what lets iOS autoplay without a second gesture.
-    void video.play().catch(() => undefined);
-    return () => {
-      video.srcObject = null;
-    };
-  }, [stream]);
-
-  return (
-    <video
-      ref={videoRef}
-      className={`theater-camera-backdrop${facing === 'user' ? ' is-mirrored' : ''}`}
-      autoPlay
-      muted
-      playsInline
-      disablePictureInPicture
-      aria-hidden="true"
-    />
-  );
-}
 
 export type GameTheaterSource = { html: string } | { slug: string; reviewVersion?: string; loadedGame?: PublishedGame };
 
@@ -467,6 +438,7 @@ export function GameTheater({
   // — would have had the bar copy hidden by CSS and no menu to fall back to, and the
   // control would have vanished entirely.
   const shellMenu = player.shellMenu;
+  const gameLanguage = useGameLanguage('slug' in source ? source.slug : reportSlug, frameRef, player.languages);
   const gameLinks = useGameLinks(reportSlug, links);
   const social = reportSlug ? gameSocialLinks(reportSlug, gameLinks, 'player_menu') : null;
   const showMoreMenu =
@@ -474,6 +446,7 @@ export function GameTheater({
     agentAvailable ||
     isNarrow ||
     shellMenu ||
+    gameLanguage.options.length > 1 ||
     (hasControls && isMidWidth) ||
     (voiceMeter.available && isMidWidth);
   const openGameMenu = useCallback(() => {
@@ -697,7 +670,11 @@ export function GameTheater({
                   aria-expanded={moreOpen}
                   aria-haspopup="menu"
                   aria-label={shellMenu ? t('player.moreActions') : t('player.menu')}
-                  onClick={() => setMoreOpen((open) => !open)}
+                  onClick={() => {
+                    // A game may register its languages long after load.
+                    if (!moreOpen) postGameHostMessage(frameRef.current, { type: 'hello' });
+                    setMoreOpen((open) => !open);
+                  }}
                 >
                   {/* Stay a hamburger when open — swapping to X sat next to Exit and
                       read as two close buttons. Highlight communicates open state. */}
@@ -719,6 +696,13 @@ export function GameTheater({
                     </>
                   )}
                   {howToPlayControl('theater-menu-item howto-menu', 'more')}
+                  <GameLanguageMenuItem
+                    language={gameLanguage}
+                    onChosen={() => {
+                      setMoreOpen(false);
+                      frameRef.current?.contentWindow?.focus();
+                    }}
+                  />
                   <PublisherMenuItem card={publisherCard} />
                   {agentAvailable ? (
                     <button
@@ -834,13 +818,21 @@ export function GameTheater({
             agentMode={agentOpen}
             agentBridge={agentBridge ?? null}
             agentBridgePending={agentBridge === undefined}
+            language={gameLanguage.documentLanguage}
             onOrientation={setLoadedOrientation}
             onPublisher={publisherCard.setLoaded}
           />
         ) : agentBridge === undefined ? (
           <GameLoadScreen onExit={onExit} />
         ) : (
-          <GameFrame title={title} html={source.html} frameRef={frameRef} embed agentBridge={agentBridge} />
+          <GameFrame
+            title={title}
+            html={source.html}
+            frameRef={frameRef}
+            embed
+            agentBridge={agentBridge}
+            language={gameLanguage.documentLanguage}
+          />
         )}
         {sensing.backdrop.live ? (
           <div className="theater-camera-indicator" role="status" aria-live="polite">
