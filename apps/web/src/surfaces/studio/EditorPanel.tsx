@@ -25,7 +25,7 @@ import { EditorSurfaceSwitch } from './EditorSurfaceSwitch.js';
 import { useEditorSurfaceChoice } from './editorSurfaceChoice.js';
 import { editorSurfaceModeForDefinition } from './editorSurfaceMode.js';
 import { useEditorDocument } from './useEditorDocument.js';
-import { recordAssistStep, recordEditorStep } from '../../visitTelemetry.js';
+import { recordAssistStep, recordEditorStep, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
   deleteEditorDraft,
@@ -483,7 +483,8 @@ export function EditorPanel(props: {
     }
   }
 
-  async function publishNow() {
+  async function publishNow(fromClick = false) {
+    if (fromClick) recordStudioPublishCtaClicked('editor');
     // The not_sealed retry calls this directly, bypassing the disabled button.
     if (allProblems.length > 0) {
       setPublish({ kind: 'idle' });
@@ -495,9 +496,7 @@ export function EditorPanel(props: {
     // server holding an older draft, and publishing it anyway would report
     // success for content the creator is not looking at. The save's own banner
     // already says what went wrong.
-    if (saveState === 'dirty') {
-      if (!(await saveNow())) return;
-    }
+    if (saveState === 'dirty' && !(await saveNow())) return;
     if (checksBlockRef.current) {
       setPublish({ kind: 'idle' });
       return;
@@ -640,7 +639,7 @@ export function EditorPanel(props: {
             type="button"
             className="studio-head-action is-primary"
             disabled={publish.kind === 'publishing' || publish.kind === 'waiting' || allProblems.length > 0}
-            onClick={() => void publishNow()}
+            onClick={() => void publishNow(true)}
           >
             {publish.kind === 'publishing' || publish.kind === 'waiting'
               ? t('studioPanel.editor.publishing')

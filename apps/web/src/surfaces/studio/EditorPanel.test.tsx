@@ -23,8 +23,6 @@ vi.mock('../../submissionApi.js', async () => {
   return { ...actual, listMySubmissions, getSubmissionStatus };
 });
 
-vi.mock('../../visitTelemetry.js', () => ({ recordAssistStep: vi.fn(), recordEditorStep: vi.fn() }));
-
 import { EditorPanel } from './EditorPanel.js';
 
 const paramsDefinition: EditorDefinition = {

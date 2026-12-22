@@ -5,6 +5,7 @@ import { deliveredPreview } from '../../studioPreviewDelivery.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameBuilds } from '../../studioApi.js';
 import { revertGameVersion, sealPreview, type RecentBuild, type SubmissionStatus } from '../../submissionApi.js';
+import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import {
   formatActiveStageBadge,
   formatBuildFailureGuidance,
@@ -114,6 +115,7 @@ export function StudioBuildHistory({
 
   const handleSeal = async () => {
     if (!token) return;
+    recordStudioPublishCtaClicked('history');
     setSealing(true);
     setSealError(null);
     try {

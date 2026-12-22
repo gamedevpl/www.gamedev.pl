@@ -15,8 +15,6 @@ vi.mock('../../studioApi.js', async () => {
   return { ...actual, fetchGameEditor, putEditorDraft, publishEditorContent };
 });
 
-vi.mock('../../visitTelemetry.js', () => ({ recordAssistStep: vi.fn(), recordEditorStep: vi.fn() }));
-
 import { EditorPanel } from './EditorPanel.js';
 
 const layeredDefinition: EditorDefinition = {

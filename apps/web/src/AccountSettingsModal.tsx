@@ -8,6 +8,7 @@ import { RecipientCodePanel } from './RecipientCodePanel.js';
 import { StudioCreatorAgentKeyPanel } from './surfaces/studio/StudioCreatorAgentKeyPanel.js';
 import { StudioOAuthClientsPanel } from './surfaces/studio/StudioOAuthClientsPanel.js';
 import { StudioPatPanel } from './surfaces/studio/StudioPatPanel.js';
+import { recordSettingsModalOpened } from './visitTelemetry.js';
 
 type AccountSettingsSection = 'credentials' | 'notifications' | 'account';
 
@@ -19,10 +20,9 @@ export function AccountSettingsModal({ isOpen, onClose }: { isOpen: boolean; onC
   onCloseRef.current = onClose;
   const [section, setSection] = useState<AccountSettingsSection>('credentials');
   useEffect(() => {
-    if (isOpen) setSection('credentials');
-  }, [isOpen]);
-  useEffect(() => {
     if (!isOpen) return;
+    setSection('credentials');
+    recordSettingsModalOpened('account_settings');
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;

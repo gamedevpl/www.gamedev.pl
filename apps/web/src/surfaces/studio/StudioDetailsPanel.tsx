@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
+import type { StudioDetailsPane } from '@gamedevpl/contract';
 import { useTranslation } from 'react-i18next';
+import { recordStudioDetailsPaneOpened } from '../../visitTelemetry.js';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 import { formatRelativeTime, formatSeconds } from '../../relativeTime.js';
 import type { GameHealth } from '../../healthApi.js';
@@ -22,8 +25,7 @@ import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { StudioWorkspaceCheckoutPanel } from './StudioWorkspaceCheckoutPanel.js';
 
 // One pane at a time, chosen by icon.
-export type DetailsPaneId =
-  'overview' | 'connect' | 'build' | 'media' | 'landing' | 'workspace' | 'keys' | 'members' | 'transfer' | 'stats';
+export type DetailsPaneId = StudioDetailsPane;
 
 type DetailsPaneDef = {
   id: DetailsPaneId;
@@ -119,6 +121,9 @@ export function DetailsPanel({
 
   // Fall back when the open pane disappears mid-session.
   const activePane = panes.some((entry) => entry.id === pane) ? pane : 'overview';
+  useEffect(() => {
+    recordStudioDetailsPaneOpened(activePane);
+  }, [activePane]);
   // Contributions live in overview: a tab per setting makes a menu.
 
   // Published only: there is nothing to propose against a draft.

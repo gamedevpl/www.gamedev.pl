@@ -61,3 +61,11 @@ export {
   type ImageExportStep,
   type VideoExportStep,
 } from './image-export-vocab.js';
+export {
+  SETTINGS_MODAL_KINDS,
+  STUDIO_DETAILS_PANES,
+  STUDIO_PUBLISH_CTA_VIAS,
+  type SettingsModalKind,
+  type StudioDetailsPane,
+  type StudioPublishCtaVia,
+} from './studio-ui-vocab.js';

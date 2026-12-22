@@ -427,6 +427,15 @@ adjacent flow, close the gap in the same change or flag it explicitly in the PR.
   until the visitor actively enters play mode so passive sign-in visits never inflate play counts.
   **Open read-side gap:** the operator console in the private ops repo still needs a rollup block
   for `embed_step` and `via: 'embed' | 'splash'`.
+- **Studio & Settings redesign baseline events (written, ops rollup pending)**:
+  `studio_details_pane_opened` (`pane` in `STUDIO_DETAILS_PANES`),
+  `studio_publish_cta_clicked` (`via` in `STUDIO_PUBLISH_CTA_VIAS`: `history` | `editor` | `code`),
+  and `settings_modal_opened` (`modal` in `SETTINGS_MODAL_KINDS`: `account_settings` | `edit_profile`)
+  live in `packages/contract/src/studio-ui-vocab.ts` and never carry a game `slug` or `uid` so the
+  visit and play streams stay unjoinable. Captures pre-redesign Studio pane discovery, submit-CTA
+  attempts, and settings entry before the Settings/Manage/Studio layout PRs land (questions 4–5).
+  **Open read-side gap:** the operator console in the private ops repo still needs a rollup block
+  for `studio_details_pane_opened`, `studio_publish_cta_clicked`, and `settings_modal_opened`.
 - **A game with no rounds cannot report a score** — `score` is emitted only from the
   transition into a terminal snapshot state (games-repo `shared/modules/core.ts`), so
   ember-watch reports none since it became a continuous world (games-repo #163), and

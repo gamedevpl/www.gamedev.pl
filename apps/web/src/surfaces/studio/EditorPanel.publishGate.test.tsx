@@ -24,7 +24,7 @@ vi.mock('../../submissionApi.js', async () => {
 });
 
 const recordEditorStep = vi.hoisted(() => vi.fn());
-vi.mock('../../visitTelemetry.js', () => ({ recordAssistStep: vi.fn(), recordEditorStep }));
+vi.mock('../../visitTelemetry.js', async (orig) => ({ ...(await orig<object>()), recordEditorStep }));
 
 import { EditorPanel } from './EditorPanel.js';
 

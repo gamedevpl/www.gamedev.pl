@@ -68,7 +68,7 @@ import { NumberScrubber } from './NumberScrubber.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameEditor, type EditorContentDoc, type EditorParamValue } from '../../studioApi.js';
 import type { EditorContentPush } from '../../editorBridge.js';
-import { recordCodeStep, recordCodeCompletion } from '../../visitTelemetry.js';
+import { recordCodeStep, recordCodeCompletion, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import './code-surface.css';
 import './code-surface-agent.css';
 import './code-surface-explorer.css';
@@ -799,6 +799,7 @@ export function CodeSurface({
   }
 
   async function deliver() {
+    recordStudioPublishCtaClicked('code');
     setDeliverState('delivering');
     setDeliverMessage(null);
     setMissingRequiredPath(null);

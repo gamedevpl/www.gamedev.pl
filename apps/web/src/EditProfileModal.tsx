@@ -5,6 +5,7 @@ import { AccountDeletionControl } from './AccountDeletionControl.js';
 import { useStudioCreatorProfile } from './studioCreatorProfile.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath } from './core/router.js';
+import { recordSettingsModalOpened } from './visitTelemetry.js';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -57,6 +58,7 @@ export function EditProfileModal({
   // restores focus to the opener mid-edit.
   useEffect(() => {
     if (!isOpen) return;
+    recordSettingsModalOpened('edit_profile');
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -117,11 +119,8 @@ export function EditProfileModal({
     const previous = me?.handle;
     const next = await onClaim(event);
     if (!next?.handle) return;
-    if (next.handle !== previous) {
-      onHandleChanged?.(next.handle);
-    } else {
-      onSaved?.();
-    }
+    if (next.handle !== previous) onHandleChanged?.(next.handle);
+    else onSaved?.();
     onClose();
   };
 

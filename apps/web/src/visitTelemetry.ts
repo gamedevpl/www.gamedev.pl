@@ -26,7 +26,10 @@ import {
   type TransferStep,
   type PartyVia,
   type PlayVia,
+  type SettingsModalKind,
   type ShareStep,
+  type StudioDetailsPane,
+  type StudioPublishCtaVia,
   type StudioStep,
   type StudioStepDetail,
   type VisitRouteKind,
@@ -56,7 +59,10 @@ export type {
   HowToPlayVia,
   InviteStep,
   PlayVia,
+  SettingsModalKind,
   ShareStep,
+  StudioDetailsPane,
+  StudioPublishCtaVia,
   StudioStep,
   StudioStepDetail,
   TransferStep,
@@ -134,6 +140,9 @@ export type VisitEvent =
   | { type: 'apple_link_step'; step: AppleLinkStep }
   // Studio / self-build facts; always `builder`, never slug or uid.
   | { type: 'studio_step'; step: StudioStep; builder: BuilderDimension; detail?: StudioStepDetail }
+  | { type: 'studio_details_pane_opened'; pane: StudioDetailsPane }
+  | { type: 'studio_publish_cta_clicked'; via: StudioPublishCtaVia }
+  | { type: 'settings_modal_opened'; modal: SettingsModalKind }
   | { type: 'editor_step'; step: EditorStep }
   | { type: 'assist_step'; step: AssistStep }
   | { type: 'code_step'; step: CodeStep; codeSurface?: CodeTelemetrySurface }
@@ -310,6 +319,7 @@ export class VisitSession {
   private accepted = 0;
   private acceptedCompletionEvents = 0;
   private acceptedCoreEvents = 0;
+  private seen = new Set<string>();
   private closed = false;
 
   constructor(
@@ -339,6 +349,17 @@ export class VisitSession {
     else this.acceptedCoreEvents += 1;
     if (this.queue.length >= FLUSH_AT) this.flush();
     return true;
+  }
+
+  recordOnce(key: string, event: VisitEvent): boolean {
+    if (this.seen.has(key)) return false;
+    if (!this.record(event)) return false;
+    this.seen.add(key);
+    return true;
+  }
+
+  resetSeen(): void {
+    this.seen.clear();
   }
 
   flush(): void {
@@ -397,21 +418,23 @@ export function recordCreateStep(step: CreateStep, builder?: BuilderDimension): 
   });
 }
 
-let recordedWaitlistSteps = new Set<WaitlistStep>();
-
-export function recordWaitlistStep(step: WaitlistStep): void {
-  if (!currentSession || recordedWaitlistSteps.has(step)) return;
-  recordedWaitlistSteps.add(step);
-  currentSession.record({ type: 'waitlist_step', step });
+function recordOnce(key: string, event: VisitEvent): void {
+  currentSession?.recordOnce(key, event);
 }
 
-let recordedShareSteps = new Set<ShareStep>();
+export const recordWaitlistStep = (step: WaitlistStep): void =>
+  recordOnce(`waitlist:${step}`, { type: 'waitlist_step', step });
 
-export function recordShareStep(step: ShareStep): void {
-  if (!currentSession || recordedShareSteps.has(step)) return;
-  recordedShareSteps.add(step);
-  currentSession.record({ type: 'share_step', step });
-}
+export const recordShareStep = (step: ShareStep): void => recordOnce(`share:${step}`, { type: 'share_step', step });
+
+export const recordStudioDetailsPaneOpened = (pane: StudioDetailsPane): void =>
+  recordOnce(`studio_details_pane:${pane}`, { type: 'studio_details_pane_opened', pane });
+
+export const recordStudioPublishCtaClicked = (via: StudioPublishCtaVia): void =>
+  recordOnce(`studio_publish_cta:${via}`, { type: 'studio_publish_cta_clicked', via });
+
+export const recordSettingsModalOpened = (modal: SettingsModalKind): void =>
+  recordOnce(`settings_modal:${modal}`, { type: 'settings_modal_opened', modal });
 
 let recordedFramedPlaySteps = new Set<FramedPlayStep>();
 
@@ -473,29 +496,14 @@ export function recordPartyStep(step: PartyStep, via?: PartyVia): void {
   currentSession.record({ type: 'party_step', step, ...(via ? { via } : {}) });
 }
 
-let recordedBetaInviteSteps = new Set<InviteStep>();
+export const recordBetaInviteStep = (step: InviteStep): void =>
+  recordOnce(`invite:${step}`, { type: 'invite_step', step });
 
-export function recordBetaInviteStep(step: InviteStep): void {
-  if (!currentSession || recordedBetaInviteSteps.has(step)) return;
-  recordedBetaInviteSteps.add(step);
-  currentSession.record({ type: 'invite_step', step });
-}
+export const recordAppleLinkStep = (step: AppleLinkStep): void =>
+  recordOnce(`apple_link:${step}`, { type: 'apple_link_step', step });
 
-let recordedAppleLinkSteps = new Set<AppleLinkStep>();
-
-export function recordAppleLinkStep(step: AppleLinkStep): void {
-  if (!currentSession || recordedAppleLinkSteps.has(step)) return;
-  recordedAppleLinkSteps.add(step);
-  currentSession.record({ type: 'apple_link_step', step });
-}
-
-let recordedBetaWelcomeSteps = new Set<BetaWelcomeStep>();
-
-export function recordBetaWelcomeStep(step: BetaWelcomeStep): void {
-  if (!currentSession || recordedBetaWelcomeSteps.has(step)) return;
-  recordedBetaWelcomeSteps.add(step);
-  currentSession.record({ type: 'beta_welcome_step', step });
-}
+export const recordBetaWelcomeStep = (step: BetaWelcomeStep): void =>
+  recordOnce(`beta_welcome:${step}`, { type: 'beta_welcome_step', step });
 
 /**
  * Studio steps already recorded for the live visit.
@@ -633,18 +641,14 @@ export function recordCodeCompletion(input: {
 /** Test seam: installs a session without touching the DOM. */
 export function setVisitSessionForTesting(session: VisitSession | null): void {
   currentSession = session;
+  session?.resetSeen();
   // Otherwise one test's steps would silence the next test's identical steps.
   recordedSteps = new Set();
-  recordedWaitlistSteps = new Set();
-  recordedShareSteps = new Set();
   recordedFramedPlaySteps = new Set();
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
   recordedFrameSteps = new Set();
-  recordedBetaInviteSteps = new Set();
-  recordedBetaWelcomeSteps = new Set();
-  recordedAppleLinkSteps = new Set();
   recordedStudioSteps = new Set();
   recordedEditorSteps = new Set();
   recordedAssistSteps = new Set();
@@ -684,16 +688,11 @@ export function startVisitTracking(options: StartVisitTrackingOptions = {}): () 
   // A reload continues the visit but re-runs this module, so the funnel would silently
   // stop deduping across it if these were not cleared with the session that owns them.
   recordedSteps = new Set();
-  recordedWaitlistSteps = new Set();
-  recordedShareSteps = new Set();
   recordedFramedPlaySteps = new Set();
   recordedEmbedSteps = new Set();
   recordedPartySteps = new Set();
   recordedTransferSteps = new Set();
   recordedFrameSteps = new Set();
-  recordedBetaInviteSteps = new Set();
-  recordedBetaWelcomeSteps = new Set();
-  recordedAppleLinkSteps = new Set();
   recordedStudioSteps = new Set();
 
   if (identity.isNew) {
