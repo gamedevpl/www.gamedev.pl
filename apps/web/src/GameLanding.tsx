@@ -4,6 +4,7 @@ import {
   GAME_LANDING_SANDBOX,
   RELEASE_STORES,
   embeddedProducts,
+  gameLandingVideoAllowed,
   type StoreUrls,
   type ReleaseStore,
 } from '@gamedevpl/contract';
@@ -205,6 +206,8 @@ export function GameLanding({
         [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
       ) {
         metrics?.mark('stores');
+        window.open(message.url, '_blank', 'noopener,noreferrer');
+      } else if (message.type === 'open' && gameLandingVideoAllowed(slug, message.url)) {
         window.open(message.url, '_blank', 'noopener,noreferrer');
       } else if (message.type === 'navigate') current.onNavigate(message.path);
     };

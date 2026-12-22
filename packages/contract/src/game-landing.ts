@@ -243,6 +243,27 @@ export type GameLandingMessage =
 // Hosts a landing may open in a new tab: the game stores.
 export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'play.google.com', 'store.epicgames.com'];
 
+// YouTube Shorts a landing may open, pinned per game.
+export const embeddedVideos: Readonly<Record<string, readonly string[]>> = {
+  'trenchline-command': [
+    'https://www.youtube.com/shorts/5UFV-vsfvqE',
+    'https://www.youtube.com/shorts/zoMHy7OXfdY',
+    'https://www.youtube.com/shorts/xJ1cjATYDZ4',
+    'https://www.youtube.com/shorts/tR0ChEwun9U',
+    'https://www.youtube.com/shorts/gv58H9rqja0',
+    'https://www.youtube.com/shorts/clKmLbcVRuc',
+    'https://www.youtube.com/shorts/EDjQCTh8JAw',
+    'https://www.youtube.com/shorts/K38rWUw5YQc',
+  ],
+};
+
+const YOUTUBE_SHORT_PATH = /^\/shorts\/[A-Za-z0-9_-]{11}$/;
+
+// A pinned Short of this game.
+export function gameLandingVideoAllowed(slug: string, url: string): boolean {
+  return embeddedVideos[slug]?.includes(url) ?? false;
+}
+
 // An https URL on an allowed host, normalized; else null.
 export function gameLandingOpenUrl(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 512) return null;
@@ -253,6 +274,9 @@ export function gameLandingOpenUrl(raw: unknown): string | null {
     return null;
   }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+  if (url.hostname === 'www.youtube.com') {
+    return YOUTUBE_SHORT_PATH.test(url.pathname) && !url.search && !url.hash ? url.href : null;
+  }
   return GAME_LANDING_OPEN_HOSTS.includes(url.hostname) ? url.href : null;
 }
 
