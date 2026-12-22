@@ -7,6 +7,10 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+### Fixed
+
+- The npm page shows the workspace in action, example games and the main commands.
+
 ## 0.75.0 — 2026-12-22
 
 ### Added
