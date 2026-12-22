@@ -28,7 +28,7 @@ vi.mock('./AuthContext.js', () => ({
   useAuth: () => ({
     deleteAccount: vi.fn(),
     refreshUser: vi.fn(async () => {}),
-    user: { uid: 'g:1', name: 'Marek', handle: 'marek_dev', studioRedesign: true },
+    user: { uid: 'g:1', name: 'Marek', handle: 'marek_dev' },
   }),
 }));
 

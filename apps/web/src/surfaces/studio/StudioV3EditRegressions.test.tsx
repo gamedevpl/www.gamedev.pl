@@ -62,7 +62,7 @@ vi.mock('../../NotificationBell.js', () => ({
 }));
 vi.mock('../../AuthContext.js', () => ({
   useAuth: () => ({
-    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev', studioRedesign: true },
+    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev' },
     logout: vi.fn(),
     deleteAccount: vi.fn(),
     refreshUser: vi.fn(),
@@ -212,7 +212,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     );
 
     await act(async () => {
-      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
+      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn() }));
       await flush();
     });
     expect(host.querySelector('.code-surface-head .studio-head-action')).toBeNull();
@@ -237,7 +237,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     });
     apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce(sourcesFixture('const v = 2;', 'v2'));
     await act(async () => {
-      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
+      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn() }));
       await flush();
     });
     const diffBanner = host.querySelector('[data-testid="code-agent-diff-banner"]');
@@ -254,7 +254,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     });
 
     await act(async () => {
-      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
+      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn() }));
       await flush();
     });
     const editor = host.querySelector<HTMLTextAreaElement>('.code-surface-editor')!;
@@ -289,7 +289,6 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
         createElement(CodeSurface, {
           slug: 'biplane-skirmish',
           onBack: vi.fn(),
-          embeddedInStudioV3: true,
           editHandleRef: handleRef,
         }),
       );
@@ -464,7 +463,6 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
           game: editorGame,
           onOpenPlaytest: vi.fn(),
           onBack: vi.fn(),
-          embeddedInStudioV3: true,
         }),
       );
       await flush();

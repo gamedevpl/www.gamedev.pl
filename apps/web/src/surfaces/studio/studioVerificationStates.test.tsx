@@ -3,9 +3,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { buildBarModel } from '../../buildBarModel.js';
 import i18n from '../../i18n/index.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
-import { StudioBuildBar } from './StudioBuildBar.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 
 const cleanups: Array<() => void> = [];
@@ -38,12 +38,7 @@ async function render(value: SubmissionStatus) {
   const root = createRoot(host);
   cleanups.push(() => root.unmount());
   await act(async () => {
-    root.render(
-      <>
-        <StudioBuildBar status={value} />
-        <StudioBuildHistory status={value} onSelectPreviewVersion={select} />
-      </>,
-    );
+    root.render(<StudioBuildHistory status={value} onSelectPreviewVersion={select} />);
   });
   return host;
 }
@@ -59,28 +54,34 @@ afterEach(async () => {
 it.each(['ended', 'quiet'] as const)(
   'keeps a submitted round starting before its first milestone with %s',
   async (stall) => {
-    const host = await render({ ...status, stall });
-    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('true');
-    expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('Verification starting');
-    expect(host.querySelector('.studio-build-bar-eta')?.textContent).toContain('3');
+    const next = { ...status, stall };
+    const host = await render(next);
+    const bar = buildBarModel(next, (k) => i18n.t(k));
+    expect(bar?.state).toBe('starting');
+    expect(bar?.label).toBe('Verification starting');
+    expect(bar?.etaMinutes).toBe(3);
     expect(host.querySelector('.studio-build-history-live')?.className).toContain('is-live');
     expect(host.querySelector('.studio-build-history-verdict')?.textContent).toBe('Checking…');
   },
 );
 
 it('stops claiming startup once the submitted gate is reported not started', async () => {
-  const host = await render({ ...status, stall: 'gate_not_started' });
-  expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('false');
-  expect(host.querySelector('.studio-build-bar-eta')).toBeNull();
-  expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('Awaiting verification');
+  const next = { ...status, stall: 'gate_not_started' as const };
+  const host = await render(next);
+  const bar = buildBarModel(next, (k) => i18n.t(k));
+  expect(bar?.state).toBe('waiting');
+  expect(bar?.etaMinutes).toBeNull();
+  expect(bar?.label).toBe('Awaiting verification');
   expect(host.querySelector('.studio-build-history-live')?.textContent).toBe('Changes saved; awaiting verification');
   expect(host.querySelector('.studio-build-history-verdict')?.textContent).toBe('Awaiting verification');
 });
 
 it('keeps both surfaces idle when the only pending delivery belongs to an older round', async () => {
-  const host = await render({ ...status, jobId: 43, phase: 'building' });
-  expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('false');
-  expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('No verification result');
+  const next = { ...status, jobId: 43, phase: 'building' as const };
+  const host = await render(next);
+  const bar = buildBarModel(next, (k) => i18n.t(k));
+  expect(bar?.state).toBe('waiting');
+  expect(bar?.label).toBe('No verification result');
   expect(host.querySelector('.studio-build-history-live')?.textContent).toBe('No build is running right now');
   expect(host.querySelector('.studio-build-history-verdict')?.textContent).toBe('No verification result');
 });

@@ -126,23 +126,6 @@
   cursor: default;
 }
 
-.code-surface-deliver-btn {
-  border: 1px solid var(--turquoise);
-  background: var(--turquoise);
-  color: #08241d;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.code-surface-deliver-btn:disabled {
-  border-color: var(--panel-border);
-  background: rgba(148, 163, 184, 0.12);
-  color: var(--muted);
-  cursor: default;
-}
-
 .code-surface-deliver-message {
   display: block;
   font-size: 0.72rem;

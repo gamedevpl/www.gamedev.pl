@@ -27,7 +27,7 @@ import { useEditorDocument } from './useEditorDocument.js';
 import { EditorPanelHeadActions } from './EditorPanelHeadActions.js';
 import { mapEditorPublishError, useEditorV3Handle } from './useEditorV3Handle.js';
 import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
-import { recordAssistStep, recordEditorStep, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
+import { recordAssistStep, recordEditorStep } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
   deleteEditorDraft,
@@ -93,7 +93,6 @@ export function EditorPanel(props: {
   onSurfaceModeChange?: (mode: 'docked' | 'full') => void;
   onOpenPlaytest: () => void;
   onBack: () => void;
-  embeddedInStudioV3?: boolean;
   editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
 }) {
@@ -482,8 +481,7 @@ export function EditorPanel(props: {
       ]
     : [];
 
-  async function publishNow(fromClick = false): Promise<StudioV3PublishResult> {
-    if (fromClick) recordStudioPublishCtaClicked('editor');
+  async function publishNow(): Promise<StudioV3PublishResult> {
     // The not_sealed retry calls this directly, bypassing the disabled button.
     if (allProblems.length > 0) {
       setPublish({ kind: 'idle' });
@@ -598,11 +596,6 @@ export function EditorPanel(props: {
   return (
     <div className="editor-panel">
       <div className="editor-panel-head">
-        {!props.embeddedInStudioV3 ? (
-          <button type="button" className="studio-head-action" onClick={props.onBack}>
-            ← {t('studioPanel.editor.back')}
-          </button>
-        ) : null}
         <span className="editor-save-state" aria-live="polite">
           {saveState === 'saving' || saveState === 'dirty'
             ? t('studioPanel.editor.saving')
@@ -629,11 +622,6 @@ export function EditorPanel(props: {
               props.onOpenPlaytest();
             });
           }}
-          embeddedInStudioV3={props.embeddedInStudioV3}
-          isEditorRole={props.game.viewerRole === 'editor'}
-          publishing={publish.kind === 'publishing' || publish.kind === 'waiting'}
-          publishDisabled={publish.kind === 'publishing' || publish.kind === 'waiting' || allProblems.length > 0}
-          onPublish={() => void publishNow(true)}
         />
       </div>
 

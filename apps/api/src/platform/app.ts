@@ -233,7 +233,6 @@ export interface BuildAppOptions {
   // Uids (comma-separated) allowed to read the operator telemetry view
   adminUids?: string;
   reviewerUids?: string;
-  studioRedesignUids?: string;
   // Seams for reviewer desk; defaults to snapshot/GitHub catalog.
   reviewRoutes?: Omit<ReviewRoutesOptions, 'store' | 'adminUids' | 'reviewerUids'>;
   creatorCodeRoutes?: Partial<Omit<CreatorCodeRoutesOptions, 'store'>>;
@@ -326,9 +325,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }
   };
 
-  const adminUids = csvSet(options.adminUids ?? process.env.ADMIN_UIDS);
+  const adminUids = new Set(
+    (options.adminUids ?? process.env.ADMIN_UIDS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
   const reviewerUids = csvSet(options.reviewerUids ?? process.env.REVIEWER_UIDS);
-  const studioRedesignUids = csvSet(options.studioRedesignUids ?? process.env.STUDIO_REDESIGN_UIDS);
   const publicLanding = async (slug: string) =>
     (await playableAnonymously(slug)) && Boolean(await gamePageRoute.shareLanding(slug));
 
@@ -361,7 +365,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     adminUids,
     // Same hint contract for the reviewer desk.
     reviewerUids,
-    studioRedesignUids,
     // A floored day count, so token-info reads the minting clock.
     now: options.accessTokenRoutes?.now,
   });

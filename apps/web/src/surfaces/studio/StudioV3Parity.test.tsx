@@ -80,7 +80,7 @@ vi.mock('../../NotificationBell.js', () => ({
 }));
 vi.mock('../../AuthContext.js', () => ({
   useAuth: () => ({
-    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev', studioRedesign: true },
+    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev' },
     logout: vi.fn(),
     deleteAccount: vi.fn(),
     refreshUser: vi.fn(),
@@ -178,7 +178,6 @@ function makeContainerProps(overrides: Partial<StudioV3ContainerProps> = {}): St
     editorPushRef,
     editorController: null,
     setEditorController: vi.fn(),
-    notePlayChromeActivity: vi.fn(),
     setShownStageVersion: vi.fn(),
     threadToken: 'tok-1',
     canShare: false,

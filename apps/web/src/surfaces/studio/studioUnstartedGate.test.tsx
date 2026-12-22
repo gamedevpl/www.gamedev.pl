@@ -3,10 +3,10 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it } from 'vitest';
+import { buildBarModel } from '../../buildBarModel.js';
 import { isBuildLive } from '../../buildLive.js';
 import i18n from '../../i18n/index.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
-import { StudioBuildBar } from './StudioBuildBar.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 
 const unmounts: Array<() => void> = [];
@@ -37,20 +37,13 @@ it.each(['ended', 'quiet', 'gate_not_started'] as const)(
     document.body.appendChild(host);
     const root = createRoot(host);
     unmounts.push(() => root.unmount());
-    await act(async () =>
-      root.render(
-        <>
-          <StudioBuildBar status={status} liveVersion="stored" />
-          <StudioBuildHistory status={status} playingVersion="stored" />
-        </>,
-      ),
-    );
+    await act(async () => root.render(<StudioBuildHistory status={status} playingVersion="stored" />));
 
+    const bar = buildBarModel(status, (k) => i18n.t(k), { liveVersion: 'stored' });
     expect(isBuildLive(status)).toBe(false);
-    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('false');
-    expect(host.querySelector('.studio-build-bar-fill.is-indeterminate')).toBeNull();
-    expect(host.querySelector('.studio-build-bar-eta')).toBeNull();
-    expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('Awaiting verification');
+    expect(bar?.state).toBe('waiting');
+    expect(bar?.etaMinutes).toBeNull();
+    expect(bar?.label).toBe('Awaiting verification');
     expect(host.querySelector('.studio-build-history-live')?.textContent).toBe('Changes saved; awaiting verification');
     expect(host.querySelector('.studio-build-history-dot.is-live')).toBeNull();
     expect(host.querySelector('.studio-build-history-verdict')?.textContent).toBe('Awaiting verification');

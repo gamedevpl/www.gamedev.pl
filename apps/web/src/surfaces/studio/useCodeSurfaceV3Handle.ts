@@ -5,7 +5,7 @@ export function useCodeSurfaceV3Handle(
   handleRef: MutableRefObject<StudioV3EditHandle | null> | undefined,
   deps: {
     flushPendingSaves: () => Promise<boolean>;
-    deliver: (recordClick?: boolean) => Promise<StudioV3PublishResult>;
+    deliver: () => Promise<StudioV3PublishResult>;
     canDeliver: boolean;
     onCanPublishChange?: (can: boolean) => void;
   },
@@ -26,7 +26,7 @@ export function useCodeSurfaceV3Handle(
         const ok = await flushPendingSaves();
         return ok ? 'ok' : 'error';
       },
-      publish: () => deliver(false),
+      publish: () => deliver(),
       canPublish: () => canDeliver,
     };
     return () => {

@@ -6,30 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
-import { isStudioV3Enabled } from './useStudioV3Flag.js';
 
 const apiMocks = vi.hoisted(() => ({
-  fetchMyProfile: vi.fn(),
-  getCreatorAgentKey: vi.fn(),
-  listOAuthGrants: vi.fn(),
   lastTheaterProps: null as null | { source: unknown; badge?: { label?: string } },
-  authUser: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev', studioRedesign: true } as {
-    uid: string;
-    name: string;
-    handle?: string | null;
-    admin?: boolean;
-    studioRedesign?: boolean;
-  },
 }));
 
-vi.mock('../../creatorProfileApi.js', async () => {
-  const actual = await vi.importActual<typeof import('../../creatorProfileApi.js')>('../../creatorProfileApi.js');
-  return { ...actual, fetchMyProfile: apiMocks.fetchMyProfile };
-});
-vi.mock('./connectApi.js', async () => {
-  const actual = await vi.importActual<typeof import('./connectApi.js')>('./connectApi.js');
-  return { ...actual, getCreatorAgentKey: apiMocks.getCreatorAgentKey, listOAuthGrants: apiMocks.listOAuthGrants };
-});
 vi.mock('../../GameTheater.js', () => ({
   GameTheater: (props: { source: unknown; badge?: { label?: string } }) => {
     apiMocks.lastTheaterProps = props;
@@ -40,13 +21,15 @@ vi.mock('../../NotificationBell.js', () => ({
   NotificationBell: () => createElement('button', { type: 'button', 'data-testid': 'mock-bell' }, 'Bell'),
 }));
 vi.mock('../../AuthContext.js', () => ({
-  useAuth: () => ({ user: apiMocks.authUser, logout: vi.fn(), deleteAccount: vi.fn(), refreshUser: vi.fn() }),
+  useAuth: () => ({
+    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev' },
+    logout: vi.fn(),
+    deleteAccount: vi.fn(),
+    refreshUser: vi.fn(),
+  }),
 }));
 vi.mock('./studioStatusStore.js', () => ({ pokeStudioStatus: vi.fn() }));
 
-const { AccountSettingsModal } = await import('../../AccountSettingsModal.js');
-const { CreatorProfileEditDialog } = await import('../../CreatorProfileEditDialog.js');
-const { NavHeaderUserBadge } = await import('../../NavHeaderUserBadge.js');
 const { StudioStageCard } = await import('./StudioStageCard.js');
 const { StudioV3Shell } = await import('./StudioV3Shell.js');
 
@@ -120,7 +103,7 @@ function shellProps(overrides: Partial<Parameters<typeof StudioV3Shell>[0]> = {}
   };
 }
 
-describe('PR 2291 shell & flag regressions (items 2, 4, 10, 11, 12, 16)', () => {
+describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -128,28 +111,7 @@ describe('PR 2291 shell & flag regressions (items 2, 4, 10, 11, 12, 16)', () => 
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('pl');
     vi.clearAllMocks();
-    localStorage.clear();
-    sessionStorage.clear();
-    window.history.replaceState(null, '', '/');
     apiMocks.lastTheaterProps = null;
-    apiMocks.authUser = { uid: 'g:owner', name: 'Marek', handle: 'marek_dev', studioRedesign: true };
-    apiMocks.fetchMyProfile.mockResolvedValue({
-      handle: 'marek_dev',
-      profileName: 'Marek',
-      bio: '',
-      avatarMode: 'letter',
-      picture: null,
-    });
-    apiMocks.getCreatorAgentKey.mockResolvedValue({
-      key: 'ck',
-      keyGeneration: 1,
-      expiresAt: Math.floor(Date.now() / 1000) + 3600,
-      fingerprint: '11111',
-      authorizationHeader: 'Bearer ck',
-      authorizationHeaderMasked: 'Bearer ····11111',
-      revoked: false,
-    });
-    apiMocks.listOAuthGrants.mockResolvedValue([]);
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -159,69 +121,6 @@ describe('PR 2291 shell & flag regressions (items 2, 4, 10, 11, 12, 16)', () => 
     act(() => root.unmount());
     host.remove();
     document.body.querySelectorAll('.modal-backdrop').forEach((n) => n.remove());
-    localStorage.clear();
-    sessionStorage.clear();
-    window.history.replaceState(null, '', '/');
-  });
-
-  it('items 2 & 12: gates NavHeader, settings, and profile edit behind flag and lets ?studioV3=0 override admin', async () => {
-    // Item 12: ?studioV3=0 persists after Studio URL canonicalization strips search.
-    const adminUser = { uid: 'g:admin', tier: 'standard' as const, admin: true as const };
-    expect(isStudioV3Enabled(adminUser)).toBe(true);
-    window.history.replaceState(null, '', '/studio/biplane-skirmish?studioV3=0');
-    expect(isStudioV3Enabled(adminUser)).toBe(false);
-    window.history.replaceState(null, '', '/studio/biplane-skirmish/thread');
-    expect(isStudioV3Enabled(adminUser)).toBe(false);
-    sessionStorage.clear();
-    expect(isStudioV3Enabled(adminUser)).toBe(true);
-    localStorage.setItem('gdpl:studio-v3', '0');
-    expect(isStudioV3Enabled(adminUser)).toBe(false);
-    localStorage.clear();
-
-    apiMocks.authUser = { uid: 'g:plain', name: 'Plain', handle: 'plain' };
-    await act(async () => {
-      root.render(
-        createElement('div', null, [
-          createElement(NavHeaderUserBadge, {
-            key: 'nav',
-            user: apiMocks.authUser as never,
-            onStudio: vi.fn(),
-            onOpenSettings: vi.fn(),
-          }),
-          createElement(AccountSettingsModal, { key: 'acc', isOpen: true, onClose: vi.fn() }),
-          createElement(CreatorProfileEditDialog, {
-            key: 'prof',
-            isOpen: true,
-            onClose: vi.fn(),
-            onSaved: vi.fn(),
-            onHandleChanged: vi.fn(),
-          }),
-        ]),
-      );
-      await flush();
-    });
-    expect(host.querySelector('[data-testid="avatar-menu-trigger"]')).toBeNull();
-    expect(host.querySelector('a.user-name--profile')?.getAttribute('href')).toBe('/plain');
-    expect(document.body.querySelector('.account-settings-modal-card--unified')).toBeNull();
-    expect(document.body.querySelector('.edit-profile-modal-card')).not.toBeNull();
-
-    apiMocks.authUser = { uid: 'g:pilot', name: 'Pilot', handle: 'pilot', studioRedesign: true };
-    await act(async () => {
-      root.render(
-        createElement('div', null, [
-          createElement(NavHeaderUserBadge, {
-            key: 'nav',
-            user: apiMocks.authUser as never,
-            onStudio: vi.fn(),
-            onOpenSettings: vi.fn(),
-          }),
-          createElement(AccountSettingsModal, { key: 'acc', isOpen: true, onClose: vi.fn() }),
-        ]),
-      );
-      await flush();
-    });
-    expect(host.querySelector('[data-testid="avatar-menu-trigger"]')).not.toBeNull();
-    expect(document.body.querySelector('.account-settings-modal-card--unified')).not.toBeNull();
   });
 
   it('item 4: Play public launches published slug even when newer preview HTML is on stage', async () => {

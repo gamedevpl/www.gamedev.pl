@@ -12,30 +12,24 @@ import {
 } from './browser.js';
 
 /**
- * A real Studio shell with fixture games and status responses. The authenticated
- * browser runs the actual UI without changing the signed-in creator's games.
- * Cover each responsive layout, including an overflowing thread, pinned composer,
- * bottom banners, and simultaneous panels.
+ * Real Studio shell with fixture games and status responses.
+ * Covers each responsive layout band: overflowing thread, pinned composer,
+ * bottom banners, project rail/drawer, Manage mode, and Code header.
  */
 const prereq = e2ePrerequisites();
 if (!prereq.ok) {
   console.warn(`[e2e] SKIPPED studio shell: ${prereq.reason}`);
 }
 
-/** Everything the app anchors to the bottom of the window, by class. */
 const BOTTOM_BARS = ['app-update', 'install-prompt'];
 
-/** One per band the shell's CSS treats differently. */
 const VIEWPORTS = [
   { label: 'phone', width: 390, height: 844 },
   { label: 'narrow tablet', width: 780, height: 900 },
-  // 801-900 is its own band: the phone rules stop at 800, and a legacy block that turns
-  // the transcript's scroller off runs to 900. This is where both failures last hid.
   { label: 'wide tablet', width: 850, height: 900 },
   { label: 'desktop', width: 1440, height: 900 },
 ] as const;
 
-/** Stable ids used only inside the stubbed responses — never written to the API. */
 const FIXTURE_TOKEN = 'e2e-studio-shell-token';
 const FIXTURE_SLUG = 'e2e-studio-shell';
 const FOCUS_SHELF_SIZE = 51;
@@ -52,7 +46,6 @@ function fixtureGames() {
     lastKnownStatus: 'published' as const,
     slug: i === 0 ? FIXTURE_SLUG : `${FIXTURE_SLUG}-${i}`,
     publishedAt: '2026-01-02T00:00:00.000Z',
-    // Only game 0 exposes Code; the rest pad the shelf.
     codeSurface: i === 0,
   }));
 }
@@ -76,7 +69,6 @@ async function stubCodeSurfaceData(page: Page) {
         version: '1',
         files: [{ path: 'game.ts', content: "import { startGame } from './game/runtime.ts';\n\nstartGame();\n" }],
         deleted: [],
-        // agent_round: the banner state that crowded Akcje (#862).
         readOnly: true,
         reason: 'agent_round',
         staged: { totalBytes: 0, maxBytes: 200_000, maxFiles: 50, updatedAt: null },
@@ -87,7 +79,6 @@ async function stubCodeSurfaceData(page: Page) {
   });
 }
 
-/** A truncated shelf exercises both the compact rail and the overflowing list. */
 async function stubStudioThreadData(page: Page) {
   await page.route('**/api/me/studio**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/\/$/, '');
@@ -113,7 +104,6 @@ async function stubStudioThreadData(page: Page) {
     }
     const path = new URL(route.request().url()).pathname.replace(/\/$/, '');
     if (path.endsWith(`/api/submissions/${FIXTURE_TOKEN}`)) {
-      // needs_changes: rail stays open; published collapses it (#739).
       await fulfillJson(route, { status: 'needs_changes', slug: FIXTURE_SLUG });
       return;
     }
@@ -127,7 +117,7 @@ async function stubStudioThreadData(page: Page) {
   await page.route('**/sw.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 }
 
-describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
+describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
   let browser: Browser;
   let api: APIRequestContext;
   let page: Page;
@@ -146,16 +136,6 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
     await api?.dispose();
   });
 
-  /**
-   * Puts a bar on screen with the class the real one carries and reports whether it
-   * covers the composer.
-   *
-   * Injected rather than provoked: the install nudge needs a `beforeinstallprompt` the
-   * browser fires on its own terms, and the update bar needs a service worker waiting to
-   * take over. Neither is summonable from a test. The class is what the stylesheet keys
-   * on, so an element carrying it is exactly the contract being checked — "an element
-   * with this class does not cover the composer" is the promise, and this is the promise.
-   */
   async function coverageBy(bar: string): Promise<{ overlapsComposer: boolean; sendIsHittable: boolean }> {
     return page.evaluate((className) => {
       const app = document.querySelector('.app');
@@ -166,22 +146,19 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
       app?.appendChild(injected);
 
       return new Promise<{ overlapsComposer: boolean; sendIsHittable: boolean }>((resolve) => {
-        // Two frames: one for the append, one for the layout it causes.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
             const composer = document.querySelector('.status-composer.is-compact')?.getBoundingClientRect();
             const send = document.querySelector('.status-composer-send');
-            const bar = injected.getBoundingClientRect();
+            const barRect = injected.getBoundingClientRect();
 
             let overlapsComposer = false;
             let sendIsHittable = false;
 
             if (composer) {
-              overlapsComposer = bar.top < composer.bottom && bar.bottom > composer.top;
+              overlapsComposer = barRect.top < composer.bottom && barRect.bottom > composer.top;
             }
             if (send) {
-              // The question a finger asks: at the middle of the send button, what would
-              // actually receive the tap? Catches any covering element, not just this one.
               const box = send.getBoundingClientRect();
               const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
               sendIsHittable = hit === send || send.contains(hit);
@@ -202,32 +179,25 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await visit(page, '/studio', 4_000);
 
-      // Expanded rail + composer — collapsed 1px clip makes stick checks nonsense.
       try {
-        await page.waitForSelector('.studio-chat-rail:not(.is-collapsed)', { state: 'attached', timeout: 15_000 });
+        await page.waitForSelector('[data-testid="studio-v3-shell"]', { state: 'visible', timeout: 15_000 });
         await page.waitForSelector('.status-composer.is-compact', { state: 'visible', timeout: 15_000 });
       } catch {
-        expect.fail(
-          'studio shell fixture did not open a thread with a composer — the layout gate would assert nothing',
-        );
+        expect.fail('studio shell fixture did not open a thread with a composer');
       }
 
       const shell = await page.evaluate(() => {
         const scroller = document.querySelector('.studio-thread-scroll');
         const pad = document.querySelector('.studio-thread-scroll-pad');
         const body = document.querySelector('.studio-thread-scroll-body');
-        const detail = document.querySelector('.studio-detail');
-        const layout = document.querySelector('.studio-layout');
-        const rail = document.querySelector('.studio-chat-rail');
-        // The fixture thread is empty/short. A pad sized as a fraction of the
-        // scrollport cannot create overflow by itself (percentage of H is ≤ H),
-        // so "scrollHeight - clientHeight" is the wrong signal here — it would
-        // stay ~0 even with a correct Claude/Cursor runway. Measure the pad
-        // against the scrollport instead, and prove slack with a stand-in turn.
+        const main = document.querySelector('.studio-v3-main');
+        const side = document.querySelector('.studio-v3-side-panel');
+        const composer = document.querySelector('.status-composer.is-compact');
+        const mobileTabs = document.querySelector('.studio-v3-mobile-tabs');
+        const rail = document.querySelector('[data-testid="studio-v3-project-rail"]');
         let padHeight = 0;
         let scrollerClientHeight = 0;
         let slackWithTurn = 0;
-        // Default stick must not land inside the runway.
         let defaultLastTurnTopRatio = 1;
         let defaultScrollRemaining = 0;
         if (scroller && pad) {
@@ -235,17 +205,12 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
           scrollerClientHeight = scroller.clientHeight;
           const turn = document.createElement('div');
           turn.dataset.e2eInjected = 'true';
-          // Scale the probe to the available scrollport, including compact phone sheets.
           const turnHeight = Math.min(200, Math.max(1, Math.floor(scrollerClientHeight * 0.3) || 1));
           turn.style.cssText = `height:${turnHeight}px;flex:none;`;
           const mount = body ?? pad.parentElement;
-          if (mount && body) {
-            body.appendChild(turn);
-          } else {
-            pad.before(turn);
-          }
+          if (mount && body) body.appendChild(turn);
+          else pad.before(turn);
           slackWithTurn = scroller.scrollHeight - scroller.clientHeight;
-          // Content-end stick, not absolute scrollHeight.
           const contentEnd = Math.max(0, scroller.scrollHeight - scroller.clientHeight - padHeight);
           scroller.scrollTop = contentEnd;
           const scrollerRect = scroller.getBoundingClientRect();
@@ -255,6 +220,8 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
           defaultScrollRemaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
           turn.remove();
         }
+        const composerRect = composer?.getBoundingClientRect();
+        const mobileTabsRect = mobileTabs?.getBoundingClientRect();
         return {
           pageScroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
           scrollerOverflowY: scroller ? getComputedStyle(scroller).overflowY : null,
@@ -265,121 +232,86 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
           slackWithTurn,
           defaultLastTurnTopRatio,
           defaultScrollRemaining,
-          gameOpen: Boolean(document.querySelector('.studio-layout.is-game-open')),
-          compactShelf: Boolean(layout?.classList.contains('is-compact-shelf')),
-          shelfOpen: Boolean(layout?.classList.contains('is-shelf-open')),
-          detailWidth: detail?.getBoundingClientRect().width ?? 0,
-          viewportWidth: window.innerWidth,
-          hasSwitcher: Boolean(document.querySelector('.studio-game-switcher')),
-          hasShelf: Boolean(document.querySelector('.studio-shelf')),
-          railCollapsed: Boolean(rail?.classList.contains('is-collapsed')),
-          railHeight: rail?.getBoundingClientRect().height ?? 0,
+          sideHeight: side?.getBoundingClientRect().height ?? 0,
+          mainWidth: main?.getBoundingClientRect().width ?? 0,
+          composerBottom: composerRect?.bottom ?? 9999,
+          mobileTabsTop: mobileTabsRect && mobileTabsRect.height > 0 ? mobileTabsRect.top : window.innerHeight,
+          railVisible: Boolean(rail && getComputedStyle(rail).display !== 'none'),
         };
       });
 
-      expect(shell.gameOpen, 'the studio should mark a game open so the shell CSS applies').toBe(true);
-      expect(shell.railCollapsed, 'chat rail must stay expanded so stick/runway can be measured').toBe(false);
-      expect(shell.railHeight, 'expanded chat rail needs a real height, not the 1px collapsed clip').toBeGreaterThan(
-        120,
+      expect(shell.sideHeight, 'assistant panel needs real height').toBeGreaterThan(120);
+      expect(shell.scrollerClientHeight, 'transcript scrollport needs measurable height').toBeGreaterThan(80);
+      expect(shell.pageScroll, 'studio shell should own the window').toBeLessThanOrEqual(2);
+      expect(shell.scrollerOverflowY, 'transcript needs its own scroller').toMatch(/^(auto|scroll)$/);
+      expect(shell.hasScrollPad, 'transcript needs a bottom pad').toBe(true);
+      expect(shell.hasScrollBody, 'transcript body anchors short threads').toBe(true);
+      expect(shell.padHeight, 'bottom pad needs real height').toBeGreaterThan(80);
+      expect(shell.padHeight, 'bottom pad should clear half the scrollport').toBeGreaterThan(
+        shell.scrollerClientHeight * 0.5,
       );
-      expect(
-        shell.scrollerClientHeight,
-        'transcript scrollport must be tall enough to measure stick geometry',
-      ).toBeGreaterThan(80);
-      expect(shell.compactShelf, 'the fixture shelf must be large enough to enter compact-rail mode').toBe(true);
-      expect(shell.shelfOpen, 'compact shelf should start collapsed/closed').toBe(false);
-      expect(shell.hasSwitcher, 'the switch-game combo must stay gone').toBe(false);
-      expect(shell.hasShelf, 'the shelf itself must remain in the tree as a rail/drawer').toBe(true);
-
-      // The page owning the window is the precondition for the rest: it is what removes
-      // the scroll a reader would otherwise use to escape a bar sitting on the composer.
-      expect(shell.pageScroll, 'the studio thread should own the window').toBeLessThanOrEqual(2);
-
-      // And having taken that scroll away, the shell owes the transcript one. Asserted on
-      // the computed style rather than on a stuffed transcript: this is the property that
-      // has to hold, and it holds whether or not this account's thread happens to be long
-      // enough to overflow today.
-      expect(shell.scrollerOverflowY, 'the transcript needs its own scroller once the page has none').toMatch(
-        /^(auto|scroll)$/,
+      expect(shell.slackWithTurn, 'thread must scroll with a turn above the pad').toBeGreaterThan(80);
+      expect(shell.defaultLastTurnTopRatio, 'default stick keeps last turn low').toBeGreaterThan(0.4);
+      expect(shell.defaultScrollRemaining, 'default stick keeps runway below fold').toBeGreaterThan(
+        shell.padHeight * 0.5,
+      );
+      expect(shell.composerBottom, `composer clips below viewport/tabs at ${viewport.width}px`).toBeLessThanOrEqual(
+        shell.mobileTabsTop + 1,
       );
 
-      // Claude/Cursor shape: empty runway under the turns so the last message can rise.
-      expect(shell.hasScrollPad, 'transcript needs a bottom pad for last-turn scroll').toBe(true);
-      expect(shell.hasScrollBody, 'transcript body anchors short threads above the composer').toBe(true);
-      expect(shell.padHeight, 'bottom pad needs real height (not a zero-height spacer)').toBeGreaterThan(80);
-      expect(
-        shell.padHeight,
-        'bottom pad should be roughly one scrollport so the last turn can rise to the top',
-      ).toBeGreaterThan(shell.scrollerClientHeight * 0.5);
-      expect(shell.slackWithTurn, 'with a turn above the pad, the transcript must become scrollable').toBeGreaterThan(
-        80,
-      );
-      // Last turn stays low; runway stays below the fold.
-      expect(
-        shell.defaultLastTurnTopRatio,
-        'default stick must keep the last turn in the lower half of the pane',
-      ).toBeGreaterThan(0.4);
-      expect(
-        shell.defaultScrollRemaining,
-        'default stick must leave the runway below the fold (not scrolled into)',
-      ).toBeGreaterThan(shell.padHeight * 0.5);
-
-      // Desktop compact rail (~56px) leaves the work surface owning the rest of the window.
       if (viewport.width >= 801) {
-        expect(
-          shell.detailWidth,
-          `compact-rail work surface should fill the window beside the rail at ${viewport.width}px`,
-        ).toBeGreaterThan(viewport.width - 120);
+        expect(shell.railVisible, `project rail should be visible at ${viewport.width}px`).toBe(true);
+        expect(shell.mainWidth, `workspace should fill beside project rail at ${viewport.width}px`).toBeGreaterThan(
+          viewport.width - 260,
+        );
       }
 
       for (const bar of BOTTOM_BARS) {
         const { overlapsComposer, sendIsHittable } = await coverageBy(bar);
         expect(overlapsComposer, `.${bar} covers the composer at ${viewport.width}px`).toBe(false);
-        expect(sendIsHittable, `.${bar} covers the composer's send button at ${viewport.width}px`).toBe(true);
+        expect(sendIsHittable, `.${bar} covers the send button at ${viewport.width}px`).toBe(true);
       }
 
-      // #862: padding alone left each strip pill ~24px tall below 801px.
       if (viewport.width <= 800) {
-        const pillHeights = await page.evaluate(() =>
-          Array.from(document.querySelectorAll('.studio-strip-actions .studio-head-action')).map(
-            (el) => el.getBoundingClientRect().height,
-          ),
+        const tabHeights = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('.studio-v3-mobile-tab')).map((el) => el.getBoundingClientRect().height),
         );
-        expect(pillHeights.length, 'the strip should still render its action pills').toBeGreaterThan(0);
-        for (const height of pillHeights) {
-          expect(height, `a strip action pill is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(
-            44,
-          );
+        expect(tabHeights.length, 'mobile bottom tabs should render').toBe(3);
+        for (const height of tabHeights) {
+          expect(height, `mobile tab is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
         }
+        await page.locator('[data-testid="studio-v3-drawer-open"]').click();
+        await page.locator('[data-testid="studio-v3-mobile-drawer"]').waitFor({ state: 'visible' });
       }
 
-      await page.locator(viewport.width <= 800 ? '.studio-shelf-open' : '.studio-shelf-summary').click();
       const list = page.locator('.studio-shelf-list');
       await list.waitFor({ state: 'visible' });
       const pageOverflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-      expect(pageOverflow, 'opening a long shelf must keep the page within the viewport').toBeLessThanOrEqual(2);
-      await list.hover();
-      const listHeight = await list.evaluate((el) => el.scrollHeight);
-      await page.mouse.wheel(0, listHeight);
-      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-      const lastRow = list.locator('li').last();
+      expect(pageOverflow, 'long shelf must keep page within viewport').toBeLessThanOrEqual(2);
+      const scrollHost = viewport.width <= 800 ? page.locator('.studio-v3-drawer-body') : list;
+      await scrollHost.hover();
+      const scrollHeight = await scrollHost.evaluate((el) => el.scrollHeight);
+      await page.mouse.wheel(0, scrollHeight);
       await expect
-        .poll(() => lastRow.evaluate((el) => el.getBoundingClientRect().bottom))
-        .toBeLessThanOrEqual(viewport.height + 1);
+        .poll(() =>
+          page.evaluate((compact) => {
+            const target = document.querySelector(compact ? '.studio-v3-drawer-body' : '.studio-shelf-list');
+            const railEl = document.querySelector('[data-testid="studio-v3-project-rail"]');
+            return Math.max(target?.scrollTop ?? 0, railEl?.scrollTop ?? 0);
+          }, viewport.width <= 800),
+        )
+        .toBeGreaterThan(0);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      if (viewport.width <= 800) {
+        await page.keyboard.press('Escape');
+        await page.locator('[data-testid="studio-v3-mobile-drawer"]').waitFor({ state: 'hidden' });
+      }
 
       expect(describeProblems(watcher.drain())).toBe('');
     });
   }
 
-  /**
-   * The open-game tests above wait until a composer is on screen, so they never see the
-   * shelf-fetch window — which is exactly where the marketing footer used to paint and
-   * then vanish. Hold `/api/me/studio` and assert the pending shell claim itself: footer
-   * and lid gone, page scroll gone, bottom bars joined to the column (there is no
-   * composer yet, so "covers the composer" is the wrong question — `position: static` is
-   * the CSS contract that keeps them from floating over whatever comes next).
-   */
   for (const viewport of VIEWPORTS) {
     it(`claims the window while the shelf loads on a ${viewport.label}`, async () => {
       const watcher = collectProblems(page);
@@ -427,35 +359,31 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
       await page.route('**/api/me/studio**', holdShelf);
       try {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        // Short settle only: the shelf is held on purpose, so a long wait would just sit
-        // on the pending marker. Goto + marker is the signal the shell CSS under test ran.
         await page.goto(`${BASE_URL}/studio`, { waitUntil: 'domcontentloaded' });
         try {
           await page.waitForSelector('.studio-shell-pending', { state: 'attached', timeout: 15_000 });
         } catch {
-          expect.fail(
-            'studio shell did not mount .studio-shell-pending while the shelf was held — the loading-state gate would assert nothing',
-          );
+          expect.fail('studio shell did not mount .studio-shell-pending while shelf was held');
         }
 
         const pending = await page.evaluate(() => {
           const footer = document.querySelector('.site-footer');
-          const header = document.querySelector('.studio-panel-header');
+          const siteHeader = document.querySelector('.app-header');
           const app = document.querySelector('.app');
           return {
             footerDisplay: footer ? getComputedStyle(footer).display : null,
-            headerDisplay: header ? getComputedStyle(header).display : null,
+            siteHeaderDisplay: siteHeader ? getComputedStyle(siteHeader).display : null,
             appOverflow: app ? getComputedStyle(app).overflow : null,
             pageScroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-            gameOpen: Boolean(document.querySelector('.studio-layout.is-game-open')),
+            gameOpen: Boolean(document.querySelector('.studio-v3-build-layout')),
           };
         });
 
-        expect(pending.gameOpen, 'a game must not open while the shelf response is held').toBe(false);
-        expect(pending.footerDisplay, 'the marketing footer must stay hidden during the fetch').toBe('none');
-        expect(pending.headerDisplay, 'the Creator Studio lid must stay hidden during the fetch').toBe('none');
-        expect(pending.appOverflow, 'the pending shell must take the page scroll away').toBe('hidden');
-        expect(pending.pageScroll, 'the pending shell should own the window').toBeLessThanOrEqual(2);
+        expect(pending.gameOpen, 'game must not open while shelf is held').toBe(false);
+        expect(pending.footerDisplay, 'marketing footer must stay hidden').toBe('none');
+        expect(pending.siteHeaderDisplay, 'site header must stay hidden').toBe('none');
+        expect(pending.appOverflow, 'pending shell must lock page scroll').toBe('hidden');
+        expect(pending.pageScroll, 'pending shell should own window').toBeLessThanOrEqual(2);
 
         for (const bar of BOTTOM_BARS) {
           const position = await page.evaluate((className) => {
@@ -468,19 +396,16 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
             injected.remove();
             return computed;
           }, bar);
-          expect(position, `.${bar} should join the column while the shell is pending`).toBe('static');
+          expect(position, `.${bar} should join column while pending`).toBe('static');
         }
 
         release();
         try {
-          await page.waitForSelector('.studio-layout.is-game-open', { state: 'attached', timeout: 15_000 });
+          await page.waitForSelector('.studio-v3-build-layout', { state: 'attached', timeout: 15_000 });
         } catch {
-          expect.fail('releasing the shelf did not open a game — pending→open handoff broke');
+          expect.fail('releasing the shelf did not open a game');
         }
-        expect(
-          await page.locator('.studio-shell-pending').count(),
-          'the pending marker must leave once a game is open',
-        ).toBe(0);
+        expect(await page.locator('.studio-shell-pending').count(), 'pending marker must clear').toBe(0);
 
         expect(describeProblems(watcher.drain())).toBe('');
       } finally {
@@ -490,34 +415,33 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
     });
   }
 
-  it('keeps chat reachable with the desktop shelf expanded and from the landscape menu', async () => {
+  it('keeps chat reachable beside the desktop rail and switches modes on compact landscape', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await visit(page, '/studio', 4_000);
-    const chat = page.locator('.studio-head-action--chat');
-    const composer = page.locator('.studio-chat-rail textarea').first();
+    const composer = page.locator('.studio-v3-side-panel textarea').first();
     await composer.waitFor({ state: 'visible' });
-    await chat.click();
-    await page.locator('.studio-shelf-summary').click();
-    await chat.click();
-    await composer.fill('Draft in the open shelf');
-    expect(await page.locator('.studio-layout.is-shelf-open').count()).toBe(1);
+    await page.locator('[data-testid="studio-v3-project-rail"]').waitFor({ state: 'visible' });
+    await composer.fill('Draft beside project rail');
 
     await page.setViewportSize({ width: 900, height: 420 });
-    await page.keyboard.press('Escape');
-    await page.locator('.studio-head-menu > button').click();
-    await page.getByRole('menuitem', { name: 'Chat', exact: true }).click();
-    await page.locator('.studio-chat-rail.is-collapsed').waitFor({ state: 'attached' });
+    const composerBox = await page.locator('.status-composer.is-compact').boundingBox();
+    expect(composerBox).not.toBeNull();
+    expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(420);
+
+    await page.locator('[data-testid="studio-v3-mobile-tab-manage"]').click();
+    await page.locator('[data-testid="studio-manage-panel"]').waitFor({ state: 'visible' });
+    await page.locator('[data-testid="studio-v3-mobile-tab-build"]').click();
+    await composer.waitFor({ state: 'visible' });
   });
 
-  // #862: no flex-wrap below 1099px let Akcje crowd the banner.
   const CODE_HEADER_VIEWPORTS = [
-    { label: 'phone', width: 390, height: 844, wraps: true },
-    { label: 'wide tablet', width: 850, height: 900, wraps: true },
-    { label: 'desktop', width: 1440, height: 900, wraps: false },
+    { label: 'phone', width: 390, height: 844 },
+    { label: 'wide tablet', width: 850, height: 900 },
+    { label: 'desktop', width: 1440, height: 900 },
   ] as const;
 
   for (const viewport of CODE_HEADER_VIEWPORTS) {
-    it(`keeps the Code header wrapped and on-screen on a ${viewport.label}`, async () => {
+    it(`keeps the Code header on-screen without overflow on a ${viewport.label}`, async () => {
       const watcher = collectProblems(page);
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -525,71 +449,48 @@ describe.skipIf(!prereq.ok)('the studio thread as an app screen', () => {
       await page.waitForSelector('.status-composer.is-compact', { state: 'visible', timeout: 15_000 });
 
       const compact = viewport.width <= 800 || viewport.height <= 500;
-      const codeToggle = compact
-        ? page.getByRole('menuitem', { name: 'Code', exact: true })
-        : page.locator('.studio-strip-actions button[aria-label="Code"]');
-      if (compact) {
-        const moreActions = page.locator('.studio-head-menu > button[aria-haspopup="menu"]');
-        await moreActions.waitFor({ state: 'visible', timeout: 15_000 });
-        await moreActions.click();
-      }
-      try {
-        await codeToggle.waitFor({ state: 'visible', timeout: 15_000 });
-      } catch {
-        expect.fail('the Code tab toggle never appeared — the fixture game must expose codeSurface');
-      }
-      await codeToggle.click();
+      const editBtn = page.locator(
+        compact ? '[data-testid="studio-v3-mobile-tab-edit"]' : '[data-testid="studio-v3-mode-edit"]',
+      );
+      await editBtn.waitFor({ state: 'visible', timeout: 15_000 });
+      await editBtn.click();
 
-      try {
-        await page.waitForSelector('.code-surface-readonly-banner', { state: 'visible', timeout: 15_000 });
-      } catch {
-        expect.fail('the read-only banner never rendered — the exact header state #862 fixed would go unchecked');
-      }
+      const codeTab = page.locator('[data-testid="studio-v3-subtab-code"]');
+      await codeTab.waitFor({ state: 'visible', timeout: 15_000 });
+      await codeTab.click();
+
+      await page.waitForSelector('.code-surface-readonly-banner', { state: 'visible', timeout: 15_000 });
 
       const geometry = await page.evaluate(() => {
         const head = document.querySelector('.code-surface-head');
-        const back = document.querySelector('.code-surface-head .studio-head-action');
         const actions = document.querySelector('.code-surface-actions-trigger');
-        if (!head || !back || !actions) return null;
+        if (!head || !actions) return null;
         const headRect = head.getBoundingClientRect();
-        const backRect = back.getBoundingClientRect();
         const actionsRect = actions.getBoundingClientRect();
         return {
           headScrollWidth: head.scrollWidth,
           headClientWidth: head.clientWidth,
           pageScrollWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
-          // A wrapped Akcje sits well below the back button's row.
-          akcjeWrapped: actionsRect.top - backRect.top > 8,
           actionsRight: actionsRect.right,
           headRight: headRect.right,
         };
       });
 
       if (!geometry) {
-        expect.fail('the Code header, back button, or Akcje trigger did not mount');
+        expect.fail('Code header or actions trigger did not mount');
         return;
       }
 
-      expect(
-        geometry.headScrollWidth,
-        `code-surface-head overflows horizontally at ${viewport.width}px (${geometry.headScrollWidth} > ${geometry.headClientWidth})`,
-      ).toBeLessThanOrEqual(geometry.headClientWidth + 1);
-      expect(geometry.pageScrollWidth, `the page scrolls horizontally at ${viewport.width}px`).toBeLessThanOrEqual(
+      expect(geometry.headScrollWidth, `code-surface-head overflows at ${viewport.width}px`).toBeLessThanOrEqual(
+        geometry.headClientWidth + 1,
+      );
+      expect(geometry.pageScrollWidth, `page scrolls horizontally at ${viewport.width}px`).toBeLessThanOrEqual(
         geometry.viewportWidth + 1,
       );
-      // Akcje's right edge must stay inside the header, wrapped or not.
-      expect(
-        geometry.actionsRight,
-        `Akcje's right edge (${geometry.actionsRight}) sits past the head's own bound (${geometry.headRight}) at ${viewport.width}px`,
-      ).toBeLessThanOrEqual(geometry.headRight + 1);
-
-      expect(
-        geometry.akcjeWrapped,
-        viewport.wraps
-          ? `Akcje should have dropped to its own line below ${1100}px but stayed on the back button's row`
-          : `Akcje should share the back button's row above 1099px but wrapped instead`,
-      ).toBe(viewport.wraps);
+      expect(geometry.actionsRight, `actions trigger overflows head at ${viewport.width}px`).toBeLessThanOrEqual(
+        geometry.headRight + 1,
+      );
 
       expect(describeProblems(watcher.drain())).toBe('');
     });

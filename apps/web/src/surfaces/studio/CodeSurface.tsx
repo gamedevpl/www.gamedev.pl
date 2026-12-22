@@ -68,7 +68,7 @@ import { NumberScrubber } from './NumberScrubber.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameEditor, type EditorContentDoc, type EditorParamValue } from '../../studioApi.js';
 import type { EditorContentPush } from '../../editorBridge.js';
-import { recordCodeStep, recordCodeCompletion, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
+import { recordCodeStep, recordCodeCompletion } from '../../visitTelemetry.js';
 import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
 import { CodeSurfaceStatusFooter } from './CodeSurfaceStatusFooter.js';
 import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
@@ -105,7 +105,6 @@ export type CodeSurfaceProps = {
   onPreviewReady?: (html: string) => void;
   // Fires when the menu closes with nothing picked.
   onActionsMenuCancelled?: () => void;
-  embeddedInStudioV3?: boolean;
   editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
 };
@@ -118,7 +117,6 @@ export function CodeSurface({
   onPendingActionsModeConsumed,
   onPreviewReady,
   onActionsMenuCancelled,
-  embeddedInStudioV3 = false,
   editHandleRef,
   onCanPublishChange,
 }: CodeSurfaceProps) {
@@ -827,8 +825,7 @@ export function CodeSurface({
     }
   }
 
-  async function deliver(recordClick = true): Promise<StudioV3PublishResult> {
-    if (recordClick) recordStudioPublishCtaClicked('code');
+  async function deliver(): Promise<StudioV3PublishResult> {
     setDeliverState('delivering');
     setDeliverMessage(null);
     setMissingRequiredPath(null);
@@ -1006,11 +1003,6 @@ export function CodeSurface({
   return (
     <div className="code-surface" data-testid="code-surface">
       <header className="code-surface-head">
-        {!embeddedInStudioV3 ? (
-          <button type="button" className="studio-head-action" onClick={onBack}>
-            {'←'} {t('studioPanel.code.back')}
-          </button>
-        ) : null}
         <h2>{t('studioPanel.tabs.code')}</h2>
         {!asset && file?.base !== undefined ? (
           <button
@@ -1268,8 +1260,6 @@ export function CodeSurface({
           discardState={discardState}
           deliverState={deliverState}
           onRequestDiscard={() => tree.requestDiscard()}
-          embeddedInStudioV3={embeddedInStudioV3}
-          onDeliver={() => void deliver()}
           deliverMessage={deliverMessage}
           missingRequiredPath={missingRequiredPath}
           restoringPath={restoringPath}

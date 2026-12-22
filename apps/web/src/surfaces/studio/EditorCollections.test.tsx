@@ -23,6 +23,7 @@ vi.mock('../../studioApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
+import type { StudioV3EditHandle } from './studioV3EditHandle.js';
 import type { EditorContentPush } from '../../editorBridge.js';
 
 const mapItem: EditorItemContent = { properties: { name: 'Map 1' }, rows: ['..', '..'] };
@@ -79,6 +80,7 @@ function editorState(overrides: Partial<GameEditorState> = {}): GameEditorState 
 
 let container: HTMLDivElement;
 let root: Root | null = null;
+let editHandleRef: { current: StudioV3EditHandle | null } = { current: null };
 
 beforeEach(async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -98,9 +100,10 @@ afterEach(() => {
 });
 
 async function renderEditor() {
+  editHandleRef = { current: null };
   root = createRoot(container);
   await act(async () => {
-    root!.render(<EditorPanel game={game} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+    root!.render(<EditorPanel game={game} editHandleRef={editHandleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
     await Promise.resolve();
   });
 }
@@ -120,7 +123,7 @@ describe('multi-collection editor surfaces', () => {
     expect(selector).not.toBeNull();
     expect(selector.value).toBe('maps');
     expect(container.querySelector('.editor-item-list')?.textContent).toContain('Map 1');
-    expect(container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')?.disabled).toBe(true);
+    expect(editHandleRef.current?.canPublish()).toBe(false);
 
     changeSelect(selector, 'routes');
 
@@ -193,7 +196,7 @@ describe('the entities widget', () => {
     expect(container.querySelector('.editor-item-list')?.textContent).toContain('Guard');
     expect(container.textContent).toContain('cost');
     expect(container.querySelector('.editor-check.is-ok')).not.toBeNull();
-    expect(container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')?.disabled).toBe(false);
+    expect(editHandleRef.current?.canPublish()).toBe(true);
   });
 
   it('clicking Publish carries the slug through to the API and shows the published banner', async () => {
@@ -202,10 +205,9 @@ describe('the entities widget', () => {
     );
     await renderEditor();
 
-    const publishButton = container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary');
-    expect(publishButton?.disabled).toBe(false);
+    expect(editHandleRef.current?.canPublish()).toBe(true);
     await act(async () => {
-      publishButton!.click();
+      await editHandleRef.current!.publish();
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -224,7 +226,7 @@ describe('the entities widget', () => {
     await renderEditor();
 
     expect(container.querySelector('.editor-check.is-bad')?.textContent).toContain('cost');
-    expect(container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')?.disabled).toBe(true);
+    expect(editHandleRef.current?.canPublish()).toBe(false);
   });
 });
 

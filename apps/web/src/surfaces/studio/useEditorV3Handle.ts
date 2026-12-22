@@ -29,7 +29,7 @@ export function useEditorV3Handle(
     saveState: EditorDocumentSaveState;
     saveNow: (overwrite?: boolean) => Promise<boolean>;
     reload: () => Promise<void>;
-    publishNow: (recordClick?: boolean) => Promise<StudioV3PublishResult>;
+    publishNow: () => Promise<StudioV3PublishResult>;
     canPublish: boolean;
     onCanPublishChange?: (can: boolean) => void;
   },
@@ -52,7 +52,7 @@ export function useEditorV3Handle(
         const ok = await saveNow();
         return ok ? 'ok' : 'error';
       },
-      publish: () => publishNow(false),
+      publish: () => publishNow(),
       reloadLatest: async () => {
         await reload();
       },

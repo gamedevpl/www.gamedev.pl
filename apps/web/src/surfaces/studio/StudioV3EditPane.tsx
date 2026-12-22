@@ -114,7 +114,6 @@ export function StudioV3EditPane({
               onPendingActionsModeConsumed={onPendingCodeActionsConsumed}
               onPreviewReady={onPreviewReady}
               onActionsMenuCancelled={onActionsMenuCancelled}
-              embeddedInStudioV3
               editHandleRef={editHandleRef}
               onCanPublishChange={onCanPublishChange}
             />
@@ -126,7 +125,6 @@ export function StudioV3EditPane({
               controller={editorController}
               onOpenPlaytest={onOpenPlaytest}
               onBack={onBackToBuild}
-              embeddedInStudioV3
               editHandleRef={editHandleRef}
               onCanPublishChange={onCanPublishChange}
             />

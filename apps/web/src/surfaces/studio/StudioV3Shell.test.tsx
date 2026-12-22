@@ -29,7 +29,7 @@ vi.mock('../../submissionApi.js', async () => {
 vi.mock('./studioStatusStore.js', () => ({ pokeStudioStatus: vi.fn() }));
 vi.mock('../../AuthContext.js', () => ({
   useAuth: () => ({
-    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev', studioRedesign: true },
+    user: { uid: 'g:owner', name: 'Marek', handle: 'marek_dev' },
     signOut: vi.fn(),
   }),
 }));
@@ -39,11 +39,9 @@ vi.mock('../../NotificationBell.js', () => ({
 vi.mock('./EditorPanel.js', () => ({
   EditorPanel: ({
     editHandleRef,
-    embeddedInStudioV3,
     onCanPublishChange,
   }: {
     editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
-    embeddedInStudioV3?: boolean;
     onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
@@ -61,17 +59,15 @@ vi.mock('./EditorPanel.js', () => ({
         onCanPublishChange?.(false);
       };
     }, [editHandleRef, onCanPublishChange]);
-    return createElement('div', { 'data-testid': 'mock-editor', 'data-embedded': String(Boolean(embeddedInStudioV3)) });
+    return createElement('div', { 'data-testid': 'mock-editor' });
   },
 }));
 vi.mock('./CodeSurface.js', () => ({
   CodeSurface: ({
     editHandleRef,
-    embeddedInStudioV3,
     onCanPublishChange,
   }: {
     editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
-    embeddedInStudioV3?: boolean;
     onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
@@ -89,7 +85,7 @@ vi.mock('./CodeSurface.js', () => ({
         onCanPublishChange?.(false);
       };
     }, [editHandleRef, onCanPublishChange]);
-    return createElement('div', { 'data-testid': 'mock-code', 'data-embedded': String(Boolean(embeddedInStudioV3)) });
+    return createElement('div', { 'data-testid': 'mock-code' });
   },
 }));
 
@@ -271,15 +267,14 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
     ).toBe('trash_game');
   });
 
-  it('allows /edit on slugged non-editable games only when allowEmptyEdit=true, never without slug', () => {
+  it('allows /edit on slugged non-editable games, never without slug', () => {
     const nonEditable = gameFixture({ editable: false });
-    expect(tabAvailable(nonEditable, 'edit', false)).toBe(false);
-    expect(tabAvailable(nonEditable, 'edit', true)).toBe(true);
-    expect(resolveTab(nonEditable, 'edit', true)).toBe('edit');
+    expect(tabAvailable(nonEditable, 'edit')).toBe(true);
+    expect(resolveTab(nonEditable, 'edit')).toBe('edit');
 
     const unslugged = gameFixture({ slug: undefined, editable: false });
-    expect(tabAvailable(unslugged, 'edit', true)).toBe(false);
-    expect(resolveTab(unslugged, 'edit', true)).toBe('thread');
+    expect(tabAvailable(unslugged, 'edit')).toBe(false);
+    expect(resolveTab(unslugged, 'edit')).toBe('thread');
   });
 });
 
@@ -419,7 +414,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
     // Now test editable game where flush returns conflict -> opens 409 conflict dialog.
     mockEditHandle.flushBeforeLeave.mockResolvedValue('conflict');
     const { openTab: openTab2 } = await renderShell({ tab: 'edit', game: gameFixture({ editable: true }) });
-    expect(host.querySelector('[data-testid="mock-editor"]')?.getAttribute('data-embedded')).toBe('true');
+    expect(host.querySelector('[data-testid="mock-editor"]')).not.toBeNull();
 
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-build"]')?.click();

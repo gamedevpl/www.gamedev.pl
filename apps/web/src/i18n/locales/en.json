@@ -120,7 +120,10 @@
       }
     },
     "game": {
-      "store_release": { "title": "Now on {{store}}", "body": "{{title}} is available now." },
+      "store_release": {
+        "title": "Now on {{store}}",
+        "body": "{{title}} is available now."
+      },
       "new_version": {
         "title": "A game you follow was updated",
         "body": "“{{title}}” has a new version."
@@ -423,12 +426,12 @@
     "gameNotFound": "We couldn't find that game on your shelf. It may have been stopped, or the link may belong to someone else.",
     "createFirst": "Create your first game",
     "close": "Close",
-    "shelfAria": "Your games",
     "shelf": {
       "heading": "Your games",
       "newGame": "New game",
       "count_one": "{{count}} game",
       "count_other": "{{count}} games",
+      "countTruncated": "Showing {{shown}} of {{total}} games",
       "searchLabel": "Search your games",
       "searchPlaceholder": "Search by title or slug…",
       "filterAria": "Filter games",
@@ -439,14 +442,10 @@
       },
       "noMatches": "No games match that search.",
       "editorRole": "Editor · {{name}}",
-      "countTruncated": "Showing {{shown}} of {{total}} games",
       "loadMore": "Load more games",
       "loadingMore": "Loading more games…",
       "loadMoreError": "Could not load more games. Try again.",
-      "untitledAddress": "Project {{number}}",
-      "openShelf": "Your games",
-      "expandShelf": "Expand games list",
-      "collapseShelf": "Collapse games list"
+      "untitledAddress": "Project {{number}}"
     },
     "tabs": {
       "thread": "Thread",
@@ -454,10 +453,6 @@
       "playtest": "Play",
       "edit": "Edit",
       "code": "Code"
-    },
-    "strip": {
-      "moreActions": "More",
-      "exit": "Leave Studio"
     },
     "code": {
       "back": "Thread",
@@ -564,7 +559,6 @@
       "previewSyncing": "Updating…",
       "previewSyncReady": "Preview ready — view",
       "deliver": "Publish",
-      "delivering": "Publishing…",
       "deliverSuccess": "Published — the gate is checking it now.",
       "deliverRefused": "Not published — try again shortly.",
       "deliverError": "Could not publish — try again",
@@ -625,11 +619,9 @@
       "loading": "Loading the editor…",
       "loadError": "This game's editor could not be loaded right now.",
       "controllerFallback": "This game's interactive editor is unavailable; the standard editor remains available.",
-      "back": "Thread",
       "tryDraft": "Try this draft",
       "tuning": "Tuning",
       "publish": "Publish changes",
-      "publishing": "Publishing…",
       "published": "Your changes are being checked — they go live after review.",
       "cooldown": "A publish is already checking. Try again in a few minutes.",
       "notSealed": "The current build round is still finishing up. Publish will retry automatically once it's ready.",
@@ -706,27 +698,12 @@
       "connect": "Connect your agent",
       "build": "Build progress",
       "media": "Screenshots",
-      "workspace": "Your own IDE",
       "mediaEmpty": "No screenshots yet — they appear here when the agent posts them.",
       "credentials": "Agent access",
       "credentialsHint": "Manage the key and agents that can access your games through MCP.",
       "kickoffDetails": "Build prompt",
-      "overview": "Overview",
-      "stats": "Stats",
       "connectEmpty": "This round does not need a coding-agent connect step.",
-      "buildEmpty": "No checklist yet — it appears once the agent posts tasks.",
-      "openThread": "Open chat",
-      "closeThread": "Close chat",
-      "chat": "Chat",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "fullScreen": "Full screen",
-      "exitFullScreen": "Exit full screen",
-      "peekEmpty": "No updates yet",
-      "transfer": "Transfer",
-      "members": "Members",
-      "resize": "Resize details panel",
-      "landing": "Landing"
+      "buildEmpty": "No checklist yet — it appears once the agent posts tasks."
     },
     "buildHistory": {
       "checksHint": "Passing checks does not publish a version.",
@@ -993,7 +970,6 @@
       "fixItPrompt": "The game crashed with this error:\n\n{{message}}\n\nPlease fix it.",
       "backTo": "Back to {{time}}",
       "stopPlaying": "Stop playing",
-      "backToGame": "Back to the game",
       "assembling": "The build is coming together.",
       "assemblingHint": "The agent hasn't landed a playable first draft yet — the thread has its progress.",
       "openTheater": "Open in theater",
@@ -1988,24 +1964,14 @@
     "noGames": "No published games yet.",
     "openGamePage": "Open {{title}} game page",
     "openStudio": "Open in Studio",
-    "editorTitle": "Your public profile",
-    "publishGateTitle": "Claim a handle to publish",
-    "editorNeeded": "Building and playtesting do not need a handle — publishing does.",
-    "editorReady": "This is how players see you on catalog cards and the player.",
-    "publishNudge": "This game is ready to go live. Pick a unique handle for your public page.",
     "editProfile": "Edit profile",
-    "done": "Done",
     "previewAria": "Public profile preview",
-    "previewKicker": "Public page",
     "handleLabel": "Handle",
-    "handleHint": "3–24 characters: start with a letter, then letters, digits, or underscores.",
     "nameLabel": "Display name",
     "bioLabel": "Bio",
     "avatarLabel": "Avatar",
     "avatarGoogle": "Use my Google picture",
     "avatarLetter": "Lettermark",
-    "claimHandle": "Claim handle",
-    "renameHandle": "Rename handle",
     "renameWarning": "Your old address redirects during the 30-day hold. You cannot rename again during that time.",
     "save": "Save profile",
     "viewPublic": "View page",
@@ -2034,7 +2000,6 @@
       "unchanged": "That is already your handle.",
       "unknown": "Could not update the profile."
     },
-    "accountNavCredentials": "Credentials",
     "accountNavAccount": "Account",
     "accountNavNotifications": "Notifications"
   },

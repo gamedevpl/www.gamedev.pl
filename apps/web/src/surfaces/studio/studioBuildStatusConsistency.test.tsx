@@ -3,13 +3,14 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
+import { buildBarModel } from '../../buildBarModel.js';
 import i18n from '../../i18n/index.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
-import { StudioBuildBar } from './StudioBuildBar.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 
 const unmounts: Array<() => void> = [];
 const version = 'v20261013T004711987Z-6c803e66a65b';
+const t = (key: string) => i18n.t(key);
 
 async function render(status: SubmissionStatus) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,12 +19,7 @@ async function render(status: SubmissionStatus) {
   document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(
-      <>
-        <StudioBuildBar status={status} liveVersion={version} />
-        <StudioBuildHistory status={status} />
-      </>,
-    );
+    root.render(<StudioBuildHistory status={status} />);
   });
   unmounts.push(() => {
     root.unmount();
@@ -44,8 +40,8 @@ describe('Studio status after a round without a new delivery', () => {
     { status: 'abandoned', phase: 'abandoned' },
     { status: 'building', stall: 'ended' },
     { status: 'building', stall: 'quiet' },
-  ])('keeps the bar and history idle for $status / $phase / $stall', async (round) => {
-    const host = await render({
+  ])('keeps the model and history idle for $status / $phase / $stall', async (round) => {
+    const status: SubmissionStatus = {
       status: 'in_review',
       ...round,
       jobId: 42,
@@ -59,19 +55,21 @@ describe('Studio status after a round without a new delivery', () => {
           finishedInMs: 300_000,
         },
       ],
-    });
+    };
+    const host = await render(status);
+    const bar = buildBarModel(status, t, { liveVersion: version });
 
     expect(host.querySelector('.studio-build-history-live')?.textContent).toBe('No build is running right now');
-    expect(host.querySelector('.studio-build-bar-label')?.textContent).toBe('Checks passed');
-    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('false');
-    expect(host.querySelector('.studio-build-bar-eta')).toBeNull();
-    expect(host.querySelector('.studio-build-bar-tag.is-playing')?.textContent).toBe('Playing #6c803e');
+    expect(bar?.label).toBe('Checks passed');
+    expect(bar?.state).toBe('green');
+    expect(bar?.etaMinutes).toBeNull();
+    expect(bar?.liveTag).toBe('#6c803e');
   });
 
   it.each(['preview', 'publish'] as const)(
-    'keeps both surfaces busy for a pending %s after agent end',
+    'keeps both model and history busy for a pending %s after agent end',
     async (mode) => {
-      const host = await render({
+      const status: SubmissionStatus = {
         status: 'building',
         phase: mode === 'preview' ? 'building' : 'submitted',
         stall: 'ended',
@@ -80,10 +78,12 @@ describe('Studio status after a round without a new delivery', () => {
           ? { gateProgress: { lane: mode, stage: 'preparing', index: 0, total: 6, at: '2026-10-13T00:47:12.000Z' } }
           : {}),
         recentBuilds: [{ jobId: 42, version, createdAt: '2026-10-13T00:47:11.987Z', mode, verdict: 'pending' }],
-      });
+      };
+      const host = await render(status);
+      const bar = buildBarModel(status, t, { liveVersion: version });
 
       expect(host.querySelector('.studio-build-history-live')?.className).toContain('is-live');
-      expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-busy')).toBe('true');
+      expect(bar?.state === 'running' || bar?.state === 'starting').toBe(true);
     },
   );
 });

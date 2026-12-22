@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAccountSettings } from '../../accountSettingsBus.js';
 import { useAuth } from '../../AuthContext.js';
@@ -25,6 +25,15 @@ export function StudioV3MobileDrawer({
   const drawerRef = useRef<HTMLElement>(null);
 
   useModalFocusTrap(isOpen, drawerRef, onClose);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -196,30 +196,8 @@ describe('CreatorStudioView publish→improve handoff', () => {
         expect.objectContaining({ credentials: 'include' }),
       );
 
-      // Play must follow the handoff token too — otherwise pause-feedback would
-      // call submitImprovement on the published job and open a second concurrent round.
-      // The stage is a posture now, not a separate panel with its own fetch: it is
-      // always mounted on whichever token the thread is on, so what proves the handoff
-      // followed is that its status poll reads the new job's token continuously, not
-      // the published shelf token, once the handoff has happened.
+      // Stage and Manage poll the handoff token, never the published shelf token.
       expect(mockedGetSubmissionStatus).toHaveBeenCalledWith('new-self-job', expect.any(String));
-      mockedGetSubmissionStatus.mockClear();
-      await act(async () => {
-        const playTab = Array.from(container.querySelectorAll('.studio-head-action.is-primary')).find(Boolean);
-        expect(playTab).toBeTruthy();
-        playTab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await flushEffects();
-        await flushEffects();
-      });
-      expect(mockedGetSubmissionStatus).not.toHaveBeenCalledWith('pub-self-shelf');
-
-      // Back to thread, then Details → Media must poll the handoff job — not the
-      // published shelf token — or toast shots from the new round are missing.
-      await act(async () => {
-        const playTab = Array.from(container.querySelectorAll('.studio-head-action.is-primary')).find(Boolean);
-        playTab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await flushEffects();
-      });
       mockedGetSubmissionStatus.mockClear();
       mockedGetSubmissionStatus.mockImplementation(async (token: string) =>
         token === 'new-self-job'
@@ -232,38 +210,38 @@ describe('CreatorStudioView publish→improve handoff', () => {
           : { status: 'published', slug: 'tv-tycoon', media: [{ source: 'channel', ref: 'old', label: 'Old' }] },
       );
       await act(async () => {
-        const details = Array.from(container.querySelectorAll('.studio-head-action')).find((button) =>
-          button.textContent?.includes('Details'),
-        );
-        details!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        container
+          .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-manage"]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
         await flushEffects();
       });
       await act(async () => {
         container
-          .querySelector('[data-testid="studio-rail-icon-media"]')!
+          .querySelector<HTMLButtonElement>('[data-testid="studio-manage-tab-versions"]')!
           .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
         await flushEffects();
       });
       expect(mockedGetSubmissionStatus).toHaveBeenCalledWith('new-self-job', expect.anything());
+      expect(mockedGetSubmissionStatus).not.toHaveBeenCalledWith('pub-self-shelf', expect.anything());
       expect(container.querySelector('[data-testid="studio-details-media"]')).not.toBeNull();
       expect(container.textContent).toContain('New round');
       expect(container.textContent).not.toContain('Old');
 
-      // Build must be reachable too: `game` here is still the published shelf entry
-      // (lastKnownStatus published), which alone would hide the pane entirely and, if
-      // shown, poll the wrong (published) token — see the Codex finding on #1011.
-      expect(container.querySelector('[data-testid="studio-rail-icon-build"]')).not.toBeNull();
-      mockedGetSubmissionStatus.mockClear();
+      // CLI & agent tab reaches the handoff round's connect guide even on a published shelf game.
+      connectFetch.mockClear();
       await act(async () => {
         container
-          .querySelector('[data-testid="studio-rail-icon-build"]')!
+          .querySelector<HTMLButtonElement>('[data-testid="studio-manage-tab-cli"]')!
           .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
         await flushEffects();
       });
-      expect(mockedGetSubmissionStatus).toHaveBeenCalledWith('new-self-job', expect.anything());
+      expect(connectFetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/submissions/new-self-job/connect'),
+        expect.objectContaining({ credentials: 'include' }),
+      );
       expect(mockedGetSubmissionStatus).not.toHaveBeenCalledWith('pub-self-shelf', expect.anything());
     } finally {
       await act(async () => {

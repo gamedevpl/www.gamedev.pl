@@ -13,8 +13,6 @@ export function CodeSurfaceStatusFooter({
   discardState,
   deliverState,
   onRequestDiscard,
-  embeddedInStudioV3,
-  onDeliver,
   deliverMessage,
   missingRequiredPath,
   restoringPath,
@@ -32,8 +30,6 @@ export function CodeSurfaceStatusFooter({
   discardState: string;
   deliverState: string;
   onRequestDiscard: () => void;
-  embeddedInStudioV3: boolean;
-  onDeliver: () => void;
   deliverMessage: string | null;
   missingRequiredPath: string | null;
   restoringPath: string | null;
@@ -108,16 +104,6 @@ export function CodeSurfaceStatusFooter({
           >
             {t('studioPanel.code.publishHint')}
           </span>
-          {embeddedInStudioV3 ? null : (
-            <button
-              type="button"
-              className="code-surface-statusbar-item code-surface-deliver-btn"
-              disabled={!hasWorkingCopy || deliverState === 'delivering' || discardState === 'discarding'}
-              onClick={onDeliver}
-            >
-              {deliverState === 'delivering' ? t('studioPanel.code.delivering') : t('studioPanel.code.deliver')}
-            </button>
-          )}
         </div>
       </div>
 

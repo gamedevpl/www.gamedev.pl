@@ -125,7 +125,7 @@ describe('CreatorStudioView — open in theater', () => {
       await flushEffects();
     });
 
-    const theaterButton = container.querySelector<HTMLButtonElement>('[aria-label="Open in theater"]');
+    const theaterButton = container.querySelector<HTMLButtonElement>('[data-testid="studio-v3-play-btn"]');
     expect(theaterButton).not.toBeNull();
     expect(theaterButton!.disabled).toBe(false);
     expect(container.querySelector('[role="dialog"]')).toBeNull();

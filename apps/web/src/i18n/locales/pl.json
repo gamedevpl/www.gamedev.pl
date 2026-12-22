@@ -120,7 +120,10 @@
       }
     },
     "game": {
-      "store_release": { "title": "Premiera w {{store}}", "body": "Gra „{{title}}” jest już dostępna." },
+      "store_release": {
+        "title": "Premiera w {{store}}",
+        "body": "Gra „{{title}}” jest już dostępna."
+      },
       "new_version": {
         "title": "Nowa wersja gry, którą obserwujesz",
         "body": "„{{title}}” ma nową wersję."
@@ -423,7 +426,6 @@
     "gameNotFound": "Nie znaleźliśmy tej gry na Twojej półce. Mogła zostać zatrzymana albo link należy do kogoś innego.",
     "createFirst": "Stwórz pierwszą grę",
     "close": "Zamknij",
-    "shelfAria": "Twoje gry",
     "shelf": {
       "heading": "Twoje gry",
       "newGame": "Nowa gra",
@@ -431,6 +433,7 @@
       "count_few": "{{count}} gry",
       "count_many": "{{count}} gier",
       "count_other": "{{count}} gry",
+      "countTruncated": "Wyświetlam {{shown}} z {{total}} gier",
       "searchLabel": "Szukaj wśród swoich gier",
       "searchPlaceholder": "Szukaj po tytule lub slugu…",
       "filterAria": "Filtruj gry",
@@ -441,14 +444,10 @@
       },
       "noMatches": "Żadna gra nie pasuje do tego wyszukiwania.",
       "editorRole": "Edytor · {{name}}",
-      "countTruncated": "Wyświetlam {{shown}} z {{total}} gier",
       "loadMore": "Wczytaj więcej gier",
       "loadingMore": "Wczytywanie kolejnych gier…",
       "loadMoreError": "Nie udało się wczytać kolejnych gier. Spróbuj ponownie.",
-      "untitledAddress": "Projekt {{number}}",
-      "openShelf": "Twoje gry",
-      "expandShelf": "Rozwiń listę gier",
-      "collapseShelf": "Zwiń listę gier"
+      "untitledAddress": "Projekt {{number}}"
     },
     "tabs": {
       "thread": "Wątek",
@@ -456,10 +455,6 @@
       "playtest": "Zagraj",
       "edit": "Edytuj",
       "code": "Kod"
-    },
-    "strip": {
-      "moreActions": "Więcej",
-      "exit": "Opuść Studio"
     },
     "code": {
       "back": "Wątek",
@@ -566,7 +561,6 @@
       "previewSyncing": "Aktualizowanie…",
       "previewSyncReady": "Podgląd gotowy — zobacz",
       "deliver": "Opublikuj",
-      "delivering": "Publikowanie…",
       "deliverSuccess": "Opublikowano — bramka właśnie to sprawdza.",
       "deliverRefused": "Nie opublikowano — spróbuj ponownie za chwilę.",
       "deliverError": "Nie udało się opublikować — spróbuj ponownie",
@@ -631,11 +625,9 @@
       "loading": "Wczytywanie edytora…",
       "loadError": "Nie udało się teraz wczytać edytora tej gry.",
       "controllerFallback": "Interaktywny edytor tej gry jest niedostępny; standardowy edytor nadal działa.",
-      "back": "Wątek",
       "tryDraft": "Wypróbuj szkic",
       "tuning": "Strojenie",
       "publish": "Opublikuj zmiany",
-      "publishing": "Publikowanie…",
       "published": "Twoje zmiany są sprawdzane — po zatwierdzeniu trafią na stronę.",
       "cooldown": "Poprzednia publikacja wciąż się sprawdza. Spróbuj za kilka minut.",
       "notSealed": "Bieżąca runda budowy jeszcze się kończy. Publikacja spróbuje ponownie automatycznie, gdy runda będzie gotowa.",
@@ -712,27 +704,12 @@
       "connect": "Podłącz agenta",
       "build": "Postęp buildu",
       "media": "Zrzuty ekranu",
-      "workspace": "Twoje IDE",
       "mediaEmpty": "Nie ma jeszcze zrzutów — pojawią się tu, gdy agent je wyśle.",
       "credentials": "Dostęp agentów",
       "credentialsHint": "Zarządzaj kluczem i agentami, które mają dostęp do Twoich gier przez MCP.",
       "kickoffDetails": "Prompt budowy",
-      "overview": "Przegląd",
-      "stats": "Statystyki",
       "connectEmpty": "Ta runda nie potrzebuje kroku połączenia z agentem.",
-      "buildEmpty": "Nie ma jeszcze checklisty — pojawi się, gdy agent doda zadania.",
-      "openThread": "Otwórz czat",
-      "closeThread": "Zamknij czat",
-      "chat": "Czat",
-      "collapse": "Zwiń",
-      "expand": "Rozwiń",
-      "fullScreen": "Pełny ekran",
-      "exitFullScreen": "Zamknij pełny ekran",
-      "peekEmpty": "Brak nowości",
-      "transfer": "Przekazanie",
-      "members": "Członkowie",
-      "resize": "Zmień szerokość panelu",
-      "landing": "Landing"
+      "buildEmpty": "Nie ma jeszcze checklisty — pojawi się, gdy agent doda zadania."
     },
     "buildHistory": {
       "checksHint": "Zaliczenie testów nie publikuje wersji.",
@@ -1003,7 +980,6 @@
       "fixItPrompt": "Gra wysypała się z tym błędem:\n\n{{message}}\n\nProszę to napraw.",
       "backTo": "Wróć do {{time}}",
       "stopPlaying": "Zakończ granie",
-      "backToGame": "Wróć do gry",
       "assembling": "Budowa gry trwa.",
       "assemblingHint": "Agent nie dostarczył jeszcze grywalnej wersji — postęp widać w wątku.",
       "openTheater": "Otwórz w trybie kinowym",
@@ -2002,24 +1978,14 @@
     "noGames": "Brak opublikowanych gier.",
     "openGamePage": "Otwórz stronę gry {{title}}",
     "openStudio": "Otwórz w Studio",
-    "editorTitle": "Twój publiczny profil",
-    "publishGateTitle": "Zajmij handle, żeby opublikować",
-    "editorNeeded": "Do budowania i testów handle nie jest potrzebny — do publikacji tak.",
-    "editorReady": "Tak widzą Cię gracze na kartach katalogu i w playerze.",
-    "publishNudge": "Ta gra jest gotowa do publikacji. Wybierz unikalny handle na swoją publiczną stronę.",
     "editProfile": "Edytuj profil",
-    "done": "Gotowe",
     "previewAria": "Podgląd publicznego profilu",
-    "previewKicker": "Strona publiczna",
     "handleLabel": "Handle",
-    "handleHint": "3–24 znaki: zaczyna się literą, potem litery, cyfry lub podkreślenia.",
     "nameLabel": "Nazwa wyświetlana",
     "bioLabel": "Bio",
     "avatarLabel": "Avatar",
     "avatarGoogle": "Użyj zdjęcia z Google",
     "avatarLetter": "Inicjał",
-    "claimHandle": "Zajmij handle",
-    "renameHandle": "Zmień handle",
     "renameWarning": "Stary adres przekierowuje przez 30 dni. W tym czasie nie możesz ponownie zmienić handle.",
     "save": "Zapisz profil",
     "viewPublic": "Zobacz stronę",
@@ -2048,7 +2014,6 @@
       "unchanged": "To już jest Twój handle.",
       "unknown": "Nie udało się zaktualizować profilu."
     },
-    "accountNavCredentials": "Dane dostępowe",
     "accountNavAccount": "Konto",
     "accountNavNotifications": "Powiadomienia"
   },

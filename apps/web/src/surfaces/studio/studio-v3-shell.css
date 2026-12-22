@@ -400,3 +400,10 @@
   padding: 2rem 1.25rem;
   overflow-y: auto;
 }
+
+.studio-v3-shelf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.15rem;
+}

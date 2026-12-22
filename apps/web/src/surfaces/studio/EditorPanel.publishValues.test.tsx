@@ -16,6 +16,7 @@ vi.mock('../../studioApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
+import type { StudioV3EditHandle } from './studioV3EditHandle.js';
 
 const label = { en: 'Width', pl: 'Szerokość' };
 const definition: EditorDefinition = {
@@ -60,15 +61,13 @@ describe('Publish checks param and property values', () => {
       draft: { content: { params: { width: 12 } }, revision: 3, updatedAt: '' },
     };
     fetchGameEditor.mockResolvedValue(editorState);
+    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
     root = createRoot(container);
     await act(async () => {
-      root!.render(<EditorPanel game={game} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+      root!.render(<EditorPanel game={game} editHandleRef={handleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
       await Promise.resolve();
     });
-    const publish = [...container.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes(i18n.t('studioPanel.editor.publish')),
-    );
-    expect(publish?.disabled).toBe(true);
+    expect(handleRef.current?.canPublish()).toBe(false);
     expect(container.textContent).toContain('80-200');
     expect(container.querySelector('.editor-prop.is-invalid')).not.toBeNull();
   });
@@ -85,15 +84,13 @@ describe('Publish checks param and property values', () => {
       },
     };
     fetchGameEditor.mockResolvedValue(editorState);
+    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
     root = createRoot(container);
     await act(async () => {
-      root!.render(<EditorPanel game={game} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+      root!.render(<EditorPanel game={game} editHandleRef={handleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
       await Promise.resolve();
     });
     expect(container.querySelector('.editor-prop.is-invalid')).not.toBeNull();
-    const publish = [...container.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes(i18n.t('studioPanel.editor.publish')),
-    );
-    expect(publish?.disabled).toBe(true);
+    expect(handleRef.current?.canPublish()).toBe(false);
   });
 });

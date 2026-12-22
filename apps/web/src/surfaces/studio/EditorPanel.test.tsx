@@ -24,6 +24,7 @@ vi.mock('../../submissionApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
+import type { StudioV3EditHandle } from './studioV3EditHandle.js';
 
 const paramsDefinition: EditorDefinition = {
   version: 1,
@@ -71,10 +72,21 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderEditor(editorPushRef?: { current: ((content: EditorContentDoc) => void) | null }) {
+async function renderEditor(
+  editorPushRef?: { current: ((content: EditorContentDoc) => void) | null },
+  editHandleRef?: { current: StudioV3EditHandle | null },
+) {
   root = createRoot(container);
   await act(async () => {
-    root!.render(<EditorPanel game={game} editorPushRef={editorPushRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
+    root!.render(
+      <EditorPanel
+        game={game}
+        editorPushRef={editorPushRef}
+        editHandleRef={editHandleRef}
+        onOpenPlaytest={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
     await Promise.resolve();
   });
 }
@@ -192,22 +204,19 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     ]);
     getSubmissionStatus.mockResolvedValue({ status: 'building', phase: 'gating' });
 
-    await renderEditor();
-    const publishButton = container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')!;
+    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    await renderEditor(undefined, handleRef);
     await act(async () => {
-      publishButton.click();
+      void handleRef.current!.publish();
       await vi.advanceTimersByTimeAsync(0);
     });
-
-    // No raw "not_sealed" code, and no spam-clicking while it polls.
     expect(container.querySelector('.editor-banner')?.textContent).toBe(i18n.t('studioPanel.editor.notSealed'));
-    expect(publishButton.disabled).toBe(true);
+    expect(handleRef.current!.canPublish()).toBe(false);
 
     getSubmissionStatus.mockResolvedValue({ status: 'in_review', phase: 'ready_for_review' });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
-
     expect(publishEditorContent).toHaveBeenCalledTimes(2);
     expect(container.querySelector('.editor-banner.is-ok')?.textContent).toBe(i18n.t('studioPanel.editor.published'));
   });
@@ -233,28 +242,21 @@ describe('EditorPanel publish (not_sealed retry)', () => {
       { token: 'round-1', slug: game.slug, title: game.title, createdAt: '', lastKnownStatus: 'building' },
     ]);
     let resolveStatus!: (value: { status: string; phase: string }) => void;
-    getSubmissionStatus.mockReturnValue(
-      new Promise((resolve) => {
-        resolveStatus = resolve;
-      }),
-    );
+    getSubmissionStatus.mockReturnValue(new Promise((resolve) => (resolveStatus = resolve)));
 
-    await renderEditor();
-    const publishButton = container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')!;
+    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    await renderEditor(undefined, handleRef);
     await act(async () => {
-      publishButton.click();
+      void handleRef.current!.publish();
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(container.querySelector('.editor-banner')?.textContent).toBe(i18n.t('studioPanel.editor.notSealed'));
 
-    // Edit while the first sealing check is still in flight.
     dragSlider('180');
-
     await act(async () => {
       resolveStatus({ status: 'in_review', phase: 'ready_for_review' });
       await vi.advanceTimersByTimeAsync(0);
     });
-
     expect(order).toEqual(['publish1', 'save', 'publish2']);
   });
 
@@ -265,15 +267,15 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     // Abandoned rounds are dropped from `/api/submissions/mine`.
     listMySubmissions.mockResolvedValue([]);
 
-    await renderEditor();
-    const publishButton = container.querySelector<HTMLButtonElement>('.studio-head-action.is-primary')!;
+    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    await renderEditor(undefined, handleRef);
     await act(async () => {
-      publishButton.click();
+      void handleRef.current!.publish();
       await vi.advanceTimersByTimeAsync(0);
     });
 
     expect(container.querySelector('.editor-banner')?.textContent).toBe(i18n.t('studioPanel.editor.notSealedUnknown'));
-    expect(publishButton.disabled).toBe(false);
+    expect(handleRef.current!.canPublish()).toBe(true);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);

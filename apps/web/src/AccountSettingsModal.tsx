@@ -2,10 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { SettingsSection } from '@gamedevpl/contract';
-import { AccountSettingsLegacyBody } from './AccountSettingsLegacyBody.js';
 import { AccountSettingsModalBody } from './AccountSettingsModalBody.js';
-import { useAuth } from './AuthContext.js';
-import { isStudioV3Enabled } from './surfaces/studio/useStudioV3Flag.js';
 import { useModalFocusTrap } from './useModalFocusTrap.js';
 import { recordSettingsModalOpened, recordSettingsSectionOpened } from './visitTelemetry.js';
 import './settings-modal.css';
@@ -24,8 +21,6 @@ export function AccountSettingsModal({
   onHandleChanged?: (handle: string) => void;
 }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const unified = isStudioV3Enabled(user);
   const headingId = useId();
   const cardRef = useRef<HTMLDivElement>(null);
   const [section, setSection] = useState<SettingsSection>(initialSection);
@@ -36,11 +31,10 @@ export function AccountSettingsModal({
   useEffect(() => {
     if (!isOpen) return;
     recordSettingsModalOpened('account_settings');
-    if (!unified) return;
     setSection(initialSection);
     setKeysMounted(initialSection === 'keys');
     recordSettingsSectionOpened(initialSection);
-  }, [isOpen, initialSection, unified]);
+  }, [isOpen, initialSection]);
 
   if (!isOpen) return null;
 
@@ -54,7 +48,7 @@ export function AccountSettingsModal({
     <div className="modal-backdrop claim-handle-modal-backdrop" role="presentation" onClick={onClose}>
       <div
         ref={cardRef}
-        className={`claim-handle-modal-card account-settings-modal-card${unified ? ' account-settings-modal-card--unified' : ''}`}
+        className="claim-handle-modal-card account-settings-modal-card account-settings-modal-card--unified"
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
@@ -66,18 +60,14 @@ export function AccountSettingsModal({
         <header className="claim-handle-modal-head">
           <h2 id={headingId}>{t('creatorProfile.accountSettings')}</h2>
         </header>
-        {unified ? (
-          <AccountSettingsModalBody
-            section={section}
-            keysMounted={keysMounted}
-            headingId={headingId}
-            onSelectSection={selectSection}
-            onProfileSaved={onProfileSaved}
-            onHandleChanged={onHandleChanged}
-          />
-        ) : (
-          <AccountSettingsLegacyBody headingId={headingId} />
-        )}
+        <AccountSettingsModalBody
+          section={section}
+          keysMounted={keysMounted}
+          headingId={headingId}
+          onSelectSection={selectSection}
+          onProfileSaved={onProfileSaved}
+          onHandleChanged={onHandleChanged}
+        />
       </div>
     </div>,
     document.body,

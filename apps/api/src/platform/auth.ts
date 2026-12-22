@@ -7,7 +7,6 @@ import { parseAccessToken } from './access-token.js';
 import { resolveAccessTokenRecord, resolveAccessTokenUser } from './access-token-service.js';
 import { resolveBearerIdentity } from './oauth-request-auth.js';
 import { isAdmin, isAdminSession } from './admin-session.js';
-import { buildSessionPayload, isStudioRedesignSession, isStudioRedesignUser } from './studio-redesign-flag.js';
 import { isReviewer, isReviewerSession } from '../community/review.js';
 import { appleLinkRefusal, resolveAppleAccount, verifiedAppleContactEmail } from './apple-account.js';
 import { createAppleAuthVerifierFromEnv, parseAppleClientIds, type AppleAuthVerifier } from './apple-auth.js';
@@ -269,7 +268,6 @@ export interface AuthPluginOptions {
   adminUids?: Set<string>;
   // Reviewer desk hint only; every review route re-checks.
   reviewerUids?: Set<string>;
-  studioRedesignUids?: Set<string>;
   // Same clock as minting, or token-info's day count drifts.
   now?: () => number;
 }
@@ -357,7 +355,6 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
   const effectiveSessionSecret = sessionSecret ?? 'dev-session-secret-change-me';
   const adminUids = options.adminUids;
   const reviewerUids = options.reviewerUids;
-  const studioRedesignUids = options.studioRedesignUids;
   const sessionSecretPrev = options.sessionSecretPrev ?? process.env.SESSION_SECRET_PREV;
   const now = options.now ?? Date.now;
 
@@ -575,10 +572,9 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
           maxAge: DEFAULT_SESSION_DURATION_SECONDS,
         });
 
-        return buildSessionPayload(user, {
+        return sessionPayload(user, {
           admin: isAdmin(user.uid, adminUids),
           reviewer: isReviewer(user.uid, reviewerUids, adminUids),
-          studioRedesign: isStudioRedesignUser(user.uid, studioRedesignUids, adminUids),
           betaWelcome: existingUser === null,
         });
       } catch (err) {
@@ -692,10 +688,9 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
           maxAge: DEFAULT_SESSION_DURATION_SECONDS,
         });
 
-        return buildSessionPayload(user, {
+        return sessionPayload(user, {
           admin: isAdmin(user.uid, adminUids),
           reviewer: isReviewer(user.uid, reviewerUids, adminUids),
-          studioRedesign: isStudioRedesignUser(user.uid, studioRedesignUids, adminUids),
           betaWelcome: existingUser === null,
         });
       } catch (err) {
@@ -992,10 +987,9 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
       maxAge: DEFAULT_SESSION_DURATION_SECONDS,
     });
 
-    return buildSessionPayload(user, {
+    return sessionPayload(user, {
       admin: isAdmin(user.uid, adminUids),
       reviewer: isReviewer(user.uid, reviewerUids, adminUids),
-      studioRedesign: isStudioRedesignUser(user.uid, studioRedesignUids, adminUids),
       betaWelcome: existingUser === null,
     });
   });
@@ -1038,12 +1032,26 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
       return reply.status(403).send({ error: 'account is blocked' });
     }
     // PAT sessions never expose operator or reviewer doors.
-    return buildSessionPayload(request.user, {
+    return sessionPayload(request.user, {
       admin: isAdminSession(request, adminUids),
       reviewer: isReviewerSession(request, reviewerUids, adminUids),
-      studioRedesign: isStudioRedesignSession(request, studioRedesignUids, adminUids),
     });
   });
+}
+
+/**
+ * The session as the client is told it. Adds derived flags to the stored user.
+ *
+ * `admin` and `reviewer` appear only when true.
+ */
+function sessionPayload(
+  user: User,
+  flags: { admin?: boolean; reviewer?: boolean; betaWelcome?: boolean },
+): { user: User & { admin?: true; reviewer?: true }; betaWelcome?: true } {
+  const next: User & { admin?: true; reviewer?: true } = { ...user };
+  if (flags.admin) next.admin = true;
+  if (flags.reviewer) next.reviewer = true;
+  return { user: next, ...(flags.betaWelcome ? { betaWelcome: true as const } : {}) };
 }
 
 export function checkUserAccess(request: FastifyRequest, reply: FastifyReply): boolean {

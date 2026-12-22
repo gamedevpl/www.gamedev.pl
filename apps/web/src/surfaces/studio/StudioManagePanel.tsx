@@ -76,7 +76,8 @@ export function StudioManagePanel({
   const catalogLive = isStudioGameShelfLive(game);
   const isOwner = game.viewerRole !== 'editor';
   const shotToken = mediaToken ?? game.token;
-  const showConnect = game.lastKnownStatus !== 'abandoned' && game.lastKnownStatus !== 'published';
+  const hasHandoffRound = Boolean(mediaToken && mediaToken !== game.token);
+  const showConnect = game.lastKnownStatus !== 'abandoned' && (game.lastKnownStatus !== 'published' || hasHandoffRound);
   const showBuild = game.lastKnownStatus !== 'abandoned';
   const hasSlug = Boolean(game.slug && showBuild);
 
@@ -192,8 +193,8 @@ export function StudioManagePanel({
               <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
               {showConnect ? (
                 <StudioConnectGuide
-                  token={game.token}
-                  key={game.token}
+                  token={shotToken}
+                  key={shotToken}
                   pending={false}
                   unavailableLabel={t('studioPanel.rail.connectEmpty')}
                   panel

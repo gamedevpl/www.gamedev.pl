@@ -74,7 +74,6 @@ export type StudioV3ContainerProps = {
   editorPushRef: MutableRefObject<EditorContentPush | null>;
   editorController: EditorControllerState | null;
   setEditorController: (controller: EditorControllerState | null) => void;
-  notePlayChromeActivity: () => void;
   setShownStageVersion: (version: string | null) => void;
   threadToken: string | null;
   canShare: boolean;
@@ -153,7 +152,6 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     editorPushRef,
     editorController,
     setEditorController,
-    notePlayChromeActivity,
     setShownStageVersion,
     threadToken,
     canShare,
@@ -195,8 +193,23 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     setManageTab('overview');
   }, [activeGame?.token]);
 
+  useEffect(() => {
+    if (!theaterOpen) return;
+    setShareMenuOpen(false);
+    document.body.classList.add('player-open');
+    return () => document.body.classList.remove('player-open');
+  }, [theaterOpen, setShareMenuOpen]);
+
+  const shelfCountLabel =
+    visibleGames.length < shelfSummaryCount
+      ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
+      : t('studioPanel.shelf.count', { count: shelfSummaryCount });
+
   const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void) => (
     <>
+      <div className="studio-v3-shelf-bar">
+        <span className="studio-shelf-count">{shelfCountLabel}</span>
+      </div>
       <button type="button" className="studio-shelf-new" data-testid="studio-v3-new-game" onClick={onNewGame}>
         <PixelIcon name="sparkle" size={12} />{' '}
         <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
@@ -312,7 +325,7 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         source={stageSource}
         posture={posture}
         onPostureChange={setPosture}
-        covered={theaterOpen}
+        covered={theaterOpen || v3DrawerOpen}
         editing={tab === 'edit' || tab === 'code'}
         telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
@@ -324,7 +337,6 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         onImproved={(newToken) => setHandoffToken(newToken)}
         editorPushRef={editorPushRef}
         onEditorControllerChange={setEditorController}
-        onPlayActivity={notePlayChromeActivity}
         publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
         deliveryInGate={Boolean(studioStatus?.gateProgress)}
         newerStageWaiting={newerStageWaiting}
