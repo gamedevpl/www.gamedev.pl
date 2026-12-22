@@ -10,6 +10,8 @@ export type SwapWatchHandlers = {
   blank: () => void;
   drew: () => void;
   good: () => void;
+  // A stage paused behind Manage draws nothing on purpose.
+  hidden?: () => boolean;
 };
 
 // Judges a swapped document by its own heartbeat; returns stop().
@@ -48,7 +50,7 @@ export function watchSwap(frame: () => HTMLIFrameElement | null, on: SwapWatchHa
       return;
     }
     // Hidden tabs stop rAF, so zero frames proves nothing.
-    if (document.visibilityState !== 'hidden') reportBlank();
+    if (document.visibilityState !== 'hidden' && !on.hidden?.()) reportBlank();
   }
   function checkSilent() {
     if (sawAlive) return;
