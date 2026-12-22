@@ -55,6 +55,12 @@ const ADVISOR_STEP =
 // 2026-11-17: the advisor planned before seeing references.
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
 
+// A new game reads images as a step or by the system prompt.
+export const referencesLine = (mounted?: boolean) =>
+  mounted
+    ? 'Creator images are part of the request: `read` the mounted ones above before your first edit.'
+    : 'Creator images are part of the request: `get_reference_images` returns their URLs; curl each and `read` the file before your first edit.';
+
 // 2026-11-16: the system prompt alone lost to the clock.
 export const PROGRESS_POINTS =
   'While you build, call `report_progress` at each of these points, one sentence in the language of the creator’s own words (each is required; the clock is no reason to skip one; the creator sees nothing you do in the shell): when the game first typechecks, after each capture, saying what the frames showed, and just before `submit_sources`.';

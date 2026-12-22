@@ -8,6 +8,7 @@ import {
   gateRepairPrompt,
   openingSteps,
   PROGRESS_POINTS,
+  referencesLine,
 } from './build-prompt-opening.js';
 import { NEW_GAME_CHECKS, requestSourceLines, type Inlined, type KickoffInlined } from './workspace-context.js';
 
@@ -117,14 +118,7 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
       ? [
           ...(workspace ?? SHELL_DOWNLOAD),
           'Upload changed files from disk as the system prompt describes; never paste whole files into tool arguments.',
-          // Opening steps and the system prompt cover a new game.
-          ...(newGame
-            ? []
-            : [
-                lane.mountedReferences
-                  ? 'Creator images are part of the request: `read` the mounted ones above before your first edit.'
-                  : 'Creator images are part of the request: `get_reference_images` returns their URLs; curl each and `read` the file before your first edit.',
-              ]),
+          ...(newGame ? [] : [referencesLine(lane.mountedReferences)]),
         ]
       : [
           'A larger game comes back truncated: `read_source_files` only the files you change or need to read.',
