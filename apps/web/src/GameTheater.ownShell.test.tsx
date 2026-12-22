@@ -107,6 +107,35 @@ describe('GameTheater with a game-drawn shell', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
+  it('leaves out the game menu row, which would resume a paused game', async () => {
+    await send({ type: 'shell-menu' });
+    expect(query('.theater-game-menu')).not.toBeNull();
+    await send({ type: 'own-shell', visible: true });
+    expect(query('.theater-game-menu')).toBeNull();
+  });
+
+  it('closes the menu when fullscreen ends', async () => {
+    const setFullscreen = (element: Element | null) =>
+      act(async () => {
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element });
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    await send({ type: 'own-shell', visible: true });
+    await setFullscreen(query('.stage'));
+    await send({ type: 'site-menu' });
+    expect(menuOpen()).toBe(true);
+    await setFullscreen(null);
+    expect(menuOpen()).toBe(false);
+  });
+
+  it('hands focus back to the game when the menu loses it on closing', async () => {
+    await send({ type: 'own-shell', visible: true });
+    await send({ type: 'site-menu' });
+    (document.activeElement as HTMLElement).blur();
+    await send({ type: 'pointer' });
+    expect(document.activeElement).toBe(query('iframe'));
+  });
+
   it('closes on a second tap of the game button', async () => {
     await send({ type: 'own-shell', visible: true });
     await send({ type: 'site-menu' });

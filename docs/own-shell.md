@@ -20,6 +20,9 @@ Two things have to be true for a published game:
 60 s and check it on each response, so a withdrawal does not wait for the game cache. A failed
 read approves nothing. Drafts, previews and review builds always get the standard bar.
 
+Store-lane games only, like the `publisher` field: the repo-lane snapshot does not carry the
+declaration, so those games keep the standard bar.
+
 A declaration without approval is harmless: the game is never offered the shell, so it should
 not draw the button, and the player keeps the standard bar.
 

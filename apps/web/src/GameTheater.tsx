@@ -321,11 +321,11 @@ export function GameTheater({
   const isMidWidth = useTheaterMidWidth(agentOpen);
 
   useEffect(() => {
+    setMoreOpen(false);
     if (!fullscreen) {
       setChromeIdle(false);
       return;
     }
-    setMoreOpen(false);
     // The bar is unmounted while fullscreen, and it holds both of the card's triggers.
     // A card left open there cannot be reopened from anywhere, and reappears unbidden
     // when fullscreen ends.
@@ -689,7 +689,8 @@ export function GameTheater({
                       slug={reportSlug}
                     />
                   )}
-                  {shellMenu && (
+                  {/* The game's own button already paused it; Escape would resume. */}
+                  {shellMenu && !ownShell.active && (
                     <>
                       <button
                         type="button"

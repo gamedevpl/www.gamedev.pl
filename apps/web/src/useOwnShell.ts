@@ -93,7 +93,9 @@ export function useOwnShell(options: {
     const menu = menuRef.current;
     menu?.querySelector<HTMLElement>('.theater-menu-item')?.focus();
     return () => {
-      if (menu?.contains(document.activeElement)) focusGame(frameRef);
+      // WebKit drops focus to the body once the menu hides.
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || menu?.contains(focused)) focusGame(frameRef);
     };
   }, [active, menuOpen, menuRef, frameRef]);
 
