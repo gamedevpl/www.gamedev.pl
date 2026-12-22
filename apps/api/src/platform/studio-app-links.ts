@@ -14,10 +14,7 @@ export function studioAppRedirectUri(): string {
 
 const STUDIO_ANDROID_PACKAGE = 'pl.gamedev.studio';
 
-// On Android, Chrome keeps a same-site redirect (consent page -> callback) in the
-// Custom Tab instead of handing it to the App Link, so the page offers an explicit
-// intent:// hop to the app. The code is read from location.search on the client only
-// and never written into the served HTML.
+// Android Chrome keeps same-site redirects in the tab; hop via intent.
 const FALLBACK_SCRIPT = `(function () {
   var q = location.search;
   history.replaceState(null, '', location.pathname);
