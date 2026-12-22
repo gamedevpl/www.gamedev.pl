@@ -225,8 +225,8 @@ describe('CreatorStudioView', () => {
     });
 
     expect(container.querySelector('.studio-shell-pending')).toBeFalsy();
-    expect(container.querySelector('[data-testid="studio-v3-shell"]')).toBeTruthy();
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toBeTruthy();
+    expect(container.querySelector('[data-testid="studio-shell"]')).toBeTruthy();
+    expect(container.querySelector('.studio-game-title')?.textContent).toBeTruthy();
 
     root.unmount();
     app.remove();
@@ -324,13 +324,13 @@ describe('CreatorStudioView', () => {
     const { container, root } = await renderStudio({ selectedGame: 'miniature-warfare-2d' });
 
     // Collapsed tip+live pairs → 3 shelf rows. Open the phone drawer to count them.
-    const openDrawer = container.querySelector('[data-testid="studio-v3-drawer-open"]');
+    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
     expect(openDrawer).toBeTruthy();
     await act(async () => {
       openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const drawer = container.querySelector('[data-testid="studio-v3-mobile-drawer"]');
+    const drawer = container.querySelector('[data-testid="studio-mobile-drawer"]');
     expect(drawer?.textContent).toMatch(/3 games/i);
     expect(drawer?.querySelectorAll('.studio-shelf-item').length).toBe(3);
     expect(drawer?.textContent).toMatch(/Building\s*2/);
@@ -350,18 +350,18 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'game-2', selectedPosture: 'play' });
 
-    const openDrawer = container.querySelector('[data-testid="studio-v3-drawer-open"]');
+    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
     expect(openDrawer).toBeTruthy();
     await act(async () => {
       openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[data-testid="studio-v3-mobile-drawer"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
 
-    expect(container.querySelector('[data-testid="studio-v3-mobile-drawer"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
     expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
 
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
@@ -379,23 +379,23 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio();
 
-    expect(container.querySelector('[data-testid="studio-v3-mobile-drawer"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
 
-    const openDrawer = container.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]');
+    const openDrawer = container.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]');
     expect(openDrawer).toBeTruthy();
     openDrawer!.focus();
     await act(async () => {
       openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.querySelector('[data-testid="studio-v3-mobile-drawer"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
     expect(document.body.style.overflow).toBe('hidden');
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     expect(document.body.style.overflow).not.toBe('hidden');
-    expect(container.querySelector('[data-testid="studio-v3-mobile-drawer"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
     expect(document.activeElement).toBe(openDrawer);
 
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
@@ -411,7 +411,7 @@ describe('CreatorStudioView', () => {
 
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-0' });
 
-    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-manage"]');
+    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]');
     expect(manageMode).toBeTruthy();
 
     await act(async () => {
@@ -544,12 +544,12 @@ describe('CreatorStudioView', () => {
 
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-manage"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-build"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(container.querySelector('.studio-stage')?.classList.contains('is-watch')).toBe(true);
@@ -579,10 +579,10 @@ describe('CreatorStudioView', () => {
 
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-edit"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const codeSubtab = container.querySelector<HTMLButtonElement>('[data-testid="studio-v3-subtab-code"]');
+    const codeSubtab = container.querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]');
     expect(codeSubtab).not.toBeNull();
     await act(async () => {
       codeSubtab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -623,17 +623,15 @@ describe('CreatorStudioView', () => {
 
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-edit"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-mode-edit"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     await act(async () => {
       container
-        .querySelector<HTMLButtonElement>('[data-testid="studio-v3-subtab-code"]')!
+        .querySelector<HTMLButtonElement>('[data-testid="studio-subtab-code"]')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[data-testid="studio-v3-subtab-code"]')?.getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
 
     const activeItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find((item) =>
       item.classList.contains('is-active'),
@@ -643,9 +641,7 @@ describe('CreatorStudioView', () => {
       activeItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.querySelector('[data-testid="studio-v3-subtab-code"]')?.getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(container.querySelector('[data-testid="studio-subtab-code"]')?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.code-surface')).not.toBeNull();
 
     const otherItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find(
@@ -671,9 +667,7 @@ describe('CreatorStudioView', () => {
     expect(container.querySelector('[data-testid="studio-manage-panel"]')).not.toBeNull();
     // In place, so the old address does not become a history entry to go Back through.
     expect(onNavigate).toHaveBeenCalledWith('/studio/token-0/details', { replace: true });
-    expect(container.querySelector('[data-testid="studio-v3-mode-manage"]')?.getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(container.querySelector('[data-testid="studio-mode-manage"]')?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
   });
@@ -971,7 +965,7 @@ describe('CreatorStudioView', () => {
 
     const { container, root } = await renderStudio({ selectedGame: 'game-2' });
 
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Game 2');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Game 2');
     expect(fetchStudioGames).toHaveBeenCalledWith('game-2');
 
     root.unmount();
@@ -987,7 +981,7 @@ describe('CreatorStudioView', () => {
     // Legacy notification links address games by capability token.
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-1' });
 
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Game 2');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Game 2');
     // Replace legacy tokens without adding a history entry.
     expect(onNavigate).toHaveBeenCalledWith('/studio/game-2/thread', { replace: true });
 
@@ -1004,7 +998,7 @@ describe('CreatorStudioView', () => {
     // Public slugs must resolve only against the creator's own shelf.
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'somebody-elses-game' });
 
-    expect(container.querySelector('[data-testid="studio-v3-mode-build"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-mode-build"]')).toBeNull();
     expect(container.textContent).toContain(i18n.t('studioPanel.gameNotFound'));
     expect(onNavigate).not.toHaveBeenCalled();
 
@@ -1088,7 +1082,7 @@ describe('CreatorStudioView — what players think', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     const { container, root } = await renderStudio();
-    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-manage"]');
+    const manageMode = container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]');
     if (manageMode) {
       await act(async () => {
         manageMode.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1557,8 +1551,8 @@ describe('CreatorStudioView abandon', () => {
 
     expect(deleteGame).toHaveBeenCalledWith('token-draft', 'neon-draft');
     expect(onNavigate).toHaveBeenCalledWith('/studio');
-    expect(container.querySelector('[data-testid="studio-v3-shell"]')).not.toBeNull();
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Other Game');
+    expect(container.querySelector('[data-testid="studio-shell"]')).not.toBeNull();
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Other Game');
     expect(container.querySelector('.studio-abandon-notice')?.textContent).toContain('Neon Draft');
 
     const dismiss = container.querySelector<HTMLButtonElement>('.studio-abandon-notice__close');
@@ -1609,7 +1603,7 @@ describe('CreatorStudioView abandon', () => {
 
     expect(onNavigate).toHaveBeenCalledWith('/studio');
     expect(container.querySelector('.studio-abandon-notice')?.textContent).toContain('Neon Draft');
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Other Game');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Other Game');
 
     root.unmount();
   });
@@ -1697,7 +1691,7 @@ describe('CreatorStudioView abandon', () => {
 
     expect(onNavigate).not.toHaveBeenCalledWith('/studio');
     expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/thread');
-    expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Third Game');
+    expect(container.querySelector('.studio-game-title')?.textContent).toContain('Third Game');
 
     root.unmount();
   });

@@ -16,7 +16,7 @@ vi.mock('../../studioApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const label = { en: 'Width', pl: 'Szerokość' };
 const definition: EditorDefinition = {
@@ -61,7 +61,7 @@ describe('Publish checks param and property values', () => {
       draft: { content: { params: { width: 12 } }, revision: 3, updatedAt: '' },
     };
     fetchGameEditor.mockResolvedValue(editorState);
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     root = createRoot(container);
     await act(async () => {
       root!.render(<EditorPanel game={game} editHandleRef={handleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);
@@ -84,7 +84,7 @@ describe('Publish checks param and property values', () => {
       },
     };
     fetchGameEditor.mockResolvedValue(editorState);
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     root = createRoot(container);
     await act(async () => {
       root!.render(<EditorPanel game={game} editHandleRef={handleRef} onOpenPlaytest={vi.fn()} onBack={vi.fn()} />);

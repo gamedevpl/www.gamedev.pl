@@ -122,7 +122,7 @@ it.each([
   const first = '/studio/trenchline-command/details';
   const second = `/studio/${slug}/details`;
   const { navigations, replacements } = await renderHistory(first, second);
-  expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Trenchline Command');
+  expect(container.querySelector('.studio-game-title')?.textContent).toContain('Trenchline Command');
 
   await act(async () => {
     container.querySelector<HTMLAnchorElement>(`a[href="${second}"]`)!.click();
@@ -130,10 +130,10 @@ it.each([
   expect(window.location.pathname).toBe(second);
   const expectGame = (expectedTitle: string | null) => {
     if (expectedTitle) {
-      expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain(expectedTitle);
+      expect(container.querySelector('.studio-game-title')?.textContent).toContain(expectedTitle);
       expect(container.querySelector('[data-testid="studio-manage-panel"]')).not.toBeNull();
     } else {
-      expect(container.querySelector('[data-testid="studio-v3-mode-manage"]')).toBeNull();
+      expect(container.querySelector('[data-testid="studio-mode-manage"]')).toBeNull();
       expect(container.querySelector('[data-testid="studio-manage-panel"]')).toBeNull();
       expect(container.textContent).toContain(i18n.t('studioPanel.gameNotFound'));
     }
@@ -173,7 +173,7 @@ it('restores a local selection when leaving a missing route for bare Studio', as
   expect(container.textContent).toContain(i18n.t('studioPanel.gameNotFound'));
   await act(async () => container.querySelector<HTMLAnchorElement>(`a[href="${second}"]`)!.click());
   expect(window.location.pathname).toBe(second);
-  expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Transport Tycoon Remake');
+  expect(container.querySelector('.studio-game-title')?.textContent).toContain('Transport Tycoon Remake');
   navigations.mockClear();
   replacements.mockClear();
   for (const direction of ['back', 'forward'] as const) {
@@ -186,11 +186,11 @@ it('restores a local selection when leaving a missing route for bare Studio', as
     });
     if (direction === 'back') {
       expect(window.location.pathname).toBe(first);
-      expect(container.querySelector('[data-testid="studio-v3-mode-manage"]')).toBeNull();
+      expect(container.querySelector('[data-testid="studio-mode-manage"]')).toBeNull();
       expect(container.textContent).toContain(i18n.t('studioPanel.gameNotFound'));
     } else {
       expect(window.location.pathname).toBe(second);
-      expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Transport Tycoon Remake');
+      expect(container.querySelector('.studio-game-title')?.textContent).toContain('Transport Tycoon Remake');
     }
     expect(navigations).not.toHaveBeenCalled();
     expect(replacements).not.toHaveBeenCalled();
@@ -210,7 +210,7 @@ it('waits for off-shelf lookup and ignores its response after Back', async () =>
   const second = '/studio/off-shelf-game/details';
   const { navigations, replacements } = await renderHistory(first, second);
   await act(async () => container.querySelector<HTMLAnchorElement>(`a[href="${second}"]`)!.click());
-  expect(container.querySelector('[data-testid="studio-v3-mode-manage"]')).toBeNull();
+  expect(container.querySelector('[data-testid="studio-mode-manage"]')).toBeNull();
   expect(container.textContent).toContain(i18n.t('studioPanel.loading'));
   expect(container.textContent).not.toContain(i18n.t('studioPanel.gameNotFound'));
   navigations.mockClear();
@@ -225,7 +225,7 @@ it('waits for off-shelf lookup and ignores its response after Back', async () =>
     await lookup;
   });
   expect(window.location.pathname).toBe(first);
-  expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Trenchline Command');
+  expect(container.querySelector('.studio-game-title')?.textContent).toContain('Trenchline Command');
   expect(navigations).not.toHaveBeenCalled();
   expect(replacements).not.toHaveBeenCalled();
 });
@@ -243,7 +243,7 @@ it('retries a failed off-shelf lookup when Forward returns to its address', asyn
   const second = '/studio/off-shelf-game/details';
   await renderHistory(first, second);
   await act(async () => container.querySelector<HTMLAnchorElement>(`a[href="${second}"]`)!.click());
-  expect(container.querySelector('[data-testid="studio-v3-mode-manage"]')).toBeNull();
+  expect(container.querySelector('[data-testid="studio-mode-manage"]')).toBeNull();
   expect(container.textContent).toContain(i18n.t('studioPanel.loadError'));
   expect(container.textContent).not.toContain(i18n.t('studioPanel.gameNotFound'));
   for (const direction of ['back', 'forward'] as const) {
@@ -253,7 +253,7 @@ it('retries a failed off-shelf lookup when Forward returns to its address', asyn
       await changed;
     });
   }
-  expect(container.querySelector('.studio-v3-game-title')?.textContent).toContain('Off Shelf Game');
+  expect(container.querySelector('.studio-game-title')?.textContent).toContain('Off Shelf Game');
   expect(container.textContent).not.toContain(i18n.t('studioPanel.loadError'));
   expect(fetchStudioGames).toHaveBeenCalledTimes(3);
   expect(fetchStudioHealth).toHaveBeenCalledTimes(1);

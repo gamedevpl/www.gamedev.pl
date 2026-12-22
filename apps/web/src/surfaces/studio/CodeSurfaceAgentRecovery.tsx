@@ -23,7 +23,7 @@ export function CodeSurfaceAgentRecovery({
   if (mode === 'self_warning') {
     return (
       <div className="code-surface-self-warning" role="status" data-testid="code-self-agent-warning">
-        <span>{t('studioV3.codeSelfAgentWarning')}</span>
+        <span>{t('studioShell.codeSelfAgentWarning')}</span>
       </div>
     );
   }
@@ -37,9 +37,9 @@ export function CodeSurfaceAgentRecovery({
     };
     return (
       <div className="code-surface-agent-held" role="alert" data-testid="code-agent-held-banner">
-        <p>{t('studioV3.codeAgentTookOver')}</p>
+        <p>{t('studioShell.codeAgentTookOver')}</p>
         <button type="button" className="secondary-btn" onClick={copyChange}>
-          {copied ? t('studioV3.codeCopiedMyChange') : t('studioV3.codeCopyMyChange')}
+          {copied ? t('studioShell.codeCopiedMyChange') : t('studioShell.codeCopyMyChange')}
         </button>
       </div>
     );
@@ -51,17 +51,17 @@ export function CodeSurfaceAgentRecovery({
       <div
         className="code-surface-agent-diff"
         role="region"
-        aria-label={t('studioV3.codeAgentDiffTitle')}
+        aria-label={t('studioShell.codeAgentDiffTitle')}
         data-testid="code-agent-diff-banner"
       >
         <div className="code-surface-agent-diff-head">
-          <strong>{t('studioV3.codeAgentDiffTitle', { path: filePath ?? '' })}</strong>
+          <strong>{t('studioShell.codeAgentDiffTitle', { path: filePath ?? '' })}</strong>
           <div className="code-surface-agent-diff-actions">
             <button type="button" className="secondary-btn" onClick={onTakeAgentVersion}>
-              {t('studioV3.codeTakeAgentVersion')}
+              {t('studioShell.codeTakeAgentVersion')}
             </button>
             <button type="button" className="primary-btn" onClick={onRestoreMyChange}>
-              {t('studioV3.codeRestoreMyChange')}
+              {t('studioShell.codeRestoreMyChange')}
             </button>
           </div>
         </div>

@@ -7,7 +7,7 @@ import type { StudioShelfGame } from '../../studioShelf.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import { StudioRetryGateButton } from './StudioRetryGateButton.js';
 
-export function StudioV3BuildBanner({
+export function StudioBuildBanner({
   game,
   status,
   token,
@@ -79,27 +79,27 @@ export function StudioV3BuildBanner({
   }
 
   return (
-    <section className="studio-v3-build-banner" data-testid="studio-v3-build-banner" aria-live="polite">
+    <section className="studio-build-banner" data-testid="studio-build-banner" aria-live="polite">
       {showAgentProgress ? (
-        <div className="studio-v3-progress-row" data-testid="studio-v3-agent-progress">
-          <div className="studio-v3-progress-head">
-            <span>{t('studioV3.agentWorkLabel')}</span>
+        <div className="studio-progress-row" data-testid="studio-agent-progress">
+          <div className="studio-progress-head">
+            <span>{t('studioShell.agentWorkLabel')}</span>
             <span>
               {totalCount > 0
-                ? t('studioV3.agentWorkSteps', { done: doneCount, total: totalCount })
-                : t('studioV3.progressIndeterminate')}
+                ? t('studioShell.agentWorkSteps', { done: doneCount, total: totalCount })
+                : t('studioShell.progressIndeterminate')}
             </span>
           </div>
           <div
-            className={`studio-v3-track${totalCount === 0 ? ' is-indeterminate' : ''}`}
+            className={`studio-track${totalCount === 0 ? ' is-indeterminate' : ''}`}
             role="progressbar"
-            aria-label={t('studioV3.agentWorkLabel')}
+            aria-label={t('studioShell.agentWorkLabel')}
             aria-valuenow={totalCount > 0 ? doneCount : undefined}
             aria-valuemin={0}
             aria-valuemax={totalCount > 0 ? totalCount : undefined}
           >
             <div
-              className="studio-v3-fill"
+              className="studio-fill"
               style={totalCount > 0 ? { width: `${Math.round((doneCount / totalCount) * 100)}%` } : undefined}
             />
           </div>
@@ -107,27 +107,27 @@ export function StudioV3BuildBanner({
       ) : null}
 
       {showGateProgress && gateBar ? (
-        <div className="studio-v3-progress-row" data-testid="studio-v3-gate-progress">
-          <div className="studio-v3-progress-head">
+        <div className="studio-progress-row" data-testid="studio-gate-progress">
+          <div className="studio-progress-head">
             <span>
-              {t('studioV3.gateCheckLabel')}: {gateBar.label}
+              {t('studioShell.gateCheckLabel')}: {gateBar.label}
             </span>
             <span>
               {gateBar.etaMinutes !== null
-                ? t('studioV3.gateUsuallyMins', { minutes: gateBar.etaMinutes })
-                : t('studioV3.progressIndeterminate')}
+                ? t('studioShell.gateUsuallyMins', { minutes: gateBar.etaMinutes })
+                : t('studioShell.progressIndeterminate')}
             </span>
           </div>
           <div
-            className={`studio-v3-track${gateBar.fraction === null ? ' is-indeterminate' : ''}`}
+            className={`studio-track${gateBar.fraction === null ? ' is-indeterminate' : ''}`}
             role="progressbar"
-            aria-label={t('studioV3.gateCheckLabel')}
+            aria-label={t('studioShell.gateCheckLabel')}
             aria-valuenow={gateBar.fraction !== null ? Math.round(gateBar.fraction * 100) : undefined}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
-              className="studio-v3-fill is-gate"
+              className="studio-fill is-gate"
               style={gateBar.fraction !== null ? { width: `${Math.round(gateBar.fraction * 100)}%` } : undefined}
             />
           </div>
@@ -135,47 +135,47 @@ export function StudioV3BuildBanner({
       ) : null}
 
       {platformUnavailable ? (
-        <p className="studio-v3-banner-note is-warning" role="status">
-          {t('studioV3.platformUnavailable')}
+        <p className="studio-banner-note is-warning" role="status">
+          {t('studioShell.platformUnavailable')}
         </p>
       ) : null}
 
       {isTimeout ? (
-        <p className="studio-v3-banner-note is-error" role="alert">
-          {t('studioV3.buildTimedOut')}
+        <p className="studio-banner-note is-error" role="alert">
+          {t('studioShell.buildTimedOut')}
         </p>
       ) : isCrashed ? (
-        <p className="studio-v3-banner-note is-error" role="alert">
-          {t('studioV3.buildCrashed')}
+        <p className="studio-banner-note is-error" role="alert">
+          {t('studioShell.buildCrashed')}
         </p>
       ) : null}
 
       {snapshot.selfAgentState === 'connected_gate_red' ? (
-        <div className="studio-v3-banner-actions" data-testid="studio-v3-self-gate-red">
+        <div className="studio-banner-actions" data-testid="studio-self-gate-red">
           <button type="button" className="primary-btn" onClick={onSendErrorsToOwnAgent}>
-            <PixelIcon name="wrench" size={12} /> {t('studioV3.sendErrorsToOwnAgent')}
+            <PixelIcon name="wrench" size={12} /> {t('studioShell.sendErrorsToOwnAgent')}
           </button>
           {snapshot.canSwitchSelfToPlatform ? (
             <button type="button" className="secondary-btn" disabled={busy} onClick={() => void onSwitchToPlatform()}>
-              {t('studioV3.switchToPlatformAssistant')}
+              {t('studioShell.switchToPlatformAssistant')}
             </button>
           ) : null}
         </div>
       ) : snapshot.selfAgentState === 'quiet' || snapshot.selfAgentState === 'ended' ? (
-        <div className="studio-v3-banner-actions" data-testid="studio-v3-self-quiet-actions">
-          <span className="studio-v3-banner-note is-warning">
-            {snapshot.selfAgentState === 'quiet' ? t('studioV3.selfAgentQuiet') : t('studioV3.selfAgentEnded')}
+        <div className="studio-banner-actions" data-testid="studio-self-quiet-actions">
+          <span className="studio-banner-note is-warning">
+            {snapshot.selfAgentState === 'quiet' ? t('studioShell.selfAgentQuiet') : t('studioShell.selfAgentEnded')}
           </span>
           {snapshot.canSwitchSelfToPlatform ? (
             <button type="button" className="secondary-btn" disabled={busy} onClick={() => void onSwitchToPlatform()}>
-              {t('studioV3.switchToPlatformAssistant')}
+              {t('studioShell.switchToPlatformAssistant')}
             </button>
           ) : null}
         </div>
       ) : isGateFailure ? (
-        <div className="studio-v3-banner-actions" data-testid="studio-v3-platform-gate-red">
+        <div className="studio-banner-actions" data-testid="studio-platform-gate-red">
           <button type="button" className="primary-btn" onClick={onFixWithAssistant}>
-            <PixelIcon name="sparkle" size={12} /> {t('studioV3.fixWithAssistant')}
+            <PixelIcon name="sparkle" size={12} /> {t('studioShell.fixWithAssistant')}
           </button>
           {latestBuild ? (
             <StudioRetryGateButton
@@ -191,17 +191,17 @@ export function StudioV3BuildBanner({
       ) : null}
 
       {snapshot.abandonVariant !== 'none' ? (
-        <div className="studio-v3-abandon-bar">
+        <div className="studio-abandon-bar">
           {snapshot.abandonVariant === 'trash_game' ? (
             <button type="button" className="secondary-btn is-danger" onClick={onOpenManageRemoval}>
-              {t('studioV3.moveGameToTrash')}
+              {t('studioShell.moveGameToTrash')}
             </button>
           ) : confirmAbandon ? (
-            <div className="studio-v3-abandon-confirm" role="alert">
+            <div className="studio-abandon-confirm" role="alert">
               <span>
                 {snapshot.abandonVariant === 'abandon_keep_live'
-                  ? t('studioV3.abandonKeepLiveWarning')
-                  : t('studioV3.abandonUnsluggedWarning')}
+                  ? t('studioShell.abandonKeepLiveWarning')
+                  : t('studioShell.abandonUnsluggedWarning')}
               </span>
               <button
                 type="button"
@@ -209,7 +209,7 @@ export function StudioV3BuildBanner({
                 disabled={busy}
                 onClick={() => void runAbandon()}
               >
-                {t('studioV3.abandonBuildConfirm')}
+                {t('studioShell.abandonBuildConfirm')}
               </button>
               <button type="button" className="secondary-btn" disabled={busy} onClick={() => setConfirmAbandon(false)}>
                 {t('studioPanel.overview.cancel')}
@@ -219,10 +219,10 @@ export function StudioV3BuildBanner({
             <button
               type="button"
               className="secondary-btn is-danger"
-              data-testid="studio-v3-abandon-btn"
+              data-testid="studio-abandon-btn"
               onClick={() => setConfirmAbandon(true)}
             >
-              {t('studioV3.abandonBuild')}
+              {t('studioShell.abandonBuild')}
             </button>
           )}
         </div>

@@ -211,7 +211,7 @@ describe('CreatorStudioView publish→improve handoff', () => {
       );
       await act(async () => {
         container
-          .querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-manage"]')!
+          .querySelector<HTMLButtonElement>('[data-testid="studio-mode-manage"]')!
           .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
         await flushEffects();

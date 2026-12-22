@@ -103,7 +103,7 @@ describe('CreatorStudioView claim-handle gate', () => {
 
   it('shows Claim handle to publish when an in_review game has no handle', async () => {
     const { container, root } = await renderInReview();
-    const cta = container.querySelector('[data-testid="studio-v3-claim-handle-btn"]') as HTMLButtonElement | null;
+    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement | null;
     expect(cta).not.toBeNull();
     expect(cta?.textContent).toContain('Claim handle');
     await act(async () => root.unmount());
@@ -111,7 +111,7 @@ describe('CreatorStudioView claim-handle gate', () => {
 
   it('hides the claim CTA once the creator already has a handle', async () => {
     const { container, root } = await renderInReview('ada');
-    expect(container.querySelector('[data-testid="studio-v3-claim-handle-btn"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-claim-handle-btn"]')).toBeNull();
     await act(async () => root.unmount());
   });
 
@@ -119,7 +119,7 @@ describe('CreatorStudioView claim-handle gate', () => {
     const opened = vi.fn();
     const unsubscribe = subscribeOpenAccountSettings(opened);
     const { container, root } = await renderInReview();
-    const cta = container.querySelector('[data-testid="studio-v3-claim-handle-btn"]') as HTMLButtonElement;
+    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement;
     try {
       await act(async () => {
         cta.click();

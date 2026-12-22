@@ -158,19 +158,19 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     expect(container.querySelector('.code-surface')).toBeNull();
     await pressGlobal('p');
     await act(flush);
-    expect(isSelected(container, 'studio-v3-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
     expect(container.querySelector('[data-testid="code-actions-menu"]')?.textContent).toContain('game.ts');
     root.unmount();
   });
 
   it('Ctrl+Shift+F from the Edit tab switches to Code and opens project search', async () => {
     const { container, root } = await render();
-    await clickTestId(container, 'studio-v3-mode-edit');
-    expect(container.querySelector('[data-testid="studio-v3-edit-pane"]')).not.toBeNull();
-    expect(isSelected(container, 'studio-v3-subtab-params')).toBe('true');
+    await clickTestId(container, 'studio-mode-edit');
+    expect(container.querySelector('[data-testid="studio-edit-pane"]')).not.toBeNull();
+    expect(isSelected(container, 'studio-subtab-params')).toBe('true');
     await pressGlobal('F', { shift: true });
     await act(flush);
-    expect(isSelected(container, 'studio-v3-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
     expect(container.querySelector<HTMLInputElement>('.code-surface-palette-input')?.placeholder).toBe(
       'Search in all files…',
     );
@@ -185,10 +185,10 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
     expect(container.querySelector('.code-surface-error')).not.toBeNull();
 
-    await clickTestId(container, 'studio-v3-mode-build');
+    await clickTestId(container, 'studio-mode-build');
     expect(container.querySelector('.code-surface')).toBeNull();
-    await clickTestId(container, 'studio-v3-mode-edit');
-    await clickTestId(container, 'studio-v3-subtab-code');
+    await clickTestId(container, 'studio-mode-edit');
+    await clickTestId(container, 'studio-subtab-code');
     expect(container.querySelector('.code-surface-rail-item')?.textContent).toContain('game.ts');
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
     root.unmount();
@@ -207,7 +207,7 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     });
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
-    expect(isSelected(container, 'studio-v3-mode-build')).toBe('true');
+    expect(isSelected(container, 'studio-mode-build')).toBe('true');
     expect(container.querySelector('.code-surface')).toBeNull();
     // Undoes the transient hop — Back must not land on Code.
     expect(onNavigate).toHaveBeenCalledWith('/studio/sky-dodge/thread', { replace: true });
@@ -223,13 +223,13 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     );
     await act(async () => fileOption!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
-    expect(isSelected(container, 'studio-v3-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
     root.unmount();
   });
 
   it('does nothing when the active game has no Code surface — no tab switch, no preventDefault', async () => {
     const { container, root } = await render({ codeSurface: false });
-    expect(container.querySelector('[data-testid="studio-v3-subtab-code"]')).toBeNull();
+    expect(container.querySelector('[data-testid="studio-subtab-code"]')).toBeNull();
     await pressGlobal('p');
     await act(flush);
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();

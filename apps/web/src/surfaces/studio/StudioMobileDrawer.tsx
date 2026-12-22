@@ -7,7 +7,7 @@ import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
 
-export function StudioV3MobileDrawer({
+export function StudioMobileDrawer({
   isOpen,
   onClose,
   onNavigateHome,
@@ -40,22 +40,22 @@ export function StudioV3MobileDrawer({
   const displayName = user?.profileName || (user?.handle ? `@${user.handle}` : user?.name || 'User');
 
   return (
-    <div className="studio-v3-drawer-backdrop" role="presentation" onClick={onClose}>
+    <div className="studio-drawer-backdrop" role="presentation" onClick={onClose}>
       <aside
         ref={drawerRef}
-        className="studio-v3-drawer"
+        className="studio-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={t('studioV3.openDrawer')}
-        data-testid="studio-v3-mobile-drawer"
+        aria-label={t('studioShell.openDrawer')}
+        data-testid="studio-mobile-drawer"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="studio-v3-drawer-head">
+        <div className="studio-drawer-head">
           <strong>{t('studioPanel.shelf.heading')}</strong>
           <button
             type="button"
-            className="studio-v3-drawer-close"
-            data-testid="studio-v3-drawer-close"
+            className="studio-drawer-close"
+            data-testid="studio-drawer-close"
             onClick={onClose}
             aria-label={t('studioPanel.close')}
           >
@@ -63,21 +63,21 @@ export function StudioV3MobileDrawer({
           </button>
         </div>
 
-        <div className="studio-v3-drawer-body">
+        <div className="studio-drawer-body">
           {inviteInboxes}
           {shelfContent}
         </div>
 
-        <footer className="studio-v3-drawer-foot">
-          <div className="studio-v3-drawer-row">
-            <span className="studio-v3-drawer-row-label">{t('studioV3.notificationsLabel')}</span>
+        <footer className="studio-drawer-foot">
+          <div className="studio-drawer-row">
+            <span className="studio-drawer-row-label">{t('studioShell.notificationsLabel')}</span>
             <NotificationBell />
           </div>
 
           <button
             type="button"
-            className="studio-v3-drawer-action"
-            data-testid="studio-v3-drawer-settings"
+            className="studio-drawer-action"
+            data-testid="studio-drawer-settings"
             onClick={() => {
               onClose();
               openAccountSettings('profile');
@@ -89,21 +89,21 @@ export function StudioV3MobileDrawer({
             </span>
           </button>
 
-          <div className="studio-v3-drawer-row">
-            <span className="studio-v3-drawer-row-label">{t('avatarMenu.language')}</span>
+          <div className="studio-drawer-row">
+            <span className="studio-drawer-row-label">{t('avatarMenu.language')}</span>
             <LanguageSwitcher />
           </div>
 
           <button
             type="button"
-            className="studio-v3-drawer-action"
+            className="studio-drawer-action"
             onClick={() => {
               onClose();
               onNavigateHome();
             }}
           >
             <PixelIcon name="arrowLeft" size={14} />
-            <span>{t('studioV3.backToSite')}</span>
+            <span>{t('studioShell.backToSite')}</span>
           </button>
         </footer>
       </aside>

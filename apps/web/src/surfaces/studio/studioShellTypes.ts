@@ -9,7 +9,7 @@ import type { SubmissionStatus } from '../../submissionApi.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import type { StudioManageTab } from './StudioManagePanel.js';
 
-export type StudioV3ShellProps = {
+export type StudioShellProps = {
   game: StudioShelfGame;
   shelfGames: readonly StudioShelfGame[];
   studioStatus: SubmissionStatus | null;

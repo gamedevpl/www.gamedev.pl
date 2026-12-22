@@ -23,7 +23,7 @@ vi.mock('../../studioApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 import type { EditorContentPush } from '../../editorBridge.js';
 
 const mapItem: EditorItemContent = { properties: { name: 'Map 1' }, rows: ['..', '..'] };
@@ -80,7 +80,7 @@ function editorState(overrides: Partial<GameEditorState> = {}): GameEditorState 
 
 let container: HTMLDivElement;
 let root: Root | null = null;
-let editHandleRef: { current: StudioV3EditHandle | null } = { current: null };
+let editHandleRef: { current: StudioEditHandle | null } = { current: null };
 
 beforeEach(async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -1,11 +1,11 @@
 import { useEffect, type MutableRefObject } from 'react';
-import type { StudioV3EditHandle, StudioV3FlushOutcome, StudioV3PublishResult } from './studioV3EditHandle.js';
+import type { StudioEditHandle, StudioFlushOutcome, StudioPublishResult } from './studioEditHandle.js';
 
-export function useCodeSurfaceV3Handle(
-  handleRef: MutableRefObject<StudioV3EditHandle | null> | undefined,
+export function useCodeSurfaceStudioHandle(
+  handleRef: MutableRefObject<StudioEditHandle | null> | undefined,
   deps: {
     flushPendingSaves: () => Promise<boolean>;
-    deliver: () => Promise<StudioV3PublishResult>;
+    deliver: () => Promise<StudioPublishResult>;
     canDeliver: boolean;
     onCanPublishChange?: (can: boolean) => void;
   },
@@ -22,7 +22,7 @@ export function useCodeSurfaceV3Handle(
   useEffect(() => {
     if (!handleRef) return;
     handleRef.current = {
-      flushBeforeLeave: async (): Promise<StudioV3FlushOutcome> => {
+      flushBeforeLeave: async (): Promise<StudioFlushOutcome> => {
         const ok = await flushPendingSaves();
         return ok ? 'ok' : 'error';
       },

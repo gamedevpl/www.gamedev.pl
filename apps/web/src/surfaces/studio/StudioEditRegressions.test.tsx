@@ -10,7 +10,7 @@ import type { SubmissionStatus } from '../../submissionApi.js';
 import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from '../../visitTelemetry.js';
 import { CodeSurfaceApiError } from './codeSurfaceApi.js';
 import { resetCodeSurfaceSessionState } from './codeSurfaceSessionState.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const apiMocks = vi.hoisted(() => ({
   fetchCodeSurfaceSources: vi.fn(),
@@ -72,7 +72,7 @@ vi.mock('./studioStatusStore.js', () => ({ pokeStudioStatus: vi.fn() }));
 
 const { CodeSurface } = await import('./CodeSurface.js');
 const { EditorPanel } = await import('./EditorPanel.js');
-const { StudioV3Shell } = await import('./StudioV3Shell.js');
+const { StudioShell } = await import('./StudioShell.js');
 
 async function flush() {
   await Promise.resolve();
@@ -123,7 +123,7 @@ function baseGame(overrides: Partial<StudioShelfGame> = {}): StudioShelfGame {
   };
 }
 
-function shellProps(overrides: Partial<Parameters<typeof StudioV3Shell>[0]> = {}): Parameters<typeof StudioV3Shell>[0] {
+function shellProps(overrides: Partial<Parameters<typeof StudioShell>[0]> = {}): Parameters<typeof StudioShell>[0] {
   const game = baseGame();
   return {
     game,
@@ -280,7 +280,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
 
   it('item 6: retries failed 500 code saves on flushBeforeLeave and blocks deliver until server accepts', async () => {
     vi.useFakeTimers();
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     apiMocks.fetchCodeSurfaceSources.mockResolvedValue(sourcesFixture());
     apiMocks.stageCodeSurfaceFile.mockRejectedValue(makeCodeError(500, 'internal', 'Server 500'));
 
@@ -339,13 +339,13 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     await act(async () => {
       root.render(
         createElement(
-          StudioV3Shell,
+          StudioShell,
           shellProps({ game: baseGame({ editable: false }), shelfGames: [baseGame({ editable: false })], tab: 'edit' }),
         ),
       );
       await flush();
     });
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-submit-btn"]')?.disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.disabled).toBe(true);
     expect(apiMocks.sealPreview).not.toHaveBeenCalled();
 
     apiMocks.fetchCodeSurfaceSources.mockResolvedValue({
@@ -358,12 +358,12 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     });
     apiMocks.deliverCodeSurface.mockRejectedValueOnce(makeCodeError(500, 'failed', 'Deliver failed'));
     await act(async () => {
-      root.render(createElement(StudioV3Shell, shellProps({ tab: 'code' })));
+      root.render(createElement(StudioShell, shellProps({ tab: 'code' })));
       await flush();
     });
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-submit-btn"]')?.disabled).toBe(false);
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.disabled).toBe(false);
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-submit-btn"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click();
     });
     await act(async () => {
       document.body
@@ -392,7 +392,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     apiMocks.putEditorDraft.mockRejectedValueOnce(new Error('Network down'));
 
     await act(async () => {
-      root.render(createElement(StudioV3Shell, shellProps({ tab: 'edit', onNavigate, isCompact: false })));
+      root.render(createElement(StudioShell, shellProps({ tab: 'edit', onNavigate, isCompact: false })));
       await flush();
     });
     expect(host.querySelector('.editor-panel-head > .studio-head-action')).toBeNull();
@@ -402,7 +402,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
 
     // Logo click triggers flush; server fails -> blocks navigation and opens guard dialog.
     await act(async () => {
-      host.querySelector<HTMLAnchorElement>('a.studio-v3-brand')?.click();
+      host.querySelector<HTMLAnchorElement>('a.studio-brand')?.click();
       await flush();
     });
     expect(onNavigate).not.toHaveBeenCalled();
@@ -427,16 +427,16 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     // Drawer back link also guards dirty edits.
     apiMocks.putEditorDraft.mockRejectedValueOnce(new Error('Still down'));
     await act(async () => {
-      root.render(createElement(StudioV3Shell, shellProps({ tab: 'edit', onNavigate, isCompact: true })));
+      root.render(createElement(StudioShell, shellProps({ tab: 'edit', onNavigate, isCompact: true })));
       await flush();
     });
     await act(async () => {
       setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '7');
     });
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
     });
-    const drawerBack = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-v3-drawer-action')).find(
+    const drawerBack = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-drawer-action')).find(
       (btn) => btn.textContent?.includes('Wróć do gamedev.pl'),
     );
     expect(drawerBack).toBeDefined();

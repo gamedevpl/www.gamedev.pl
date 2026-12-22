@@ -22,7 +22,7 @@ import { StudioEditorInviteInbox } from './StudioEditorInviteInbox.js';
 import { StudioSignedOutPanel } from './StudioSignedOutPanel.js';
 import type { StagePosture, StageStatus } from './StudioStage.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
-import { StudioV3Container } from './StudioV3Container.js';
+import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
 import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
@@ -67,7 +67,7 @@ export function CreatorStudioView({
   const { user } = useAuth();
   const [editorInviteCount, setEditorInviteCount] = useState(0);
   const [transferOfferCount, setTransferOfferCount] = useState(0);
-  const [v3DrawerOpen, setV3DrawerOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const hasPendingInboxes = editorInviteCount + transferOfferCount > 0;
   const [authOpen, setAuthOpen] = useState(false);
   const [shelfQuery, setShelfQuery] = useState('');
@@ -390,7 +390,7 @@ export function CreatorStudioView({
 
   const inboxVisible =
     shelfGames.length === 0 ||
-    (shelfIsDrawer ? v3DrawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
+    (shelfIsDrawer ? drawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
 
   const inviteInboxes = (
     <>
@@ -410,7 +410,7 @@ export function CreatorStudioView({
   const shelfListEmptyLabel = shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches');
 
   return (
-    <StudioV3Container
+    <StudioContainer
       props={{
         activeGame,
         shelfPending,
@@ -430,8 +430,8 @@ export function CreatorStudioView({
         applyShelfPage,
         abandonNotice,
         setAbandonNotice,
-        v3DrawerOpen,
-        setV3DrawerOpen,
+        drawerOpen,
+        setDrawerOpen,
         tab,
         openTab,
         selectGame,

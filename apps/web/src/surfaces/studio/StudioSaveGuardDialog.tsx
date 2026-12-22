@@ -8,7 +8,7 @@ export type SaveGuardState = null | {
   busy?: boolean;
 };
 
-export function StudioV3SaveGuardDialog({
+export function StudioSaveGuardDialog({
   state,
   onRetry,
   onStay,
@@ -45,31 +45,31 @@ export function StudioV3SaveGuardDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="claim-handle-modal-head">
-          <h2 id={titleId}>{isConflict ? t('studioV3.conflictTitle') : t('studioV3.saveErrorTitle')}</h2>
+          <h2 id={titleId}>{isConflict ? t('studioShell.conflictTitle') : t('studioShell.saveErrorTitle')}</h2>
         </header>
         <p className="studio-submit-confirm-copy">
-          {isConflict ? t('studioV3.conflictDesc') : t('studioV3.saveErrorDesc')}
+          {isConflict ? t('studioShell.conflictDesc') : t('studioShell.saveErrorDesc')}
         </p>
         <div className="studio-submit-confirm-actions">
           {isConflict ? (
             <>
               <button type="button" className="secondary-btn" disabled={state.busy} onClick={onLoadLatest}>
-                {t('studioV3.conflictLoadLatest')}
+                {t('studioShell.conflictLoadLatest')}
               </button>
               <button type="button" className="primary-btn" disabled={state.busy} onClick={onKeepMine}>
-                {t('studioV3.conflictKeepMine')}
+                {t('studioShell.conflictKeepMine')}
               </button>
             </>
           ) : (
             <>
               <button type="button" className="secondary-btn" disabled={state.busy} onClick={onLeaveWithoutSaving}>
-                {t('studioV3.saveErrorLeave')}
+                {t('studioShell.saveErrorLeave')}
               </button>
               <button type="button" className="secondary-btn" disabled={state.busy} onClick={onStay}>
-                {t('studioV3.saveErrorStay')}
+                {t('studioShell.saveErrorStay')}
               </button>
               <button type="button" className="primary-btn" disabled={state.busy} onClick={onRetry}>
-                {t('studioV3.saveErrorRetry')}
+                {t('studioShell.saveErrorRetry')}
               </button>
             </>
           )}

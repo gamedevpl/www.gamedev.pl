@@ -72,7 +72,7 @@ export function StudioManageOverview({
 
           {!isOwner ? (
             <p className="studio-manage-role-note" data-testid="studio-manage-editor-notice">
-              <strong>{t('studioV3.roleEditor')}</strong> · {t('studioV3.ownerPublishes')}
+              <strong>{t('studioShell.roleEditor')}</strong> · {t('studioShell.ownerPublishes')}
             </p>
           ) : null}
 
@@ -92,7 +92,7 @@ export function StudioManageOverview({
           <div className="studio-actions">
             {catalogLive && game.slug ? (
               <button type="button" className="primary-btn" onClick={onPlay}>
-                <PixelIcon name="play" size={12} /> {t('studioV3.playPublic')}
+                <PixelIcon name="play" size={12} /> {t('studioShell.playPublic')}
               </button>
             ) : null}
             <button type="button" className="secondary-btn" onClick={onOpenPlaytest}>

@@ -15,7 +15,7 @@ function delayFor(status: SubmissionStatus | null): number {
 /**
  * A second, independent poll of the same status endpoint the embedded thread
  * (`SubmissionStatusView`) already polls for its own transcript. Feeds
- * `useStageSource`, `StudioV3Header`'s status pill, and `StudioVersionRibbon`'s
+ * `useStageSource`, `StudioHeader`'s status pill, and `StudioVersionRibbon`'s
  * gate signals — surfaces the thread does not expose upward.
  *
  * Deliberately not unified with the thread's poller: doing that would mean lifting

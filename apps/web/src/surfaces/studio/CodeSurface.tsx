@@ -71,9 +71,9 @@ import type { EditorContentPush } from '../../editorBridge.js';
 import { recordCodeStep, recordCodeCompletion } from '../../visitTelemetry.js';
 import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
 import { CodeSurfaceStatusFooter } from './CodeSurfaceStatusFooter.js';
-import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
+import type { StudioEditHandle, StudioPublishResult } from './studioEditHandle.js';
 import { useCodeSurfaceAgentRecovery } from './useCodeSurfaceAgentRecovery.js';
-import { useCodeSurfaceV3Handle } from './useCodeSurfaceV3Handle.js';
+import { useCodeSurfaceStudioHandle } from './useCodeSurfaceStudioHandle.js';
 import './code-surface.css';
 import './code-surface-agent.css';
 import './code-surface-explorer.css';
@@ -105,7 +105,7 @@ export type CodeSurfaceProps = {
   onPreviewReady?: (html: string) => void;
   // Fires when the menu closes with nothing picked.
   onActionsMenuCancelled?: () => void;
-  editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+  editHandleRef?: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
 };
 
@@ -825,7 +825,7 @@ export function CodeSurface({
     }
   }
 
-  async function deliver(): Promise<StudioV3PublishResult> {
+  async function deliver(): Promise<StudioPublishResult> {
     setDeliverState('delivering');
     setDeliverMessage(null);
     setMissingRequiredPath(null);
@@ -905,7 +905,7 @@ export function CodeSurface({
     }, []),
   });
   holdUnsavedDraftsRef.current = agentRecovery.holdUnsavedDrafts;
-  useCodeSurfaceV3Handle(editHandleRef, {
+  useCodeSurfaceStudioHandle(editHandleRef, {
     flushPendingSaves,
     deliver,
     canDeliver: hasWorkingCopy && editable && deliverState !== 'delivering' && discardState === 'idle',

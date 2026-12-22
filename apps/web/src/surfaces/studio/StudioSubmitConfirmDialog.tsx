@@ -33,12 +33,12 @@ export function StudioSubmitConfirmDialog({
 
   const targetSummary =
     target === 'code'
-      ? t('studioV3.submitTargetCode')
+      ? t('studioShell.submitTargetCode')
       : target === 'editor'
-        ? t('studioV3.submitTargetEditor')
+        ? t('studioShell.submitTargetEditor')
         : tag
-          ? t('studioV3.submitTargetPreviewTag', { tag })
-          : t('studioV3.submitTargetPreview');
+          ? t('studioShell.submitTargetPreviewTag', { tag })
+          : t('studioShell.submitTargetPreview');
 
   return createPortal(
     <div
@@ -57,12 +57,12 @@ export function StudioSubmitConfirmDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="claim-handle-modal-head">
-          <h2 id={titleId}>{t('studioV3.submitConfirmTitle')}</h2>
+          <h2 id={titleId}>{t('studioShell.submitConfirmTitle')}</h2>
         </header>
         <p className="studio-submit-confirm-what" data-testid="studio-submit-target">
           {targetSummary}
         </p>
-        <p className="studio-submit-confirm-copy">{t('studioV3.submitRightsAndOperator')}</p>
+        <p className="studio-submit-confirm-copy">{t('studioShell.submitRightsAndOperator')}</p>
         {error ? (
           <p className="studio-error" role="alert">
             {error}
@@ -73,7 +73,7 @@ export function StudioSubmitConfirmDialog({
             {t('studioPanel.overview.cancel')}
           </button>
           <button type="button" className="primary-btn" disabled={busy} onClick={onConfirm}>
-            {busy ? t('statusView.seal.sending') : t('studioV3.submitForReview')}
+            {busy ? t('statusView.seal.sending') : t('studioShell.submitForReview')}
           </button>
         </div>
       </div>

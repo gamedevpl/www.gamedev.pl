@@ -3,9 +3,9 @@ import type { CatalogOrientation } from '@gamedevpl/contract';
 import { GameTheater } from '../../GameTheater.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import { StudioSubmitConfirmDialog } from './StudioSubmitConfirmDialog.js';
-import { StudioV3SaveGuardDialog, type SaveGuardState } from './StudioV3SaveGuardDialog.js';
+import { StudioSaveGuardDialog, type SaveGuardState } from './StudioSaveGuardDialog.js';
 
-export function StudioV3ShellDialogs({
+export function StudioShellDialogs({
   title,
   snapshot,
   submitConfirmOpen,
@@ -56,7 +56,7 @@ export function StudioV3ShellDialogs({
         onConfirm={onConfirmSubmit}
         onClose={onCloseSubmit}
       />
-      <StudioV3SaveGuardDialog
+      <StudioSaveGuardDialog
         state={saveGuard}
         onStay={onStay}
         onLeaveWithoutSaving={onLeaveWithoutSaving}

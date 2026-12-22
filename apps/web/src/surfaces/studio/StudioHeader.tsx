@@ -8,9 +8,9 @@ import { Mascot } from '../../Mascot.js';
 import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
-import './studio-v3-bar.css';
+import './studio-bar.css';
 
-export function StudioV3Header({
+export function StudioHeader({
   title,
   hasSlug,
   isOwner,
@@ -61,22 +61,22 @@ export function StudioV3Header({
   const statusText = (() => {
     switch (snapshot.kind) {
       case 'handle_required':
-        return { full: t('studioV3.statusHandleRequired'), short: t('studioV3.statusHandleRequiredShort') };
+        return { full: t('studioShell.statusHandleRequired'), short: t('studioShell.statusHandleRequiredShort') };
       case 'publishing':
-        return { full: t('studioV3.statusPublishing'), short: t('studioV3.statusPublishing') };
+        return { full: t('studioShell.statusPublishing'), short: t('studioShell.statusPublishing') };
       case 'awaiting_operator':
-        return { full: t('studioV3.statusAwaitingOperator'), short: t('studioV3.statusAwaitingOperator') };
+        return { full: t('studioShell.statusAwaitingOperator'), short: t('studioShell.statusAwaitingOperator') };
       case 'full_gate_running':
-        return { full: t('studioV3.statusGateRunning'), short: t('studioV3.statusGateRunning') };
+        return { full: t('studioShell.statusGateRunning'), short: t('studioShell.statusGateRunning') };
       case 'preview_green':
         return {
           full: snapshot.draftTag
-            ? t('studioV3.statusPreviewGreenTag', { tag: snapshot.draftTag })
-            : t('studioV3.statusPreviewGreen'),
-          short: t('studioV3.statusPreviewGreen'),
+            ? t('studioShell.statusPreviewGreenTag', { tag: snapshot.draftTag })
+            : t('studioShell.statusPreviewGreen'),
+          short: t('studioShell.statusPreviewGreen'),
         };
       case 'live_and_draft':
-        return { full: t('studioV3.statusLiveAndDraft'), short: t('studioV3.statusLiveAndDraftShort') };
+        return { full: t('studioShell.statusLiveAndDraft'), short: t('studioShell.statusLiveAndDraftShort') };
       case 'published':
         return {
           full: snapshot.liveTag
@@ -85,35 +85,35 @@ export function StudioV3Header({
           short: t('studioManage.publishedNoTag'),
         };
       case 'needs_changes':
-        return { full: t('studioV3.statusNeedsChanges'), short: t('studioV3.statusNeedsChanges') };
+        return { full: t('studioShell.statusNeedsChanges'), short: t('studioShell.statusNeedsChanges') };
       case 'building':
-        return { full: t('studioV3.statusBuilding'), short: t('studioV3.statusBuilding') };
+        return { full: t('studioShell.statusBuilding'), short: t('studioShell.statusBuilding') };
       default:
         return { full: t('studioManage.draftStatus'), short: t('studioManage.draftStatus') };
     }
   })();
 
-  const playFullLabel = snapshot.catalogLive ? t('studioV3.playPublic') : t('studioV3.playGame');
-  const submitFullLabel = t('studioV3.submitForReview');
+  const playFullLabel = snapshot.catalogLive ? t('studioShell.playPublic') : t('studioShell.playGame');
+  const submitFullLabel = t('studioShell.submitForReview');
 
   return (
-    <header className="studio-v3-bar" data-testid="studio-v3-header">
-      <div className="studio-v3-bar-left">
+    <header className="studio-bar" data-testid="studio-header">
+      <div className="studio-bar-left">
         {isCompact ? (
           <button
             type="button"
-            className="studio-v3-drawer-btn"
-            aria-label={t('studioV3.openDrawer')}
-            data-testid="studio-v3-drawer-open"
+            className="studio-drawer-btn"
+            aria-label={t('studioShell.openDrawer')}
+            data-testid="studio-drawer-open"
             onClick={onOpenMobileDrawer}
           >
             <PixelIcon name="menu" size={16} />
-            {drawerHasBadge ? <span className="studio-v3-dot" aria-hidden="true" /> : null}
+            {drawerHasBadge ? <span className="studio-dot" aria-hidden="true" /> : null}
           </button>
         ) : (
           <a
             href="/"
-            className="studio-v3-brand"
+            className="studio-brand"
             aria-label="gamedev.pl"
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -122,81 +122,81 @@ export function StudioV3Header({
             }}
           >
             <Mascot className="mascot--logo" emotion="idle" size={26} title="gamedev.pl" />
-            <span className="studio-v3-wordmark">
+            <span className="studio-wordmark">
               gamedev<span className="turquoise">.pl</span>
             </span>
           </a>
         )}
 
-        <span className="studio-v3-game-title" title={title}>
+        <span className="studio-game-title" title={title}>
           {title}
         </span>
 
         <span
-          className={`studio-v3-status-pill is-${snapshot.tone}`}
+          className={`studio-status-pill is-${snapshot.tone}`}
           title={statusText.full}
-          data-testid="studio-v3-status-pill"
+          data-testid="studio-status-pill"
         >
-          <span className="studio-v3-status-dot" aria-hidden="true" />
-          <span className="studio-v3-status-full">{statusText.full}</span>
-          <span className="studio-v3-status-short">{statusText.short}</span>
+          <span className="studio-status-dot" aria-hidden="true" />
+          <span className="studio-status-full">{statusText.full}</span>
+          <span className="studio-status-short">{statusText.short}</span>
         </span>
 
         {!isOwner ? (
-          <span className="studio-v3-role-pill" title={t('studioV3.roleEditor')} data-testid="studio-v3-editor-pill">
-            <span className="studio-v3-role-full">{t('studioV3.roleEditor')}</span>
-            <span className="studio-v3-role-short">{t('studioV3.roleEditorShort')}</span>
+          <span className="studio-role-pill" title={t('studioShell.roleEditor')} data-testid="studio-editor-pill">
+            <span className="studio-role-full">{t('studioShell.roleEditor')}</span>
+            <span className="studio-role-short">{t('studioShell.roleEditorShort')}</span>
           </span>
         ) : null}
       </div>
 
       {!isCompact ? (
-        <nav className="studio-v3-modes" role="tablist" aria-label={t('studioV3.modesAria')}>
+        <nav className="studio-modes" role="tablist" aria-label={t('studioShell.modesAria')}>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'build'}
-            className={`studio-v3-mode-btn${mode === 'build' ? ' is-active' : ''}`}
-            data-testid="studio-v3-mode-build"
+            className={`studio-mode-btn${mode === 'build' ? ' is-active' : ''}`}
+            data-testid="studio-mode-build"
             onClick={() => onModeChange('build')}
           >
-            {t('studioV3.modeBuild')}
+            {t('studioShell.modeBuild')}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'edit'}
             disabled={!hasSlug}
-            title={!hasSlug ? t('studioV3.editAvailableAfterFirstBuild') : undefined}
-            className={`studio-v3-mode-btn${mode === 'edit' ? ' is-active' : ''}`}
-            data-testid="studio-v3-mode-edit"
+            title={!hasSlug ? t('studioShell.editAvailableAfterFirstBuild') : undefined}
+            className={`studio-mode-btn${mode === 'edit' ? ' is-active' : ''}`}
+            data-testid="studio-mode-edit"
             onClick={() => onModeChange('edit')}
           >
-            {t('studioV3.modeEdit')}
+            {t('studioShell.modeEdit')}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'manage'}
-            className={`studio-v3-mode-btn${mode === 'manage' ? ' is-active' : ''}`}
-            data-testid="studio-v3-mode-manage"
+            className={`studio-mode-btn${mode === 'manage' ? ' is-active' : ''}`}
+            data-testid="studio-mode-manage"
             onClick={() => onModeChange('manage')}
           >
-            {t('studioV3.modeManage')}
+            {t('studioShell.modeManage')}
           </button>
         </nav>
       ) : null}
 
-      <div className="studio-v3-bar-right">
+      <div className="studio-bar-right">
         {!isOwner ? (
-          <span className="studio-v3-owner-publishes" data-testid="studio-v3-owner-publishes">
-            {t('studioV3.ownerPublishes')}
+          <span className="studio-owner-publishes" data-testid="studio-owner-publishes">
+            {t('studioShell.ownerPublishes')}
           </span>
         ) : snapshot.kind === 'handle_required' ? (
           <button
             type="button"
-            className="studio-v3-btn is-warning"
-            data-testid="studio-v3-claim-handle-btn"
+            className="studio-btn is-warning"
+            data-testid="studio-claim-handle-btn"
             onClick={() => openAccountSettings('profile')}
           >
             {t('avatarMenu.claimHandle')}
@@ -204,39 +204,39 @@ export function StudioV3Header({
         ) : (
           <button
             type="button"
-            className="studio-v3-btn is-submit"
+            className="studio-btn is-submit"
             disabled={!submitEnabled || submitBusy}
             aria-label={submitFullLabel}
             title={submitFullLabel}
-            data-testid="studio-v3-submit-btn"
+            data-testid="studio-submit-btn"
             onClick={onClickSubmit}
           >
             <PixelIcon name="sparkle" size={12} />
-            <span className="studio-v3-btn-full">{submitFullLabel}</span>
-            <span className="studio-v3-btn-short">{t('studioV3.submitShort')}</span>
+            <span className="studio-btn-full">{submitFullLabel}</span>
+            <span className="studio-btn-short">{t('studioShell.submitShort')}</span>
           </button>
         )}
 
-        {!isCompact && shareSlot ? <div className="studio-v3-share-wrap">{shareSlot}</div> : null}
+        {!isCompact && shareSlot ? <div className="studio-share-wrap">{shareSlot}</div> : null}
 
         <button
           type="button"
-          className="studio-v3-btn is-play"
+          className="studio-btn is-play"
           disabled={!snapshot.canPlayPublic}
           aria-label={playFullLabel}
           title={playFullLabel}
-          data-testid="studio-v3-play-btn"
+          data-testid="studio-play-btn"
           onClick={onClickPlayPublic}
         >
           <PixelIcon name="play" size={12} />
-          <span className="studio-v3-btn-full">{playFullLabel}</span>
-          <span className="studio-v3-btn-short">{t('studioV3.playShort')}</span>
+          <span className="studio-btn-full">{playFullLabel}</span>
+          <span className="studio-btn-short">{t('studioShell.playShort')}</span>
         </button>
 
         {!isCompact ? (
           <>
             <NotificationBell />
-            <div className="studio-v3-lang-inline">
+            <div className="studio-lang-inline">
               <LanguageSwitcher />
             </div>
             <AvatarAccountMenu

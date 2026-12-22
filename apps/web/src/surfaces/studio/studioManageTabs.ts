@@ -2,7 +2,7 @@ import type { StudioDetailsPane } from '@gamedevpl/contract';
 
 export type StudioManageTab = 'overview' | 'versions' | 'landing' | 'cli' | 'team';
 
-export function legacyPaneForManageTab(tab: StudioManageTab): StudioDetailsPane {
+export function detailsPaneForManageTab(tab: StudioManageTab): StudioDetailsPane {
   switch (tab) {
     case 'versions':
       return 'build';

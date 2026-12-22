@@ -8,16 +8,16 @@ import type { StudioTab } from '../../core/router.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
-import { StudioV3BuildBanner } from './StudioV3BuildBanner.js';
-import { StudioV3EditPane } from './StudioV3EditPane.js';
-import { StudioV3Header } from './StudioV3Header.js';
-import { StudioV3MobileDrawer } from './StudioV3MobileDrawer.js';
-import type { SaveGuardState } from './StudioV3SaveGuardDialog.js';
-import { StudioV3ShellDialogs } from './StudioV3ShellDialogs.js';
-import type { StudioV3ShellProps } from './studioV3ShellTypes.js';
-import type { StudioEditSubTab, StudioV3EditHandle } from './studioV3EditHandle.js';
-import './studio-v3-shell.css';
-import './studio-v3-mobile.css';
+import { StudioBuildBanner } from './StudioBuildBanner.js';
+import { StudioEditPane } from './StudioEditPane.js';
+import { StudioHeader } from './StudioHeader.js';
+import { StudioMobileDrawer } from './StudioMobileDrawer.js';
+import type { SaveGuardState } from './StudioSaveGuardDialog.js';
+import { StudioShellDialogs } from './StudioShellDialogs.js';
+import type { StudioShellProps } from './studioShellTypes.js';
+import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
+import './studio-shell.css';
+import './studio-mobile.css';
 
 function modeForStudioTab(tab: StudioTab): StudioMode {
   if (tab === 'details') return 'manage';
@@ -25,7 +25,7 @@ function modeForStudioTab(tab: StudioTab): StudioMode {
   return 'build';
 }
 
-export function StudioV3Shell({
+export function StudioShell({
   game,
   shelfGames,
   studioStatus,
@@ -77,7 +77,7 @@ export function StudioV3Shell({
   onTheaterOpenChange,
   drawerOpen: controlledDrawerOpen,
   onDrawerOpenChange,
-}: StudioV3ShellProps) {
+}: StudioShellProps) {
   const { t, i18n } = useTranslation();
   const mode = modeForStudioTab(tab);
   const [editSubTab, setEditSubTab] = useState<StudioEditSubTab>(tab === 'code' ? 'code' : 'params');
@@ -96,7 +96,7 @@ export function StudioV3Shell({
   const [editCanPublish, setEditCanPublish] = useState(false);
   const [saveGuard, setSaveGuard] = useState<SaveGuardState>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
-  const editHandleRef = useRef<StudioV3EditHandle | null>(null);
+  const editHandleRef = useRef<StudioEditHandle | null>(null);
 
   useEffect(() => {
     if (tab === 'code') setEditSubTab('code');
@@ -224,11 +224,12 @@ export function StudioV3Shell({
     studioStatus.builder !== 'self' &&
     (studioStatus.status === 'building' || studioStatus.status === 'queued'),
   );
-  const panelTitle = studioStatus?.builder === 'self' ? t('studioV3.selfAgentTitle') : t('studioV3.assistantTitle');
+  const panelTitle =
+    studioStatus?.builder === 'self' ? t('studioShell.selfAgentTitle') : t('studioShell.assistantTitle');
 
   return (
-    <div className="studio-v3-shell" data-testid="studio-v3-shell">
-      <StudioV3Header
+    <div className="studio-shell" data-testid="studio-shell">
+      <StudioHeader
         title={game.title}
         hasSlug={Boolean(game.slug)}
         isOwner={isOwner}
@@ -270,7 +271,7 @@ export function StudioV3Shell({
       ) : null}
 
       {!isCompact && !showProjectRail && hasPendingInboxes ? (
-        <div className="studio-v3-pinned-inboxes" data-testid="studio-v3-pinned-inboxes">
+        <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes">
           {inviteInboxesNode}
         </div>
       ) : null}
@@ -279,34 +280,34 @@ export function StudioV3Shell({
         <div hidden>{inviteInboxesNode}</div>
       ) : null}
 
-      <div className="studio-v3-workspace">
+      <div className="studio-workspace">
         {!isCompact && showProjectRail ? (
-          <aside className="studio-v3-project-rail" data-testid="studio-v3-project-rail">
+          <aside className="studio-project-rail" data-testid="studio-project-rail">
             {inviteInboxesNode}
             {shelfSidebarNode}
           </aside>
         ) : null}
 
-        <div className="studio-v3-main">
+        <div className="studio-main">
           {mode === 'build' ? (
-            <div className="studio-v3-build-layout" data-testid="studio-v3-build-pane">
-              <div className="studio-v3-stage-pane">
-                <div className="studio-v3-stage-frame">{stageNode}</div>
+            <div className="studio-build-layout" data-testid="studio-build-pane">
+              <div className="studio-stage-pane">
+                <div className="studio-stage-box">{stageNode}</div>
               </div>
-              <aside className="studio-v3-side-panel" aria-label={panelTitle}>
-                <header className="studio-v3-side-head">
-                  <h3 className="studio-v3-side-title" data-testid="studio-v3-side-title">
+              <aside className="studio-side-panel" aria-label={panelTitle}>
+                <header className="studio-side-head">
+                  <h3 className="studio-side-title" data-testid="studio-side-title">
                     {panelTitle}
                   </h3>
                 </header>
-                <StudioV3BuildBanner
+                <StudioBuildBanner
                   game={game}
                   status={studioStatus}
                   token={mediaToken}
                   snapshot={snapshot}
                   onSwitchToPlatform={onSwitchToPlatform}
-                  onSendErrorsToOwnAgent={() => onPrefillChat(t('studioV3.sendErrorsPrompt'))}
-                  onFixWithAssistant={() => onPrefillChat(t('studioV3.fixGatePrompt'))}
+                  onSendErrorsToOwnAgent={() => onPrefillChat(t('studioShell.sendErrorsPrompt'))}
+                  onFixWithAssistant={() => onPrefillChat(t('studioShell.fixGatePrompt'))}
                   onOpenManageRemoval={() => {
                     setManageTab('overview');
                     openTab('details');
@@ -314,11 +315,11 @@ export function StudioV3Shell({
                   onAbandoned={onRemoved}
                   onRetried={() => pokeStudioStatus(mediaToken, i18n.language)}
                 />
-                <div className="studio-v3-side-body">{threadNode}</div>
+                <div className="studio-side-body">{threadNode}</div>
               </aside>
             </div>
           ) : mode === 'edit' ? (
-            <StudioV3EditPane
+            <StudioEditPane
               game={game}
               subTab={activeEditSubTab}
               onSelectSubTab={handleSelectEditSubTab}
@@ -328,7 +329,7 @@ export function StudioV3Shell({
               onOpenPlaytest={onOpenPlaytest}
               onBackToBuild={() => handleModeChange('build')}
               onAskAssistantForSliders={() => {
-                onPrefillChat(t('studioV3.askSlidersPrompt'));
+                onPrefillChat(t('studioShell.askSlidersPrompt'));
                 openTab('thread');
               }}
               pendingCodeActions={pendingCodeActions}
@@ -372,38 +373,38 @@ export function StudioV3Shell({
         </div>
       </div>
 
-      <nav className="studio-v3-mobile-tabs" role="tablist" aria-label={t('studioV3.modesAria')}>
+      <nav className="studio-mobile-tabs" role="tablist" aria-label={t('studioShell.modesAria')}>
         <button
           type="button"
           role="tab"
           aria-selected={mode === 'build'}
-          className={`studio-v3-mobile-tab${mode === 'build' ? ' is-active' : ''}`}
+          className={`studio-mobile-tab${mode === 'build' ? ' is-active' : ''}`}
           onClick={() => handleModeChange('build')}
         >
-          {t('studioV3.modeBuild')}
+          {t('studioShell.modeBuild')}
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={mode === 'edit'}
           disabled={!game.slug}
-          className={`studio-v3-mobile-tab${mode === 'edit' ? ' is-active' : ''}`}
+          className={`studio-mobile-tab${mode === 'edit' ? ' is-active' : ''}`}
           onClick={() => handleModeChange('edit')}
         >
-          {t('studioV3.modeEdit')}
+          {t('studioShell.modeEdit')}
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={mode === 'manage'}
-          className={`studio-v3-mobile-tab${mode === 'manage' ? ' is-active' : ''}`}
+          className={`studio-mobile-tab${mode === 'manage' ? ' is-active' : ''}`}
           onClick={() => handleModeChange('manage')}
         >
-          {t('studioV3.modeManage')}
+          {t('studioShell.modeManage')}
         </button>
       </nav>
 
-      <StudioV3MobileDrawer
+      <StudioMobileDrawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         onNavigateHome={() => guardedNavigate('/')}
@@ -411,7 +412,7 @@ export function StudioV3Shell({
         inviteInboxes={isCompact && drawerOpen ? inviteInboxesNode : null}
       />
 
-      <StudioV3ShellDialogs
+      <StudioShellDialogs
         title={game.title}
         snapshot={snapshot}
         submitConfirmOpen={submitConfirmOpen}

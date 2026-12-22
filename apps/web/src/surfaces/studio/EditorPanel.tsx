@@ -25,8 +25,8 @@ import { useEditorSurfaceChoice } from './editorSurfaceChoice.js';
 import { editorSurfaceModeForDefinition } from './editorSurfaceMode.js';
 import { useEditorDocument } from './useEditorDocument.js';
 import { EditorPanelHeadActions } from './EditorPanelHeadActions.js';
-import { mapEditorPublishError, useEditorV3Handle } from './useEditorV3Handle.js';
-import type { StudioV3EditHandle, StudioV3PublishResult } from './studioV3EditHandle.js';
+import { mapEditorPublishError, useEditorStudioHandle } from './useEditorStudioHandle.js';
+import type { StudioEditHandle, StudioPublishResult } from './studioEditHandle.js';
 import { recordAssistStep, recordEditorStep } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
@@ -93,7 +93,7 @@ export function EditorPanel(props: {
   onSurfaceModeChange?: (mode: 'docked' | 'full') => void;
   onOpenPlaytest: () => void;
   onBack: () => void;
-  editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+  editHandleRef?: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -481,7 +481,7 @@ export function EditorPanel(props: {
       ]
     : [];
 
-  async function publishNow(): Promise<StudioV3PublishResult> {
+  async function publishNow(): Promise<StudioPublishResult> {
     // The not_sealed retry calls this directly, bypassing the disabled button.
     if (allProblems.length > 0) {
       setPublish({ kind: 'idle' });
@@ -519,7 +519,7 @@ export function EditorPanel(props: {
     state === 'ready' &&
     !checksBlock &&
     allProblems.length === 0;
-  useEditorV3Handle(props.editHandleRef, {
+  useEditorStudioHandle(props.editHandleRef, {
     saveState,
     saveNow,
     reload: reloadNewest,

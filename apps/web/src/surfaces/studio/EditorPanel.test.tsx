@@ -24,7 +24,7 @@ vi.mock('../../submissionApi.js', async () => {
 });
 
 import { EditorPanel } from './EditorPanel.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const paramsDefinition: EditorDefinition = {
   version: 1,
@@ -74,7 +74,7 @@ afterEach(() => {
 
 async function renderEditor(
   editorPushRef?: { current: ((content: EditorContentDoc) => void) | null },
-  editHandleRef?: { current: StudioV3EditHandle | null },
+  editHandleRef?: { current: StudioEditHandle | null },
 ) {
   root = createRoot(container);
   await act(async () => {
@@ -204,7 +204,7 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     ]);
     getSubmissionStatus.mockResolvedValue({ status: 'building', phase: 'gating' });
 
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     await renderEditor(undefined, handleRef);
     await act(async () => {
       void handleRef.current!.publish();
@@ -244,7 +244,7 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     let resolveStatus!: (value: { status: string; phase: string }) => void;
     getSubmissionStatus.mockReturnValue(new Promise((resolve) => (resolveStatus = resolve)));
 
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     await renderEditor(undefined, handleRef);
     await act(async () => {
       void handleRef.current!.publish();
@@ -267,7 +267,7 @@ describe('EditorPanel publish (not_sealed retry)', () => {
     // Abandoned rounds are dropped from `/api/submissions/mine`.
     listMySubmissions.mockResolvedValue([]);
 
-    const handleRef: { current: StudioV3EditHandle | null } = { current: null };
+    const handleRef: { current: StudioEditHandle | null } = { current: null };
     await renderEditor(undefined, handleRef);
     await act(async () => {
       void handleRef.current!.publish();

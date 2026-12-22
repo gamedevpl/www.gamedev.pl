@@ -2744,7 +2744,7 @@
     "accountKeysDesc": "Klucze agenta, tokeny PAT i klienci OAuth obowiązują dla całego konta.",
     "openAccountKeys": "Otwórz Klucze i CLI w Ustawieniach"
   },
-  "studioV3": {
+  "studioShell": {
     "modeBuild": "Buduj",
     "modeEdit": "Edytuj",
     "modeManage": "Zarządzaj",

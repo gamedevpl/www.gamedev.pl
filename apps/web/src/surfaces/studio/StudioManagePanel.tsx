@@ -15,7 +15,7 @@ import { StudioManageOverview } from './StudioManageOverview.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { StudioWorkspaceCheckoutPanel } from './StudioWorkspaceCheckoutPanel.js';
-import { legacyPaneForManageTab, type StudioManageTab } from './studioManageTabs.js';
+import { detailsPaneForManageTab, type StudioManageTab } from './studioManageTabs.js';
 import './studio-manage.css';
 
 export type { StudioManageTab };
@@ -94,7 +94,7 @@ export function StudioManagePanel({
   const resolvedTab = tabs.some((entry) => entry.id === activeTab) ? activeTab : 'overview';
 
   useEffect(() => {
-    recordStudioDetailsPaneOpened(legacyPaneForManageTab(resolvedTab));
+    recordStudioDetailsPaneOpened(detailsPaneForManageTab(resolvedTab));
   }, [resolvedTab]);
 
   const previewTag = formatBuildTag(activePreviewVersion);
@@ -102,7 +102,7 @@ export function StudioManagePanel({
   return (
     <div className={`studio-manage-shell${standalone ? ' is-standalone' : ''}`} data-testid="studio-manage-panel">
       <div className="studio-manage-header">
-        <div className="studio-manage-tablist" role="tablist" aria-label={t('studioV3.modeManage')}>
+        <div className="studio-manage-tablist" role="tablist" aria-label={t('studioShell.modeManage')}>
           {tabs.map((entry) => (
             <button
               key={entry.id}

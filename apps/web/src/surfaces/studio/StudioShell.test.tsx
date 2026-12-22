@@ -10,7 +10,7 @@ import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from
 import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { resolveTab, tabAvailable } from './studioTabs.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 
 const mockSealPreview = vi.hoisted(() => vi.fn());
 const mockAbandonSubmission = vi.hoisted(() => vi.fn());
@@ -41,7 +41,7 @@ vi.mock('./EditorPanel.js', () => ({
     editHandleRef,
     onCanPublishChange,
   }: {
-    editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+    editHandleRef?: MutableRefObject<StudioEditHandle | null>;
     onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
@@ -67,7 +67,7 @@ vi.mock('./CodeSurface.js', () => ({
     editHandleRef,
     onCanPublishChange,
   }: {
-    editHandleRef?: MutableRefObject<StudioV3EditHandle | null>;
+    editHandleRef?: MutableRefObject<StudioEditHandle | null>;
     onCanPublishChange?: (can: boolean) => void;
   }) => {
     useEffect(() => {
@@ -89,7 +89,7 @@ vi.mock('./CodeSurface.js', () => ({
   },
 }));
 
-const { StudioV3Shell } = await import('./StudioV3Shell.js');
+const { StudioShell } = await import('./StudioShell.js');
 
 function gameFixture(overrides: Partial<StudioShelfGame> = {}): StudioShelfGame {
   return {
@@ -278,7 +278,7 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
   });
 });
 
-describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
+describe('StudioShell interactions, flush guards & agent recovery', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -304,7 +304,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
     setVisitSessionForTesting(null);
   });
 
-  const renderShell = async (overrides: Partial<Parameters<typeof StudioV3Shell>[0]> = {}) => {
+  const renderShell = async (overrides: Partial<Parameters<typeof StudioShell>[0]> = {}) => {
     const openTab = vi.fn();
     const onPrefillChat = vi.fn();
     const baseStatus: SubmissionStatus = {
@@ -313,7 +313,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
       canSeal: true,
       recentBuilds: [{ version: '20261221-7b2d8e', createdAt: 'now', mode: 'preview', verdict: 'green' }],
     };
-    const props: Parameters<typeof StudioV3Shell>[0] = {
+    const props: Parameters<typeof StudioShell>[0] = {
       game: gameFixture(),
       shelfGames: [gameFixture()],
       studioStatus: baseStatus,
@@ -364,7 +364,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
       ...overrides,
     };
     await act(async () => {
-      root.render(createElement(StudioV3Shell, props));
+      root.render(createElement(StudioShell, props));
     });
     return { openTab, onPrefillChat };
   };
@@ -373,12 +373,12 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
     const readEvents = startCapturedVisit();
     await renderShell();
 
-    expect(host.querySelector('[data-testid="studio-v3-project-rail"]')).toBeNull();
-    expect(host.querySelector('[data-testid="studio-v3-pinned-inboxes"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="studio-v3-play-btn"]')?.hasAttribute('disabled')).toBe(false);
+    expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-pinned-inboxes"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-play-btn"]')?.hasAttribute('disabled')).toBe(false);
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-submit-btn"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click();
     });
     const dialog = document.body.querySelector('.studio-submit-confirm-card');
     expect(dialog?.textContent).toContain('#7b2d8e');
@@ -399,16 +399,14 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
 
   it('shows Editor role pill and Owner publishes instead of Submit button for editors', async () => {
     await renderShell({ game: gameFixture({ viewerRole: 'editor' }) });
-    expect(host.querySelector('[data-testid="studio-v3-editor-pill"]')?.textContent).toContain('Rola: Edytor');
-    expect(host.querySelector('[data-testid="studio-v3-owner-publishes"]')?.textContent).toContain(
-      'Publikuje właściciel',
-    );
-    expect(host.querySelector('[data-testid="studio-v3-submit-btn"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-editor-pill"]')?.textContent).toContain('Rola: Edytor');
+    expect(host.querySelector('[data-testid="studio-owner-publishes"]')?.textContent).toContain('Publikuje właściciel');
+    expect(host.querySelector('[data-testid="studio-submit-btn"]')).toBeNull();
   });
 
   it('shows No parameters empty state on /edit for non-editable games and flushes/guards on mode leave', async () => {
     const { openTab } = await renderShell({ tab: 'edit', game: gameFixture({ editable: false }) });
-    expect(host.querySelector('[data-testid="studio-v3-no-params"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-no-params"]')).not.toBeNull();
     expect(openTab).not.toHaveBeenCalled();
 
     // Now test editable game where flush returns conflict -> opens 409 conflict dialog.
@@ -417,7 +415,7 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
     expect(host.querySelector('[data-testid="mock-editor"]')).not.toBeNull();
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-build"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')?.click();
       await Promise.resolve();
     });
     expect(openTab2).not.toHaveBeenCalled();
@@ -448,20 +446,20 @@ describe('StudioV3Shell interactions, flush guards & agent recovery', () => {
         recentBuilds: [{ version: '20261221-bad111', createdAt: 'now', mode: 'preview', verdict: 'red' }],
       },
     });
-    expect(host.querySelector('[data-testid="studio-v3-side-title"]')?.textContent).toBe('Własny agent');
-    expect(host.querySelector('[data-testid="studio-v3-self-gate-red"]')?.textContent).toContain(
+    expect(host.querySelector('[data-testid="studio-side-title"]')?.textContent).toBe('Własny agent');
+    expect(host.querySelector('[data-testid="studio-self-gate-red"]')?.textContent).toContain(
       'Przekaż błędy swojemu agentowi',
     );
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-self-gate-red"] .primary-btn')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-self-gate-red"] .primary-btn')?.click();
     });
     expect(onPrefillChat).toHaveBeenCalled();
 
     // Open mobile drawer: bell, settings, back-to-site all present.
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
     });
-    const drawer = document.body.querySelector('[data-testid="studio-v3-mobile-drawer"]');
+    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
     expect(drawer?.querySelector('[data-testid="mock-bell"]')).not.toBeNull();
     expect(drawer?.textContent).toContain('Ustawienia');
     expect(drawer?.textContent).toContain('Wróć do gamedev.pl');

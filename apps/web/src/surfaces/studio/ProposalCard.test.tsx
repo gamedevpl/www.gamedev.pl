@@ -55,7 +55,7 @@ async function mount(
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   await i18n.changeLanguage('pl');
   const rail = document.createElement('div');
-  rail.className = 'studio-v3-side-panel';
+  rail.className = 'studio-side-panel';
   const container = document.createElement('div');
   rail.appendChild(container);
   document.body.appendChild(rail);

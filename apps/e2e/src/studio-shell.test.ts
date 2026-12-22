@@ -180,7 +180,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
       await visit(page, '/studio', 4_000);
 
       try {
-        await page.waitForSelector('[data-testid="studio-v3-shell"]', { state: 'visible', timeout: 15_000 });
+        await page.waitForSelector('[data-testid="studio-shell"]', { state: 'visible', timeout: 15_000 });
         await page.waitForSelector('.status-composer.is-compact', { state: 'visible', timeout: 15_000 });
       } catch {
         expect.fail('studio shell fixture did not open a thread with a composer');
@@ -190,11 +190,11 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         const scroller = document.querySelector('.studio-thread-scroll');
         const pad = document.querySelector('.studio-thread-scroll-pad');
         const body = document.querySelector('.studio-thread-scroll-body');
-        const main = document.querySelector('.studio-v3-main');
-        const side = document.querySelector('.studio-v3-side-panel');
+        const main = document.querySelector('.studio-main');
+        const side = document.querySelector('.studio-side-panel');
         const composer = document.querySelector('.status-composer.is-compact');
-        const mobileTabs = document.querySelector('.studio-v3-mobile-tabs');
-        const rail = document.querySelector('[data-testid="studio-v3-project-rail"]');
+        const mobileTabs = document.querySelector('.studio-mobile-tabs');
+        const rail = document.querySelector('[data-testid="studio-project-rail"]');
         let padHeight = 0;
         let scrollerClientHeight = 0;
         let slackWithTurn = 0;
@@ -274,29 +274,29 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
 
       if (viewport.width <= 800) {
         const tabHeights = await page.evaluate(() =>
-          Array.from(document.querySelectorAll('.studio-v3-mobile-tab')).map((el) => el.getBoundingClientRect().height),
+          Array.from(document.querySelectorAll('.studio-mobile-tab')).map((el) => el.getBoundingClientRect().height),
         );
         expect(tabHeights.length, 'mobile bottom tabs should render').toBe(3);
         for (const height of tabHeights) {
           expect(height, `mobile tab is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
         }
-        await page.locator('[data-testid="studio-v3-drawer-open"]').click();
-        await page.locator('[data-testid="studio-v3-mobile-drawer"]').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="studio-drawer-open"]').click();
+        await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'visible' });
       }
 
       const list = page.locator('.studio-shelf-list');
       await list.waitFor({ state: 'visible' });
       const pageOverflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
       expect(pageOverflow, 'long shelf must keep page within viewport').toBeLessThanOrEqual(2);
-      const scrollHost = viewport.width <= 800 ? page.locator('.studio-v3-drawer-body') : list;
+      const scrollHost = viewport.width <= 800 ? page.locator('.studio-drawer-body') : list;
       await scrollHost.hover();
       const scrollHeight = await scrollHost.evaluate((el) => el.scrollHeight);
       await page.mouse.wheel(0, scrollHeight);
       await expect
         .poll(() =>
           page.evaluate((compact) => {
-            const target = document.querySelector(compact ? '.studio-v3-drawer-body' : '.studio-shelf-list');
-            const railEl = document.querySelector('[data-testid="studio-v3-project-rail"]');
+            const target = document.querySelector(compact ? '.studio-drawer-body' : '.studio-shelf-list');
+            const railEl = document.querySelector('[data-testid="studio-project-rail"]');
             return Math.max(target?.scrollTop ?? 0, railEl?.scrollTop ?? 0);
           }, viewport.width <= 800),
         )
@@ -305,7 +305,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
 
       if (viewport.width <= 800) {
         await page.keyboard.press('Escape');
-        await page.locator('[data-testid="studio-v3-mobile-drawer"]').waitFor({ state: 'hidden' });
+        await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'hidden' });
       }
 
       expect(describeProblems(watcher.drain())).toBe('');
@@ -375,7 +375,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
             siteHeaderDisplay: siteHeader ? getComputedStyle(siteHeader).display : null,
             appOverflow: app ? getComputedStyle(app).overflow : null,
             pageScroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-            gameOpen: Boolean(document.querySelector('.studio-v3-build-layout')),
+            gameOpen: Boolean(document.querySelector('.studio-build-layout')),
           };
         });
 
@@ -401,7 +401,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
 
         release();
         try {
-          await page.waitForSelector('.studio-v3-build-layout', { state: 'attached', timeout: 15_000 });
+          await page.waitForSelector('.studio-build-layout', { state: 'attached', timeout: 15_000 });
         } catch {
           expect.fail('releasing the shelf did not open a game');
         }
@@ -418,9 +418,9 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
   it('keeps chat reachable beside the desktop rail and switches modes on compact landscape', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await visit(page, '/studio', 4_000);
-    const composer = page.locator('.studio-v3-side-panel textarea').first();
+    const composer = page.locator('.studio-side-panel textarea').first();
     await composer.waitFor({ state: 'visible' });
-    await page.locator('[data-testid="studio-v3-project-rail"]').waitFor({ state: 'visible' });
+    await page.locator('[data-testid="studio-project-rail"]').waitFor({ state: 'visible' });
     await composer.fill('Draft beside project rail');
 
     await page.setViewportSize({ width: 900, height: 420 });
@@ -428,9 +428,9 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     expect(composerBox).not.toBeNull();
     expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(420);
 
-    await page.locator('[data-testid="studio-v3-mobile-tab-manage"]').click();
+    await page.locator('[data-testid="studio-mobile-tab-manage"]').click();
     await page.locator('[data-testid="studio-manage-panel"]').waitFor({ state: 'visible' });
-    await page.locator('[data-testid="studio-v3-mobile-tab-build"]').click();
+    await page.locator('[data-testid="studio-mobile-tab-build"]').click();
     await composer.waitFor({ state: 'visible' });
   });
 
@@ -450,12 +450,12 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
 
       const compact = viewport.width <= 800 || viewport.height <= 500;
       const editBtn = page.locator(
-        compact ? '[data-testid="studio-v3-mobile-tab-edit"]' : '[data-testid="studio-v3-mode-edit"]',
+        compact ? '[data-testid="studio-mobile-tab-edit"]' : '[data-testid="studio-mode-edit"]',
       );
       await editBtn.waitFor({ state: 'visible', timeout: 15_000 });
       await editBtn.click();
 
-      const codeTab = page.locator('[data-testid="studio-v3-subtab-code"]');
+      const codeTab = page.locator('[data-testid="studio-subtab-code"]');
       await codeTab.waitFor({ state: 'visible', timeout: 15_000 });
       await codeTab.click();
 

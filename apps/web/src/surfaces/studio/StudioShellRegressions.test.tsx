@@ -31,7 +31,7 @@ vi.mock('../../AuthContext.js', () => ({
 vi.mock('./studioStatusStore.js', () => ({ pokeStudioStatus: vi.fn() }));
 
 const { StudioStageCard } = await import('./StudioStageCard.js');
-const { StudioV3Shell } = await import('./StudioV3Shell.js');
+const { StudioShell } = await import('./StudioShell.js');
 
 async function flush() {
   await Promise.resolve();
@@ -54,7 +54,7 @@ function baseGame(overrides: Partial<StudioShelfGame> = {}): StudioShelfGame {
   };
 }
 
-function shellProps(overrides: Partial<Parameters<typeof StudioV3Shell>[0]> = {}): Parameters<typeof StudioV3Shell>[0] {
+function shellProps(overrides: Partial<Parameters<typeof StudioShell>[0]> = {}): Parameters<typeof StudioShell>[0] {
   const game = baseGame();
   return {
     game,
@@ -125,11 +125,11 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
 
   it('item 4: Play public launches published slug even when newer preview HTML is on stage', async () => {
     await act(async () => {
-      root.render(createElement(StudioV3Shell, shellProps()));
+      root.render(createElement(StudioShell, shellProps()));
       await flush();
     });
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-play-btn"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-play-btn"]')?.click();
     });
     expect(apiMocks.lastTheaterProps?.source).toEqual({ slug: 'biplane-skirmish' });
   });
@@ -143,7 +143,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
     await act(async () => {
       root.render(
         createElement(
-          StudioV3Shell,
+          StudioShell,
           shellProps({
             game: g1,
             shelfGames: [g1, g2],
@@ -156,7 +156,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
             renderShelfSidebar: (_onSelect, onNewGame) =>
               createElement(
                 'button',
-                { type: 'button', 'data-testid': 'studio-v3-new-game', onClick: onNewGame },
+                { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame },
                 'Nowa gra',
               ),
           }),
@@ -167,7 +167,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
 
     expect(host.querySelector('.studio-stage-card.is-assembling')?.textContent).toContain('Budowa gry trwa');
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-new-game"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-new-game"]')?.click();
       await flush();
     });
     expect(onNavigate).toHaveBeenCalledWith('/');
@@ -175,7 +175,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
     await act(async () => {
       root.render(
         createElement(
-          StudioV3Shell,
+          StudioShell,
           shellProps({
             game: g1,
             shelfGames: [g1, g2],
@@ -188,7 +188,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
             renderShelfSidebar: (_onSelect, onNewGame) =>
               createElement(
                 'button',
-                { type: 'button', 'data-testid': 'studio-v3-new-game', onClick: onNewGame },
+                { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame },
                 'Nowa gra',
               ),
           }),
@@ -197,11 +197,11 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
       await flush();
     });
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
     });
-    const drawer = document.body.querySelector('[data-testid="studio-v3-mobile-drawer"]');
+    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
     expect(drawer).not.toBeNull();
-    expect(drawer!.querySelector('.studio-v3-drawer-head [data-testid="studio-v3-drawer-close"]')).not.toBeNull();
+    expect(drawer!.querySelector('.studio-drawer-head [data-testid="studio-drawer-close"]')).not.toBeNull();
     expect(drawer!.querySelector('.modal-close-btn')).toBeNull();
   });
 });

@@ -18,24 +18,24 @@ import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
 import { StudioStageCard } from './StudioStageCard.js';
-import { StudioV3EmptyShell } from './StudioV3EmptyShell.js';
-import { StudioV3Shell } from './StudioV3Shell.js';
+import { StudioEmptyShell } from './StudioEmptyShell.js';
+import { StudioShell } from './StudioShell.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
 import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
 
-export type StudioV3ShelfPaging = {
+export type StudioShelfPaging = {
   hasMore: boolean;
   pending: boolean;
   failed: boolean;
   loadMore: () => void;
 };
 
-export type StudioV3ContainerProps = {
+export type StudioContainerProps = {
   activeGame: StudioShelfGame | null;
   shelfPending: boolean;
   shelfError: string | null;
   missingGame: boolean;
-  shelfPages: StudioV3ShelfPaging;
+  shelfPages: StudioShelfPaging;
   games: readonly StudioGame[];
   shelfGames: StudioShelfGame[];
   visibleGames: StudioShelfGame[];
@@ -49,8 +49,8 @@ export type StudioV3ContainerProps = {
   applyShelfPage: Parameters<typeof createStudioRemovalHandlers>[0]['applyShelfPage'];
   abandonNotice: string | null;
   setAbandonNotice: (title: string | null) => void;
-  v3DrawerOpen: boolean;
-  setV3DrawerOpen: Dispatch<SetStateAction<boolean>>;
+  drawerOpen: boolean;
+  setDrawerOpen: Dispatch<SetStateAction<boolean>>;
   tab: StudioTab;
   openTab: (next: StudioTab) => void;
   selectGame: (token: string) => void;
@@ -107,7 +107,7 @@ export type StudioV3ContainerProps = {
   handleCodeActionsMenuCancelled: () => void;
 };
 
-export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps }) {
+export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
   const {
     activeGame,
     shelfPending,
@@ -127,8 +127,8 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
     applyShelfPage,
     abandonNotice,
     setAbandonNotice,
-    v3DrawerOpen,
-    setV3DrawerOpen,
+    drawerOpen,
+    setDrawerOpen,
     tab,
     openTab,
     selectGame,
@@ -207,10 +207,10 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
 
   const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void) => (
     <>
-      <div className="studio-v3-shelf-bar">
+      <div className="studio-shelf-bar">
         <span className="studio-shelf-count">{shelfCountLabel}</span>
       </div>
-      <button type="button" className="studio-shelf-new" data-testid="studio-v3-new-game" onClick={onNewGame}>
+      <button type="button" className="studio-shelf-new" data-testid="studio-new-game" onClick={onNewGame}>
         <PixelIcon name="sparkle" size={12} />{' '}
         <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
       </button>
@@ -254,24 +254,24 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
 
   if (shelfPending || shelfError || !activeGame) {
     return (
-      <StudioV3EmptyShell
+      <StudioEmptyShell
         shelfPending={shelfPending}
         shelfError={shelfError}
         missingGame={missingGame}
         hasGames={shelfGames.length > 0}
         isCompact={shelfIsDrawer}
-        drawerOpen={v3DrawerOpen}
-        onDrawerOpenChange={setV3DrawerOpen}
+        drawerOpen={drawerOpen}
+        onDrawerOpenChange={setDrawerOpen}
         hasPendingInboxes={hasPendingInboxes}
         abandonNotice={abandonNotice}
         onDismissAbandonNotice={() => setAbandonNotice(null)}
         shelfSidebarNode={renderShelfSidebar(
           (token) => {
-            setV3DrawerOpen(false);
+            setDrawerOpen(false);
             selectGame(token);
           },
           () => {
-            setV3DrawerOpen(false);
+            setDrawerOpen(false);
             onNavigate('/');
           },
         )}
@@ -325,7 +325,7 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         source={stageSource}
         posture={posture}
         onPostureChange={setPosture}
-        covered={theaterOpen || v3DrawerOpen}
+        covered={theaterOpen || drawerOpen}
         editing={tab === 'edit' || tab === 'code'}
         telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
@@ -384,7 +384,7 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
 
   return (
     <StudioJournalCreatorProvider gameKey={selected}>
-      <StudioV3Shell
+      <StudioShell
         game={activeGame}
         shelfGames={shelfGames}
         studioStatus={studioStatus}
@@ -453,8 +453,8 @@ export function StudioV3Container({ props: p }: { props: StudioV3ContainerProps 
         onManageTabChange={setManageTab}
         theaterOpen={theaterOpen}
         onTheaterOpenChange={setTheaterOpen}
-        drawerOpen={v3DrawerOpen}
-        onDrawerOpenChange={setV3DrawerOpen}
+        drawerOpen={drawerOpen}
+        onDrawerOpenChange={setDrawerOpen}
       />
     </StudioJournalCreatorProvider>
   );

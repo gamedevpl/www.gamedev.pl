@@ -4,7 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeSurface } from './CodeSurface.js';
-import type { StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditHandle } from './studioEditHandle.js';
 import { getCodeSurfaceSessionState, resetCodeSurfaceSessionState } from './codeSurfaceSessionState.js';
 import * as codeSurfaceApi from './codeSurfaceApi.js';
 import i18n from '../../i18n/index.js';
@@ -132,7 +132,7 @@ describe('CodeSurface', () => {
     vi.useRealTimers();
   });
 
-  let editHandleRef: { current: StudioV3EditHandle | null };
+  let editHandleRef: { current: StudioEditHandle | null };
 
   async function render(
     slug = 'sky-dodge',

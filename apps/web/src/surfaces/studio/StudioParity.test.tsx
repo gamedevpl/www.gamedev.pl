@@ -9,7 +9,7 @@ import type { EditorDefinition } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from '../../visitTelemetry.js';
-import type { StudioV3ContainerProps } from './StudioV3Container.js';
+import type { StudioContainerProps } from './StudioContainer.js';
 
 const mocks = vi.hoisted(() => ({
   fetchGameEditor: vi.fn(),
@@ -99,7 +99,7 @@ vi.mock('./StudioDetailsMedia.js', () => ({
 
 const { StudioEditorInviteInbox } = await import('./StudioEditorInviteInbox.js');
 const { StudioTransferInbox } = await import('./StudioTransferInbox.js');
-const { StudioV3Container } = await import('./StudioV3Container.js');
+const { StudioContainer } = await import('./StudioContainer.js');
 
 async function flush() {
   await Promise.resolve();
@@ -126,7 +126,7 @@ function makeGame(overrides: Partial<StudioShelfGame> = {}): StudioShelfGame {
   };
 }
 
-function makeContainerProps(overrides: Partial<StudioV3ContainerProps> = {}): StudioV3ContainerProps {
+function makeContainerProps(overrides: Partial<StudioContainerProps> = {}): StudioContainerProps {
   const g1 = makeGame();
   const g2 = makeGame({ token: 'tok-2', slug: 'unicorn-snap', title: 'Unicorn Snap' });
   const editorPushRef = { current: null as EditorContentPush | null };
@@ -149,8 +149,8 @@ function makeContainerProps(overrides: Partial<StudioV3ContainerProps> = {}): St
     applyShelfPage: vi.fn(),
     abandonNotice: null,
     setAbandonNotice: vi.fn(),
-    v3DrawerOpen: false,
-    setV3DrawerOpen: vi.fn(),
+    drawerOpen: false,
+    setDrawerOpen: vi.fn(),
     tab: 'thread',
     openTab: vi.fn(),
     selectGame: vi.fn(),
@@ -249,7 +249,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     // In watch-posture Build mode (not editing), editor bridge stays inactive.
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({ tab: 'thread', posture: 'watch', editorPushRef }),
         }),
       );
@@ -260,7 +260,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     // In Edit mode, editing activates bridge and slider pushes live.
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({ tab: 'edit', posture: 'watch', editorPushRef }),
         }),
       );
@@ -290,7 +290,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     const loadMore = vi.fn();
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({
             shelfPages: { hasMore: true, pending: false, failed: true, loadMore },
             shelfIsDrawer: false,
@@ -305,41 +305,41 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
 
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({
             shelfPages: { hasMore: true, pending: true, failed: false, loadMore },
             shelfIsDrawer: true,
-            v3DrawerOpen: true,
+            drawerOpen: true,
           }),
         }),
       );
       await flush();
     });
-    const drawer = document.body.querySelector('[data-testid="studio-v3-mobile-drawer"]');
+    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
     expect(drawer?.querySelector('[data-testid="studio-shelf-load-more"] [role="status"]')).not.toBeNull();
   });
 
   it('A.3: renders loading, error, empty shelf with invites, and missing game inside new shell', async () => {
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, { props: makeContainerProps({ activeGame: null, shelfPending: true }) }),
+        createElement(StudioContainer, { props: makeContainerProps({ activeGame: null, shelfPending: true }) }),
       );
     });
-    expect(host.querySelector('[data-testid="studio-v3-shell"] .studio-shell-pending')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-shell"] .studio-shell-pending')).not.toBeNull();
     expect(host.querySelector('.studio-panel')).toBeNull();
 
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({ activeGame: null, shelfError: 'Błąd listy' }),
         }),
       );
     });
-    expect(host.querySelector('[data-testid="studio-v3-shell"] .studio-error')?.textContent).toContain('Błąd listy');
+    expect(host.querySelector('[data-testid="studio-shell"] .studio-error')?.textContent).toContain('Błąd listy');
 
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({
             activeGame: null,
             games: [],
@@ -354,10 +354,10 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
 
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, { props: makeContainerProps({ activeGame: null, missingGame: true }) }),
+        createElement(StudioContainer, { props: makeContainerProps({ activeGame: null, missingGame: true }) }),
       );
     });
-    expect(host.querySelector('[data-testid="studio-v3-project-rail"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-project-rail"]')).not.toBeNull();
     expect(host.querySelector('.studio-error')).not.toBeNull();
   });
 
@@ -365,7 +365,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     const setAbandonNotice = vi.fn();
     await act(async () => {
       root.render(
-        createElement(StudioV3Container, {
+        createElement(StudioContainer, {
           props: makeContainerProps({
             posture: 'play',
             abandonNotice: 'Biplane Skirmish',
@@ -383,7 +383,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(mocks.lastStageTelemetry?.enabled).toBe(true);
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-play-btn"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-play-btn"]')?.click();
     });
     expect(host.querySelector('.studio-stage.is-covered')).not.toBeNull();
     expect(mocks.lastStageTelemetry?.enabled).toBe(false);
@@ -398,7 +398,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
   it('A.6 & A.8: Connect agent opens Manage CLI tab and shot toast opens Versions tab', async () => {
     function Harness() {
       const [tab, setTab] = useState<'thread' | 'details'>('thread');
-      return createElement(StudioV3Container, {
+      return createElement(StudioContainer, {
         props: makeContainerProps({
           tab,
           openTab: (next) => {
@@ -418,7 +418,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(host.querySelector('[data-testid="studio-manage-tab-cli"]')?.getAttribute('aria-selected')).toBe('true');
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-mode-build"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')?.click();
       await flush();
     });
     await act(async () => {
@@ -455,14 +455,14 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
         createElement(StudioEditorInviteInbox, { visible: drawerOpen, onPendingCountChange: setEditorCount }),
         createElement(StudioTransferInbox, { visible: drawerOpen, onPendingCountChange: setTransferCount }),
       );
-      return createElement(StudioV3Container, {
+      return createElement(StudioContainer, {
         props: makeContainerProps({
           shelfGames: [makeGame()],
           games: [makeGame()],
           visibleGames: [makeGame()],
           shelfIsDrawer: true,
-          v3DrawerOpen: drawerOpen,
-          setV3DrawerOpen: setDrawerOpen,
+          drawerOpen: drawerOpen,
+          setDrawerOpen: setDrawerOpen,
           inviteInboxes: inboxes,
           hasPendingInboxes: hasPending,
         }),
@@ -474,13 +474,13 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
       await flush();
     });
     // Badge dot appears while drawer is closed, without firing offer_shown yet.
-    expect(host.querySelector('[data-testid="studio-v3-drawer-open"] .studio-v3-dot')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-drawer-open"] .studio-dot')).not.toBeNull();
     session.flush();
     expect(batches.flatMap((b) => b.events).filter((e) => e.type === 'transfer_step')).toHaveLength(0);
 
     // Opening drawer makes inbox visible -> offer_shown fires; rejecting clears dot.
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-v3-drawer-open"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
       await flush();
     });
     session.flush();
@@ -491,6 +491,6 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
       document.body.querySelector<HTMLButtonElement>('[data-testid="studio-transfer-reject-sky-race"]')?.click();
       await flush();
     });
-    expect(host.querySelector('[data-testid="studio-v3-drawer-open"] .studio-v3-dot')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-drawer-open"] .studio-dot')).toBeNull();
   });
 });

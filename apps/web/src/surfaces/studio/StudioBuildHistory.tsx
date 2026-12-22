@@ -259,7 +259,7 @@ export function StudioBuildHistory({
                           <span>{sealing ? t('statusView.seal.sending') : t('statusView.seal.action')}</span>
                         </button>
                       ) : (
-                        <span className="studio-build-owner-only">{t('studioV3.ownerPublishes')}</span>
+                        <span className="studio-build-owner-only">{t('studioShell.ownerPublishes')}</span>
                       )
                     ) : null}
                     {canPreview ? (

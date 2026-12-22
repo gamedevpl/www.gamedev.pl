@@ -2728,7 +2728,7 @@
     "accountKeysDesc": "Agent keys, personal access tokens, and OAuth clients apply across your entire account.",
     "openAccountKeys": "Open Keys & CLI in Settings"
   },
-  "studioV3": {
+  "studioShell": {
     "modeBuild": "Build",
     "modeEdit": "Edit",
     "modeManage": "Manage",

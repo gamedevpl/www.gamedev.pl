@@ -6,13 +6,13 @@ import { LanguageSwitcher } from '../../LanguageSwitcher.js';
 import { Mascot } from '../../Mascot.js';
 import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
-import { StudioV3MobileDrawer } from './StudioV3MobileDrawer.js';
-import './studio-v3-bar.css';
-import './studio-v3-shell.css';
-import './studio-v3-mobile.css';
+import { StudioMobileDrawer } from './StudioMobileDrawer.js';
+import './studio-bar.css';
+import './studio-shell.css';
+import './studio-mobile.css';
 
 // Studio shell for loading, error, empty shelf, and missing game states.
-export function StudioV3EmptyShell({
+export function StudioEmptyShell({
   shelfPending,
   shelfError,
   missingGame,
@@ -55,24 +55,24 @@ export function StudioV3EmptyShell({
   const showRail = hasGames && !shelfPending && !shelfError;
 
   return (
-    <div className="studio-v3-shell" data-testid="studio-v3-shell">
-      <header className="studio-v3-bar" data-testid="studio-v3-header">
-        <div className="studio-v3-bar-left">
+    <div className="studio-shell" data-testid="studio-shell">
+      <header className="studio-bar" data-testid="studio-header">
+        <div className="studio-bar-left">
           {isCompact ? (
             <button
               type="button"
-              className="studio-v3-drawer-btn"
-              aria-label={t('studioV3.openDrawer')}
-              data-testid="studio-v3-drawer-open"
+              className="studio-drawer-btn"
+              aria-label={t('studioShell.openDrawer')}
+              data-testid="studio-drawer-open"
               onClick={() => onDrawerOpenChange(true)}
             >
               <PixelIcon name="menu" size={16} />
-              {hasPendingInboxes ? <span className="studio-v3-dot" aria-hidden="true" /> : null}
+              {hasPendingInboxes ? <span className="studio-dot" aria-hidden="true" /> : null}
             </button>
           ) : (
             <a
               href="/"
-              className="studio-v3-brand"
+              className="studio-brand"
               aria-label="gamedev.pl"
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -81,19 +81,19 @@ export function StudioV3EmptyShell({
               }}
             >
               <Mascot className="mascot--logo" emotion="idle" size={26} title="gamedev.pl" />
-              <span className="studio-v3-wordmark">
+              <span className="studio-wordmark">
                 gamedev<span className="turquoise">.pl</span>
               </span>
             </a>
           )}
-          <span className="studio-v3-game-title">{t('studioPanel.title')}</span>
+          <span className="studio-game-title">{t('studioPanel.title')}</span>
         </div>
 
-        <div className="studio-v3-bar-right">
+        <div className="studio-bar-right">
           {!isCompact ? (
             <>
               <NotificationBell />
-              <div className="studio-v3-lang-inline">
+              <div className="studio-lang-inline">
                 <LanguageSwitcher />
               </div>
               <AvatarAccountMenu
@@ -126,15 +126,15 @@ export function StudioV3EmptyShell({
         </aside>
       ) : null}
 
-      <div className="studio-v3-workspace">
+      <div className="studio-workspace">
         {showRail && !isCompact ? (
-          <aside className="studio-v3-project-rail" data-testid="studio-v3-project-rail">
+          <aside className="studio-project-rail" data-testid="studio-project-rail">
             {inviteInboxesNode}
             {shelfSidebarNode}
           </aside>
         ) : null}
 
-        <div className="studio-v3-main studio-v3-empty-main">
+        <div className="studio-main studio-empty-main">
           {shelfPending ? (
             <>
               <div className="studio-shell-pending" hidden />
@@ -158,7 +158,7 @@ export function StudioV3EmptyShell({
 
       {showRail && isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
 
-      <StudioV3MobileDrawer
+      <StudioMobileDrawer
         isOpen={drawerOpen}
         onClose={() => onDrawerOpenChange(false)}
         onNavigateHome={() => onNavigate('/')}

@@ -5,9 +5,9 @@ import type { StudioShelfGame } from '../../studioShelf.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { CodeSurface } from './CodeSurface.js';
 import { EditorPanel } from './EditorPanel.js';
-import type { StudioEditSubTab, StudioV3EditHandle } from './studioV3EditHandle.js';
+import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
 
-export function StudioV3EditPane({
+export function StudioEditPane({
   game,
   subTab,
   onSelectSubTab,
@@ -38,7 +38,7 @@ export function StudioV3EditPane({
   onPendingCodeActionsConsumed: () => void;
   onPreviewReady: (html: string) => void;
   onActionsMenuCancelled: () => void;
-  editHandleRef: MutableRefObject<StudioV3EditHandle | null>;
+  editHandleRef: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange: (can: boolean) => void;
   isPlatformAgentActive: boolean;
 }) {
@@ -52,58 +52,58 @@ export function StudioV3EditPane({
   }, [isCode, hasParams, onCanPublishChange]);
 
   return (
-    <div className="studio-v3-edit-layout" data-testid="studio-v3-edit-pane">
-      <div className="studio-v3-stage-pane">
-        <div className="studio-v3-stage-frame">{stageNode}</div>
+    <div className="studio-edit-layout" data-testid="studio-edit-pane">
+      <div className="studio-stage-pane">
+        <div className="studio-stage-box">{stageNode}</div>
       </div>
 
-      <section className="studio-v3-edit-right" aria-label={t('studioV3.modeEdit')}>
-        <div className="studio-v3-subtabs">
-          <div className="studio-v3-subtab-group" role="tablist" aria-label={t('studioV3.editSubTabsAria')}>
+      <section className="studio-edit-right" aria-label={t('studioShell.modeEdit')}>
+        <div className="studio-subtabs">
+          <div className="studio-subtab-group" role="tablist" aria-label={t('studioShell.editSubTabsAria')}>
             <button
               type="button"
               role="tab"
               aria-selected={subTab === 'params'}
-              className={`studio-v3-subtab-btn${subTab === 'params' ? ' is-active' : ''}`}
-              data-testid="studio-v3-subtab-params"
+              className={`studio-subtab-btn${subTab === 'params' ? ' is-active' : ''}`}
+              data-testid="studio-subtab-params"
               onClick={() => onSelectSubTab('params')}
             >
-              {t('studioV3.subTabParams')}
+              {t('studioShell.subTabParams')}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={subTab === 'board'}
-              className={`studio-v3-subtab-btn${subTab === 'board' ? ' is-active' : ''}`}
-              data-testid="studio-v3-subtab-board"
+              className={`studio-subtab-btn${subTab === 'board' ? ' is-active' : ''}`}
+              data-testid="studio-subtab-board"
               onClick={() => onSelectSubTab('board')}
             >
-              {t('studioV3.subTabBoard')}
+              {t('studioShell.subTabBoard')}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={subTab === 'code'}
               disabled={!canCode}
-              className={`studio-v3-subtab-btn${subTab === 'code' ? ' is-active' : ''}`}
-              data-testid="studio-v3-subtab-code"
+              className={`studio-subtab-btn${subTab === 'code' ? ' is-active' : ''}`}
+              data-testid="studio-subtab-code"
               onClick={() => onSelectSubTab('code')}
             >
-              {t('studioV3.subTabCode')}
+              {t('studioShell.subTabCode')}
             </button>
           </div>
-          <span className="studio-v3-draft-badge" data-testid="studio-v3-draft-unpublished-pill">
-            {t('studioV3.draftUnpublished')}
+          <span className="studio-draft-badge" data-testid="studio-draft-unpublished-pill">
+            {t('studioShell.draftUnpublished')}
           </span>
         </div>
 
         {!isCode && isPlatformAgentActive ? (
           <div className="code-surface-self-warning" role="status" data-testid="editor-agent-publish-paused">
-            {t('studioV3.paramsAgentPublishPaused')}
+            {t('studioShell.paramsAgentPublishPaused')}
           </div>
         ) : null}
 
-        <div className="studio-v3-edit-body" data-edit-subtab={subTab}>
+        <div className="studio-edit-body" data-edit-subtab={subTab}>
           {isCode && game.slug ? (
             <CodeSurface
               key={game.token}
@@ -129,17 +129,17 @@ export function StudioV3EditPane({
               onCanPublishChange={onCanPublishChange}
             />
           ) : (
-            <div className="studio-v3-no-params" data-testid="studio-v3-no-params">
-              <h3>{t('studioV3.noParamsTitle')}</h3>
-              <p>{t('studioV3.noParamsDesc')}</p>
+            <div className="studio-no-params" data-testid="studio-no-params">
+              <h3>{t('studioShell.noParamsTitle')}</h3>
+              <p>{t('studioShell.noParamsDesc')}</p>
               <div className="studio-actions">
                 {canCode ? (
                   <button type="button" className="primary-btn" onClick={() => onSelectSubTab('code')}>
-                    {t('studioV3.openCodeAction')}
+                    {t('studioShell.openCodeAction')}
                   </button>
                 ) : null}
                 <button type="button" className="secondary-btn" onClick={onAskAssistantForSliders}>
-                  {t('studioV3.askAssistantForSliders')}
+                  {t('studioShell.askAssistantForSliders')}
                 </button>
               </div>
             </div>

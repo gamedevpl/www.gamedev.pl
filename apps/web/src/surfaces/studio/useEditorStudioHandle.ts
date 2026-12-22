@@ -1,7 +1,7 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { StudioApiError } from '../../studioApi.js';
 import type { EditorDocumentSaveState } from './useEditorDocument.js';
-import type { StudioV3EditHandle, StudioV3FlushOutcome, StudioV3PublishResult } from './studioV3EditHandle.js';
+import type { StudioEditHandle, StudioFlushOutcome, StudioPublishResult } from './studioEditHandle.js';
 
 export type EditorPublishErrorResult =
   | { state: { kind: 'cooldown'; retryAfterMs?: number }; error: string }
@@ -23,13 +23,13 @@ export function mapEditorPublishError(error: unknown, t: (key: string) => string
   return { state: { kind: 'error', message }, error: message };
 }
 
-export function useEditorV3Handle(
-  handleRef: MutableRefObject<StudioV3EditHandle | null> | undefined,
+export function useEditorStudioHandle(
+  handleRef: MutableRefObject<StudioEditHandle | null> | undefined,
   deps: {
     saveState: EditorDocumentSaveState;
     saveNow: (overwrite?: boolean) => Promise<boolean>;
     reload: () => Promise<void>;
-    publishNow: () => Promise<StudioV3PublishResult>;
+    publishNow: () => Promise<StudioPublishResult>;
     canPublish: boolean;
     onCanPublishChange?: (can: boolean) => void;
   },
@@ -46,7 +46,7 @@ export function useEditorV3Handle(
   useEffect(() => {
     if (!handleRef) return;
     handleRef.current = {
-      flushBeforeLeave: async (): Promise<StudioV3FlushOutcome> => {
+      flushBeforeLeave: async (): Promise<StudioFlushOutcome> => {
         if (saveState === 'conflict') return 'conflict';
         if (saveState === 'clean' || saveState === 'saved') return 'ok';
         const ok = await saveNow();

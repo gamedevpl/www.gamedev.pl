@@ -1,9 +1,9 @@
 /* Mobile bottom bar & drawer */
-.studio-v3-mobile-tabs {
+.studio-mobile-tabs {
   display: none;
 }
 
-.studio-v3-drawer-backdrop {
+.studio-drawer-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.62);
@@ -11,7 +11,7 @@
   display: flex;
 }
 
-.studio-v3-drawer {
+.studio-drawer {
   width: min(310px, 86vw);
   height: 100%;
   background: #0e1420;
@@ -21,7 +21,7 @@
   overflow: hidden;
 }
 
-.studio-v3-drawer-head {
+.studio-drawer-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -30,7 +30,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.studio-v3-drawer-close {
+.studio-drawer-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -43,7 +43,7 @@
   cursor: pointer;
 }
 
-.studio-v3-drawer-body {
+.studio-drawer-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -53,7 +53,7 @@
   gap: 0.5rem;
 }
 
-.studio-v3-drawer-foot {
+.studio-drawer-foot {
   flex: none;
   padding: 0.65rem 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -63,7 +63,7 @@
   background: #0b1019;
 }
 
-.studio-v3-drawer-row {
+.studio-drawer-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -71,11 +71,11 @@
   font-size: 0.82rem;
 }
 
-.studio-v3-drawer-row-label {
+.studio-drawer-row-label {
   color: #cbd5e1;
 }
 
-.studio-v3-drawer-action {
+.studio-drawer-action {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -92,63 +92,63 @@
 
 /* Below 1100px: Edit stacks live preview above editor */
 @media (max-width: 1099px) {
-  .studio-v3-edit-layout {
+  .studio-edit-layout {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(180px, 32dvh) minmax(0, 1fr);
   }
 
-  .studio-v3-edit-right {
+  .studio-edit-right {
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .studio-v3-build-layout {
+  .studio-build-layout {
     grid-template-columns: minmax(0, 1fr) 340px;
   }
 }
 
 /* Phone / compact landscape: stacked Build + bottom 3-mode bar */
 @media (max-width: 800px), (max-height: 500px) {
-  .studio-v3-project-rail {
+  .studio-project-rail {
     display: none;
   }
 
-  .studio-v3-build-layout {
+  .studio-build-layout {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(135px, 32dvh) minmax(0, 1fr);
   }
 
-  .studio-v3-stage-pane {
+  .studio-stage-pane {
     padding: 0.4rem;
   }
 
-  .studio-v3-side-head {
+  .studio-side-head {
     padding: 0.38rem 0.7rem;
   }
 
-  .studio-v3-build-banner {
+  .studio-build-banner {
     padding: 0.45rem 0.7rem;
   }
 
-  .studio-v3-side-panel {
+  .studio-side-panel {
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   /* Collapse preview and bottom bar when typing in code with keyboard. */
-  .studio-v3-edit-layout:has(.code-surface:focus-within) {
+  .studio-edit-layout:has(.code-surface:focus-within) {
     grid-template-rows: 0px minmax(0, 1fr);
   }
 
-  .studio-v3-edit-layout:has(.code-surface:focus-within) .studio-v3-stage-pane {
+  .studio-edit-layout:has(.code-surface:focus-within) .studio-stage-pane {
     display: none;
   }
 
-  .studio-v3-shell:has(.code-surface:focus-within) .studio-v3-mobile-tabs {
+  .studio-shell:has(.code-surface:focus-within) .studio-mobile-tabs {
     display: none;
   }
 
-  .studio-v3-mobile-tabs {
+  .studio-mobile-tabs {
     flex: none;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -158,7 +158,7 @@
     background: #0d121c;
   }
 
-  .studio-v3-mobile-tab {
+  .studio-mobile-tab {
     padding: 0.5rem 0.4rem;
     min-height: 44px;
     border: 1px solid transparent;
@@ -170,7 +170,7 @@
     cursor: pointer;
   }
 
-  .studio-v3-mobile-tab.is-active {
+  .studio-mobile-tab.is-active {
     background: rgba(45, 212, 191, 0.16);
     border-color: rgba(45, 212, 191, 0.42);
     color: #5eead4;
@@ -179,41 +179,41 @@
 
 /* Short portrait phones (e.g. 390x667): shrink stage so composer stays visible. */
 @media (max-width: 800px) and (max-height: 700px) {
-  .studio-v3-build-layout {
+  .studio-build-layout {
     grid-template-rows: minmax(96px, 22dvh) minmax(0, 1fr);
   }
 
-  .studio-v3-build-layout:has(.studio-v3-side-panel:focus-within) {
+  .studio-build-layout:has(.studio-side-panel:focus-within) {
     grid-template-rows: 0px minmax(0, 1fr);
   }
 
-  .studio-v3-build-layout:has(.studio-v3-side-panel:focus-within) .studio-v3-stage-pane {
+  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-stage-pane {
     display: none;
   }
 }
 
 /* Landscape phones (e.g. 844x390): place stage beside chat so composer never clips. */
 @media (max-height: 500px) and (min-width: 560px) {
-  .studio-v3-build-layout {
+  .studio-build-layout {
     grid-template-columns: minmax(220px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .studio-v3-side-panel {
+  .studio-side-panel {
     border-top: none;
     border-left: 1px solid rgba(255, 255, 255, 0.1);
   }
 }
 
 /* Keep bottom install/update banners in column above bottom bar. */
-.app:has(.studio-v3-shell) {
+.app:has(.studio-shell) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
 }
 
-.app:has(.studio-v3-shell) > .content {
+.app:has(.studio-shell) > .content {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -223,12 +223,12 @@
   max-width: none;
 }
 
-.app:has(.studio-v3-shell) > .site-footer {
+.app:has(.studio-shell) > .site-footer {
   display: none;
 }
 
-.app:has(.studio-v3-shell) > .install-prompt,
-.app:has(.studio-v3-shell) > .app-update {
+.app:has(.studio-shell) > .install-prompt,
+.app:has(.studio-shell) > .app-update {
   position: static;
   flex: none;
 }
