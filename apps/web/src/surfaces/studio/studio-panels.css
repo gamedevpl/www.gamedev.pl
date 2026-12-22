@@ -133,11 +133,6 @@
   background: transparent;
 }
 
-.studio-workspace-grid.is-stage-maximized[data-mode][data-edit-subtab] {
-  grid-template-columns: minmax(0, 1fr) 40px;
-  grid-template-rows: minmax(0, 1fr);
-}
-
 .studio-panel-strip {
   display: flex;
   flex-direction: column;
@@ -164,19 +159,11 @@
   outline-offset: -2px;
 }
 
-.studio-edit-body[data-edit-subtab='params'] > .editor-panel {
-  padding: 10px 14px 18px;
-}
-
 @media (max-width: 800px), (max-height: 500px) {
   .studio-splitter,
   .studio-rail-frame,
   .studio-rail-strip {
     display: none;
-  }
-
-  .studio-workspace-grid.is-stage-maximized[data-mode][data-edit-subtab] {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

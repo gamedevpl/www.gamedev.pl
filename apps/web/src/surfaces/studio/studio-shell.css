@@ -112,22 +112,29 @@ body.studio-resizing iframe {
   transition: none;
 }
 
-.studio-workspace-grid.studio-build-layout {
+.studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
   grid-template-columns: minmax(0, 1fr) 8px var(--studio-right-width, 390px);
 }
 
 /* Params tuning: wide game + compact ~360px tuning column; Code/Board keep 50/50. */
-.studio-workspace-grid.studio-edit-layout[data-edit-subtab='params'] {
+.studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized) {
   grid-template-columns: minmax(0, 1fr) 8px var(--studio-right-width, 360px);
 }
 
-.studio-workspace-grid.studio-edit-layout[data-edit-subtab='code'],
-.studio-workspace-grid.studio-edit-layout[data-edit-subtab='board'] {
+.studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+.studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
   grid-template-columns: minmax(340px, 1fr) 8px var(--studio-right-width, 50%);
 }
 
 .studio-workspace-grid.studio-manage-layout {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The collapsed panel leaves a 40px strip that reopens it. */
+.studio-workspace-grid.is-stage-maximized {
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .studio-stage-pane {
@@ -307,11 +314,6 @@ body.studio-resizing iframe {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-
-/* Params-only column fills its ~360px container without dead horizontal whitespace. */
-.studio-edit-body[data-edit-subtab='params'] .editor-side {
-  width: 100%;
 }
 
 .studio-no-params {

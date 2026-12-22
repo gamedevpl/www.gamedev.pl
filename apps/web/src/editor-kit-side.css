@@ -240,3 +240,11 @@
     width: auto;
   }
 }
+
+.studio-edit-body[data-edit-subtab='params'] .editor-panel {
+  padding: 10px 14px 18px;
+}
+
+.studio-edit-body[data-edit-subtab='params'] .editor-side {
+  width: 100%;
+}
