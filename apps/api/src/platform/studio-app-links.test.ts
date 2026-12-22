@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { buildOAuthApp } from './oauth-cli-test-app.js';
 import { InMemoryStore } from './store.js';
-import { STUDIO_APP_CALLBACK_PATH, studioAppRedirectUri } from './studio-app-links.js';
+import { STUDIO_APP_CALLBACK_CSP, STUDIO_APP_CALLBACK_PATH, studioAppRedirectUri } from './studio-app-links.js';
 
 describe('Studio app OAuth redirect', () => {
   it('is an HTTPS path on the canonical origin', () => {
@@ -15,6 +16,18 @@ describe('Studio app OAuth redirect', () => {
     expect(res.body).not.toContain('secret-code');
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['referrer-policy']).toBe('no-referrer');
+    expect(res.headers['content-security-policy']).toBe(STUDIO_APP_CALLBACK_CSP);
+    await app.close();
+  });
+
+  it('offers Android an explicit intent hop to the app, built on the client', async () => {
+    const app = await buildOAuthApp(new InMemoryStore());
+    const res = await app.inject({ method: 'GET', url: STUDIO_APP_CALLBACK_PATH });
+    expect(res.body).toContain('#Intent;scheme=https;package=pl.gamedev.studio;end');
+    const script = /<script>([\s\S]*)<\/script>/.exec(res.body)?.[1] ?? '';
+    const hash = createHash('sha256').update(script).digest('base64');
+    expect(STUDIO_APP_CALLBACK_CSP).toContain(`'sha256-${hash}'`);
+    expect(STUDIO_APP_CALLBACK_CSP).toContain("default-src 'none'");
     await app.close();
   });
 });
