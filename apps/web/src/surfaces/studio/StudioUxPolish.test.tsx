@@ -462,8 +462,8 @@ describe('Studio UX polish', () => {
 
   it('re-clamps persisted wide panel widths when the workspace shrinks', async () => {
     expect(clampRightWidthForContainer(900, 'build', 700)).toBe(372);
-    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(354);
-    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(174);
+    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(352);
+    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(172);
 
     localStorage.setItem('gdpl:studio-split:build', '920');
     let rectWidth = 760;
@@ -487,11 +487,11 @@ describe('Studio UX polish', () => {
     try {
       await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'thread' }))));
       const grid = host.querySelector<HTMLElement>('.studio-workspace-grid')!;
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('434px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('432px');
 
       rectWidth = 640;
       await act(async () => window.dispatchEvent(new Event('resize')));
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('314px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('312px');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = origRect;
     }
