@@ -177,8 +177,6 @@
     "apps/api/src/notifications/email-routes.test.ts": 35,
     "apps/api/src/notifications/email-routes.ts": 111,
     "apps/api/src/notifications/email-templates.ts": 712,
-    "apps/api/src/notifications/expo-push-routes.ts": 14,
-    "apps/api/src/notifications/expo-push.ts": 38,
     "apps/api/src/notifications/game-follow-notify.ts": 289,
     "apps/api/src/notifications/game-follow-routes.test.ts": 74,
     "apps/api/src/notifications/game-follow-routes.ts": 176,

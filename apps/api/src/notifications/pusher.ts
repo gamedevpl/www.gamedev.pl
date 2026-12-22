@@ -9,7 +9,8 @@
 // is client + manifest work only, no change to this file.
 
 import webpush from 'web-push';
-import { ExpoPusher, RoutingPusher } from './expo-push.js';
+import { createApnsPusherFromEnv } from './apns-push.js';
+import { RoutingPusher } from './push-routing.js';
 import { isAllowedPushEndpoint } from './push-endpoint.js';
 
 // The browser's PushSubscription, as serialized by `subscription.toJSON()` on the
@@ -92,17 +93,13 @@ export class NoopPusher implements Pusher {
   }
 }
 
-/**
- * Pick a pusher from the environment: Web Push with a VAPID keypair, Expo with
- * EXPO_PUSH_ENABLED=true (EXPO_ACCESS_TOKEN optional). Neither ⇒ push is off.
- */
+// Web Push with a VAPID keypair, APNs with APNS_ENABLED=true; neither means push is off.
 export function createPusherFromEnv(env: NodeJS.ProcessEnv = process.env): Pusher | undefined {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = env.VAPID_PRIVATE_KEY?.trim();
   const subject = env.VAPID_SUBJECT?.trim() || 'mailto:noreply@mail.gamedev.pl';
   const web = publicKey && privateKey ? new WebPushPusher({ publicKey, privateKey, subject }) : undefined;
-  const accessToken = env.EXPO_ACCESS_TOKEN?.trim();
-  const expo = env.EXPO_PUSH_ENABLED === 'true' ? new ExpoPusher(accessToken ? { accessToken } : {}) : undefined;
-  if (!web && !expo) return undefined;
-  return new RoutingPusher({ web, expo });
+  const apns = createApnsPusherFromEnv(env);
+  if (!web && !apns) return undefined;
+  return new RoutingPusher({ web, apns });
 }

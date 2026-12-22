@@ -20,6 +20,9 @@
     "ACCOUNT_DELETION_SWEEP_AUDIENCE",
     "ADMIN_UIDS",
     "AGENT_PROPOSALS_ENABLED",
+    "APNS_ENABLED",
+    "APNS_KEY_ID",
+    "APNS_TEAM_ID",
     "APPLE_CLIENT_IDS",
     "APP_CSP_REPORT_ONLY",
     "BETA_ALLOWED_EMAILS",
@@ -39,7 +42,6 @@
     "DREAM_TIMEOUT_MS",
     "EDITORKIT_V2",
     "EDITOR_ASSIST",
-    "EXPO_PUSH_ENABLED",
     "GAME_TRASH_WORKFLOW",
     "GAMES_REPO",
     "GAMES_SNAPSHOT_BUCKET",
@@ -137,7 +139,7 @@
     "ZONE_HOST_URL"
   ],
   "secrets": {
-    "EXPO_ACCESS_TOKEN": "expo-access-token",
+    "APNS_PRIVATE_KEY": "apns-private-key",
     "GEMINI_API_KEY": "gemini-api-key",
     "GITHUB_TOKEN": "github-token",
     "MANAGED_AGENT_API_KEY": "anthropic-api-key",

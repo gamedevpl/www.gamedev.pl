@@ -36,7 +36,7 @@ describe('round push events', () => {
     await store.createSubmission(7, 'g:owner', 'Sky Dodge');
     await store.upsertUser({ uid: 'g:owner', locale: 'en' });
     await store.savePushSubscription('g:owner', {
-      endpoint: 'expo:ExponentPushToken[abcdefgh12]',
+      endpoint: `apns:sandbox:${'ab'.repeat(32)}`,
       keys: { p256dh: '', auth: '' },
     });
   });

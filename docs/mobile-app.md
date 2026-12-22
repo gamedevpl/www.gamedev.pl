@@ -44,24 +44,32 @@ because a user with a scheduled deletion no longer authenticates.
 
 ## Push notifications
 
-- `POST /api/push/expo/register` and `POST /api/push/expo/unregister`, body
-  `{ "token": "ExponentPushToken[…]" }`, from `expo-notifications`. Session or app token.
-  Register is idempotent; call it on every launch.
-- A token is stored as a push subscription with endpoint `expo:<token>`, so the existing
-  fan-out (`maybePush`, share notices), pruning of dead targets and account erasure cover
-  app installs too. The message carries `data: { url, tag }`; the app opens `url` on tap.
-- Sending goes through the Expo Push API (`apps/api/src/notifications/expo-push.ts`). It is
-  off unless `EXPO_PUSH_ENABLED=true`. `EXPO_ACCESS_TOKEN` is needed only once enhanced push
-  security is turned on in the Expo project. `DeviceNotRegistered` prunes the token; push
-  receipts are not polled yet, so a token that fails only at the APNs/FCM step stays until
-  Expo reports it unregistered.
-- Both deploy paths thread `EXPO_PUSH_ENABLED` from the repository variable of the same
-  name (unset means off) and map `EXPO_ACCESS_TOKEN` from the `expo-access-token` Secret
-  Manager secret when that secret exists (`infra/env-manifest.json`).
+The app gets iOS push straight from Apple (APNs), through the same notification fan-out
+as Web Push: no Expo push service in between.
+
+- `POST /api/push/apns/register`, body `{ "token": "<hex device token>", "environment":
+"sandbox" | "production" }`, and `POST /api/push/apns/unregister`, body `{ "token" }`.
+  Session or app token. Register is idempotent; call it on every launch. `environment` is
+  `sandbox` for development builds and `production` for TestFlight and the App Store.
+- A device is stored as a push subscription with endpoint `apns:<environment>:<token>`, so
+  `maybePush`, channel preferences, pruning of dead targets and account erasure cover it.
+  An account keeps at most 10 devices; registering an eleventh drops the oldest.
+- Sending (`apps/api/src/notifications/apns-push.ts`) is HTTP/2 to `api.push.apple.com` or
+  `api.sandbox.push.apple.com` with an ES256 provider token from the `.p8` key, cached for
+  40 minutes. Topic `pl.gamedev.studio`, push type `alert`, 10 s timeout. The payload is
+  `aps.alert { title, body }`, `sound: default`, plus top-level `url` and `tag`; the app
+  opens `url` on tap. 410, `BadDeviceToken`, `Unregistered` and `DeviceTokenNotForTopic`
+  prune the device. A failed push never fails the event that caused it.
+- Config: `APNS_ENABLED` (off unless `true`), `APNS_KEY_ID`, `APNS_TEAM_ID` as plain env vars
+  and the `.p8` contents as `APNS_PRIVATE_KEY` from the `apns-private-key` Secret Manager
+  secret, mapped by both deploy paths only when the secret exists. Missing pieces disable
+  the channel with a log line; startup and deploys are unaffected.
+- `RoutingPusher` (`push-routing.ts`) picks the transport by endpoint scheme and reserves
+  `fcm:` for an FCM v1 transport for Android later.
 
 ### Studio events
 
-Every event lands in the in-app bell and pushes to web and app subscriptions; `data.url` is
+Every event lands in the in-app bell and pushes to browser (Web Push) and iOS (APNs) subscriptions; `data.url` is
 `https://www.gamedev.pl/status/<token>` for all of them. Ids are deterministic, so the notify
 sweep and the status poll can both see the same moment without a second push.
 

@@ -87,6 +87,10 @@ and **delivery** (in-app, push, email).
 | `submission.published`      | creator (owner)            | PR merged + slug in published catalog           | M1             |
 | `submission.needs_changes`  | creator (owner)            | issue/PR closed without merge                   | M1             |
 | `submission.feedback_reply` | creator (owner)            | improvement-loop / QA reply on their submission | M2             |
+| `submission.failed`         | creator (owner)            | round state `failed` (replaces `needs_changes`) | shipped        |
+| `round.draft_ready`         | creator (owner)            | preview gate green, once per round              | shipped        |
+| `round.agent_asking`        | creator (owner)            | `asking` build event or `awaiting_input` stall  | shipped        |
+| `round.agent_reply`         | creator (owner)            | Studio chat reply burst, not inline answers     | shipped        |
 | `game.updated`              | players following the game | new merge touches a game's directory            | M3             |
 | `catalog.new_game`          | opted-in players           | new slug appears in catalog                     | M3             |
 | `quota.reset` / system      | any                        | server-side                                     | later, if ever |
@@ -238,6 +242,13 @@ the sweep is the backstop for closed tabs. Both paths converge on the same idemp
   scope that with the improvement loop, since "the game you played got better" is the
   improvement loop's re-engagement hook. Player events go to in-app + push by default;
   extending them to email means digest batching — a separate decision, not implied here.
+
+- **Studio app (APNs)**: iOS devices register at `/api/push/apns/register` and are
+  stored as push subscriptions (`apns:<environment>:<token>`), so the same fan-out,
+  channel preferences, pruning and erasure apply. Sent straight to APNs over HTTP/2 with a
+  `.p8` provider token; off unless `APNS_ENABLED=true` and the `apns-private-key` secret
+  exists. FCM v1 for Android can join as another `RoutingPusher` transport. The `round.*`
+  events above are push and in-app only. Ids, dedupe and copy: `docs/mobile-app.md`.
 
 ## Risks & open questions
 

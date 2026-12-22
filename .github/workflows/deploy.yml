@@ -218,6 +218,9 @@ jobs:
         env:
           ADMIN_UIDS: ${{ vars.ADMIN_UIDS }}
           APP_CSP_REPORT_ONLY: ${{ vars.APP_CSP_REPORT_ONLY }}
+          APNS_ENABLED: ${{ vars.APNS_ENABLED }}
+          APNS_KEY_ID: ${{ vars.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ vars.APNS_TEAM_ID }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
           BETA_ALLOWED_EMAILS: ${{ vars.BETA_ALLOWED_EMAILS }}
           BETA_ALLOWED_UIDS: ${{ vars.BETA_ALLOWED_UIDS }}
@@ -230,7 +233,6 @@ jobs:
           DIGEST_SWEEP_AUDIENCE: ${{ vars.DIGEST_SWEEP_AUDIENCE }}
           DISPATCH_REAPER_AUDIENCE: ${{ vars.DISPATCH_REAPER_AUDIENCE }}
           EDITORKIT_V2: ${{ vars.EDITORKIT_V2 }}
-          EXPO_PUSH_ENABLED: ${{ vars.EXPO_PUSH_ENABLED }}
           DREAMS_ENABLED: ${{ vars.DREAMS_ENABLED }}
           PUBLIC_KIT_DOWNLOAD: ${{ vars.PUBLIC_KIT_DOWNLOAD }}
           AGENT_PROPOSALS_ENABLED: ${{ vars.AGENT_PROPOSALS_ENABLED }}
@@ -383,10 +385,10 @@ jobs:
             SECRET_MAPPINGS+=("VAPID_PRIVATE_KEY=vapid-private-key:latest")
           fi
 
-          # Expo access token for Studio app push (docs/mobile-app.md). Optional even
-          # with EXPO_PUSH_ENABLED=true: only needed once enhanced push security is on.
-          if gcloud secrets describe expo-access-token --project "$PROJECT_ID" >/dev/null 2>&1; then
-            SECRET_MAPPINGS+=("EXPO_ACCESS_TOKEN=expo-access-token:latest")
+          # APNs .p8 signing key for Studio app push (docs/mobile-app.md). Push to iOS
+          # stays off without this secret or without APNS_ENABLED=true.
+          if gcloud secrets describe apns-private-key --project "$PROJECT_ID" >/dev/null 2>&1; then
+            SECRET_MAPPINGS+=("APNS_PRIVATE_KEY=apns-private-key:latest")
           fi
 
           SECRET_FLAGS=()
@@ -558,12 +560,14 @@ jobs:
             ENV_VARS="${ENV_VARS}|CREATOR_PERFORMANCE_MCP=${CREATOR_PERFORMANCE_MCP_VAL}"
           fi
 
-          # Studio app push through the Expo Push API (docs/mobile-app.md). Unset is
-          # off; set the repository variable to "true" to turn it on.
-          EXPO_PUSH_ENABLED_VAL="${EXPO_PUSH_ENABLED}"
-          if [ -n "$EXPO_PUSH_ENABLED_VAL" ]; then
-            ENV_VARS="${ENV_VARS}|EXPO_PUSH_ENABLED=${EXPO_PUSH_ENABLED_VAL}"
-          fi
+          # Studio app push straight to APNs (docs/mobile-app.md). Unset APNS_ENABLED is
+          # off; the key and team ids are not secret, the .p8 key is mapped above.
+          for APNS_VAR in APNS_ENABLED APNS_KEY_ID APNS_TEAM_ID; do
+            APNS_VAL="${!APNS_VAR}"
+            if [ -n "$APNS_VAL" ]; then
+              ENV_VARS="${ENV_VARS}|${APNS_VAR}=${APNS_VAL}"
+            fi
+          done
 
           # MCP Apps views (SEP-1865) on /api/mcp: a ui:// resource registry and _meta.ui
           # for clients that negotiate the io.modelcontextprotocol/ui extension. Threaded
