@@ -22,6 +22,7 @@ import { detectOperatorAlerts, FEEDBACK_STALL_MS } from './operator-alerts.js';
 import { resolveHealthVerdict } from './health-verdict.js';
 import { uncollectedFeedbackCause, type UncollectedFeedbackCause } from './uncollected-feedback.js';
 import { createOpenRoundsWindow } from './open-rounds-window.js';
+import { withSweepRoundSignals } from './round-push-events.js';
 
 // Max wait for a handoff ack before the sweep forces it.
 const HANDOFF_ACK_STALL_MS = 10 * 60 * 1000;
@@ -217,7 +218,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
                 transitions: [...(record.transitions ?? []), observed],
               }
             : record;
-          const status = await nativeJobStatus(current);
+          const status = await withSweepRoundSignals(current, await nativeJobStatus(current), gamesStore);
           // Recorded whether or not anyone is notified, so the rail stops deriving.
           if (record.lastStatus !== status.status) {
             await store.setSubmissionLastStatus(record.jobId, status.status);
@@ -225,7 +226,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
           // Post-reconcile snapshot: the pre-reconcile record would replan the same destination.
           await recordDerivedJobState(current, status.status);
           const statusToken = mintToken(record.jobId, submissionTokenSecret);
-          const result = await notifyOnTransition(buildNotifyDeps(), record, status, statusToken);
+          const result = await notifyOnTransition(buildNotifyDeps(), current, status, statusToken);
           if (result.emitted) emitted += 1;
 
           // Uncollected feedback or a fresh move keeps the record on every run.
@@ -240,7 +241,6 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
           request.log.error({ err: sweepError, jobId: record.jobId }, 'sweep item failed');
         }
       }
-      // Operator alerts: a stall is time passing, so no transition writes it.
 
       // Idempotent per job and kind, so re-running never re-notifies.
       let alerted = 0;

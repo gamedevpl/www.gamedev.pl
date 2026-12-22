@@ -6,15 +6,18 @@ import type { Locale } from '@gamedevpl/contract';
 import { createNotification, maybePush, type EmitDeps } from './notify.js';
 import type { RoundNotificationType } from '../store/records/notifications.js';
 import type { SubmissionRecord } from '../platform/store.js';
+import type { GamesStore } from '../delivery/games-store.js';
 import type { BuildEvent, CreatorRevision, SubmissionStatusResponse } from '../platform/submission-status.js';
 
 // Older moments are history; skipping them avoids a backfill burst on deploy.
 export const ROUND_EVENT_FRESH_MS = 2 * 60 * 60 * 1000;
 // Studio replies closer together than this share one push.
 export const REPLY_BURST_MS = 5 * 60 * 1000;
+// A reply this soon after the creator's message answered them inline.
+export const INLINE_REPLY_MS = 60 * 1000;
 
 export type RoundSubmission = Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'slug' | 'builder'> &
-  Partial<Pick<SubmissionRecord, 'roundStartedAt' | 'createdAt'>>;
+  Partial<Pick<SubmissionRecord, 'roundStartedAt' | 'createdAt' | 'agentState' | 'lastAgentSignalAt' | 'transitions'>>;
 
 export interface RoundEvent {
   type: RoundNotificationType;
@@ -73,6 +76,8 @@ export function latestReplyBurst(revisions: CreatorRevision[]): CreatorRevision 
     if (prev.origin !== 'studio' || ms(revisions[start].createdAt) - ms(prev.createdAt) >= REPLY_BURST_MS) break;
     start -= 1;
   }
+  const asked = revisions[start - 1];
+  if (asked && ms(revisions[start].createdAt) - ms(asked.createdAt) < INLINE_REPLY_MS) return null;
   return revisions[start];
 }
 
@@ -95,7 +100,8 @@ export function detectRoundEvents(
   }
 
   // Stall form only; asking build events use the channel hook.
-  if (status.stall === 'awaiting_input' && round && fresh(status.lastAgentSignalAt ?? status.roundStartedAt)) {
+  const waiting = status.stall === 'awaiting_input' || submission.agentState === 'waiting_for_user';
+  if (waiting && round && fresh(status.lastAgentSignalAt ?? submission.lastAgentSignalAt)) {
     events.push({ type: 'round.agent_asking', key: `ask-r${round}` });
   }
 
@@ -107,6 +113,28 @@ export function detectRoundEvents(
     });
   }
   return events;
+}
+
+// Whether the record moved to failed within the freshness window.
+export function failedRecently(submission: RoundSubmission, nowMs: number): boolean {
+  const failed = [...(submission.transitions ?? [])].reverse().find((t) => t.to === 'failed');
+  return nowMs - ms(failed?.at) <= ROUND_EVENT_FRESH_MS;
+}
+
+// The sweep's status skips detail; add the preview verdict back cheaply.
+export async function withSweepRoundSignals(
+  record: SubmissionRecord,
+  status: SubmissionStatusResponse,
+  gamesStore: Pick<GamesStore, 'getManifest'> | undefined,
+): Promise<SubmissionStatusResponse> {
+  const live = record.state === 'building' || record.state === 'submitted';
+  if (!live || !record.slug || !record.previewVersion || !gamesStore || status.previewGate) return status;
+  try {
+    const gate = (await gamesStore.getManifest(record.slug, record.previewVersion))?.previewGate;
+    return gate ? { ...status, previewGate: { green: gate.green, ranAt: gate.ranAt } } : status;
+  } catch {
+    return status;
+  }
 }
 
 interface RoundEmit {

@@ -29,7 +29,14 @@ import { invalidateNotificationCache } from './notification-cache.js';
 import type { JobAlert } from './operator-alerts.js';
 import { gameOwnerUid } from '../platform/game-access-resolve.js';
 import { createPusherFromEnv, type Pusher } from './pusher.js';
-import { isRoundNotification, notifyRoundEvents, roundKey, roundPushContent } from './round-push-events.js';
+import {
+  failedRecently,
+  isRoundNotification,
+  notifyRoundEvents,
+  roundKey,
+  roundPushContent,
+  type RoundSubmission,
+} from './round-push-events.js';
 import type {
   NotificationType,
   OperatorNotificationType,
@@ -671,7 +678,7 @@ export async function emitProposalNotification(
 export async function notifyOnTransition(
   deps: EmitDeps,
   submission: Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'lastNotifiedStatus' | 'slug' | 'builder'> &
-    Partial<Pick<SubmissionRecord, 'roundStartedAt' | 'createdAt'>>,
+    RoundSubmission,
   status: SubmissionStatusResponse,
   statusToken: string,
 ): Promise<{ emitted: boolean }> {
@@ -680,13 +687,14 @@ export async function notifyOnTransition(
   if (!event) return { emitted: roundEmitted };
 
   const prevEvent = submission.lastNotifiedStatus ? statusToEvent(submission.lastNotifiedStatus) : null;
-  if (prevEvent === event) return { emitted: roundEmitted };
+  // A failed retry can reuse needs_changes; its per-round id dedupes instead.
+  const failed = status.phase === 'failed' && event === 'submission.needs_changes';
+  const failedNow = failed && failedRecently(submission, deps.now?.() ?? Date.now());
+  if (prevEvent === event && !failedNow) return { emitted: roundEmitted };
 
   // Canonical ownership, not the stale ownerUid a transfer leaves behind.
   const recipientUid = submission.slug ? await gameOwnerUid(deps.store, submission) : submission.ownerUid;
 
-  // A failed round still reads needs_changes; tell the creator which.
-  const failed = status.phase === 'failed' && event === 'submission.needs_changes';
   await emitSubmissionNotification(deps, {
     uid: recipientUid,
     type: failed ? 'submission.failed' : event,

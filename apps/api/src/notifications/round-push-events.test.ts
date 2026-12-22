@@ -3,7 +3,13 @@ import { InMemoryStore } from '../platform/store.js';
 import { notifyOnTransition, type EmitDeps } from './notify.js';
 import { notificationGroup } from './notification-channels.js';
 import type { Pusher, PushPayload } from './pusher.js';
-import { detectRoundEvents, latestReplyBurst, notifyChannelAsking, REPLY_BURST_MS } from './round-push-events.js';
+import {
+  detectRoundEvents,
+  latestReplyBurst,
+  notifyChannelAsking,
+  REPLY_BURST_MS,
+  withSweepRoundSignals,
+} from './round-push-events.js';
 import { verifyToken } from '../platform/submission-token.js';
 import type { CreatorRevision, SubmissionStatusResponse } from '../platform/submission-status.js';
 
@@ -151,5 +157,43 @@ describe('round push events', () => {
     expect(notificationGroup({ type: 'round.agent_reply' })).toBe('builds');
     expect(notificationGroup({ type: 'round.draft_ready', params: { builder: 'self' } })).toBe('selfBuilds');
     expect(notificationGroup({ type: 'submission.failed' })).toBe('results');
+  });
+
+  it('skips a studio reply that answered the creator inline', () => {
+    const inline: CreatorRevision[] = [
+      { text: 'make it red', createdAt: at(1) },
+      { text: 'Done.', createdAt: new Date(Date.parse(at(1)) + 5_000).toISOString(), origin: 'studio' },
+    ];
+    expect(latestReplyBurst(inline)).toBeNull();
+  });
+
+  it('sweep: agent asking comes from the record when the status has no stall', async () => {
+    const waiting = { ...(await record()), agentState: 'waiting_for_user' as const, lastAgentSignalAt: at(10) };
+    await notifyOnTransition(deps, waiting, { status: 'building' }, 'tok');
+    await notifyOnTransition(deps, waiting, { status: 'building' }, 'tok');
+    expect((await ids()).filter((id) => id.includes('ask'))).toHaveLength(1);
+  });
+
+  it('sweep: the preview verdict is read back from the manifest', async () => {
+    const rec = { ...(await record()), state: 'building' as const, slug: 'sky', previewVersion: 'v1' };
+    const gamesStore = { getManifest: async () => ({ previewGate: { green: true, ranAt: at(20) } }) as never };
+    const status = await withSweepRoundSignals(rec, { status: 'building' }, gamesStore);
+    expect(status.previewGate).toEqual({ green: true, ranAt: at(20) });
+    expect(await withSweepRoundSignals({ ...rec, state: 'published' }, { status: 'published' }, gamesStore)).toEqual({
+      status: 'published',
+    });
+  });
+
+  it('failed after an earlier needs_changes still fires for the new round', async () => {
+    await sweep({ status: 'needs_changes', phase: 'needs_changes' });
+    await store.setSubmissionNotifiedStatus(7, 'needs_changes');
+    const failedRec = {
+      ...(await record()),
+      lastNotifiedStatus: 'needs_changes' as const,
+      transitions: [{ to: 'failed' as const, at: at(25), by: 'system' as const }],
+    };
+    await notifyOnTransition(deps, failedRec, { status: 'needs_changes', phase: 'failed' }, 'tok');
+    await notifyOnTransition(deps, failedRec, { status: 'needs_changes', phase: 'failed' }, 'tok');
+    expect((await ids()).filter((id) => id.includes('failed'))).toHaveLength(1);
   });
 });
