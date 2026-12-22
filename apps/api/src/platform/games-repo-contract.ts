@@ -233,6 +233,8 @@ export const MUSIC_CONTRACT = {
 export const GAME_KIT_VERTICAL_ENTRIES: Partial<Record<GameKitModuleName, string>> = {
   settings: 'shared/modules/settings/index.ts',
   gfx3d: 'shared/modules/gfx3d/index.ts',
+  // Bundled: it imports sprite-gl.ts.
+  gfx: 'shared/modules/gfx.ts',
   vehicles: 'shared/verticals/vehicles/index.ts',
   urban: 'shared/verticals/urban/index.ts',
   racing: 'shared/verticals/racing/index.ts',
