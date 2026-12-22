@@ -350,7 +350,7 @@ export function CodeSurface({
       saveTimersRef.current.forEach((_timer, path) => {
         const draft = draftsRef.current[path];
         if (draft !== undefined) {
-          stageCodeSurfaceFile(slug, path, draft, { rebuild: false }).catch(() => {});
+          stageCodeSurfaceFile(slug, path, draft, { rebuild: false, keepalive: true }).catch(() => {});
         }
       });
     }
@@ -627,7 +627,7 @@ export function CodeSurface({
         setSaveState('error');
         if (error instanceof CodeSurfaceApiError && error.code === 'agent_round') {
           failedSavePathsRef.current.delete(path);
-          holdUnsavedDraftsRef.current({ ...draftsRef.current, [path]: value });
+          holdUnsavedDraftsRef.current({ [path]: value, ...draftsRef.current });
           // The buffer was live-locked out from under an in-progress edit — a real
           // conflict, not a transient network error, and CE-13's "never silent" rule
           // applies to it as much as to a stale-base overwrite.

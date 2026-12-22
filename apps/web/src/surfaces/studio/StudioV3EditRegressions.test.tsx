@@ -87,6 +87,17 @@ function makeCodeError(status: number, code: string, message: string): CodeSurfa
   return err;
 }
 
+function sourcesFixture(content = 'const v = 1;', version = 'v1') {
+  return {
+    slug: 'biplane-skirmish',
+    version,
+    readOnly: false,
+    deleted: [],
+    staged: { totalBytes: 20, maxBytes: 1_000_000, maxFiles: 60, updatedAt: 'now' },
+    files: [{ path: 'game.ts', content, base: content }],
+  };
+}
+
 function setTextarea(el: HTMLTextAreaElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -189,17 +200,16 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     vi.useRealTimers();
   });
 
-  it('item 5: preserves unsaved code across 409 agent_round, unmount/remount, and shows post-round diff', async () => {
+  it('item 5 + r2#3: preserves text typed during in-flight 409 agent_round across remount', async () => {
     vi.useFakeTimers();
-    apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce({
-      slug: 'biplane-skirmish',
-      version: 'v1',
-      readOnly: false,
-      deleted: [],
-      staged: { totalBytes: 20, maxBytes: 1_000_000, maxFiles: 60, updatedAt: 'now' },
-      files: [{ path: 'game.ts', content: 'const v = 1;', base: 'const v = 1;' }],
-    });
-    apiMocks.stageCodeSurfaceFile.mockRejectedValueOnce(makeCodeError(409, 'agent_round', 'Agent running'));
+    let rejectSave!: (err: unknown) => void;
+    apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce(sourcesFixture('const v = 1;', 'v1'));
+    apiMocks.stageCodeSurfaceFile.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        }),
+    );
 
     await act(async () => {
       root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
@@ -209,8 +219,15 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
 
     const editor = host.querySelector<HTMLTextAreaElement>('.code-surface-editor')!;
     await act(async () => {
-      setTextarea(editor, 'const v = 42;');
+      setTextarea(editor, 'PIERWSZE');
       await vi.advanceTimersByTimeAsync(1500);
+    });
+    // User keeps typing while the first save is in flight.
+    await act(async () => {
+      setTextarea(editor, 'PIERWSZE DRUGIE');
+    });
+    await act(async () => {
+      rejectSave(makeCodeError(409, 'agent_round', 'Agent running'));
       await flush();
     });
     expect(host.querySelector('[data-testid="code-agent-held-banner"]')).not.toBeNull();
@@ -218,33 +235,53 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     await act(async () => {
       root.render(createElement('div', null, 'Build mode'));
     });
-    apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce({
-      slug: 'biplane-skirmish',
-      version: 'v2',
-      readOnly: false,
-      deleted: [],
-      staged: { totalBytes: 20, maxBytes: 1_000_000, maxFiles: 60, updatedAt: 'now' },
-      files: [{ path: 'game.ts', content: 'const v = 2;', base: 'const v = 2;' }],
-    });
+    apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce(sourcesFixture('const v = 2;', 'v2'));
     await act(async () => {
       root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
       await flush();
     });
-    expect(host.querySelector('[data-testid="code-agent-diff-banner"]')?.textContent).toContain('Weź wersję agenta');
-    expect(host.querySelector('[data-testid="code-agent-diff-banner"]')?.textContent).toContain('Przywróć moją zmianę');
+    const diffBanner = host.querySelector('[data-testid="code-agent-diff-banner"]');
+    expect(diffBanner?.textContent).toContain('PIERWSZE DRUGIE');
+    expect(diffBanner?.textContent).toContain('Weź wersję agenta');
+    expect(diffBanner?.textContent).toContain('Przywróć moją zmianę');
+  });
+
+  it('r2#2: flushes pending code autosave with keepalive on visibilitychange hidden', async () => {
+    vi.useFakeTimers();
+    apiMocks.fetchCodeSurfaceSources.mockResolvedValueOnce(sourcesFixture());
+    apiMocks.stageCodeSurfaceFile.mockResolvedValue({
+      staged: { totalBytes: 20, maxBytes: 1_000_000, maxFiles: 60, updatedAt: 'now' },
+    });
+
+    await act(async () => {
+      root.render(createElement(CodeSurface, { slug: 'biplane-skirmish', onBack: vi.fn(), embeddedInStudioV3: true }));
+      await flush();
+    });
+    const editor = host.querySelector<HTMLTextAreaElement>('.code-surface-editor')!;
+    await act(async () => {
+      setTextarea(editor, 'const v = 77;');
+    });
+    const prevVisibility = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    try {
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+      });
+    } finally {
+      if (prevVisibility) Object.defineProperty(document, 'visibilityState', prevVisibility);
+      else delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+    expect(apiMocks.stageCodeSurfaceFile).toHaveBeenCalledWith('biplane-skirmish', 'game.ts', 'const v = 77;', {
+      rebuild: false,
+      keepalive: true,
+    });
   });
 
   it('item 6: retries failed 500 code saves on flushBeforeLeave and blocks deliver until server accepts', async () => {
     vi.useFakeTimers();
     const handleRef: { current: StudioV3EditHandle | null } = { current: null };
-    apiMocks.fetchCodeSurfaceSources.mockResolvedValue({
-      slug: 'biplane-skirmish',
-      version: 'v1',
-      readOnly: false,
-      deleted: [],
-      staged: { totalBytes: 20, maxBytes: 1_000_000, maxFiles: 60, updatedAt: 'now' },
-      files: [{ path: 'game.ts', content: 'const v = 1;', base: 'const v = 1;' }],
-    });
+    apiMocks.fetchCodeSurfaceSources.mockResolvedValue(sourcesFixture());
     apiMocks.stageCodeSurfaceFile.mockRejectedValue(makeCodeError(500, 'internal', 'Server 500'));
 
     await act(async () => {
@@ -388,7 +425,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     });
     expect(onNavigate).toHaveBeenCalledWith('/marek_dev');
 
-    // Mobile drawer "Back to gamedev.pl" also guards dirty edits when save fails.
+    // Drawer back link also guards dirty edits.
     apiMocks.putEditorDraft.mockRejectedValueOnce(new Error('Still down'));
     await act(async () => {
       root.render(createElement(StudioV3Shell, shellProps({ tab: 'edit', onNavigate, isCompact: true })));
