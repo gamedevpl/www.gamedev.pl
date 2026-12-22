@@ -158,7 +158,7 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     expect(container.querySelector('.code-surface')).toBeNull();
     await pressGlobal('p');
     await act(flush);
-    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-mode-code')).toBe('true');
     expect(container.querySelector('[data-testid="code-actions-menu"]')?.textContent).toContain('game.ts');
     root.unmount();
   });
@@ -167,10 +167,10 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     const { container, root } = await render();
     await clickTestId(container, 'studio-mode-edit');
     expect(container.querySelector('[data-testid="studio-edit-pane"]')).not.toBeNull();
-    expect(isSelected(container, 'studio-subtab-params')).toBe('true');
+    expect(isSelected(container, 'studio-mode-edit')).toBe('true');
     await pressGlobal('F', { shift: true });
     await act(flush);
-    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-mode-code')).toBe('true');
     expect(container.querySelector<HTMLInputElement>('.code-surface-palette-input')?.placeholder).toBe(
       'Search in all files…',
     );
@@ -187,8 +187,7 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
 
     await clickTestId(container, 'studio-mode-build');
     expect(container.querySelector('.code-surface')).toBeNull();
-    await clickTestId(container, 'studio-mode-edit');
-    await clickTestId(container, 'studio-subtab-code');
+    await clickTestId(container, 'studio-mode-code');
     expect(container.querySelector('.code-surface-rail-item')?.textContent).toContain('game.ts');
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
     root.unmount();
@@ -223,13 +222,13 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     );
     await act(async () => fileOption!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();
-    expect(isSelected(container, 'studio-subtab-code')).toBe('true');
+    expect(isSelected(container, 'studio-mode-code')).toBe('true');
     root.unmount();
   });
 
   it('does nothing when the active game has no Code surface — no tab switch, no preventDefault', async () => {
     const { container, root } = await render({ codeSurface: false });
-    expect(container.querySelector('[data-testid="studio-subtab-code"]')).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-code"]')?.disabled).toBe(true);
     await pressGlobal('p');
     await act(flush);
     expect(container.querySelector('[data-testid="code-actions-menu"]')).toBeNull();

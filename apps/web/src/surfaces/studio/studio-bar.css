@@ -353,6 +353,16 @@
 }
 
 /* Progressive collapse order keeping 1100px PL/EN spacious with 32px targets */
+@media (max-width: 1519px) {
+  .studio-status-full {
+    display: none;
+  }
+
+  .studio-status-short {
+    display: inline;
+  }
+}
+
 @media (max-width: 1419px) {
   .studio-cmd-trigger {
     display: none;
@@ -378,14 +388,6 @@
 }
 
 @media (max-width: 1159px) {
-  .studio-status-full {
-    display: none;
-  }
-
-  .studio-status-short {
-    display: inline;
-  }
-
   .studio-game-title {
     max-width: 132px;
   }

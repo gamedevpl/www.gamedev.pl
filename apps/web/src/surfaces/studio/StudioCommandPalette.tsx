@@ -5,7 +5,15 @@ import type { StudioManageTab, StudioMode } from '@gamedevpl/contract';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 import { studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
+import { studioModeItems } from './studioModes.js';
 import './StudioCommandPalette.css';
+
+const MODE_ICONS: Record<StudioMode, PixelIconName> = {
+  build: 'wrench',
+  edit: 'pencil',
+  code: 'code',
+  manage: 'panel',
+};
 
 type PaletteEntry = {
   id: string;
@@ -23,6 +31,7 @@ export function StudioCommandPalette({
   games,
   activeGameToken,
   hasSlug,
+  canCode,
   canPlayPublic,
   isStageMaximized,
   isRailCollapsed,
@@ -42,6 +51,7 @@ export function StudioCommandPalette({
   games: readonly StudioShelfGame[];
   activeGameToken: string;
   hasSlug: boolean;
+  canCode: boolean;
   canPlayPublic: boolean;
   isStageMaximized: boolean;
   isRailCollapsed: boolean;
@@ -74,34 +84,16 @@ export function StudioCommandPalette({
 
   const entries = useMemo<PaletteEntry[]>(() => {
     const actions: PaletteEntry[] = [
-      {
-        id: 'mode-build',
-        group: 'action',
-        icon: 'wrench',
-        label: t('studioShell.modeBuild'),
-        shortcut: '1',
-        run: () => onModeChange('build'),
-      },
-      ...(hasSlug
-        ? [
-            {
-              id: 'mode-edit',
-              group: 'action' as const,
-              icon: 'pencil' as PixelIconName,
-              label: t('studioShell.modeEdit'),
-              shortcut: '2',
-              run: () => onModeChange('edit'),
-            },
-          ]
-        : []),
-      {
-        id: 'mode-manage',
-        group: 'action',
-        icon: 'panel',
-        label: t('studioShell.modeManage'),
-        shortcut: '3',
-        run: () => onModeChange('manage'),
-      },
+      ...studioModeItems({ hasSlug, canCode })
+        .filter((item) => item.available)
+        .map((item) => ({
+          id: `mode-${item.mode}`,
+          group: 'action' as const,
+          icon: MODE_ICONS[item.mode],
+          label: t(item.labelKey),
+          shortcut: item.shortcut,
+          run: () => onModeChange(item.mode),
+        })),
       {
         id: 'action-playtest',
         group: 'action',
@@ -197,6 +189,7 @@ export function StudioCommandPalette({
     games,
     activeGameToken,
     hasSlug,
+    canCode,
     canPlayPublic,
     isStageMaximized,
     isRailCollapsed,

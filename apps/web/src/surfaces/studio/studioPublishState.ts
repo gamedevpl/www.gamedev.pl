@@ -42,14 +42,12 @@ export function deriveStudioPublishSnapshot({
   status,
   userHandle,
   mode,
-  editSubTab,
   stageHasHtml,
 }: {
   game: StudioShelfGame;
   status: SubmissionStatus | null;
   userHandle?: string | null;
   mode: StudioMode;
-  editSubTab: 'params' | 'board' | 'code';
   stageHasHtml: boolean;
 }): StudioPublishSnapshot {
   const catalogLive = isStudioGameShelfLive(game);
@@ -101,7 +99,7 @@ export function deriveStudioPublishSnapshot({
     tone = 'pending';
   }
 
-  const submitTarget: StudioSubmitTarget = mode === 'edit' ? (editSubTab === 'code' ? 'code' : 'editor') : 'preview';
+  const submitTarget: StudioSubmitTarget = mode === 'code' ? 'code' : mode === 'edit' ? 'editor' : 'preview';
 
   let selfAgentState: SelfAgentVisualState = 'none';
   if (status?.builder === 'self') {

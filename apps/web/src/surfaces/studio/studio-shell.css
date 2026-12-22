@@ -117,12 +117,15 @@ body.studio-resizing iframe {
   grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 390px), max(240px, calc(100% - 328px)));
 }
 
-/* Params tuning: wide game + compact ~360px tuning column; Code/Board keep 50/50. */
+/* Params tuning: wide game + compact ~360px tuning column; Board 50/50, Code 60%. */
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized) {
   grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 360px), max(240px, calc(100% - 328px)));
 }
 
-.studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
+.studio-workspace-grid.studio-edit-layout[data-mode='code']:not(.is-stage-maximized) {
+  grid-template-columns: minmax(340px, 1fr) 8px min(var(--studio-right-width, 60%), max(280px, calc(100% - 348px)));
+}
+
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
   grid-template-columns: minmax(340px, 1fr) 8px min(var(--studio-right-width, 50%), max(280px, calc(100% - 348px)));
 }

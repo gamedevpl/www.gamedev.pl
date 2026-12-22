@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState, type KeyboardEvent, type PointerEvent
 import type { StudioMode } from '@gamedevpl/contract';
 import type { StudioEditSubTab } from './studioEditHandle.js';
 
-export type StudioSplitBucket = 'build' | 'params' | 'code';
+export type StudioSplitBucket = 'build' | 'params' | 'board' | 'code';
 
 const DEFAULTS: Record<StudioSplitBucket, number> = {
   build: 390,
   params: 360,
-  code: 560,
+  board: 560,
+  code: 720,
 };
 
 const MIN_RIGHT_PX = 280;
@@ -15,7 +16,7 @@ const SPLITTER_PX = 8;
 const STEP_PX = 24;
 
 function minStageWidthFor(bucket: StudioSplitBucket): number {
-  return bucket === 'code' ? 340 : 320;
+  return bucket === 'code' || bucket === 'board' ? 340 : 320;
 }
 
 export function clampRightWidthForContainer(
@@ -73,7 +74,8 @@ export function trackPointerDrag(onMove: (clientX: number) => void, onEnd: () =>
 
 export function splitBucketFor(mode: StudioMode, subTab: StudioEditSubTab): StudioSplitBucket | null {
   if (mode === 'build') return 'build';
-  if (mode === 'edit') return subTab === 'params' ? 'params' : 'code';
+  if (mode === 'code') return 'code';
+  if (mode === 'edit') return subTab;
   return null;
 }
 
@@ -92,6 +94,7 @@ export function useStudioPanelSplit({
   const [widths, setWidths] = useState<Record<StudioSplitBucket, number>>(() => ({
     build: readStoredWidth('build'),
     params: readStoredWidth('params'),
+    board: readStoredWidth('board'),
     code: readStoredWidth('code'),
   }));
   const [containerWidth, setContainerWidth] = useState(0);

@@ -198,7 +198,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         const tabHeights = await page.evaluate(() =>
           Array.from(document.querySelectorAll('.studio-mobile-tab')).map((el) => el.getBoundingClientRect().height),
         );
-        expect(tabHeights.length, 'mobile bottom tabs should render').toBe(3);
+        expect(tabHeights.length, 'mobile bottom tabs should render').toBe(4);
         for (const height of tabHeights) {
           expect(height, `mobile tab is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
         }
@@ -499,13 +499,9 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
       await page.waitForSelector('.status-composer.is-compact', { state: 'visible', timeout: 15_000 });
 
       const compact = viewport.width <= 800 || viewport.height <= 500;
-      const editBtn = page.locator(
-        compact ? '[data-testid="studio-mobile-tab-edit"]' : '[data-testid="studio-mode-edit"]',
+      const codeTab = page.locator(
+        compact ? '[data-testid="studio-mobile-tab-code"]' : '[data-testid="studio-mode-code"]',
       );
-      await editBtn.waitFor({ state: 'visible', timeout: 15_000 });
-      await editBtn.click();
-
-      const codeTab = page.locator('[data-testid="studio-subtab-code"]');
       await codeTab.waitFor({ state: 'visible', timeout: 15_000 });
       await codeTab.click();
 

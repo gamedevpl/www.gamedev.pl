@@ -2899,12 +2899,12 @@
   "studioShell": {
     "modeBuild": "Buduj",
     "modeEdit": "Edytuj",
+    "modeCode": "Kod",
     "modeManage": "Zarządzaj",
     "modesAria": "Tryby Studia",
     "editAvailableAfterFirstBuild": "Dostępne po pierwszym buildzie",
     "subTabParams": "Parametry",
     "subTabBoard": "Plansza",
-    "subTabCode": "Kod",
     "editSubTabsAria": "Zakładki trybu Edytuj",
     "draftUnpublished": "Szkic, niewydany",
     "submitForReview": "Wyślij do publikacji",

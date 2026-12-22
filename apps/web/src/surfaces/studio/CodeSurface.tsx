@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MutableRefObject, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CodeActionsMenu,
@@ -101,6 +102,7 @@ const LazyCodeMirrorEditor = lazy(() => import('./CodeMirrorEditor.js'));
 export type CodeSurfaceProps = {
   slug: string;
   onBack: () => void;
+  headerActions?: ReactNode;
   /** Filled in by `StudioStage`; lets a live param edit reach the running game. */
   editorPushRef?: MutableRefObject<EditorContentPush | null>;
   // Set by CreatorStudioView's own shortcut, fired before this surface existed.
@@ -118,6 +120,7 @@ export type CodeSurfaceProps = {
 export function CodeSurface({
   slug,
   onBack,
+  headerActions,
   editorPushRef,
   pendingActionsMode,
   onPendingActionsModeConsumed,
@@ -929,30 +932,18 @@ export function CodeSurface({
     onDisabledReasonChange,
   });
 
-  if (loadError) {
+  if (loadError || !sources) {
     return (
       <div className="code-surface" data-testid="code-surface">
         <header className="code-surface-head">
-          <button type="button" className="studio-head-action" onClick={onBack}>
-            {'←'} {t('studioPanel.code.back')}
-          </button>
           <h2>{t('studioPanel.tabs.code')}</h2>
+          {headerActions}
         </header>
-        <p className="code-surface-error">{t('studioPanel.code.loadError')}</p>
-      </div>
-    );
-  }
-
-  if (!sources) {
-    return (
-      <div className="code-surface" data-testid="code-surface">
-        <header className="code-surface-head">
-          <button type="button" className="studio-head-action" onClick={onBack}>
-            {'←'} {t('studioPanel.code.back')}
-          </button>
-          <h2>{t('studioPanel.tabs.code')}</h2>
-        </header>
-        <p className="code-surface-loading">{t('studioPanel.code.loading')}</p>
+        {loadError ? (
+          <p className="code-surface-error">{t('studioPanel.code.loadError')}</p>
+        ) : (
+          <p className="code-surface-loading">{t('studioPanel.code.loading')}</p>
+        )}
       </div>
     );
   }
@@ -1076,6 +1067,7 @@ export function CodeSurface({
           <span className="code-surface-actions-trigger-label">{t('studioPanel.code.actions.trigger')}</span>
           <kbd className="code-surface-palette-kbd">{formatShortcut('P')}</kbd>
         </button>
+        {headerActions}
       </header>
 
       <div className="code-surface-file-picker">

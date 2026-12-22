@@ -4,6 +4,7 @@ import { sealPreview } from '../../submissionApi.js';
 import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import type { StudioEditHandle, StudioEditSubTab, StudioPublishStateUpdate } from './studioEditHandle.js';
 import type { StudioSubmitTarget } from './studioPublishState.js';
+import { isEditorMode } from './studioModes.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
 
 export type SubmitConfirmContext = {
@@ -63,7 +64,7 @@ export function useStudioSubmitConfirm({
     if (!submitEnabled) return;
     setSubmitError(null);
     setSubmitWaiting(null);
-    const summary = mode === 'edit' ? editHandleRef.current?.describeChanges?.() : undefined;
+    const summary = isEditorMode(mode) ? editHandleRef.current?.describeChanges?.() : undefined;
     setSubmitConfirm({
       gameToken,
       mode,
@@ -102,7 +103,7 @@ export function useStudioSubmitConfirm({
     setSubmitError(null);
     recordStudioPublishCtaClicked('bar');
     try {
-      if (submitConfirm.mode === 'edit') {
+      if (isEditorMode(submitConfirm.mode)) {
         if (!editHandleRef.current) return;
         const result = await editHandleRef.current.publish();
         if (!result.ok) {

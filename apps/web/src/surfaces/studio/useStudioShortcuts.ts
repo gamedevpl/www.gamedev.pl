@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { StudioMode } from '@gamedevpl/contract';
+import { studioModeItems } from './studioModes.js';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -12,6 +13,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export function useStudioShortcuts({
   hasSlug,
+  canCode,
   disabled,
   stageMaximized,
   onToggleCommandPalette,
@@ -19,6 +21,7 @@ export function useStudioShortcuts({
   onRestoreStage,
 }: {
   hasSlug: boolean;
+  canCode: boolean;
   disabled: boolean;
   stageMaximized: boolean;
   onToggleCommandPalette: () => void;
@@ -40,18 +43,12 @@ export function useStudioShortcuts({
       }
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (isTypingTarget(event.target)) return;
-      if (event.key === '1') {
-        event.preventDefault();
-        onModeChange('build');
-      } else if (event.key === '2' && hasSlug) {
-        event.preventDefault();
-        onModeChange('edit');
-      } else if (event.key === '3') {
-        event.preventDefault();
-        onModeChange('manage');
-      }
+      const item = studioModeItems({ hasSlug, canCode }).find((entry) => entry.shortcut === event.key);
+      if (!item?.available) return;
+      event.preventDefault();
+      onModeChange(item.mode);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasSlug, disabled, stageMaximized, onToggleCommandPalette, onModeChange, onRestoreStage]);
+  }, [hasSlug, canCode, disabled, stageMaximized, onToggleCommandPalette, onModeChange, onRestoreStage]);
 }

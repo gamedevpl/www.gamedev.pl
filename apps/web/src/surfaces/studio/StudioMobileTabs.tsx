@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { PixelIcon } from '../../PixelIcon.js';
+import { studioModeItems } from './studioModes.js';
 
 export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDismiss?: () => void }) {
   const { t } = useTranslation();
@@ -24,46 +25,31 @@ export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDis
 export function StudioMobileTabs({
   mode,
   hasSlug,
+  canCode,
   onModeChange,
 }: {
   mode: StudioMode;
   hasSlug: boolean;
+  canCode: boolean;
   onModeChange: (next: StudioMode) => void;
 }) {
   const { t } = useTranslation();
   return (
     <nav className="studio-mobile-tabs" role="tablist" aria-label={t('studioShell.modesAria')}>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === 'build'}
-        data-testid="studio-mobile-tab-build"
-        className={`studio-mobile-tab${mode === 'build' ? ' is-active' : ''}`}
-        onClick={() => onModeChange('build')}
-      >
-        {t('studioShell.modeBuild')}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === 'edit'}
-        disabled={!hasSlug}
-        data-testid="studio-mobile-tab-edit"
-        className={`studio-mobile-tab${mode === 'edit' ? ' is-active' : ''}`}
-        onClick={() => onModeChange('edit')}
-      >
-        {t('studioShell.modeEdit')}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === 'manage'}
-        data-testid="studio-mobile-tab-manage"
-        className={`studio-mobile-tab${mode === 'manage' ? ' is-active' : ''}`}
-        onClick={() => onModeChange('manage')}
-      >
-        {t('studioShell.modeManage')}
-      </button>
+      {studioModeItems({ hasSlug, canCode }).map((item) => (
+        <button
+          key={item.mode}
+          type="button"
+          role="tab"
+          aria-selected={mode === item.mode}
+          disabled={!item.available}
+          data-testid={`studio-mobile-tab-${item.mode}`}
+          className={`studio-mobile-tab${mode === item.mode ? ' is-active' : ''}`}
+          onClick={() => onModeChange(item.mode)}
+        >
+          {t(item.labelKey)}
+        </button>
+      ))}
     </nav>
   );
 }
