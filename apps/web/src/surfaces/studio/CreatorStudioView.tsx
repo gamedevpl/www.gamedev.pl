@@ -377,7 +377,7 @@ export function CreatorStudioView({
     };
   }, [shareMenuOpen]);
 
-  if (!user) return <StudioSignedOutPanel authOpen={authOpen} setAuthOpen={setAuthOpen} />;
+  if (!user) return <StudioSignedOutPanel authOpen={authOpen} setAuthOpen={setAuthOpen} onNavigate={onNavigate} />;
 
   const onInviteAccepted = async (slug: string) => {
     try {

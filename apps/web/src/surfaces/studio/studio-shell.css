@@ -405,6 +405,15 @@
   overflow-y: auto;
 }
 
+.studio-empty-main:has(.studio-hub) {
+  justify-content: flex-start;
+}
+
+.studio-empty-main > .studio-hub {
+  width: min(1140px, 100%);
+  margin: 0 auto;
+}
+
 .studio-shelf-bar {
   display: flex;
   align-items: center;

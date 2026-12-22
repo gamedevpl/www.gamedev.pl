@@ -111,7 +111,7 @@ describe('moderateText', () => {
   });
 
   it('does not false-positive on benign words that share a substring with a blocked term', () => {
-    expect(moderateText('a cozy shiitake mushroom foraging game')).toEqual({ allowed: true });
+    expect(moderateText('a cozy shiitake and shitake soup with spice')).toEqual({ allowed: true });
     expect(moderateText('an assassin sneaks through a classic castle')).toEqual({ allowed: true });
   });
 });

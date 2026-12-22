@@ -1,6 +1,8 @@
 import type { CatalogEntry } from '../../catalog.js';
+import type { GameCommunityStats } from '../../recommendationStats.js';
 import { readStorageItem, removeStorageItem, writeStorageItem } from '../../core/persistence.js';
 import { getRecentPlays } from '../../recentPlays.js';
+import { isMobilePlayable } from './catalogCardMeta.js';
 
 export type CatalogSortMode = 'recommended' | 'newest' | 'most_played' | 'last_played' | 'alpha';
 
@@ -8,10 +10,9 @@ export const CATALOG_SORT_MODES: CatalogSortMode[] = ['recommended', 'newest', '
 
 export const DEFAULT_CATALOG_SORT: CatalogSortMode = 'recommended';
 
-/** Catalog filters — independent of sort. Your games also pin first when the filter is off. */
-export type CatalogFilterId = 'your_games' | 'not_played';
+export type CatalogFilterId = 'your_games' | 'not_played' | 'mobile';
 
-export const CATALOG_FILTER_IDS: CatalogFilterId[] = ['your_games', 'not_played'];
+export const CATALOG_FILTER_IDS: CatalogFilterId[] = ['your_games', 'not_played', 'mobile'];
 
 const SORT_STORAGE_KEY = 'gdpl.catalogSort';
 const FILTERS_STORAGE_KEY = 'gdpl.catalogFilters';
@@ -75,20 +76,20 @@ export function writeCatalogFilters(filters: ReadonlySet<CatalogFilterId>): void
 }
 
 export interface CatalogSortSignals {
-  /** Recommended ranking (may be empty → keep catalog order for that mode). */
   recommended: string[];
-  /** Newest-first slug order from the server. */
   newest: string[];
-  /** Sessions per slug for most-played. */
+  newThisWeek?: ReadonlySet<string>;
   sessions: ReadonlyMap<string, number>;
-  /** Last-played timestamps (ISO) from signed-in affinity. */
+  stats?: ReadonlyMap<string, GameCommunityStats>;
   affinityLastPlayed: ReadonlyMap<string, string>;
 }
 
 export const EMPTY_CATALOG_SORT_SIGNALS: CatalogSortSignals = {
   recommended: [],
   newest: [],
+  newThisWeek: new Set(),
   sessions: new Map(),
+  stats: new Map(),
   affinityLastPlayed: new Map(),
 };
 
@@ -125,12 +126,9 @@ export function filterUnplayedEntries<T extends { slug: string }>(
   return entries.filter((entry) => !played.has(entry.slug));
 }
 
-/**
- * Apply active filters. `your_games` keeps only the creator’s published slugs
- * (in-progress builds stay visible separately). Filters combine with AND.
- * When the filter is off, {@link orderCatalogEntries} still pins yours first.
- */
-export function applyCatalogFilters<T extends { slug: string }>(
+export function applyCatalogFilters<
+  T extends { slug: string; touch?: CatalogEntry['touch']; orientation?: CatalogEntry['orientation'] },
+>(
   entries: T[],
   filters: ReadonlySet<CatalogFilterId>,
   affinityLastPlayed: ReadonlyMap<string, string>,
@@ -142,6 +140,9 @@ export function applyCatalogFilters<T extends { slug: string }>(
   }
   if (filters.has('not_played')) {
     result = filterUnplayedEntries(result, affinityLastPlayed);
+  }
+  if (filters.has('mobile')) {
+    result = result.filter((entry) => isMobilePlayable(entry));
   }
   return result;
 }

@@ -4,10 +4,14 @@ import { BetaWelcomeSplash } from './BetaWelcomeSplash.js';
 import { GameTheater } from './GameTheater.js';
 import { PixelIcon } from './PixelIcon.js';
 import { PartyStage } from './surfaces/party/PartyStage.js';
+import type { CatalogEntry } from './catalog.js';
 import type { StageContent } from './useGameTheater.js';
+import type { PlayVia } from './visitTelemetry.js';
 
 export type StageOverlayProps = {
   stageContent: StageContent | null;
+  nextGames?: CatalogEntry[];
+  onPlayNext?: (game: CatalogEntry, via?: PlayVia) => void;
   onExitCatalogTheater: () => void;
   onExitPartyTheater: () => void;
   showBetaWelcome: boolean;
@@ -17,6 +21,8 @@ export type StageOverlayProps = {
 // The full-viewport theater, rendered from every branch that can open it.
 export function StageOverlay({
   stageContent,
+  nextGames = [],
+  onPlayNext,
   onExitCatalogTheater,
   onExitPartyTheater,
   showBetaWelcome,
@@ -72,6 +78,8 @@ export function StageOverlay({
           controls={stageContent.game.controls}
           touch={stageContent.game.touch}
           via={stageContent.via}
+          nextGames={nextGames}
+          onPlayNext={onPlayNext}
         />
       )}
 

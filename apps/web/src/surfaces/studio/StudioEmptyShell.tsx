@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '../../LanguageSwitcher.js';
 import { Mascot } from '../../Mascot.js';
 import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
+import { StudioEntryHub } from './StudioEntryHub.js';
 import { StudioMobileDrawer } from './StudioMobileDrawer.js';
 import './studio-bar.css';
 import './studio-shell.css';
@@ -143,13 +144,13 @@ export function StudioEmptyShell({
           ) : shelfError ? (
             <p className="studio-empty studio-error">{shelfError}</p>
           ) : !hasGames ? (
-            <div className="studio-empty-state">
-              <p>{t('studioPanel.empty')}</p>
-              <button type="button" className="primary-btn" onClick={() => onNavigate('/')}>
-                <PixelIcon name="sparkle" size={14} /> {t('studioPanel.createFirst')}
-              </button>
-              {inviteInboxesNode}
-            </div>
+            <StudioEntryHub
+              mode="empty"
+              onCreateGame={() => onNavigate('/create')}
+              onConnectCli={() => onNavigate('/connect')}
+              onBackHome={() => onNavigate('/')}
+              inviteInboxes={inviteInboxesNode}
+            />
           ) : missingGame ? (
             <p className="studio-empty studio-error">{t('studioPanel.gameNotFound')}</p>
           ) : null}

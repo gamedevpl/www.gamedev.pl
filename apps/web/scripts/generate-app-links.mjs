@@ -61,15 +61,21 @@ export function buildAppLinksConfig(env = process.env) {
     androidPackage.isPlaceholder ||
     androidFingerprints.isPlaceholder;
 
+  const appID = `${teamId.value}.${iosBundleId.value}`;
   const appleAppSiteAssociation = {
     applinks: {
       apps: [],
       details: [
         {
-          appID: `${teamId.value}.${iosBundleId.value}`,
+          appID,
           paths: APP_LINK_PATHS,
         },
       ],
+    },
+    // ASWebAuthenticationSession's https callback (iOS 17.4+) returns the OAuth
+    // redirect to the app only for a webcredentials-associated domain.
+    webcredentials: {
+      apps: [appID],
     },
   };
 

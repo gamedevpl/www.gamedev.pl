@@ -3,19 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { AuthModal } from './AuthModal.js';
 import { useAuth } from './AuthContext.js';
 import { PixelIcon } from './PixelIcon.js';
+import { MIN_VISIBLE_LIKES } from './surfaces/catalog/catalogCardMeta.js';
 import { castVote, clearVote, fetchVotes, type VoteCounts } from './votesApi.js';
 
-/**
- * Thumbs-up on a played game (docs/improvement-loop-plan.md, signal source #2).
- *
- * Counts are public — a shared game link shows the real number to a visitor who has
- * never signed in — but casting one needs a session, since a vote is keyed by uid.
- * Signed out, the button stays fully clickable and opens the sign-in modal: greying
- * it out looked like a broken control rather than an auth gate.
- *
- * Downvotes are not offered in the product UI; dislike signal comes from report /
- * written feedback instead.
- */
+// Thumbs-up widget on a played game (counts shown from MIN_VISIBLE_LIKES).
 export function VoteWidget({ slug }: { slug: string }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -74,7 +65,7 @@ export function VoteWidget({ slug }: { slug: string }) {
           title={user ? t('player.vote.up') : signedOutTitle}
         >
           <PixelIcon name="thumbUp" size={13} />
-          <span className="vote-count">{counts.up}</span>
+          {counts.up >= MIN_VISIBLE_LIKES ? <span className="vote-count">{counts.up}</span> : null}
         </button>
       </div>
       <AuthModal

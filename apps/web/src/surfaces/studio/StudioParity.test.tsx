@@ -350,7 +350,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
         }),
       );
     });
-    expect(host.querySelector('.studio-empty-state [data-testid="zero-invites"]')).not.toBeNull();
+    expect(host.querySelector('.studio-hub [data-testid="zero-invites"]')).not.toBeNull();
 
     await act(async () => {
       root.render(

@@ -6,7 +6,8 @@ import { AccountSettingsModal } from './AccountSettingsModal.js';
 import { fetchCreatorPage, type PublicCreatorProfile } from './creatorProfileApi.js';
 import { PixelIcon } from './PixelIcon.js';
 import { creatorPath, gamePath, studioPath } from './core/router.js';
-
+import { StudioCreatorProfileProvider } from './studioCreatorProfile.js';
+import './creator-profile-ac.css';
 /**
  * Public creator profile — identity header + published games grid.
  * Reachable without a session (same posture as contact/legal).
@@ -36,7 +37,6 @@ export function CreatorProfilePage({
   const [reloadToken, setReloadToken] = useState(0);
 
   const isOwner = Boolean(user?.handle && user.handle.toLowerCase() === handle.toLowerCase());
-
   const load = useCallback(() => {
     let cancelled = false;
     setState('loading');
@@ -188,16 +188,18 @@ export function CreatorProfilePage({
       ) : null}
 
       {isOwner ? (
-        <AccountSettingsModal
-          isOpen={editOpen}
-          initialSection="profile"
-          onClose={() => setEditOpen(false)}
-          onProfileSaved={() => setReloadToken((n) => n + 1)}
-          onHandleChanged={(nextHandle) => {
-            setEditOpen(false);
-            onNavigate?.(creatorPath(nextHandle));
-          }}
-        />
+        <StudioCreatorProfileProvider>
+          <AccountSettingsModal
+            isOpen={editOpen}
+            initialSection="profile"
+            onClose={() => setEditOpen(false)}
+            onProfileSaved={() => setReloadToken((n) => n + 1)}
+            onHandleChanged={(nextHandle) => {
+              setEditOpen(false);
+              onNavigate?.(creatorPath(nextHandle));
+            }}
+          />
+        </StudioCreatorProfileProvider>
       ) : null}
     </article>
   );

@@ -68,7 +68,7 @@ describe('document title follows navigation', () => {
       await flushEffects();
     });
 
-    expect(document.title).toBe('Gamedev.pl — Describe a game, play it');
+    expect(document.title).toBe('Gamedev.pl — Play browser games instantly');
 
     await act(async () => {
       window.history.pushState(null, '', '/privacy');
@@ -111,7 +111,7 @@ describe('document title follows navigation', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
       await flushEffects();
     });
-    expect(document.title).toBe('Gamedev.pl — Describe a game, play it');
+    expect(document.title).toBe('Gamedev.pl — Play browser games instantly');
 
     await act(async () => {
       root.unmount();

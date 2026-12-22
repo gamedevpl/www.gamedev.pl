@@ -1,0 +1,191 @@
+/* Creator section lower on the home page: browser composer + CLI/MCP lane. */
+
+.home-creator-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 28px;
+  margin-top: 52px;
+  padding: 28px 30px;
+  border: 1px solid rgba(0, 228, 172, 0.22);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(0, 228, 172, 0.08), transparent 52%),
+    linear-gradient(155deg, #141d25 0%, #10161c 100%);
+}
+
+.home-creator-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.home-creator-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--turquoise);
+}
+
+.home-creator-headline {
+  margin: 6px 0 4px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.home-creator-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+.home-creator-composer .hero-prompt-section {
+  margin-bottom: 0;
+  text-align: left;
+}
+
+.home-creator-composer .hero-prompt-card {
+  max-width: none;
+  margin: 0;
+}
+
+.home-creator-composer .ai-notice {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.home-creator-guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  color: var(--turquoise);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-creator-guide-link:hover {
+  text-decoration: underline;
+}
+
+.home-creator-dev {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(9, 13, 18, 0.58);
+  min-width: 0;
+}
+
+.home-creator-dev-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-creator-dev-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(0, 228, 172, 0.12);
+  color: var(--turquoise);
+  flex-shrink: 0;
+}
+
+.home-creator-dev-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.home-creator-dev-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.home-creator-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.home-creator-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.home-creator-chip:hover,
+.home-creator-chip:focus-visible {
+  border-color: var(--turquoise);
+  color: var(--turquoise);
+}
+
+.home-creator-dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.home-creator-dev-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-creator-dev-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.home-creator-dev-links a {
+  color: var(--turquoise);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.home-creator-dev-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .home-creator-section {
+    grid-template-columns: 1fr;
+    padding: 20px 18px;
+    gap: 20px;
+  }
+}

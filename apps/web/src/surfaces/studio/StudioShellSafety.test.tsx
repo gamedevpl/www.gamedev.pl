@@ -49,7 +49,9 @@ vi.mock('../../attachmentImages.js', () => ({
 
 const { FeedbackPanel } = await import('./FeedbackPanel.js');
 const { StudioContainer } = await import('./StudioContainer.js');
+const { StudioEmptyShell } = await import('./StudioEmptyShell.js');
 const { StudioShell } = await import('./StudioShell.js');
+const { StudioSignedOutPanel } = await import('./StudioSignedOutPanel.js');
 
 async function flush() {
   for (let i = 0; i < 4; i++) await Promise.resolve();
@@ -392,5 +394,75 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
     } finally {
       globalThis.FileReader = OrigFileReader;
     }
+  });
+
+  it('routes New game to /create and renders StudioEntryHub for empty and signed-out states', async () => {
+    const onNavigate = vi.fn();
+    const g1 = baseGame({ token: 'tok-1', slug: 'game-1', title: 'Game 1' });
+    const g2 = baseGame({ token: 'tok-2', slug: 'game-2', title: 'Game 2' });
+    await act(async () => {
+      root.render(
+        createElement(
+          StudioShell,
+          shellProps({
+            game: g1,
+            shelfGames: [g1, g2],
+            tab: 'thread',
+            onNavigate,
+            renderShelfSidebar: (_onSelect: (token: string) => void, onNewGame: () => void) =>
+              createElement('button', { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame }, 'New'),
+          }),
+        ),
+      );
+      await flush();
+    });
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-new-game"]')!.click();
+      await flush();
+    });
+    expect(onNavigate).toHaveBeenCalledWith('/create');
+
+    // Zero-games StudioEmptyShell renders StudioEntryHub alongside pending invites.
+    onNavigate.mockClear();
+    await act(async () => {
+      root.render(
+        createElement(StudioEmptyShell, {
+          shelfPending: false,
+          shelfError: null,
+          missingGame: false,
+          hasGames: false,
+          isCompact: false,
+          drawerOpen: false,
+          onDrawerOpenChange: vi.fn(),
+          hasPendingInboxes: true,
+          abandonNotice: null,
+          onDismissAbandonNotice: vi.fn(),
+          shelfSidebarNode: null,
+          inviteInboxesNode: createElement('div', { 'data-testid': 'zero-game-invite' }, 'Invite'),
+          onNavigate,
+        }),
+      );
+      await flush();
+    });
+    expect(host.querySelector('.studio-hub')).not.toBeNull();
+    expect(host.querySelector('[data-testid="zero-game-invite"]')).not.toBeNull();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.studio-hub-primary')!.click();
+    });
+    expect(onNavigate).toHaveBeenCalledWith('/create');
+
+    // Signed-out panel renders StudioEntryHub with /connect and / actions.
+    onNavigate.mockClear();
+    const setAuthOpen = vi.fn();
+    await act(async () => {
+      root.render(createElement(StudioSignedOutPanel, { authOpen: false, setAuthOpen, onNavigate }));
+      await flush();
+    });
+    expect(host.querySelector('.studio-hub')).not.toBeNull();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.studio-hub-secondary')!.click();
+    });
+    expect(onNavigate).toHaveBeenCalledWith('/connect');
   });
 });

@@ -1,4 +1,4 @@
-/* CatalogRail: the horizontal shelf of rail-cards shown on home/party/create pages. */
+/* Art-forward cinema rail tiles for horizontal catalog shelves. */
 
 .catalog-rail-section {
   margin-bottom: 32px;
@@ -6,21 +6,28 @@
 
 .catalog-rail-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .catalog-rail-heading {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: -0.2px;
+  font-size: 1.16rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
 }
 
 .catalog-rail-aside {
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -29,8 +36,8 @@
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
   padding: 4px 0;
 }
@@ -41,36 +48,43 @@
 }
 
 .catalog-shelf {
-  /* Clears the sticky header when a jump-bar chip scrolls a shelf into view. */
   scroll-margin-top: 88px;
 }
+
 .catalog-rail-track {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   overflow-x: auto;
-  padding-bottom: 4px;
-  /* catalogScrollIdle.ts listens in the capture phase; this container's scroll bubbles up too. */
+  padding: 4px 2px 8px;
   scrollbar-width: thin;
 }
 
 .rail-card {
-  flex: 0 0 200px;
+  flex: 0 0 264px;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--panel-border);
-  border-radius: 14px;
-  background: var(--panel-card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #111821 0%, #0d131a 100%);
   overflow: hidden;
-  transition: border-color 0.15s;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .rail-card:hover {
-  border-color: var(--turquoise);
+  border-color: rgba(0, 228, 172, 0.65);
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 228, 172, 0.25);
 }
 
 .rail-card-media {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.14), transparent 55%), #0a0e12;
   overflow: hidden;
 }
@@ -81,6 +95,11 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.35s ease;
+}
+
+.rail-card:hover .rail-card-media img {
+  transform: scale(1.05);
 }
 
 .rail-card-fallback {
@@ -89,8 +108,8 @@
   display: grid;
   place-items: center;
   color: var(--muted);
-  font-size: 1.4rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 800;
 }
 
 .rail-card-hit-area {
@@ -104,22 +123,37 @@
   outline-offset: -3px;
 }
 
+.rail-card-new {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--turquoise);
+  color: #06211a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 .rail-card-genre {
   position: absolute;
   z-index: 1;
   top: 8px;
   right: 8px;
-  max-width: 60%;
+  max-width: 68%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: #fff;
-  background: rgba(6, 10, 14, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  background: rgba(6, 10, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   text-transform: uppercase;
 }
@@ -134,21 +168,29 @@
   gap: 4px;
 }
 
-.rail-card-party-badge {
+.rail-card-party-badge,
+.rail-card-mobile-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--turquoise);
+  padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(6, 10, 14, 0.8);
-  color: var(--turquoise);
-  font-size: 0.65rem;
+  background: rgba(6, 10, 14, 0.84);
+  font-size: 0.66rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* Hidden by default since hover arms the preview; shown only without hover. */
+.rail-card-party-badge {
+  border: 1px solid rgba(0, 228, 172, 0.65);
+  color: var(--turquoise);
+}
+
+.rail-card-mobile-badge {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #e2e8f0;
+}
+
 .rail-card-preview-toggle {
   display: none;
 }
@@ -181,51 +223,101 @@
 }
 
 .rail-card-body {
+  padding: 10px 12px 11px;
+}
+
+.rail-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rail-card-copy {
+  min-width: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
+  gap: 3px;
 }
 
 .rail-card-title {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.rail-card-author {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--turquoise);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rail-card-author a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rail-card-author a:hover {
+  text-decoration: underline;
+}
+
+.rail-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  font-size: 0.71rem;
+  color: var(--muted);
+}
+
+.rail-card-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.rail-card-meta-item--proof {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
 .rail-card-actions {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .rail-card-play {
-  flex: 1 1 auto;
-  min-width: 0;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Icon-only: too narrow for both labels; accessible name lives in aria-label/title. */
-.rail-card-party {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 228, 172, 0.28);
+}
+
+.rail-card-party {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -235,6 +327,19 @@
   }
 
   .rail-card {
-    flex-basis: 156px;
+    flex-basis: 212px;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-card,
+  .rail-card-media img {
+    transition: none;
+  }
+
+  .rail-card:hover,
+  .rail-card:hover .rail-card-media img {
+    transform: none;
   }
 }

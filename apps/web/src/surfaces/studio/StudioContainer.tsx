@@ -273,7 +273,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           },
           () => {
             setDrawerOpen(false);
-            onNavigate('/');
+            onNavigate('/create');
           },
         )}
         inviteInboxesNode={inviteInboxes}
@@ -376,7 +376,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onRetryConcept
           ? (concept) => {
               onRetryConcept(concept);
-              onNavigate('/');
+              onNavigate('/create');
             }
           : undefined
       }

@@ -16,16 +16,15 @@ type GameFrameProps = GameFrameSource & {
   autoFocus?: boolean;
   // Agent executor, served to reviewers only; absent means no mode.
   agentBridge?: string | null;
+  // Picked for this game in the player menu; absent follows the site.
+  language?: string | null;
 };
 
 export function GameFrame(props: GameFrameProps) {
   const localRef = useRef<HTMLIFrameElement>(null);
   const iframeRef = props.frameRef ?? localRef;
-  let srcDoc = props.html ?? undefined;
-  if (srcDoc != null) {
-    srcDoc = withGameLocale(srcDoc, i18n.language);
-    if (props.embed) srcDoc = embedGameHtml(srcDoc, props.agentBridge);
-  }
+  const localized = props.html == null ? undefined : withGameLocale(props.html, i18n.language, props.language);
+  const srcDoc = localized !== undefined && props.embed ? embedGameHtml(localized, props.agentBridge) : localized;
   const prepared = usePreparedFrameDocument(srcDoc);
   const shownSource = prepared.source;
   useLayoutEffect(() => {

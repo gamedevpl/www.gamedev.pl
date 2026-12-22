@@ -212,7 +212,7 @@ export function StudioShell({
   );
   const shelfSidebarNode = renderShelfSidebar(guardedSelectGame, () => {
     setDrawerOpen(false);
-    guardedNavigate('/');
+    guardedNavigate('/create');
   });
 
   const isPlatformAgentActive = Boolean(

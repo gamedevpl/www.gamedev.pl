@@ -50,6 +50,27 @@ describe('GameKit module imports from shared/sim', () => {
     expect(readText).toHaveBeenCalledWith('shared/sim/det-math.ts', 'engine-sha');
   });
 
+  it('bundles the files gfx imports instead of leaving a require call', async () => {
+    const files = new Map([
+      ['games/pilot/index.html', '<canvas id="game"></canvas>'],
+      ['games/pilot/style.css', '.game {}'],
+      ['games/pilot/GAME.json', JSON.stringify({ engine: { modules: ['drawing', 'gfx'] } })],
+      ['games/pilot/game.ts', 'window.out = [window.BAKER];'],
+      ['shared/game-shell.css', '.shell {}'],
+      ['shared/modules/core.ts', 'window.GameKit = {};'],
+      ['shared/modules/drawing.ts', 'window.DRAWING = true;'],
+      ['shared/modules/gfx.ts', "import { baker } from './sprite-gl.ts'; window.BAKER = baker();"],
+      ['shared/modules/sprite-gl.ts', 'export const baker = (): number => 7;'],
+    ]);
+    const { client } = clientFor(files);
+
+    const sources = await client.getGameSources('main', 'pilot');
+    const sandbox: { out?: number[] } = {};
+    new Function('window', sources!.gameJs)(sandbox);
+
+    expect(sandbox.out).toEqual([7]);
+  });
+
   it('still rejects GameKit module imports outside its directory and shared/sim', async () => {
     const files = new Map([
       ['games/pilot/index.html', '<canvas id="game"></canvas>'],

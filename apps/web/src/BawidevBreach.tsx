@@ -29,10 +29,6 @@ type CharacterSprite = {
   readonly active: string;
 };
 
-const WIDE_VIEWPORT_PX = 1160;
-const HERO_SCROLLED_PX = 120;
-const WIDE_HERO_SPOTS: readonly BreachSpot[] = ['hero-left', 'hero-right'];
-const WIDE_SCROLLED_SPOTS: readonly BreachSpot[] = ['bottom-left', 'edge-left', 'edge-right'];
 const COMPACT_SPOTS: readonly BreachSpot[] = ['bottom-left', 'edge-left', 'edge-right'];
 const RIFT_SCENES: readonly string[] = [riftCottage, riftRiver, riftMeadow];
 
@@ -66,16 +62,8 @@ function hasBottomBar(): boolean {
   return typeof document !== 'undefined' && document.querySelector(BOTTOM_BARS_SELECTOR) !== null;
 }
 
-function isWideViewport(): boolean {
-  return typeof window === 'undefined' || window.innerWidth >= WIDE_VIEWPORT_PX;
-}
-
-function isHeroInView(): boolean {
-  return typeof window === 'undefined' || window.scrollY < HERO_SCROLLED_PX;
-}
-
 function pickNextSpot(previous: BreachSpot | null, preferred?: BreachSpot): BreachSpot {
-  const base = isWideViewport() ? (isHeroInView() ? WIDE_HERO_SPOTS : WIDE_SCROLLED_SPOTS) : COMPACT_SPOTS;
+  const base = COMPACT_SPOTS;
   const allowed = hasBottomBar() ? base.filter((spot) => spot !== 'bottom-left') : base;
   const safePool = allowed.length > 0 ? allowed : (['edge-left', 'edge-right'] as const);
   if (preferred && !(preferred === 'bottom-left' && hasBottomBar())) {
@@ -114,7 +102,7 @@ export function BawidevBreach({
   const activeSlug = slug ?? splashGameSlug;
   const maskId = `bawidev-breach-shadow-${useId().replace(/:/g, '')}`;
 
-  const [spot, setSpot] = useState<BreachSpot>(() => initialSpot ?? (isWideViewport() ? 'hero-left' : 'bottom-left'));
+  const [spot, setSpot] = useState<BreachSpot>(() => initialSpot ?? 'bottom-left');
   const [character, setCharacter] = useState<CharacterSprite>(() => CHARACTERS[0]!);
   const [sceneIndex, setSceneIndex] = useState(0);
   const [visible, setVisible] = useState(false);
