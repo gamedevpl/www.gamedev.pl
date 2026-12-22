@@ -140,7 +140,7 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     return { onTabChange };
   };
 
-  it('renders 6 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
+  it('renders 7 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
     await renderPanel(sampleGame(), 'overview');
 
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
@@ -151,14 +151,20 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
       'Strona gry i sklepy',
       'CLI i agent',
       'Zespół i własność',
+      'Ustawienia gry',
     ]);
     expect(host.querySelector('[data-testid="studio-manage-finish-rate"] .studio-manage-kpi-val')?.textContent).toBe(
       '84%',
     );
     expect(host.textContent).toContain('Sesje z końcem rundy');
-    expect(host.textContent).toContain('Do 28 dni');
+    expect(host.querySelector('[data-testid="studio-manage-reactions"]')?.textContent).toContain('28 dni');
     expect(host.textContent).toContain('#3fa9c1');
     expect(host.querySelector('[data-testid="mock-improvements"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="mock-autonomy"]')).toBeNull();
+    expect(host.querySelector('[data-testid="mock-removal"]')).toBeNull();
+
+    await renderPanel(sampleGame(), 'settings');
+    expect(host.querySelector('[data-testid="studio-manage-pane-settings"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-removal"]')).not.toBeNull();
   });
@@ -186,6 +192,10 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.querySelector('[data-testid="mock-improvements"]')).toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).toBeNull();
     expect(host.querySelector('[data-testid="mock-removal"]')).toBeNull();
+
+    await renderPanel(sampleGame({ viewerRole: 'editor' }), 'settings');
+    expect(host.querySelector('[data-testid="studio-manage-tab-settings"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
 
     // Transfer panel is hidden on Team tab for editors.
     await renderPanel(sampleGame({ viewerRole: 'editor' }), 'team');

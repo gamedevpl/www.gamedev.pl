@@ -14,6 +14,7 @@ import type { ComposerDraft } from './FeedbackPanel.js';
 import { StudioHeadShareButton } from './StudioHeadShareButton.js';
 import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
+import { useStudioPanelCollapse } from './useStudioRail.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
@@ -196,15 +197,16 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
   const { t, i18n } = useTranslation();
   const [localManageTab, setLocalManageTab] = useState<StudioManageTab>('overview');
   const [theaterOpen, setTheaterOpen] = useState(false);
-  const [stageMaximized, setStageMaximized] = useState(false);
+  const [stageMaximized, setStageMaximized] = useStudioPanelCollapse();
   const resolvedManageTab = manageTab ?? localManageTab;
   const handleManageTab = onManageTabChange ?? setLocalManageTab;
 
   useEffect(() => {
     setTheaterOpen(false);
-    setStageMaximized(false);
+    // Phones have no strip to bring the panel back.
+    if (shelfIsDrawer) setStageMaximized(false);
     setLocalManageTab('overview');
-  }, [activeGame?.token]);
+  }, [activeGame?.token, shelfIsDrawer, setStageMaximized]);
 
   useEffect(() => {
     if (!theaterOpen) return;
@@ -218,10 +220,11 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
       ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
       : t('studioPanel.shelf.count', { count: shelfSummaryCount });
 
-  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void) => (
+  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => (
     <>
       <div className="studio-shelf-bar">
         <span className="studio-shelf-count">{shelfCountLabel}</span>
+        {railAction}
       </div>
       <button type="button" className="studio-shelf-new" data-testid="studio-new-game" onClick={onNewGame}>
         <PixelIcon name="sparkle" size={12} />{' '}
@@ -353,7 +356,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         coverUrl={activeCoverUrl}
         assembling={Boolean(showAssemblingCard)}
         isStageMaximized={stageMaximized}
-        onToggleStageMaximized={() => setStageMaximized((open) => !open)}
+        onToggleStageMaximized={() => setStageMaximized(!stageMaximized)}
         telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
         onFixIt={(message) => {

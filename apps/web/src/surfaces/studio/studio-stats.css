@@ -140,8 +140,25 @@
   /* 44px tap floor, same as every other control added since the M0 responsive audit. */
   min-height: 44px;
   padding: 0 0.9rem;
-  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--studio-fs-sm, 13px);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.studio-suggestion-approve {
+  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
+  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
+  color: var(--studio-accent, #00e4ac);
+}
+
+.studio-suggestion-actions button:hover,
+.studio-suggestion-reasons button:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .studio-suggestion-outcome {
@@ -189,16 +206,22 @@
 .studio-stats [hidden] {
   display: none;
 }
-.studio-stats-views {
+.studio-stats-toolbar {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--studio-surface-2, var(--panel));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   padding-block: 6px;
+  background: var(--studio-surface-2, var(--panel));
+}
+.studio-stats-views {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
 }
 .studio-stats-views button {
   display: inline-flex;

@@ -125,12 +125,16 @@
   }
 
   .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
-    grid-template-columns: minmax(0, 1fr) 6px min(var(--studio-right-width, 340px), max(240px, calc(100% - 326px)));
+    grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 340px), max(240px, calc(100% - 328px)));
   }
 }
 
 /* Phone / compact landscape: stacked Build + bottom 3-mode bar */
 @media (max-width: 800px), (max-height: 500px) {
+  .studio-workspace-grid.is-stage-maximized {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .studio-project-rail,
   .studio-splitter {
     display: none;

@@ -10,6 +10,7 @@ export const STUDIO_DETAILS_PANES = [
   'keys',
   'members',
   'transfer',
+  'settings',
 ] as const;
 export type StudioDetailsPane = (typeof STUDIO_DETAILS_PANES)[number];
 
@@ -30,5 +31,5 @@ export const STUDIO_MODES = ['build', 'edit', 'manage'] as const;
 export type StudioMode = (typeof STUDIO_MODES)[number];
 
 // Manage mode tabs persisted in URL; never carries a slug.
-export const STUDIO_MANAGE_TABS = ['overview', 'stats', 'versions', 'landing', 'cli', 'team'] as const;
+export const STUDIO_MANAGE_TABS = ['overview', 'stats', 'versions', 'landing', 'cli', 'team', 'settings'] as const;
 export type StudioManageTab = (typeof STUDIO_MANAGE_TABS)[number];

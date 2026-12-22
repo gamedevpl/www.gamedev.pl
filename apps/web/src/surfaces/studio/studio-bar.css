@@ -37,7 +37,6 @@
   flex: 0 0 auto;
 }
 
-.studio-rail-toggle,
 .studio-cmd-trigger {
   display: inline-flex;
   align-items: center;
@@ -60,25 +59,18 @@
     transform 90ms ease;
 }
 
-.studio-rail-toggle {
-  width: 32px;
-  padding: 0;
-}
-
 .studio-cmd-trigger kbd {
   font-family: ui-monospace, monospace;
   font-size: var(--studio-fs-xs, 12px);
   color: #94a3b8;
 }
 
-.studio-rail-toggle:hover,
 .studio-cmd-trigger:hover {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(255, 255, 255, 0.22);
   color: #f8fafc;
 }
 
-.studio-rail-toggle:active,
 .studio-cmd-trigger:active {
   transform: scale(0.97);
 }
@@ -448,7 +440,6 @@
   .studio-modes-indicator,
   .studio-mode-btn,
   .studio-btn,
-  .studio-rail-toggle,
   .studio-cmd-trigger,
   .studio-drawer-btn {
     transition: none;

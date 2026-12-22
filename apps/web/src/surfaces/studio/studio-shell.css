@@ -80,6 +80,7 @@ body.studio-resizing iframe {
 .studio-project-rail {
   width: 240px;
   flex: none;
+  box-sizing: border-box;
   padding: 0.7rem;
   gap: 0.55rem;
   background: #0b1019;
@@ -112,22 +113,27 @@ body.studio-resizing iframe {
 }
 
 .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
-  grid-template-columns: minmax(0, 1fr) 6px min(var(--studio-right-width, 390px), max(240px, calc(100% - 326px)));
+  grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 390px), max(240px, calc(100% - 328px)));
 }
 
 /* Params tuning: wide game + compact ~360px tuning column; Code/Board keep 50/50. */
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized) {
-  grid-template-columns: minmax(0, 1fr) 6px min(var(--studio-right-width, 360px), max(240px, calc(100% - 326px)));
+  grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 360px), max(240px, calc(100% - 328px)));
 }
 
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='code']:not(.is-stage-maximized),
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
-  grid-template-columns: minmax(340px, 1fr) 6px min(var(--studio-right-width, 50%), max(280px, calc(100% - 346px)));
+  grid-template-columns: minmax(340px, 1fr) 8px min(var(--studio-right-width, 50%), max(280px, calc(100% - 348px)));
 }
 
-.studio-workspace-grid.studio-manage-layout,
-.studio-workspace-grid.is-stage-maximized {
+.studio-workspace-grid.studio-manage-layout {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The collapsed panel leaves a 40px strip that reopens it. */
+.studio-workspace-grid.is-stage-maximized {
+  grid-template-columns: minmax(0, 1fr) 40px;
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -163,37 +169,6 @@ body.studio-resizing iframe {
 .studio-stage-box .studio-stage-card {
   max-height: calc(100% - 16px);
   overflow-y: auto;
-}
-
-.studio-splitter {
-  position: relative;
-  width: 6px;
-  cursor: col-resize;
-  background: transparent;
-  outline: none;
-  touch-action: none;
-}
-
-.studio-splitter::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 2px;
-  height: 36px;
-  border-radius: 999px;
-  transform: translate(-50%, -50%);
-  background: rgba(255, 255, 255, 0.14);
-  transition:
-    background 140ms ease,
-    height 140ms ease;
-}
-
-.studio-splitter:hover::after,
-.studio-splitter:focus-visible::after,
-.studio-workspace-grid.is-resizing .studio-splitter::after {
-  background: var(--studio-accent);
-  height: 56px;
 }
 
 .studio-side-panel {
@@ -406,7 +381,6 @@ body.studio-resizing iframe {
 
 @media (prefers-reduced-motion: reduce) {
   .studio-workspace-grid,
-  .studio-splitter::after,
   .studio-subtab-btn {
     transition: none;
   }

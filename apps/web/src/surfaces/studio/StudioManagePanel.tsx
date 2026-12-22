@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAccountSettings } from '../../accountSettingsBus.js';
 import { formatBuildTag } from '../../buildBarModel.js';
@@ -12,6 +12,7 @@ import { StudioDetailsBuildProgress } from './StudioDetailsBuildProgress.js';
 import { StudioDetailsMedia } from './StudioDetailsMedia.js';
 import { StudioLandingPanel } from './StudioLandingPanel.js';
 import { StudioManageOverview } from './StudioManageOverview.js';
+import { StudioManageSettings } from './StudioManageSettings.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
 import { StatsSection } from './StudioStatsSection.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
@@ -73,6 +74,7 @@ export function StudioManagePanel({
   standalone?: boolean;
 }) {
   const { t } = useTranslation();
+  const tablistRef = useRef<HTMLDivElement>(null);
   const publishedJob = isStudioGamePublished(game);
   const catalogLive = isStudioGameShelfLive(game);
   const isOwner = game.viewerRole !== 'editor';
@@ -81,6 +83,8 @@ export function StudioManagePanel({
   const showConnect = game.lastKnownStatus !== 'abandoned' && (game.lastKnownStatus !== 'published' || hasHandoffRound);
   const showBuild = game.lastKnownStatus !== 'abandoned';
   const hasSlug = Boolean(game.slug && showBuild);
+  const canRemove = isOwner && showBuild && (!publishedJob || catalogLive);
+  const showSettings = isOwner && (canRemove || Boolean(game.slug && catalogLive) || hasSlug);
   const showStats = Boolean(catalogLive && game.slug);
 
   const tabs: { id: StudioManageTab; label: string }[] = [
@@ -92,12 +96,16 @@ export function StudioManagePanel({
     ...(hasSlug
       ? [{ id: 'team' as const, label: t(isOwner ? 'studioManage.tabTeam' : 'studioManage.tabMembers') }]
       : []),
+    ...(showSettings ? [{ id: 'settings' as const, label: t('studioManage.tabSettings') }] : []),
   ];
 
   const resolvedTab = tabs.some((entry) => entry.id === activeTab) ? activeTab : 'overview';
 
   useEffect(() => {
     recordStudioDetailsPaneOpened(detailsPaneForManageTab(resolvedTab));
+    tablistRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [resolvedTab]);
 
   const previewTag = formatBuildTag(activePreviewVersion);
@@ -122,6 +130,7 @@ export function StudioManagePanel({
       <div className="studio-manage-header">
         <div
           className="studio-manage-tablist"
+          ref={tablistRef}
           role="tablist"
           aria-label={t('studioShell.modeManage')}
           onKeyDown={handleTabKeyDown}
@@ -153,7 +162,6 @@ export function StudioManagePanel({
           <StudioManageOverview
             game={game}
             isOwner={isOwner}
-            publishedJob={publishedJob}
             catalogLive={catalogLive}
             showBuild={showBuild}
             health={health}
@@ -164,8 +172,6 @@ export function StudioManagePanel({
             onOpenPlaytest={onOpenPlaytest}
             onOpenVersions={() => onTabChange('versions')}
             onOpenStats={() => onTabChange('stats')}
-            onUnpublished={onUnpublished}
-            onRemoved={onRemoved}
           />
         ) : null}
 
@@ -281,6 +287,17 @@ export function StudioManagePanel({
               </section>
             ) : null}
           </div>
+        ) : null}
+
+        {resolvedTab === 'settings' ? (
+          <StudioManageSettings
+            game={game}
+            publishedJob={publishedJob}
+            catalogLive={catalogLive}
+            canRemove={canRemove}
+            onUnpublished={onUnpublished}
+            onRemoved={onRemoved}
+          />
         ) : null}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, type MutableRefObject } from 'react';
+import { useEffect, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
@@ -28,6 +28,7 @@ export function StudioEditPane({
   onEditorPublishStateChange,
   isPlatformAgentActive,
   hasPendingChanges,
+  panelAction,
 }: {
   game: StudioShelfGame;
   subTab: StudioEditSubTab;
@@ -49,6 +50,7 @@ export function StudioEditPane({
   onEditorPublishStateChange?: (update: StudioPublishStateUpdate) => void;
   isPlatformAgentActive: boolean;
   hasPendingChanges: boolean;
+  panelAction?: ReactNode;
 }) {
   const { t } = useTranslation();
   const isCode = subTab === 'code';
@@ -105,6 +107,7 @@ export function StudioEditPane({
             {t('studioShell.draftUnpublished')}
           </span>
         ) : null}
+        {panelAction}
       </div>
 
       {!isCode && isPlatformAgentActive ? (

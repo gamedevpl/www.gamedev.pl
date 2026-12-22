@@ -30,8 +30,6 @@ export function StudioHeader({
   isCompact,
   onNavigate,
   onOpenCommandPalette,
-  railCollapsed,
-  onToggleRail,
 }: {
   title: string;
   hasSlug: boolean;
@@ -52,8 +50,6 @@ export function StudioHeader({
   isCompact: boolean;
   onNavigate: (path: string) => void;
   onOpenCommandPalette?: () => void;
-  railCollapsed?: boolean;
-  onToggleRail?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [narrowLang, setNarrowLang] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1300);
@@ -159,19 +155,6 @@ export function StudioHeader({
           </button>
         ) : (
           <>
-            {onToggleRail ? (
-              <button
-                type="button"
-                className="studio-rail-toggle"
-                data-testid="studio-rail-toggle"
-                aria-pressed={!railCollapsed}
-                aria-label={railCollapsed ? t('studioShell.expandRail') : t('studioShell.collapseRail')}
-                title={railCollapsed ? t('studioShell.expandRail') : t('studioShell.collapseRail')}
-                onClick={onToggleRail}
-              >
-                <PixelIcon name="panel" size={15} />
-              </button>
-            ) : null}
             <a
               href="/"
               className="studio-brand"

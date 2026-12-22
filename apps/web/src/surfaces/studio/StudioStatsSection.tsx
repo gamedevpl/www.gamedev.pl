@@ -53,25 +53,27 @@ export function StatsSection({
 
   return (
     <div className="studio-stats">
-      <nav className="studio-stats-views" aria-label={t('studioPanel.stats.views')}>
-        {views.map((entry) => (
-          <button key={entry} type="button" aria-pressed={activeView === entry} onClick={() => setView(entry)}>
-            {t(`studioPanel.stats.view.${entry}`)}
-            {entry === 'feedback' && scorecard && (
-              <span className="studio-stats-badge">
-                {scorecard.feedbackCount + scorecard.votes.up + scorecard.votes.down}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
-      <StudioDaysSwitch
-        value={days}
-        onChange={onDaysChange}
-        ariaLabel={t('studioManage.windowGroup')}
-        className="health-windows"
-        hidden={activeView !== 'traffic' && activeView !== 'performance'}
-      />
+      <div className="studio-stats-toolbar">
+        <nav className="studio-stats-views" aria-label={t('studioPanel.stats.views')}>
+          {views.map((entry) => (
+            <button key={entry} type="button" aria-pressed={activeView === entry} onClick={() => setView(entry)}>
+              {t(`studioPanel.stats.view.${entry}`)}
+              {entry === 'feedback' && scorecard && (
+                <span className="studio-stats-badge">
+                  {scorecard.feedbackCount + scorecard.votes.up + scorecard.votes.down}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <StudioDaysSwitch
+          value={days}
+          onChange={onDaysChange}
+          ariaLabel={t('studioManage.windowGroup')}
+          className="health-windows"
+          hidden={activeView !== 'traffic' && activeView !== 'performance'}
+        />
+      </div>
 
       <section hidden={activeView !== 'traffic'} aria-label={t('studioPanel.stats.view.traffic')}>
         <p className="health-note">{t('studioPanel.stats.trafficScope')}</p>

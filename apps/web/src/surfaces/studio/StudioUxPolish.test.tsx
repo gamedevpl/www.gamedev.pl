@@ -110,7 +110,7 @@ function makeShellProps(overrides: Partial<StudioShellProps> = {}): StudioShellP
     stageRawHtml: '<html></html>',
     stageNode: createElement('div'),
     threadNode: createElement('div', null, 'Thread'),
-    renderShelfSidebar: () => createElement('div', null, 'Shelf'),
+    renderShelfSidebar: (_select, _create, railAction) => createElement('div', null, 'Shelf', railAction),
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -364,6 +364,11 @@ describe('Studio UX polish', () => {
     expect(host.querySelector('[data-testid="studio-project-rail"]')).not.toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-toggle"]')?.click());
     expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-rail-strip"]')).not.toBeNull();
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-collapse"]')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(true);
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-expand"]')?.click());
+    expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(false);
 
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true })));
     expect(openTab).toHaveBeenCalledWith('edit');
@@ -456,9 +461,9 @@ describe('Studio UX polish', () => {
   });
 
   it('re-clamps persisted wide panel widths when the workspace shrinks', async () => {
-    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(374);
-    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(354);
-    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(174);
+    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(372);
+    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(352);
+    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(172);
 
     localStorage.setItem('gdpl:studio-split:build', '920');
     let rectWidth = 760;
@@ -482,11 +487,11 @@ describe('Studio UX polish', () => {
     try {
       await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'thread' }))));
       const grid = host.querySelector<HTMLElement>('.studio-workspace-grid')!;
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('434px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('432px');
 
       rectWidth = 640;
       await act(async () => window.dispatchEvent(new Event('resize')));
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('314px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('312px');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = origRect;
     }

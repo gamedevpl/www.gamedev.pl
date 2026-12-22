@@ -144,8 +144,10 @@ function followStudioNavigation(root: ReturnType<typeof createRoot>, onNavigate:
     window.history.replaceState(null, '', path);
     const route = parsePathRoute(path);
     if (route.view !== 'studio') return;
-    const { game: selectedGame, tab: selectedTab } = route;
-    root.render(createElement(CreatorStudioView, { onNavigate, onPlay: vi.fn(), selectedGame, selectedTab }));
+    const { game: selectedGame, tab: selectedTab, manageTab: selectedManageTab } = route;
+    root.render(
+      createElement(CreatorStudioView, { onNavigate, onPlay: vi.fn(), selectedGame, selectedTab, selectedManageTab }),
+    );
   });
 }
 
@@ -1106,7 +1108,7 @@ describe('CreatorStudioView — what players think', () => {
     cleanupMountedRoots();
   });
 
-  async function openStats() {
+  async function openStats(tab = 'overview') {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     const { container, root } = await renderStudio();
@@ -1116,6 +1118,9 @@ describe('CreatorStudioView — what players think', () => {
         manageMode.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
     }
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>(`[data-testid="studio-manage-tab-${tab}"]`)?.click();
+    });
     return { container, root };
   }
 
@@ -1222,7 +1227,7 @@ describe('CreatorStudioView — what players think', () => {
     it('shows the creator what may happen without asking, and reassures about publishing', async () => {
       fetchGameAutonomy.mockResolvedValue('suggest');
 
-      const { container, root } = await openStats();
+      const { container, root } = await openStats('settings');
 
       expect(container.textContent).toContain('What we may do without asking');
       // The reassurance is load-bearing: it is a property of the job state machine, not a
@@ -1236,7 +1241,7 @@ describe('CreatorStudioView — what players think', () => {
       fetchGameAutonomy.mockResolvedValue('suggest');
       setGameAutonomy.mockResolvedValue('auto-fix-defects');
 
-      const { container, root } = await openStats();
+      const { container, root } = await openStats('settings');
       const option = Array.from(container.querySelectorAll('label')).find((label) =>
         label.textContent?.includes('Fix crashes without asking'),
       );
@@ -1252,7 +1257,7 @@ describe('CreatorStudioView — what players think', () => {
     it('shows nothing at all when the setting cannot be read', async () => {
       // A game the creator does not own, or a deployment without the route. It must not
       // take the stats page down with it.
-      const { container, root } = await openStats();
+      const { container, root } = await openStats('settings');
 
       expect(container.textContent).not.toContain('What we may do without asking');
       root.unmount();
@@ -1401,7 +1406,11 @@ describe('CreatorStudioView abandon', () => {
       ]),
     );
 
-    const { container, root } = await renderStudio({ selectedGame: 'neon-draft', selectedTab: 'details' });
+    const { container, root } = await renderStudio({
+      selectedGame: 'neon-draft',
+      selectedTab: 'details',
+      selectedManageTab: 'settings',
+    });
     const abandon = container.querySelector<HTMLButtonElement>('.status-abandon');
     const menu = abandon!.closest('details')!;
     expect(menu.open).toBe(false);
@@ -1440,7 +1449,11 @@ describe('CreatorStudioView abandon', () => {
       ]),
     );
 
-    const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
+    const { container, root } = await renderStudio({
+      selectedGame: 'tv-tycoon',
+      selectedTab: 'details',
+      selectedManageTab: 'settings',
+    });
     const abandon = container.querySelector<HTMLButtonElement>('.status-abandon');
     expect(abandon?.textContent).toContain('Abandon this build');
 
@@ -1477,6 +1490,7 @@ describe('CreatorStudioView abandon', () => {
     const { container, root, onNavigate } = await renderStudio({
       selectedGame: 'tv-tycoon',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     const abandon = container.querySelector<HTMLButtonElement>('.status-abandon');
@@ -1515,6 +1529,7 @@ describe('CreatorStudioView abandon', () => {
     const { container, root, onNavigate } = await renderStudio({
       selectedGame: 'neon-draft',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     const abandon = container.querySelector<HTMLButtonElement>('.status-abandon');
@@ -1566,6 +1581,7 @@ describe('CreatorStudioView abandon', () => {
     const { container, root, onNavigate } = await renderStudio({
       selectedGame: 'neon-draft',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     followStudioNavigation(root, onNavigate);
@@ -1618,6 +1634,7 @@ describe('CreatorStudioView abandon', () => {
     const { container, root, onNavigate } = await renderStudio({
       selectedGame: 'neon-draft',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     followStudioNavigation(root, onNavigate);
@@ -1675,6 +1692,7 @@ describe('CreatorStudioView abandon', () => {
     const { container, root, onNavigate } = await renderStudio({
       selectedGame: 'neon-draft',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     followStudioNavigation(root, onNavigate);
@@ -1767,6 +1785,7 @@ describe('CreatorStudioView delete', () => {
     const { container, root } = await renderStudio({
       selectedGame: 'global-thermonuclear-strategy',
       selectedTab: 'details',
+      selectedManageTab: 'settings',
     });
 
     expect(container.querySelector('.status-abandon')).toBeNull();
@@ -1799,7 +1818,11 @@ describe('CreatorStudioView delete', () => {
       ]),
     );
 
-    const { container, root } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
+    const { container, root } = await renderStudio({
+      selectedGame: 'tv-tycoon',
+      selectedTab: 'details',
+      selectedManageTab: 'settings',
+    });
 
     expect(container.querySelector('.status-abandon')).not.toBeNull();
     const del = container.querySelector<HTMLButtonElement>('.status-delete');
