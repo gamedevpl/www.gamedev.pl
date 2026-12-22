@@ -68,6 +68,18 @@ export function StudioBuildBanner({
     }
   };
 
+  const runSwitchToPlatform = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onSwitchToPlatform();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (
     !showAgentProgress &&
     !showGateProgress &&
@@ -156,7 +168,7 @@ export function StudioBuildBanner({
             <PixelIcon name="wrench" size={12} /> {t('studioShell.sendErrorsToOwnAgent')}
           </button>
           {snapshot.canSwitchSelfToPlatform ? (
-            <button type="button" className="secondary-btn" disabled={busy} onClick={() => void onSwitchToPlatform()}>
+            <button type="button" className="secondary-btn" disabled={busy} onClick={() => void runSwitchToPlatform()}>
               {t('studioShell.switchToPlatformAssistant')}
             </button>
           ) : null}
@@ -167,7 +179,7 @@ export function StudioBuildBanner({
             {snapshot.selfAgentState === 'quiet' ? t('studioShell.selfAgentQuiet') : t('studioShell.selfAgentEnded')}
           </span>
           {snapshot.canSwitchSelfToPlatform ? (
-            <button type="button" className="secondary-btn" disabled={busy} onClick={() => void onSwitchToPlatform()}>
+            <button type="button" className="secondary-btn" disabled={busy} onClick={() => void runSwitchToPlatform()}>
               {t('studioShell.switchToPlatformAssistant')}
             </button>
           ) : null}

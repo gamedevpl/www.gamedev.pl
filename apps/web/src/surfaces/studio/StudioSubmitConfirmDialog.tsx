@@ -9,6 +9,7 @@ export function StudioSubmitConfirmDialog({
   target,
   tag,
   busy,
+  waiting,
   error,
   onConfirm,
   onClose,
@@ -17,6 +18,7 @@ export function StudioSubmitConfirmDialog({
   target: StudioSubmitTarget;
   tag?: string | null;
   busy: boolean;
+  waiting?: string | null;
   error?: string | null;
   onConfirm: () => void;
   onClose: () => void;
@@ -39,6 +41,7 @@ export function StudioSubmitConfirmDialog({
         : tag
           ? t('studioShell.submitTargetPreviewTag', { tag })
           : t('studioShell.submitTargetPreview');
+  const confirmDisabled = busy || Boolean(waiting);
 
   return createPortal(
     <div
@@ -63,6 +66,11 @@ export function StudioSubmitConfirmDialog({
           {targetSummary}
         </p>
         <p className="studio-submit-confirm-copy">{t('studioShell.submitRightsAndOperator')}</p>
+        {waiting ? (
+          <p className="studio-banner-note" role="status" data-testid="studio-submit-waiting">
+            {waiting}
+          </p>
+        ) : null}
         {error ? (
           <p className="studio-error" role="alert">
             {error}
@@ -72,8 +80,8 @@ export function StudioSubmitConfirmDialog({
           <button type="button" className="secondary-btn" disabled={busy} onClick={onClose}>
             {t('studioPanel.overview.cancel')}
           </button>
-          <button type="button" className="primary-btn" disabled={busy} onClick={onConfirm}>
-            {busy ? t('statusView.seal.sending') : t('studioShell.submitForReview')}
+          <button type="button" className="primary-btn" disabled={confirmDisabled} onClick={onConfirm}>
+            {busy || waiting ? t('statusView.seal.sending') : t('studioShell.submitForReview')}
           </button>
         </div>
       </div>

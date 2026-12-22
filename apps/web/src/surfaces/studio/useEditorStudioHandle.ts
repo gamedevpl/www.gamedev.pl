@@ -1,6 +1,5 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { StudioApiError } from '../../studioApi.js';
-import type { EditorDocumentSaveState } from './useEditorDocument.js';
 import type { StudioEditHandle, StudioFlushOutcome, StudioPublishResult } from './studioEditHandle.js';
 
 export type EditorPublishErrorResult =
@@ -26,7 +25,7 @@ export function mapEditorPublishError(error: unknown, t: (key: string) => string
 export function useEditorStudioHandle(
   handleRef: MutableRefObject<StudioEditHandle | null> | undefined,
   deps: {
-    saveState: EditorDocumentSaveState;
+    ensureSaved: () => Promise<StudioFlushOutcome>;
     saveNow: (overwrite?: boolean) => Promise<boolean>;
     reload: () => Promise<void>;
     publishNow: () => Promise<StudioPublishResult>;
@@ -34,7 +33,7 @@ export function useEditorStudioHandle(
     onCanPublishChange?: (can: boolean) => void;
   },
 ): void {
-  const { saveState, saveNow, reload, publishNow, canPublish, onCanPublishChange } = deps;
+  const { ensureSaved, saveNow, reload, publishNow, canPublish, onCanPublishChange } = deps;
 
   useEffect(() => {
     onCanPublishChange?.(canPublish);
@@ -46,12 +45,7 @@ export function useEditorStudioHandle(
   useEffect(() => {
     if (!handleRef) return;
     handleRef.current = {
-      flushBeforeLeave: async (): Promise<StudioFlushOutcome> => {
-        if (saveState === 'conflict') return 'conflict';
-        if (saveState === 'clean' || saveState === 'saved') return 'ok';
-        const ok = await saveNow();
-        return ok ? 'ok' : 'error';
-      },
+      flushBeforeLeave: () => ensureSaved(),
       publish: () => publishNow(),
       reloadLatest: async () => {
         await reload();
@@ -62,5 +56,5 @@ export function useEditorStudioHandle(
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, saveState, saveNow, reload, publishNow, canPublish]);
+  }, [handleRef, ensureSaved, saveNow, reload, publishNow, canPublish]);
 }

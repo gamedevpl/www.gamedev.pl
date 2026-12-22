@@ -4,9 +4,9 @@ import { resetCodeSurfaceHeldDrafts } from './codeSurfaceHeldDrafts.js';
 export type CodeSurfaceSessionState = {
   selected: string | null;
   drafts: Record<string, string>;
+  unsavedPaths?: string[];
   editorStates?: Record<string, CodeSurfaceEditorState>;
 };
-
 const sessionStateBySlug = new Map<string, CodeSurfaceSessionState>();
 
 export function getCodeSurfaceSessionState(slug: string): CodeSurfaceSessionState | undefined {

@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
+import type { StudioMode } from '@gamedevpl/contract';
+import { sealPreview } from '../../submissionApi.js';
+import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
+import type { StudioEditHandle, StudioEditSubTab, StudioPublishStateUpdate } from './studioEditHandle.js';
+import type { StudioSubmitTarget } from './studioPublishState.js';
+import { pokeStudioStatus } from './studioStatusStore.js';
+
+export type SubmitConfirmContext = {
+  gameToken: string;
+  mode: StudioMode;
+  editSubTab: StudioEditSubTab;
+  mediaToken: string;
+  target: StudioSubmitTarget;
+  tag: string | null;
+};
+
+// Owns submit confirm dialog state, context binding, and async retry updates.
+export function useStudioSubmitConfirm({
+  gameToken,
+  mode,
+  activeEditSubTab,
+  mediaToken,
+  language,
+  submitEnabled,
+  submitTarget,
+  draftTag,
+  editHandleRef,
+}: {
+  gameToken: string;
+  mode: StudioMode;
+  activeEditSubTab: StudioEditSubTab;
+  mediaToken: string;
+  language: string;
+  submitEnabled: boolean;
+  submitTarget: StudioSubmitTarget;
+  draftTag?: string | null;
+  editHandleRef: MutableRefObject<StudioEditHandle | null>;
+}) {
+  const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirmContext | null>(null);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitWaiting, setSubmitWaiting] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!submitConfirm) return;
+    if (
+      submitConfirm.gameToken !== gameToken ||
+      submitConfirm.mode !== mode ||
+      submitConfirm.editSubTab !== activeEditSubTab ||
+      submitConfirm.mediaToken !== mediaToken
+    ) {
+      setSubmitConfirm(null);
+      setSubmitWaiting(null);
+      setSubmitError(null);
+    }
+  }, [submitConfirm, gameToken, mode, activeEditSubTab, mediaToken]);
+
+  const openSubmitConfirm = useCallback(() => {
+    if (!submitEnabled) return;
+    setSubmitError(null);
+    setSubmitWaiting(null);
+    setSubmitConfirm({
+      gameToken,
+      mode,
+      editSubTab: activeEditSubTab,
+      mediaToken,
+      target: submitTarget,
+      tag: draftTag ?? null,
+    });
+  }, [submitEnabled, gameToken, mode, activeEditSubTab, mediaToken, submitTarget, draftTag]);
+
+  const closeSubmitConfirm = useCallback(() => {
+    setSubmitConfirm(null);
+    setSubmitWaiting(null);
+    setSubmitError(null);
+  }, []);
+
+  const confirmSubmit = useCallback(async () => {
+    if (
+      !submitConfirm ||
+      !submitEnabled ||
+      submitConfirm.gameToken !== gameToken ||
+      submitConfirm.mode !== mode ||
+      submitConfirm.editSubTab !== activeEditSubTab ||
+      submitConfirm.mediaToken !== mediaToken
+    ) {
+      closeSubmitConfirm();
+      return;
+    }
+    setSubmitBusy(true);
+    setSubmitWaiting(null);
+    setSubmitError(null);
+    recordStudioPublishCtaClicked('bar');
+    try {
+      if (submitConfirm.mode === 'edit') {
+        if (!editHandleRef.current) return;
+        const result = await editHandleRef.current.publish();
+        if (!result.ok) {
+          if (result.waiting) setSubmitWaiting(result.error);
+          else setSubmitError(result.error);
+          return;
+        }
+      } else {
+        await sealPreview(submitConfirm.mediaToken);
+      }
+      pokeStudioStatus(submitConfirm.mediaToken, language);
+      setSubmitConfirm(null);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitBusy(false);
+    }
+  }, [
+    submitConfirm,
+    submitEnabled,
+    gameToken,
+    mode,
+    activeEditSubTab,
+    mediaToken,
+    editHandleRef,
+    language,
+    closeSubmitConfirm,
+  ]);
+
+  const handleEditorPublishStateChange = useCallback(
+    (update: StudioPublishStateUpdate) => {
+      if (update.kind === 'waiting') {
+        setSubmitError(null);
+        setSubmitWaiting(update.message);
+        return;
+      }
+      if (update.kind === 'published') {
+        pokeStudioStatus(mediaToken, language);
+        setSubmitWaiting(null);
+        setSubmitError(null);
+        setSubmitConfirm(null);
+        return;
+      }
+      setSubmitWaiting(null);
+      setSubmitError(update.message);
+    },
+    [mediaToken, language],
+  );
+
+  return {
+    submitConfirm,
+    submitBusy,
+    submitWaiting,
+    submitError,
+    openSubmitConfirm,
+    closeSubmitConfirm,
+    confirmSubmit,
+    handleEditorPublishStateChange,
+  };
+}

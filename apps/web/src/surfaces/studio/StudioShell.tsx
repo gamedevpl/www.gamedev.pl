@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { PixelIcon } from '../../PixelIcon.js';
-import { sealPreview } from '../../submissionApi.js';
-import { recordStudioModeOpened, recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
+import { recordStudioModeOpened } from '../../visitTelemetry.js';
 import type { StudioTab } from '../../core/router.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
 import { StudioBuildBanner } from './StudioBuildBanner.js';
+import { StudioComposerDraftProvider } from './StudioComposerDraftContext.js';
 import { StudioEditPane } from './StudioEditPane.js';
 import { StudioHeader } from './StudioHeader.js';
 import { StudioMobileDrawer } from './StudioMobileDrawer.js';
@@ -16,6 +16,7 @@ import type { SaveGuardState } from './StudioSaveGuardDialog.js';
 import { StudioShellDialogs } from './StudioShellDialogs.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
+import { useStudioSubmitConfirm } from './useStudioSubmitConfirm.js';
 import './studio-shell.css';
 import './studio-mobile.css';
 
@@ -90,9 +91,6 @@ export function StudioShell({
   const setDrawerOpen = onDrawerOpenChange ?? setLocalDrawerOpen;
   const theaterOpen = controlledTheaterOpen ?? localTheaterOpen;
   const setTheaterOpen = onTheaterOpenChange ?? setLocalTheaterOpen;
-  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
-  const [submitBusy, setSubmitBusy] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [editCanPublish, setEditCanPublish] = useState(false);
   const [saveGuard, setSaveGuard] = useState<SaveGuardState>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
@@ -175,29 +173,26 @@ export function StudioShell({
     return snapshot.canSubmitPreview;
   })();
 
-  const handleConfirmSubmit = async () => {
-    setSubmitBusy(true);
-    setSubmitError(null);
-    recordStudioPublishCtaClicked('bar');
-    try {
-      if (mode === 'edit') {
-        if (!editHandleRef.current) return;
-        const result = await editHandleRef.current.publish();
-        if (!result.ok) {
-          setSubmitError(result.error);
-          return;
-        }
-      } else {
-        await sealPreview(mediaToken);
-      }
-      pokeStudioStatus(mediaToken, i18n.language);
-      setSubmitConfirmOpen(false);
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitBusy(false);
-    }
-  };
+  const {
+    submitConfirm,
+    submitBusy,
+    submitWaiting,
+    submitError,
+    openSubmitConfirm,
+    closeSubmitConfirm,
+    confirmSubmit,
+    handleEditorPublishStateChange,
+  } = useStudioSubmitConfirm({
+    gameToken: game.token,
+    mode,
+    activeEditSubTab,
+    mediaToken,
+    language: i18n.language,
+    submitEnabled,
+    submitTarget: snapshot.submitTarget,
+    draftTag: snapshot.draftTag,
+    editHandleRef,
+  });
 
   const publicPlaySlug = snapshot.catalogLive && game.slug ? game.slug : undefined;
 
@@ -228,245 +223,251 @@ export function StudioShell({
     studioStatus?.builder === 'self' ? t('studioShell.selfAgentTitle') : t('studioShell.assistantTitle');
 
   return (
-    <div className="studio-shell" data-testid="studio-shell">
-      <StudioHeader
-        title={game.title}
-        hasSlug={Boolean(game.slug)}
-        isOwner={isOwner}
-        mode={mode}
-        onModeChange={handleModeChange}
-        snapshot={snapshot}
-        submitEnabled={submitEnabled}
-        submitBusy={submitBusy}
-        onClickSubmit={() => {
-          setSubmitError(null);
-          setSubmitConfirmOpen(true);
-        }}
-        onClickPlayPublic={() => setTheaterOpen(true)}
-        shareSlot={shareSlot}
-        onHome={() => guardedNavigate('/')}
-        onStudio={() => guardedNavigate('/studio')}
-        onOpenMobileDrawer={() => setDrawerOpen(true)}
-        drawerHasBadge={hasPendingInboxes}
-        isCompact={isCompact}
-        onNavigate={guardedNavigate}
-      />
+    <StudioComposerDraftProvider>
+      <div className="studio-shell" data-testid="studio-shell">
+        <StudioHeader
+          title={game.title}
+          hasSlug={Boolean(game.slug)}
+          isOwner={isOwner}
+          mode={mode}
+          onModeChange={handleModeChange}
+          snapshot={snapshot}
+          submitEnabled={submitEnabled}
+          submitBusy={submitBusy}
+          onClickSubmit={openSubmitConfirm}
+          onClickPlayPublic={() => setTheaterOpen(true)}
+          shareSlot={shareSlot}
+          onHome={() => guardedNavigate('/')}
+          onStudio={() => guardedNavigate('/studio')}
+          onOpenMobileDrawer={() => setDrawerOpen(true)}
+          drawerHasBadge={hasPendingInboxes}
+          isCompact={isCompact}
+          onNavigate={guardedNavigate}
+        />
 
-      {abandonNotice ? (
-        <aside className="studio-abandon-notice" role="status" aria-live="polite">
-          <PixelIcon name="trash" size={16} className="studio-abandon-notice__icon" />
-          <p className="studio-abandon-notice__text">
-            {t('studioPanel.overview.abandonNotice', { title: abandonNotice })}
-          </p>
-          <button
-            type="button"
-            className="studio-abandon-notice__close"
-            onClick={onDismissAbandonNotice}
-            aria-label={t('studioPanel.overview.abandonNoticeDismiss')}
-            title={t('studioPanel.overview.abandonNoticeDismiss')}
-          >
-            <PixelIcon name="close" size={12} />
-          </button>
-        </aside>
-      ) : null}
-
-      {!isCompact && !showProjectRail ? (
-        <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes" hidden={!hasPendingInboxes}>
-          {inviteInboxesNode}
-        </div>
-      ) : null}
-
-      {isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
-
-      <div className="studio-workspace">
-        {!isCompact && showProjectRail ? (
-          <aside className="studio-project-rail" data-testid="studio-project-rail">
-            {inviteInboxesNode}
-            {shelfSidebarNode}
+        {abandonNotice ? (
+          <aside className="studio-abandon-notice" role="status" aria-live="polite">
+            <PixelIcon name="trash" size={16} className="studio-abandon-notice__icon" />
+            <p className="studio-abandon-notice__text">
+              {t('studioPanel.overview.abandonNotice', { title: abandonNotice })}
+            </p>
+            <button
+              type="button"
+              className="studio-abandon-notice__close"
+              onClick={onDismissAbandonNotice}
+              aria-label={t('studioPanel.overview.abandonNoticeDismiss')}
+              title={t('studioPanel.overview.abandonNoticeDismiss')}
+            >
+              <PixelIcon name="close" size={12} />
+            </button>
           </aside>
         ) : null}
 
-        <div className="studio-main">
-          {mode === 'build' ? (
-            <div className="studio-build-layout" data-testid="studio-build-pane">
-              <div className="studio-stage-pane">
-                <div className="studio-stage-box">{stageNode}</div>
+        {!isCompact && !showProjectRail ? (
+          <div className="studio-pinned-inboxes" data-testid="studio-pinned-inboxes" hidden={!hasPendingInboxes}>
+            {inviteInboxesNode}
+          </div>
+        ) : null}
+
+        {isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
+
+        <div className="studio-workspace">
+          {!isCompact && showProjectRail ? (
+            <aside className="studio-project-rail" data-testid="studio-project-rail">
+              {inviteInboxesNode}
+              {shelfSidebarNode}
+            </aside>
+          ) : null}
+
+          <div className="studio-main">
+            {mode === 'build' ? (
+              <div className="studio-build-layout" data-testid="studio-build-pane">
+                <div className="studio-stage-pane">
+                  <div className="studio-stage-box">{stageNode}</div>
+                </div>
+                <aside className="studio-side-panel" aria-label={panelTitle}>
+                  <header className="studio-side-head">
+                    <h3 className="studio-side-title" data-testid="studio-side-title">
+                      {panelTitle}
+                    </h3>
+                  </header>
+                  <StudioBuildBanner
+                    game={game}
+                    status={studioStatus}
+                    token={mediaToken}
+                    snapshot={snapshot}
+                    onSwitchToPlatform={onSwitchToPlatform}
+                    onSendErrorsToOwnAgent={() => onPrefillChat(t('studioShell.sendErrorsPrompt'))}
+                    onFixWithAssistant={() => onPrefillChat(t('studioShell.fixGatePrompt'))}
+                    onOpenManageRemoval={() => {
+                      setManageTab('overview');
+                      openTab('details');
+                    }}
+                    onAbandoned={onRemoved}
+                    onRetried={() => pokeStudioStatus(mediaToken, i18n.language)}
+                  />
+                  <div className="studio-side-body">{threadNode}</div>
+                </aside>
               </div>
-              <aside className="studio-side-panel" aria-label={panelTitle}>
-                <header className="studio-side-head">
-                  <h3 className="studio-side-title" data-testid="studio-side-title">
-                    {panelTitle}
-                  </h3>
-                </header>
-                <StudioBuildBanner
-                  game={game}
-                  status={studioStatus}
-                  token={mediaToken}
-                  snapshot={snapshot}
-                  onSwitchToPlatform={onSwitchToPlatform}
-                  onSendErrorsToOwnAgent={() => onPrefillChat(t('studioShell.sendErrorsPrompt'))}
-                  onFixWithAssistant={() => onPrefillChat(t('studioShell.fixGatePrompt'))}
-                  onOpenManageRemoval={() => {
-                    setManageTab('overview');
-                    openTab('details');
-                  }}
-                  onAbandoned={onRemoved}
-                  onRetried={() => pokeStudioStatus(mediaToken, i18n.language)}
-                />
-                <div className="studio-side-body">{threadNode}</div>
-              </aside>
-            </div>
-          ) : mode === 'edit' ? (
-            <StudioEditPane
-              game={game}
-              subTab={activeEditSubTab}
-              onSelectSubTab={handleSelectEditSubTab}
-              stageNode={stageNode}
-              editorPushRef={editorPushRef}
-              editorController={editorController}
-              onOpenPlaytest={onOpenPlaytest}
-              onBackToBuild={() => handleModeChange('build')}
-              onAskAssistantForSliders={() => {
-                onPrefillChat(t('studioShell.askSlidersPrompt'));
-                openTab('thread');
-              }}
-              pendingCodeActions={pendingCodeActions}
-              onPendingCodeActionsConsumed={onPendingCodeActionsConsumed}
-              onPreviewReady={onPreviewReady}
-              onActionsMenuCancelled={onActionsMenuCancelled}
-              editHandleRef={editHandleRef}
-              onCanPublishChange={setEditCanPublish}
-              isPlatformAgentActive={isPlatformAgentActive}
-            />
-          ) : (
-            <StudioManagePanel
-              game={game}
-              mediaToken={mediaToken}
-              health={health}
-              days={days}
-              healthDays={healthDays}
-              truncated={truncated}
-              scorecard={scorecard}
-              activeTab={manageTab}
-              onTabChange={setManageTab}
-              onDaysChange={onDaysChange}
-              onOpenPlaytest={() => {
-                openTab('thread');
-                onOpenPlaytest();
-              }}
-              onSelectPreviewVersion={onSelectPreviewVersion}
-              activePreviewVersion={activePreviewVersion}
-              playingVersion={playingVersion}
-              onReverted={onReverted}
-              onSwitchToPlatform={onSwitchToPlatform}
-              onPlay={() => game.slug && onPlay(game.slug)}
-              onNavigate={guardedNavigate}
-              onDraftSharedChange={onDraftSharedChange}
-              onUnpublished={onUnpublished}
-              onRemoved={onRemoved}
-              onLeftGame={onLeftGame}
-              standalone
-            />
-          )}
+            ) : mode === 'edit' ? (
+              <StudioEditPane
+                game={game}
+                subTab={activeEditSubTab}
+                onSelectSubTab={handleSelectEditSubTab}
+                stageNode={stageNode}
+                editorPushRef={editorPushRef}
+                editorController={editorController}
+                onOpenPlaytest={onOpenPlaytest}
+                onBackToBuild={() => handleModeChange('build')}
+                onAskAssistantForSliders={() => {
+                  onPrefillChat(t('studioShell.askSlidersPrompt'));
+                  openTab('thread');
+                }}
+                pendingCodeActions={pendingCodeActions}
+                onPendingCodeActionsConsumed={onPendingCodeActionsConsumed}
+                onPreviewReady={onPreviewReady}
+                onActionsMenuCancelled={onActionsMenuCancelled}
+                editHandleRef={editHandleRef}
+                onCanPublishChange={setEditCanPublish}
+                onEditorPublishStateChange={handleEditorPublishStateChange}
+                isPlatformAgentActive={isPlatformAgentActive}
+              />
+            ) : (
+              <StudioManagePanel
+                game={game}
+                mediaToken={mediaToken}
+                health={health}
+                days={days}
+                healthDays={healthDays}
+                truncated={truncated}
+                scorecard={scorecard}
+                activeTab={manageTab}
+                onTabChange={setManageTab}
+                onDaysChange={onDaysChange}
+                onOpenPlaytest={() => {
+                  openTab('thread');
+                  onOpenPlaytest();
+                }}
+                onSelectPreviewVersion={onSelectPreviewVersion}
+                activePreviewVersion={activePreviewVersion}
+                playingVersion={playingVersion}
+                onReverted={onReverted}
+                onSwitchToPlatform={onSwitchToPlatform}
+                onPlay={() => game.slug && onPlay(game.slug)}
+                onNavigate={guardedNavigate}
+                onDraftSharedChange={onDraftSharedChange}
+                onUnpublished={onUnpublished}
+                onRemoved={onRemoved}
+                onLeftGame={onLeftGame}
+                standalone
+              />
+            )}
+          </div>
         </div>
+
+        <nav className="studio-mobile-tabs" role="tablist" aria-label={t('studioShell.modesAria')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'build'}
+            data-testid="studio-mobile-tab-build"
+            className={`studio-mobile-tab${mode === 'build' ? ' is-active' : ''}`}
+            onClick={() => handleModeChange('build')}
+          >
+            {t('studioShell.modeBuild')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'edit'}
+            disabled={!game.slug}
+            data-testid="studio-mobile-tab-edit"
+            className={`studio-mobile-tab${mode === 'edit' ? ' is-active' : ''}`}
+            onClick={() => handleModeChange('edit')}
+          >
+            {t('studioShell.modeEdit')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'manage'}
+            data-testid="studio-mobile-tab-manage"
+            className={`studio-mobile-tab${mode === 'manage' ? ' is-active' : ''}`}
+            onClick={() => handleModeChange('manage')}
+          >
+            {t('studioShell.modeManage')}
+          </button>
+        </nav>
+
+        <StudioMobileDrawer
+          isOpen={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          onNavigateHome={() => guardedNavigate('/')}
+          shelfContent={shelfSidebarNode}
+          inviteInboxes={isCompact && drawerOpen ? inviteInboxesNode : null}
+        />
+
+        <StudioShellDialogs
+          title={game.title}
+          snapshot={snapshot}
+          submitConfirmOpen={Boolean(submitConfirm)}
+          submitTarget={submitConfirm?.target}
+          submitTag={submitConfirm?.tag}
+          submitBusy={submitBusy}
+          submitWaiting={submitWaiting}
+          submitError={submitError}
+          onConfirmSubmit={() => void confirmSubmit()}
+          onCloseSubmit={closeSubmitConfirm}
+          saveGuard={saveGuard}
+          onStay={() => {
+            pendingActionRef.current = null;
+            setSaveGuard(null);
+          }}
+          onLeaveWithoutSaving={() => {
+            const action = pendingActionRef.current;
+            pendingActionRef.current = null;
+            setSaveGuard(null);
+            action?.();
+          }}
+          onRetry={() => {
+            const action = pendingActionRef.current;
+            if (!action) return;
+            setSaveGuard({ kind: 'error', busy: true });
+            void guardAndRun(() => {
+              pendingActionRef.current = null;
+              setSaveGuard(null);
+              action();
+            });
+          }}
+          onLoadLatest={() => {
+            const action = pendingActionRef.current;
+            setSaveGuard({ kind: 'conflict', busy: true });
+            void editHandleRef.current?.reloadLatest?.().finally(() => {
+              pendingActionRef.current = null;
+              setSaveGuard(null);
+              action?.();
+            });
+          }}
+          onKeepMine={() => {
+            const action = pendingActionRef.current;
+            setSaveGuard({ kind: 'conflict', busy: true });
+            void editHandleRef.current?.forceKeepMine?.().then((ok) => {
+              if (!ok) {
+                setSaveGuard({ kind: 'error' });
+                return;
+              }
+              pendingActionRef.current = null;
+              setSaveGuard(null);
+              action?.();
+            });
+          }}
+          theaterOpen={theaterOpen}
+          publicPlaySlug={publicPlaySlug}
+          stageRawHtml={stageRawHtml}
+          stageOrientation={stageOrientation}
+          onCloseTheater={() => setTheaterOpen(false)}
+        />
       </div>
-
-      <nav className="studio-mobile-tabs" role="tablist" aria-label={t('studioShell.modesAria')}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'build'}
-          className={`studio-mobile-tab${mode === 'build' ? ' is-active' : ''}`}
-          onClick={() => handleModeChange('build')}
-        >
-          {t('studioShell.modeBuild')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'edit'}
-          disabled={!game.slug}
-          className={`studio-mobile-tab${mode === 'edit' ? ' is-active' : ''}`}
-          onClick={() => handleModeChange('edit')}
-        >
-          {t('studioShell.modeEdit')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'manage'}
-          className={`studio-mobile-tab${mode === 'manage' ? ' is-active' : ''}`}
-          onClick={() => handleModeChange('manage')}
-        >
-          {t('studioShell.modeManage')}
-        </button>
-      </nav>
-
-      <StudioMobileDrawer
-        isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onNavigateHome={() => guardedNavigate('/')}
-        shelfContent={shelfSidebarNode}
-        inviteInboxes={isCompact && drawerOpen ? inviteInboxesNode : null}
-      />
-
-      <StudioShellDialogs
-        title={game.title}
-        snapshot={snapshot}
-        submitConfirmOpen={submitConfirmOpen}
-        submitBusy={submitBusy}
-        submitError={submitError}
-        onConfirmSubmit={() => void handleConfirmSubmit()}
-        onCloseSubmit={() => setSubmitConfirmOpen(false)}
-        saveGuard={saveGuard}
-        onStay={() => {
-          pendingActionRef.current = null;
-          setSaveGuard(null);
-        }}
-        onLeaveWithoutSaving={() => {
-          const action = pendingActionRef.current;
-          pendingActionRef.current = null;
-          setSaveGuard(null);
-          action?.();
-        }}
-        onRetry={() => {
-          const action = pendingActionRef.current;
-          if (!action) return;
-          setSaveGuard({ kind: 'error', busy: true });
-          void guardAndRun(() => {
-            pendingActionRef.current = null;
-            setSaveGuard(null);
-            action();
-          });
-        }}
-        onLoadLatest={() => {
-          const action = pendingActionRef.current;
-          setSaveGuard({ kind: 'conflict', busy: true });
-          void editHandleRef.current?.reloadLatest?.().finally(() => {
-            pendingActionRef.current = null;
-            setSaveGuard(null);
-            action?.();
-          });
-        }}
-        onKeepMine={() => {
-          const action = pendingActionRef.current;
-          setSaveGuard({ kind: 'conflict', busy: true });
-          void editHandleRef.current?.forceKeepMine?.().then((ok) => {
-            if (!ok) {
-              setSaveGuard({ kind: 'error' });
-              return;
-            }
-            pendingActionRef.current = null;
-            setSaveGuard(null);
-            action?.();
-          });
-        }}
-        theaterOpen={theaterOpen}
-        publicPlaySlug={publicPlaySlug}
-        stageRawHtml={stageRawHtml}
-        stageOrientation={stageOrientation}
-        onCloseTheater={() => setTheaterOpen(false)}
-      />
-    </div>
+    </StudioComposerDraftProvider>
   );
 }

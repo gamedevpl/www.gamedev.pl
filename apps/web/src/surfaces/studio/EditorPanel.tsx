@@ -26,7 +26,7 @@ import { editorSurfaceModeForDefinition } from './editorSurfaceMode.js';
 import { useEditorDocument } from './useEditorDocument.js';
 import { EditorPanelHeadActions } from './EditorPanelHeadActions.js';
 import { mapEditorPublishError, useEditorStudioHandle } from './useEditorStudioHandle.js';
-import type { StudioEditHandle, StudioPublishResult } from './studioEditHandle.js';
+import type { StudioEditHandle, StudioPublishResult, StudioPublishStateUpdate } from './studioEditHandle.js';
 import { recordAssistStep, recordEditorStep } from '../../visitTelemetry.js';
 import type { EditorContentPush, EditorControllerState, EditorSelection } from '../../editorBridge.js';
 import {
@@ -95,6 +95,7 @@ export function EditorPanel(props: {
   onBack: () => void;
   editHandleRef?: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange?: (can: boolean) => void;
+  onPublishStateChange?: (update: StudioPublishStateUpdate) => void;
 }) {
   const { t, i18n } = useTranslation();
   const name = useLabel();
@@ -147,6 +148,7 @@ export function EditorPanel(props: {
     saveState,
     saveProblems,
     saveNow,
+    ensureSaved,
     scheduleSave: scheduleDocumentSave,
     reset: resetDocument,
     undo,
@@ -155,6 +157,8 @@ export function EditorPanel(props: {
     canRedo,
     markError,
   } = document;
+  const onPublishStateChangeRef = useRef(props.onPublishStateChange);
+  onPublishStateChangeRef.current = props.onPublishStateChange;
 
   const collectionKeys = editor ? Object.keys(editor.definition.content) : [];
   const collectionKey =
@@ -484,26 +488,40 @@ export function EditorPanel(props: {
   async function publishNow(): Promise<StudioPublishResult> {
     // The not_sealed retry calls this directly, bypassing the disabled button.
     if (allProblems.length > 0) {
+      const error = allProblems[0] ?? t('studioPanel.editor.saveError');
       setPublish({ kind: 'idle' });
-      return { ok: false, error: allProblems[0] ?? t('studioPanel.editor.saveError') };
+      onPublishStateChangeRef.current?.({ kind: 'error', message: error });
+      return { ok: false, error };
     }
-    // Flush any pending edit first, so what publishes matches what the creator sees.
-    if ((saveState === 'dirty' || saveState === 'error') && !(await saveNow())) {
-      return { ok: false, error: t('studioPanel.editor.saveError') };
+    // Wait for in-flight saves and refuse publish while a 409 conflict is unresolved.
+    const synced = await ensureSaved();
+    if (synced !== 'ok') {
+      const error = synced === 'conflict' ? t('studioPanel.editor.conflict') : t('studioPanel.editor.saveError');
+      setPublish({ kind: 'idle' });
+      onPublishStateChangeRef.current?.({ kind: 'error', message: error });
+      return { ok: false, error };
     }
     if (checksBlockRef.current) {
+      const error = t('studioPanel.editor.checksFromGame');
       setPublish({ kind: 'idle' });
-      return { ok: false, error: t('studioPanel.editor.checksFromGame') };
+      onPublishStateChangeRef.current?.({ kind: 'error', message: error });
+      return { ok: false, error };
     }
     setPublish({ kind: 'publishing' });
     try {
       const result = await publishEditorContent(slug);
       recordEditorStep('published');
       setPublish({ kind: 'published', version: result.version });
+      onPublishStateChangeRef.current?.({ kind: 'published' });
       return { ok: true };
     } catch (error) {
       const mapped = mapEditorPublishError(error, t);
       setPublish(mapped.state);
+      if (mapped.state.kind === 'waiting') {
+        onPublishStateChangeRef.current?.({ kind: 'waiting', message: mapped.error });
+        return { ok: false, error: mapped.error, waiting: true };
+      }
+      onPublishStateChangeRef.current?.({ kind: 'error', message: mapped.error });
       return { ok: false, error: mapped.error };
     }
   }
@@ -517,10 +535,12 @@ export function EditorPanel(props: {
     publish.kind !== 'publishing' &&
     publish.kind !== 'waiting' &&
     state === 'ready' &&
+    saveState !== 'conflict' &&
+    saveState !== 'saving' &&
     !checksBlock &&
     allProblems.length === 0;
   useEditorStudioHandle(props.editHandleRef, {
-    saveState,
+    ensureSaved,
     saveNow,
     reload: reloadNewest,
     publishNow,
@@ -540,7 +560,11 @@ export function EditorPanel(props: {
         const mine = submissions.find((submission) => submission.slug === slug);
         if (!mine) {
           // Dropped off the shelf (abandoned/canceled) — stop instead of retrying forever.
-          if (!cancelled) setPublish({ kind: 'error', message: t('studioPanel.editor.notSealedUnknown') });
+          if (!cancelled) {
+            const message = t('studioPanel.editor.notSealedUnknown');
+            setPublish({ kind: 'error', message });
+            onPublishStateChangeRef.current?.({ kind: 'error', message });
+          }
           return;
         }
         const detail = await getSubmissionStatus(mine.token);

@@ -25,11 +25,16 @@ import {
 import { CodeSurfaceExplorerTree, CodeSurfaceTreeInputs } from './CodeSurfaceExplorerTree.js';
 import { CodeSurfaceTreeDialogs } from './CodeSurfaceTreeDialogs.js';
 import { useCodeSurfaceTree } from './useCodeSurfaceTree.js';
+import { getCodeSurfaceSessionState, setCodeSurfaceEditorState } from './codeSurfaceSessionState.js';
 import {
-  getCodeSurfaceSessionState,
-  setCodeSurfaceEditorState,
-  setCodeSurfaceSessionState,
-} from './codeSurfaceSessionState.js';
+  cancelPendingCodeTimers,
+  clearAutosavesUpToCutoff,
+  flushCodeSurfaceSaveQueue,
+  flushCodeSurfaceTimersOnHide,
+  flushCodeSurfaceTimersOnUnmount,
+  persistCodeSurfaceSession,
+  type TrackedAutosave,
+} from './codeSurfaceSaveQueue.js';
 import {
   isAgentModeEnabled,
   registerCodeSurfaceWebMcpTools,
@@ -125,7 +130,9 @@ export function CodeSurface({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(() => getCodeSurfaceSessionState(slug)?.selected ?? null);
   const [drafts, setDrafts] = useState<Record<string, string>>(() => getCodeSurfaceSessionState(slug)?.drafts ?? {});
-  const [saveState, setSaveState] = useState<SaveState>('clean');
+  const [saveState, setSaveState] = useState<SaveState>(() =>
+    (getCodeSurfaceSessionState(slug)?.unsavedPaths?.length ?? 0) > 0 ? 'error' : 'clean',
+  );
   const [diagnostics, setDiagnostics] = useState<string[] | null>(null);
   const [rebuildState, setRebuildState] = useState<RebuildState>('idle');
   const [rebuildError, setRebuildError] = useState(false);
@@ -164,8 +171,12 @@ export function CodeSurface({
    * inside the debounce window must not cancel the first file's pending save. */
   const saveTimersRef = useRef<Map<string, number>>(new Map());
   // In-flight autosave PUTs by path, awaited before delete or flush.
-  const savingPromisesRef = useRef<Map<string, Promise<boolean>>>(new Map());
-  const failedSavePathsRef = useRef<Set<string>>(new Set());
+  const savingPromisesRef = useRef<Map<string, TrackedAutosave>>(new Map());
+  const failedSavePathsRef = useRef<Set<string>>(new Set(getCodeSurfaceSessionState(slug)?.unsavedPaths ?? []));
+  const saveSeqRef = useRef(0);
+  const discardedUpToSeqRef = useRef(0);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
   const holdUnsavedDraftsRef = useRef<(entries: Record<string, string>) => void>(() => {});
   const typecheckTimerRef = useRef<number | null>(null);
   const livePushTimerRef = useRef<number | null>(null);
@@ -240,13 +251,22 @@ export function CodeSurface({
     return () => window.clearInterval(id);
   }, [watching, load]);
 
+  const persistSessionState = useCallback(
+    (nextSelected: string | null, nextDrafts: Record<string, string>) =>
+      persistCodeSurfaceSession(
+        slug,
+        nextSelected,
+        nextDrafts,
+        failedSavePathsRef.current,
+        saveTimersRef.current.keys(),
+        savingPromisesRef.current.keys(),
+      ),
+    [slug],
+  );
+
   useEffect(() => {
-    setCodeSurfaceSessionState(slug, {
-      selected,
-      drafts,
-      editorStates: getCodeSurfaceSessionState(slug)?.editorStates,
-    });
-  }, [slug, selected, drafts]);
+    persistSessionState(selected, drafts);
+  }, [selected, drafts, persistSessionState]);
 
   useEffect(() => {
     if (!filePickerOpen) return undefined;
@@ -324,34 +344,20 @@ export function CodeSurface({
 
   useEffect(
     () => () => {
-      // Unmount flushes pending autosaves — direct calls, no setState after unmount.
-      saveTimersRef.current.forEach((timer, path) => {
-        window.clearTimeout(timer);
-        const draft = draftsRef.current[path];
-        if (draft !== undefined) {
-          stageCodeSurfaceFile(slug, path, draft, { rebuild: false }).catch(() => {});
-        }
-      });
-      saveTimersRef.current.clear();
+      // Unmount persists unsaved paths and flushes pending autosaves without setState.
+      persistSessionState(selectedRef.current, draftsRef.current);
+      flushCodeSurfaceTimersOnUnmount(slug, saveTimersRef.current, draftsRef.current);
       if (typecheckTimerRef.current !== null) window.clearTimeout(typecheckTimerRef.current);
       if (livePushTimerRef.current !== null) window.clearTimeout(livePushTimerRef.current);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
       if (cooldownTimerRef.current !== null) window.clearTimeout(cooldownTimerRef.current);
       if (roundOpenedNoticeTimerRef.current !== null) window.clearTimeout(roundOpenedNoticeTimerRef.current);
     },
-    [slug],
+    [slug, persistSessionState],
   );
 
   useEffect(() => {
-    function onHide() {
-      if (document.visibilityState !== 'hidden') return;
-      saveTimersRef.current.forEach((_timer, path) => {
-        const draft = draftsRef.current[path];
-        if (draft !== undefined) {
-          stageCodeSurfaceFile(slug, path, draft, { rebuild: false, keepalive: true }).catch(() => {});
-        }
-      });
-    }
+    const onHide = () => flushCodeSurfaceTimersOnHide(slug, saveTimersRef.current, draftsRef.current);
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [slug]);
@@ -398,6 +404,9 @@ export function CodeSurface({
         if (!isAffected(path)) continue;
         window.clearTimeout(timer);
         saveTimersRef.current.delete(path);
+      }
+      for (const path of Array.from(failedSavePathsRef.current)) {
+        if (isAffected(path)) failedSavePathsRef.current.delete(path);
       }
       setDrafts((prev) => {
         const next = { ...prev };
@@ -598,13 +607,15 @@ export function CodeSurface({
   /** Returns whether the save actually landed — deliver must not proceed over a flush
    * that failed, or it ships a build missing the creator's last edit. */
   const saveNow = useCallback(
-    async (path: string, value: string): Promise<boolean> => {
+    async (path: string, value: string, seq: number): Promise<boolean> => {
       setSaveState('saving');
       try {
         // Autosave writes the working copy only; preview rebuild is scheduled after
         // the write settles so the stage does not thrash on every keystroke.
         const result = await stageCodeSurfaceFile(slug, path, value, { rebuild: false });
-        failedSavePathsRef.current.delete(path);
+        if (seq <= discardedUpToSeqRef.current) return true;
+        if (draftsRef.current[path] === value) failedSavePathsRef.current.delete(path);
+        persistSessionState(selectedRef.current, draftsRef.current);
         setSources((current) => {
           if (!current) return current;
           return { ...markFileStaged(current, path, value), staged: result.staged };
@@ -622,9 +633,11 @@ export function CodeSurface({
         schedulePreviewRebuild();
         return true;
       } catch (error) {
+        if (seq <= discardedUpToSeqRef.current) return true;
         setSaveState('error');
         if (error instanceof CodeSurfaceApiError && error.code === 'agent_round') {
           failedSavePathsRef.current.delete(path);
+          persistSessionState(selectedRef.current, draftsRef.current);
           holdUnsavedDraftsRef.current({ [path]: value, ...draftsRef.current });
           // The buffer was live-locked out from under an in-progress edit — a real
           // conflict, not a transient network error, and CE-13's "never silent" rule
@@ -633,43 +646,44 @@ export function CodeSurface({
           setSources((current) => (current ? { ...current, readOnly: true, reason: 'agent_round' } : current));
         } else {
           failedSavePathsRef.current.add(path);
+          persistSessionState(selectedRef.current, draftsRef.current);
         }
         return false;
       }
     },
-    [slug, schedulePreviewRebuild, languageServiceRef],
+    [slug, schedulePreviewRebuild, languageServiceRef, persistSessionState],
   );
 
   // Fires and tracks an autosave so delete and flush can await it.
   const runAutosave = useCallback(
     (path: string, value: string): Promise<boolean> => {
-      const promise = saveNow(path, value);
-      savingPromisesRef.current.set(path, promise);
-      void promise.finally(() => {
-        if (savingPromisesRef.current.get(path) === promise) savingPromisesRef.current.delete(path);
+      const seq = ++saveSeqRef.current;
+      const entry = { promise: saveNow(path, value, seq), seq };
+      savingPromisesRef.current.set(path, entry);
+      persistSessionState(selectedRef.current, draftsRef.current);
+      void entry.promise.finally(() => {
+        if (savingPromisesRef.current.get(path) !== entry) return;
+        savingPromisesRef.current.delete(path);
+        persistSessionState(selectedRef.current, draftsRef.current);
       });
-      return promise;
+      return entry.promise;
     },
-    [saveNow],
+    [saveNow, persistSessionState],
   );
 
   /** Waits for in-flight saves, flushes pending timers, and retries failed paths. */
-  const flushPendingSaves = useCallback(async (): Promise<boolean> => {
-    const inFlight = Array.from(savingPromisesRef.current.values());
-    if (inFlight.length > 0) await Promise.all(inFlight);
-    const toSave = new Set<string>(failedSavePathsRef.current);
-    for (const [path, timer] of saveTimersRef.current.entries()) {
-      window.clearTimeout(timer);
-      toSave.add(path);
-    }
-    saveTimersRef.current.clear();
-    const paths = Array.from(toSave).filter((path) => draftsRef.current[path] !== undefined);
-    if (paths.length > 0) {
-      const results = await Promise.all(paths.map((path) => runAutosave(path, draftsRef.current[path] ?? '')));
-      if (!results.every(Boolean)) return false;
-    }
-    return failedSavePathsRef.current.size === 0 && saveTimersRef.current.size === 0;
-  }, [runAutosave]);
+  const flushPendingSaves = useCallback(
+    () =>
+      flushCodeSurfaceSaveQueue({
+        savingPromises: savingPromisesRef.current,
+        discardedUpToSeq: discardedUpToSeqRef.current,
+        failedPaths: failedSavePathsRef.current,
+        saveTimers: saveTimersRef.current,
+        draftsRef,
+        runAutosave,
+      }),
+    [runAutosave],
+  );
 
   const runTypecheck = useCallback(async () => {
     const overlay = Object.entries(draftsRef.current).map(([path, draftContent]) => ({ path, content: draftContent }));
@@ -714,7 +728,7 @@ export function CodeSurface({
     [editorPushRef, loadLiveContent],
   );
 
-  function onEdit(value: string) {
+  const onEdit = (value: string) => {
     const path = selected;
     if (!path) return;
     if (path === 'EDITOR.json') {
@@ -735,10 +749,8 @@ export function CodeSurface({
       }, AUTOSAVE_MS),
     );
     if (typecheckTimerRef.current !== null) window.clearTimeout(typecheckTimerRef.current);
-    typecheckTimerRef.current = window.setTimeout(() => {
-      void runTypecheck();
-    }, TYPECHECK_DEBOUNCE_MS);
-  }
+    typecheckTimerRef.current = window.setTimeout(() => void runTypecheck(), TYPECHECK_DEBOUNCE_MS);
+  };
 
   // A scrub drives the same path a typed edit would.
   function scrubParamDefault(key: string, value: EditorParamValue) {
@@ -751,21 +763,18 @@ export function CodeSurface({
     if (discardState === 'discarding') return;
     setDiscardState('discarding');
     setDeliverMessage(null);
-    // Cancel pending saves — discard must not flush them into the buffer first.
-    saveTimersRef.current.forEach((timer) => window.clearTimeout(timer));
-    saveTimersRef.current.clear();
-    if (previewTimerRef.current !== null) {
-      window.clearTimeout(previewTimerRef.current);
-      previewTimerRef.current = null;
-    }
+    const cutoff = saveSeqRef.current;
+    cancelPendingCodeTimers(saveTimersRef.current, previewTimerRef);
     try {
       await discardCodeSurfaceEdits(slug);
+      clearAutosavesUpToCutoff(cutoff, discardedUpToSeqRef, failedSavePathsRef.current, savingPromisesRef.current);
+      draftsRef.current = {};
       setDrafts({});
+      persistSessionState(selectedRef.current, {});
       setSaveState('clean');
       setDiagnostics(null);
       setDeliverState('idle');
-      const result = await fetchCodeSurfaceSources(slug);
-      setSources(result);
+      setSources(await fetchCodeSurfaceSources(slug));
       schedulePreviewRebuild();
     } catch (error) {
       setDeliverMessage(error instanceof CodeSurfaceApiError ? error.message : t('studioPanel.code.discardError'));
@@ -781,7 +790,8 @@ export function CodeSurface({
         window.clearTimeout(timer);
         saveTimersRef.current.delete(path);
       }
-      await savingPromisesRef.current.get(path);
+      failedSavePathsRef.current.delete(path);
+      await savingPromisesRef.current.get(path)?.promise;
     }
   }, []);
 
@@ -843,7 +853,10 @@ export function CodeSurface({
         recordCodeStep('delivered');
         setDeliverState('delivered');
         setDeliverMessage(t('studioPanel.code.deliverSuccess'));
+        failedSavePathsRef.current.clear();
+        draftsRef.current = {};
         setDrafts({});
+        persistSessionState(selectedRef.current, {});
         setSaveState('clean');
         // Delivery clears the staging buffer server-side — refresh the rail dots.
         load(false);
@@ -888,13 +901,18 @@ export function CodeSurface({
     sources,
     drafts,
     selected,
-    clearDraftsForPaths: useCallback((paths: string[]) => {
-      setDrafts((prev) => {
-        const next = { ...prev };
-        for (const p of paths) delete next[p];
-        return next;
-      });
-    }, []),
+    clearDraftsForPaths: useCallback(
+      (paths: string[]) => {
+        for (const p of paths) failedSavePathsRef.current.delete(p);
+        setDrafts((prev) => {
+          const next = { ...prev };
+          for (const p of paths) delete next[p];
+          persistSessionState(selectedRef.current, next);
+          return next;
+        });
+      },
+      [persistSessionState],
+    ),
     applyRestoredDraft: (path: string, text: string) => {
       setSelected(path);
       onEdit(text);

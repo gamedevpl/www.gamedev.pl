@@ -53,6 +53,11 @@
   gap: 0.5rem;
 }
 
+.studio-drawer-body .studio-shelf-list {
+  flex: none;
+  overflow: visible;
+}
+
 .studio-drawer-foot {
   flex: none;
   padding: 0.65rem 0.75rem;
@@ -137,11 +142,17 @@
 
   /* Collapse preview and bottom bar when typing in code with keyboard. */
   .studio-edit-layout:has(.code-surface:focus-within) {
-    grid-template-rows: 0px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .studio-edit-layout:has(.code-surface:focus-within) .studio-stage-pane {
     display: none;
+  }
+
+  .studio-edit-layout:has(.code-surface:focus-within) .studio-edit-right {
+    border-left: none;
+    border-top: none;
   }
 
   .studio-shell:has(.code-surface:focus-within) .studio-mobile-tabs {
@@ -184,11 +195,17 @@
   }
 
   .studio-build-layout:has(.studio-side-panel:focus-within) {
-    grid-template-rows: 0px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .studio-build-layout:has(.studio-side-panel:focus-within) .studio-stage-pane {
     display: none;
+  }
+
+  .studio-build-layout:has(.studio-side-panel:focus-within) .studio-side-panel {
+    border-left: none;
+    border-top: none;
   }
 }
 

@@ -5,7 +5,7 @@ import type { StudioShelfGame } from '../../studioShelf.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { CodeSurface } from './CodeSurface.js';
 import { EditorPanel } from './EditorPanel.js';
-import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
+import type { StudioEditSubTab, StudioEditHandle, StudioPublishStateUpdate } from './studioEditHandle.js';
 
 export function StudioEditPane({
   game,
@@ -23,6 +23,7 @@ export function StudioEditPane({
   onActionsMenuCancelled,
   editHandleRef,
   onCanPublishChange,
+  onEditorPublishStateChange,
   isPlatformAgentActive,
 }: {
   game: StudioShelfGame;
@@ -40,6 +41,7 @@ export function StudioEditPane({
   onActionsMenuCancelled: () => void;
   editHandleRef: MutableRefObject<StudioEditHandle | null>;
   onCanPublishChange: (can: boolean) => void;
+  onEditorPublishStateChange?: (update: StudioPublishStateUpdate) => void;
   isPlatformAgentActive: boolean;
 }) {
   const { t } = useTranslation();
@@ -127,6 +129,7 @@ export function StudioEditPane({
               onBack={onBackToBuild}
               editHandleRef={editHandleRef}
               onCanPublishChange={onCanPublishChange}
+              onPublishStateChange={onEditorPublishStateChange}
             />
           ) : (
             <div className="studio-no-params" data-testid="studio-no-params">

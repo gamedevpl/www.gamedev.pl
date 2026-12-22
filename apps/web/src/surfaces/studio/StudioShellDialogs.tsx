@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { CatalogOrientation } from '@gamedevpl/contract';
 import { GameTheater } from '../../GameTheater.js';
-import type { StudioPublishSnapshot } from './studioPublishState.js';
+import type { StudioPublishSnapshot, StudioSubmitTarget } from './studioPublishState.js';
 import { StudioSubmitConfirmDialog } from './StudioSubmitConfirmDialog.js';
 import { StudioSaveGuardDialog, type SaveGuardState } from './StudioSaveGuardDialog.js';
 
@@ -9,7 +9,10 @@ export function StudioShellDialogs({
   title,
   snapshot,
   submitConfirmOpen,
+  submitTarget,
+  submitTag,
   submitBusy,
+  submitWaiting,
   submitError,
   onConfirmSubmit,
   onCloseSubmit,
@@ -28,7 +31,10 @@ export function StudioShellDialogs({
   title: string;
   snapshot: StudioPublishSnapshot;
   submitConfirmOpen: boolean;
+  submitTarget?: StudioSubmitTarget;
+  submitTag?: string | null;
   submitBusy: boolean;
+  submitWaiting?: string | null;
   submitError: string | null;
   onConfirmSubmit: () => void;
   onCloseSubmit: () => void;
@@ -49,9 +55,10 @@ export function StudioShellDialogs({
     <>
       <StudioSubmitConfirmDialog
         isOpen={submitConfirmOpen}
-        target={snapshot.submitTarget}
-        tag={snapshot.draftTag}
+        target={submitTarget ?? snapshot.submitTarget}
+        tag={submitTag !== undefined ? submitTag : snapshot.draftTag}
         busy={submitBusy}
+        waiting={submitWaiting}
         error={submitError}
         onConfirm={onConfirmSubmit}
         onClose={onCloseSubmit}

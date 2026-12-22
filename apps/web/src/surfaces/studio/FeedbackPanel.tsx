@@ -15,6 +15,7 @@ import { recordStudioStep } from '../../visitTelemetry.js';
 import { toBase64PngList } from '../../attachmentImages.js';
 import { useComposerAttachments } from './composerAttachments.js';
 import { CompactFeedbackComposer } from './CompactFeedbackComposer.js';
+import { useStudioComposerDraftStore, useSyncedComposerDraft } from './studioComposerDraftHooks.js';
 import './status-feedback.css';
 import './status-composer.css';
 
@@ -79,7 +80,8 @@ export function FeedbackPanel({
 }) {
   const { t } = useTranslation();
   const journalAttachment = useJournalAttachment();
-  const [text, setText] = useState('');
+  const initialDraft = useStudioComposerDraftStore()?.getDraft(token);
+  const [text, setText] = useState(() => initialDraft?.text ?? '');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [quickActionDismissed, setQuickActionDismissed] = useState(false);
@@ -93,8 +95,9 @@ export function FeedbackPanel({
   const sending = state === 'sending';
   // The pick that seeded the box, so a newer one survives.
   const seededSeq = useRef<number | undefined>(undefined);
-  const attachmentsApi = useComposerAttachments(sending);
+  const attachmentsApi = useComposerAttachments(sending, initialDraft?.attachments);
   const { attachments, pendingAttachmentReads, dropAttachments, resetAttachments, restoreAttachments } = attachmentsApi;
+  const draftStore = useSyncedComposerDraft(token, text, setText, attachments, restoreAttachments, resetAttachments);
 
   useEffect(() => {
     setBuilder(initialBuilder);
@@ -193,6 +196,7 @@ export function FeedbackPanel({
     if (seededSeq.current === seqAtSend) {
       setText('');
       resetAttachments();
+      draftStore?.clearDraft(token);
       if (inputRef.current) inputRef.current.style.height = '';
     }
 

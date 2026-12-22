@@ -227,4 +227,60 @@ describe('Unified AccountSettingsModal profile & handle flows', () => {
     expect(listener).toHaveBeenCalledWith('keys');
     unsub();
   });
+
+  it('traps Tab and Shift+Tab inside the nested Delete Account dialog and returns focus on cancel', async () => {
+    profileApi.fetchMyProfile.mockResolvedValue({
+      handle: 'marek_dev',
+      profileName: 'Marek',
+      bio: '',
+      avatarMode: 'letter',
+      picture: null,
+    });
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getClientRects')
+      .mockReturnValue([{ width: 40, height: 20 }] as unknown as DOMRectList);
+
+    try {
+      await act(async () => {
+        root.render(createElement(AccountSettingsModal, { isOpen: true, initialSection: 'account', onClose: vi.fn() }));
+        await flush();
+      });
+
+      const deleteBtn = document.body.querySelector<HTMLButtonElement>('.creator-profile-delete-button')!;
+      deleteBtn.focus();
+      await act(async () => {
+        deleteBtn.click();
+        await flush();
+      });
+
+      const dialog = document.body.querySelector<HTMLElement>('.account-delete-dialog')!;
+      const confirmInput = dialog.querySelector<HTMLInputElement>('input')!;
+      const cancelBtn = dialog.querySelector<HTMLButtonElement>('.secondary-btn')!;
+      expect(document.activeElement).toBe(confirmInput);
+
+      // Shift+Tab from first item wraps to Cancel inside delete dialog.
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+      });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(cancelBtn);
+
+      // Tab from last item wraps back to confirmation input.
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(confirmInput);
+
+      // Closing returns focus to the Delete Account trigger button.
+      await act(async () => {
+        cancelBtn.click();
+        await flush();
+      });
+      expect(document.body.querySelector('.account-delete-dialog')).toBeNull();
+      expect(document.activeElement).toBe(deleteBtn);
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
 });

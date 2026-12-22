@@ -17,8 +17,8 @@ export function useModalFocusTrap(
     if (!isOpen) return;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (yieldSelector && document.querySelector(yieldSelector)) return;
       if (event.key === 'Escape') {
-        if (yieldSelector && document.querySelector(yieldSelector)) return;
         event.preventDefault();
         onCloseRef.current();
         return;

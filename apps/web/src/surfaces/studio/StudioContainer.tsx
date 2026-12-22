@@ -20,6 +20,7 @@ import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.
 import { StudioStageCard } from './StudioStageCard.js';
 import { StudioEmptyShell } from './StudioEmptyShell.js';
 import { StudioShell } from './StudioShell.js';
+import { pokeStudioStatus } from './studioStatusStore.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
 import { createStudioRemovalHandlers } from './studioRemovalHandlers.js';
 
@@ -420,7 +421,9 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           openTab('thread');
         }}
         onSwitchToPlatform={async () => {
-          await handoffToPlatform(activeGame.token);
+          const targetToken = threadToken ?? activeGame.token;
+          await handoffToPlatform(targetToken);
+          pokeStudioStatus(targetToken, i18n.language);
           openTab('thread');
         }}
         onDraftSharedChange={(shared) =>
