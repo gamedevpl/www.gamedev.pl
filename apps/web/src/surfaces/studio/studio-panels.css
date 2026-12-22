@@ -99,12 +99,12 @@
 
 .studio-rail-strip .studio-shelf-count,
 .studio-rail-strip .studio-shelf-tools,
-.studio-rail-strip .studio-shelf-copy,
 .studio-rail-strip .studio-shelf-truncated,
 .studio-rail-strip .studio-shelf-empty {
   display: none;
 }
 
+.studio-rail-strip .studio-shelf-copy,
 .studio-rail-strip .studio-shelf-new-label {
   position: absolute;
   width: 1px;
