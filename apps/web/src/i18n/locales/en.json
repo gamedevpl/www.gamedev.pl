@@ -2746,6 +2746,7 @@
     "submitTargetPreviewTag": "Sends preview build {{tag}} to full verification.",
     "submitTargetEditor": "Sends your current Parameters / Board draft to full verification.",
     "submitTargetCode": "Sends your current Code working copy to full verification.",
+    "submitUnavailable": "Submission is currently unavailable. Resolve any conflicts or errors first.",
     "submitRightsAndOperator": "By submitting you confirm you have the rights to this work. Passing checks does not publish automatically — an operator approves catalog release.",
     "playPublic": "Play public build",
     "playGame": "Play",

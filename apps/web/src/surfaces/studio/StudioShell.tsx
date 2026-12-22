@@ -189,6 +189,7 @@ export function StudioShell({
     mediaToken,
     language: i18n.language,
     submitEnabled,
+    submitUnavailableMessage: t('studioShell.submitUnavailable'),
     submitTarget: snapshot.submitTarget,
     draftTag: snapshot.draftTag,
     editHandleRef,

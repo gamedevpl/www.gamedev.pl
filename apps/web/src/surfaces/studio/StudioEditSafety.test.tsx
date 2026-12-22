@@ -247,7 +247,7 @@ describe('Studio Edit & Code save/publish safety', () => {
       await flush();
     });
     expect(apiMocks.putEditorDraft).toHaveBeenCalledTimes(1);
-    expect(editHandleRef.current?.canPublish()).toBe(false);
+    expect(editHandleRef.current?.canPublish()).toBe(true);
 
     let publishPromise!: Promise<{ ok: boolean }>;
     await act(async () => {
@@ -419,5 +419,66 @@ describe('Studio Edit & Code save/publish safety', () => {
     const outcome = await act(async () => editHandleRef.current!.flushBeforeLeave());
     expect(outcome).toBe('ok');
     expect(apiMocks.stageCodeSurfaceFile).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirming in dialog during in-flight autosave sends one publish, and 409 keeps dialog open with reason', async () => {
+    let resolveDraft!: (v: { revision: number; updatedAt: string }) => void;
+    apiMocks.fetchGameEditor.mockResolvedValue({
+      definition: SPEED_DEF,
+      content: { params: { speed: 5 } },
+      draft: null,
+    });
+    apiMocks.putEditorDraft.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDraft = resolve;
+        }),
+    );
+    apiMocks.publishEditorContent.mockResolvedValue({ version: 'v2', jobId: 2 });
+
+    await act(async () => {
+      root.render(createElement(StudioShell, shellEditProps()));
+      await flush();
+    });
+
+    await act(async () => {
+      setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '6');
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')!.click();
+      await vi.advanceTimersByTimeAsync(1600);
+      await flush();
+    });
+    expect(apiMocks.putEditorDraft).toHaveBeenCalledTimes(1);
+
+    const confirmBtn = () =>
+      document.body.querySelector<HTMLButtonElement>('.studio-submit-confirm-actions .primary-btn');
+    await act(async () => {
+      confirmBtn()!.click();
+      await flush();
+    });
+    expect(document.body.querySelector('.studio-submit-confirm-card')).not.toBeNull();
+    expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(0);
+
+    await act(async () => {
+      resolveDraft({ revision: 2, updatedAt: 'now' });
+      await flush();
+    });
+    expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(1);
+    expect(document.body.querySelector('.studio-submit-confirm-card')).toBeNull();
+
+    // 409 before confirming keeps the dialog open with a reason.
+    apiMocks.putEditorDraft.mockRejectedValueOnce(Object.assign(new Error('stale'), { status: 409 }));
+    await act(async () => {
+      setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '7');
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')!.click();
+      await vi.advanceTimersByTimeAsync(1600);
+      await flush();
+    });
+    await act(async () => {
+      confirmBtn()!.click();
+      await flush();
+    });
+    expect(document.body.querySelector('.studio-submit-confirm-card')).not.toBeNull();
+    expect(document.body.querySelector('.studio-submit-confirm-card [role="alert"]')?.textContent).toBeTruthy();
+    expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(1);
   });
 });

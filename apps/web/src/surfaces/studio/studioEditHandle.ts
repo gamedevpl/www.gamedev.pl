@@ -13,4 +13,5 @@ export interface StudioEditHandle {
   reloadLatest?: () => Promise<void>;
   forceKeepMine?: () => Promise<boolean>;
   canPublish: () => boolean;
+  disabledReason?: () => string | null;
 }

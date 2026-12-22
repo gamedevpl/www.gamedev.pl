@@ -30,10 +30,11 @@ export function useEditorStudioHandle(
     reload: () => Promise<void>;
     publishNow: () => Promise<StudioPublishResult>;
     canPublish: boolean;
+    disabledReason?: string | null;
     onCanPublishChange?: (can: boolean) => void;
   },
 ): void {
-  const { ensureSaved, saveNow, reload, publishNow, canPublish, onCanPublishChange } = deps;
+  const { ensureSaved, saveNow, reload, publishNow, canPublish, disabledReason, onCanPublishChange } = deps;
 
   useEffect(() => {
     onCanPublishChange?.(canPublish);
@@ -52,9 +53,10 @@ export function useEditorStudioHandle(
       },
       forceKeepMine: async () => saveNow(true),
       canPublish: () => canPublish,
+      disabledReason: () => disabledReason ?? null,
     };
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, ensureSaved, saveNow, reload, publishNow, canPublish]);
+  }, [handleRef, ensureSaved, saveNow, reload, publishNow, canPublish, disabledReason]);
 }

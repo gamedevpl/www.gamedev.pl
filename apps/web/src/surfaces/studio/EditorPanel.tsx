@@ -536,7 +536,6 @@ export function EditorPanel(props: {
     publish.kind !== 'waiting' &&
     state === 'ready' &&
     saveState !== 'conflict' &&
-    saveState !== 'saving' &&
     !checksBlock &&
     allProblems.length === 0;
   useEditorStudioHandle(props.editHandleRef, {
@@ -545,6 +544,7 @@ export function EditorPanel(props: {
     reload: reloadNewest,
     publishNow,
     canPublish: canPublishNow,
+    disabledReason: saveState === 'conflict' ? t('studioPanel.editor.conflict') : (allProblems[0] ?? null),
     onCanPublishChange: props.onCanPublishChange,
   });
 

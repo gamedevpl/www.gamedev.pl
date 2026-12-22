@@ -23,6 +23,7 @@ export function useStudioSubmitConfirm({
   mediaToken,
   language,
   submitEnabled,
+  submitUnavailableMessage,
   submitTarget,
   draftTag,
   editHandleRef,
@@ -33,6 +34,7 @@ export function useStudioSubmitConfirm({
   mediaToken: string;
   language: string;
   submitEnabled: boolean;
+  submitUnavailableMessage: string;
   submitTarget: StudioSubmitTarget;
   draftTag?: string | null;
   editHandleRef: MutableRefObject<StudioEditHandle | null>;
@@ -79,13 +81,17 @@ export function useStudioSubmitConfirm({
   const confirmSubmit = useCallback(async () => {
     if (
       !submitConfirm ||
-      !submitEnabled ||
       submitConfirm.gameToken !== gameToken ||
       submitConfirm.mode !== mode ||
       submitConfirm.editSubTab !== activeEditSubTab ||
       submitConfirm.mediaToken !== mediaToken
     ) {
       closeSubmitConfirm();
+      return;
+    }
+    if (!submitEnabled) {
+      setSubmitWaiting(null);
+      setSubmitError(editHandleRef.current?.disabledReason?.() ?? submitUnavailableMessage);
       return;
     }
     setSubmitBusy(true);
@@ -114,6 +120,7 @@ export function useStudioSubmitConfirm({
   }, [
     submitConfirm,
     submitEnabled,
+    submitUnavailableMessage,
     gameToken,
     mode,
     activeEditSubTab,

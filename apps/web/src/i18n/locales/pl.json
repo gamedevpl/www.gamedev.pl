@@ -2762,6 +2762,7 @@
     "submitTargetPreviewTag": "Wysyła podgląd {{tag}} do pełnego sprawdzianu.",
     "submitTargetEditor": "Wysyła bieżący szkic z zakładki Parametry / Plansza do pełnego sprawdzianu.",
     "submitTargetCode": "Wysyła bieżącą kopię roboczą z zakładki Kod do pełnego sprawdzianu.",
+    "submitUnavailable": "Wysyłka jest chwilowo niedostępna. Najpierw rozwiąż konflikty lub błędy.",
     "submitRightsAndOperator": "Wysyłając potwierdzasz prawa do tej pracy. Zaliczenie testów nie publikuje wersji automatycznie — o wejściu do katalogu decyduje operator.",
     "playPublic": "Graj w publiczną",
     "playGame": "Graj",
