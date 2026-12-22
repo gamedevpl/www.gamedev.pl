@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Locale } from '@gamedevpl/contract';
-import { escapeHtml, MASCOT_SVG, OAUTH_PAGE_STYLES } from './oauth-page-chrome.js';
+import { escapeHtml, MASCOT_SVG, OAUTH_PAGE_STYLES, submitOnceScript } from './oauth-page-chrome.js';
 import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { CREATOR_SCOPE, MCP_SCOPE, OWNERSHIP_SCOPE, scopeIncludes } from './oauth-scopes.js';
 import { AS_REFRESH_TOKEN_TTL_MS } from './oauth-tokens.js';
@@ -42,6 +42,7 @@ function mcpCopy(lang: Locale, client: string): ConsentCopy {
         redirectHint: 'To powinien być agent, którego przed chwilą użyłeś. Jeśli go nie rozpoznajesz — odmów.',
         duration: `Dostęp trwa, dopóki go nie cofniesz w Studio — albo dopóki agent nie połączy się przez ${INACTIVITY_DAYS} dni.`,
         approve: 'Zatwierdź',
+        approving: 'Zatwierdzanie…',
         deny: 'Odmów',
         bail: 'Nie łączyłeś przed chwilą agenta? Naciśnij Odmów — nic nie zostanie udostępnione.',
       }
@@ -66,6 +67,7 @@ function mcpCopy(lang: Locale, client: string): ConsentCopy {
         redirectHint: 'This should be the agent you just used. If you do not recognise it, deny.',
         duration: `Access lasts until you revoke it in Studio, or until the agent goes ${INACTIVITY_DAYS} days without connecting.`,
         approve: 'Approve',
+        approving: 'Approving…',
         deny: 'Deny',
         bail: 'Did not just connect an agent? Press Deny — nothing is shared unless you approve.',
       };
@@ -109,6 +111,7 @@ export interface ConsentCopy {
   redirectHint: string;
   duration: string;
   approve: string;
+  approving: string;
   deny: string;
   bail: string;
 }
@@ -243,13 +246,14 @@ export function consentHtml(input: {
 
     <p class="duration">${escapeHtml(copy.duration)}</p>
 
-    <form method="post" action="/oauth/authorize">
+    <form id="consent-form" method="post" action="/oauth/authorize">
       ${hidden}
       <div class="actions">
-        <button type="submit" name="action" value="approve" class="approve">${escapeHtml(copy.approve)}</button>
+        <button type="submit" name="action" value="approve" class="approve" data-busy="${escapeHtml(copy.approving)}">${escapeHtml(copy.approve)}</button>
         <button type="submit" name="action" value="deny">${escapeHtml(copy.deny)}</button>
       </div>
     </form>
+    ${submitOnceScript('consent-form')}
 
     <p class="bail">${escapeHtml(copy.bail)}</p>
   </main>
