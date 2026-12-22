@@ -9,7 +9,7 @@ npx gamedevpl
 One command opens a workspace in your browser, with your game on one side and the
 conversation on the other. No install needed.
 
-![Playing a jungle shooter in the workspace while chatting about the next change](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-workspace.gif)
+![Climbing an icy tower in the workspace while chatting about the next change](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-workspace.gif)
 
 ## What you can do
 
@@ -25,15 +25,13 @@ conversation on the other. No install needed.
 npx gamedevpl create "a racing game where the track falls apart"
 ```
 
-Need inspiration? These were made on gamedev.pl:
+Need inspiration? These were made on gamedev.pl. Click one to play it, no account needed:
 
-[Apex Sprint](https://www.gamedev.pl/play/apex-sprint) ·
-[Jungle Commando](https://www.gamedev.pl/play/jungle-commando) ·
-[Unicorn Fireball](https://www.gamedev.pl/play/unicorn-fireball) ·
-[Cannon Hills](https://www.gamedev.pl/play/cannon-hills) ·
-[Castle Raycaster](https://www.gamedev.pl/play/castle-raycaster)
-
-![Six games from the gamedev.pl catalog](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/demo.gif)
+| [![Trenchline Command](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/trenchline-command.jpg)](https://www.gamedev.pl/play/trenchline-command) |           [![Cozycraft](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/cozycraft.jpg)](https://www.gamedev.pl/play/cozycraft)            |    [![Winter Command](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/winter-command.jpg)](https://www.gamedev.pl/play/winter-command)    |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+|                                                          [Trenchline Command](https://www.gamedev.pl/play/trenchline-command)                                                          |                                                                [Cozycraft](https://www.gamedev.pl/play/cozycraft)                                                                |                                                           [Winter Command](https://www.gamedev.pl/play/winter-command)                                                           |
+|     [![Neon Grand Prix](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/neon-grand-prix.jpg)](https://www.gamedev.pl/play/neon-grand-prix)      | [![Ashenmere Online](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/ashenmere-online.jpg)](https://www.gamedev.pl/play/ashenmere-online) | [![Biplane Skirmish](https://raw.githubusercontent.com/gamedevpl/www.gamedev.pl/master/docs/media/cli-games/biplane-skirmish.jpg)](https://www.gamedev.pl/play/biplane-skirmish) |
+|                                                             [Neon Grand Prix](https://www.gamedev.pl/play/neon-grand-prix)                                                             |                                                         [Ashenmere Online](https://www.gamedev.pl/play/ashenmere-online)                                                         |                                                         [Biplane Skirmish](https://www.gamedev.pl/play/biplane-skirmish)                                                         |
 
 ## Prefer to install it?
 
