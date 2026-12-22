@@ -34,9 +34,9 @@ const OPERATOR_QUEUE_TYPES = new Set<NotificationType>([
 
 // Digest has its own all-channel switch, so no group.
 export function notificationGroup({ type, params }: Routable): NotificationGroup | null {
-  const selfQuiet = type === 'submission.building' || type === 'submission.needs_changes';
+  const selfQuiet = type === 'submission.building' || type === 'submission.needs_changes' || type.startsWith('round.');
   if (selfQuiet && params?.builder === 'self') return 'selfBuilds';
-  if (type === 'submission.building') return 'builds';
+  if (type === 'submission.building' || type.startsWith('round.')) return 'builds';
   if (type.startsWith('submission.')) return 'results';
   if (type.startsWith('proposal.') || type.startsWith('transfer.') || type.startsWith('share.')) return 'collab';
   if (type === 'game.new_version') return 'follows';

@@ -55,6 +55,29 @@ because a user with a scheduled deletion no longer authenticates.
   security is turned on in the Expo project. `DeviceNotRegistered` prunes the token; push
   receipts are not polled yet, so a token that fails only at the APNs/FCM step stays until
   Expo reports it unregistered.
+- Both deploy paths thread `EXPO_PUSH_ENABLED` from the repository variable of the same
+  name (unset means off) and map `EXPO_ACCESS_TOKEN` from the `expo-access-token` Secret
+  Manager secret when that secret exists (`infra/env-manifest.json`).
+
+### Studio events
+
+Every event lands in the in-app bell and pushes to web and app subscriptions; `data.url` is
+`https://www.gamedev.pl/status/<token>` for all of them. Ids are deterministic, so the notify
+sweep and the status poll can both see the same moment without a second push.
+
+| Event         | Type                 | Id                                                   | Fires                                                                      |
+| ------------- | -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| Draft ready   | `round.draft_ready`  | `sub-<job>-draft-<round>`                            | Preview gate green in this round, once per round                           |
+| Agent asks    | `round.agent_asking` | `sub-<job>-ask-<eventId>` / `sub-<job>-ask-r<round>` | Each `asking` build event; or once per round on the `awaiting_input` stall |
+| Agent replied | `round.agent_reply`  | `sub-<job>-reply-<createdAt>-<hash>`                 | First Studio chat reply of a burst                                         |
+| Failed        | `submission.failed`  | `sub-<job>-failed-<round>`                           | Round state `failed`, in place of "needs changes"                          |
+
+`<round>` is the round start time (base 36 ms). A reply burst is a run of Studio replies
+with no creator message between them and gaps under 5 minutes, so a chatty exchange pushes
+once. Rows with origin `agent` are the creator's own words relayed to the builder and never
+push. Round events older than 2 hours are skipped, so a deploy does not replay history. The three
+`round.*` events are not emailed. They belong to the `builds` channel group (`selfBuilds`
+for self-built rounds), and `submission.failed` to `results`.
 
 ## Games
 

@@ -801,6 +801,7 @@ const FILE_BUCKET = {
   'notify-sweep-routes': 'notifications',
   'open-rounds-window': 'notifications',
   'health-verdict': 'notifications',
+  'round-push-events': 'notifications',
 
   // submissions.ts is deliberately unmapped: it's the D2 mega-file (registerSubmissionRoutes,
   // ~5,400 lines) Phase 3 Wave B dismantles piece by piece, not a Wave A move target -- every

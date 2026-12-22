@@ -49,6 +49,24 @@
       "game_health": {
         "title": "Twojej grze przydałoby się odświeżenie",
         "body": "„{{title}}” nie przechodzi już naszych testów na najnowszym silniku. Nadal działa — runda ulepszeń przywróci ją do formy."
+      },
+      "failed": {
+        "title": "Budowanie gry zatrzymało się",
+        "body": "„{{title}}” zatrzymała się przed końcem. Wyślij wiadomość, aby spróbować ponownie."
+      }
+    },
+    "round": {
+      "draft_ready": {
+        "title": "Wersja robocza gotowa",
+        "body": "„{{title}}” jest grywalna. Zagraj i napisz agentowi, co zmienić."
+      },
+      "agent_asking": {
+        "title": "Agent ma pytanie",
+        "body": "„{{title}}” czeka na twoją odpowiedź."
+      },
+      "agent_reply": {
+        "title": "Nowa odpowiedź w Studio",
+        "body": "„{{title}}” ma dla ciebie nową wiadomość."
       }
     },
     "creator": {

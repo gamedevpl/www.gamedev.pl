@@ -476,7 +476,7 @@ export interface AgentChannelOptions {
    * Called when a build records an event, so a cached status response can be dropped
    * and the creator's next poll shows the update rather than a stale snapshot.
    */
-  onEvent?: (jobId: number) => void;
+  onEvent?: (jobId: number, event?: BuildEvent) => void;
   // Called only for a shot/preview write, not ordinary progress.
   onMediaEvent?: (jobId: number) => void;
   // Operator switch for concept proposals; absent means off.
@@ -1071,7 +1071,7 @@ export async function registerAgentChannelRoutes(
 
       const stored = await store!.appendBuildEvent(jobId, event, { roundGeneration: record.roundGeneration ?? 1 });
       const stateAfterSignal = await markBuildingFromChannel(jobId, record);
-      options.onEvent?.(jobId);
+      options.onEvent?.(jobId, stored);
 
       return reply.send({
         accepted: true,

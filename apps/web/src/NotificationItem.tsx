@@ -11,6 +11,10 @@ const FALLBACK: Record<NotificationType, { title: string; body: string }> = {
   'submission.published': { title: 'Your game is live!', body: '“{{title}}” is published — tap to play.' },
   'submission.building': { title: 'Your game is building', body: 'Work has started on “{{title}}”.' },
   'submission.needs_changes': { title: 'Your submission needs changes', body: '“{{title}}” needs another look.' },
+  'submission.failed': { title: 'Your build stopped', body: '“{{title}}” stopped before it was done.' },
+  'round.draft_ready': { title: 'Your draft is ready', body: '“{{title}}” is playable. Try it.' },
+  'round.agent_asking': { title: 'The agent has a question', body: '“{{title}}” is waiting for your answer.' },
+  'round.agent_reply': { title: 'New reply in Studio', body: '“{{title}}” has a new message for you.' },
   'creator.digest': {
     title: 'Your games this week',
     body: 'Sessions: {{sessions}} · Games: {{games}} · {{votesUp}}👍 {{votesDown}}👎 · Notes from players: {{feedback}}',
