@@ -372,7 +372,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onStatusChange={setStageStatus}
         onFixIt={(message) => {
           setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
-          if (tab !== 'thread') openTab('thread');
+          if (routeTab !== 'thread') openTab('thread');
         }}
         onNewerStageWaiting={setNewerStageWaiting}
         onImproved={(newToken) => setHandoffToken(newToken)}
