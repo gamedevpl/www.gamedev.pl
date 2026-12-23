@@ -74,7 +74,7 @@ describe('Studio landing pane', () => {
         visits: 6,
         plays: 3,
         notify: 1,
-        stores: 0,
+        stores: 5,
         scroll25: 6,
         scroll50: 5,
         scroll75: 2,
@@ -85,7 +85,9 @@ describe('Studio landing pane', () => {
         { day: '2026-02-28', views: 0, visits: 0 },
         { day: '2026-03-01', views: 8, visits: 6 },
       ],
-      campaigns: [{ utmSource: 'x', utmMedium: 'post', utmCampaign: 'launch', views: 8, visits: 6, plays: 3 }],
+      campaigns: [
+        { utmSource: 'x', utmMedium: 'post', utmCampaign: 'launch', views: 8, visits: 6, plays: 3, stores: 2 },
+      ],
     };
     fetchMock.mockResolvedValueOnce(Response.json(report));
     const details = host.querySelector<HTMLDetailsElement>('.landing-stats')!;
@@ -98,6 +100,8 @@ describe('Studio landing pane', () => {
       expect.objectContaining({ cache: 'no-store' }),
     );
     expect(details.textContent).toContain('x / post / launch');
+    expect(details.querySelector('.ls-campaign-row')!.textContent).toMatch(/2$/);
+    expect(details.textContent).toContain('Store clicks from before the campaign split: 3');
     await act(async () => details.querySelectorAll<HTMLButtonElement>('.ls-chart button')[1]!.click());
     expect(details.querySelector('.ls-dates')!.textContent).toContain('Views 8');
     expect(details.querySelector('.ls-row')!.textContent).toContain('38%');

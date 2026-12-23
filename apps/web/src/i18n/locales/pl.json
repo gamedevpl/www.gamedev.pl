@@ -2500,6 +2500,7 @@
     "campaigns": "Kampanie UTM",
     "untagged": "Bez UTM",
     "other": "Pozostałe kampanie",
+    "unsplitStores": "Kliknięcia w sklep sprzed podziału na kampanie: {{clicks}}",
     "builder": "Linki UTM",
     "source": "Źródło",
     "medium": "Medium",

@@ -203,7 +203,7 @@ Open **Studio → Landing → Landing analytics** to see today, seven days or th
 
 A public landing counts when its frame has reported ready and the tab is visible. A new game page counts another view. Language switches, refreshed store metadata and sign-in can reload the frame without counting another view. A visit starts on the first opening of that game in the tab or after a 30-minute gap between openings. With storage disabled each opening counts as a visit. Visits estimate sessions, not distinct people. Tags describe the opening URL. Reloads and later links can contribute views without starting another visit.
 
-The bootstrap reports the highest fraction of scrollable distance reached. The host batches each threshold and action at most once per view. Play and store clicks measure intent. Notify counts opening the dialog. See Stores for actual pending reminders.
+The bootstrap reports the highest fraction of scrollable distance reached. The host batches each threshold and action at most once per view. Play and store clicks measure intent. Notify counts opening the dialog. See Stores for actual pending reminders. Each campaign row counts views, visits, plays and store clicks. Days recorded before store clicks were split keep them only in the total, and Studio shows that remainder separately.
 
 After `ready`, an opening with UTM tags also reaches the landing: the bootstrap dispatches a `gamedev-visit` event on `window` with `detail` `{ utmSource, utmMedium, utmCampaign }` (only the tags present, sanitized like the analytics). A landing can use it to put the store first for paid traffic:
 
