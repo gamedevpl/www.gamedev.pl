@@ -7,7 +7,7 @@ import { CreatorStudioView } from './CreatorStudioView.js';
 import i18n from '../../i18n/index.js';
 import type { StudioGame, StudioGamesResponse } from '../../studioApi.js';
 
-// A crash prompt goes to the chat, so the chat must be visible.
+// A crash prompt must land in a visible chat.
 
 const fetchStudioGames = vi.fn();
 const fetchStudioHealth = vi.fn();
