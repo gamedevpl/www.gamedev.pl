@@ -24,9 +24,6 @@ paths = [
   # 2015-era CSS with a base64-embedded webfont (git history only) — older
   # gitleaks rules misread the font bytes as an AWS access token.
   '''app/css/fontello-embedded\.css''',
-  # X Conversions tests use the public OAuth 1.0a signing example
-  # keys from the X docs. Not real credentials.
-  '''apps/api/src/telemetry/x-conversions\.test\.ts''',
 ]
 regexes = [
   # Two placeholder access-token ids from the operator console's tests: the hex
