@@ -1,11 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChecklistItem } from '@gamedevpl/contract';
 import { buildBarModel } from '../../buildBarModel.js';
-import { PixelIcon } from '../../PixelIcon.js';
-import { abandonSubmission, buildMediaUrl, type SubmissionStatus } from '../../submissionApi.js';
+import { StudioIcon } from './StudioIcon.js';
+import { abandonSubmission, type SubmissionStatus } from '../../submissionApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import { StudioRetryGateButton } from './StudioRetryGateButton.js';
+
+const SHOWN_STEPS = 5;
+
+// Long plans show the step in hand and its neighbours.
+function stepsAround(list: readonly ChecklistItem[], current?: ChecklistItem): readonly ChecklistItem[] {
+  const at = current ? list.indexOf(current) : list.length;
+  const from = Math.max(0, Math.min(at - 2, list.length - SHOWN_STEPS));
+  return list.slice(from, from + SHOWN_STEPS);
+}
 
 export function StudioBuildBanner({
   game,
@@ -15,8 +25,6 @@ export function StudioBuildBanner({
   onSwitchToPlatform,
   onSendErrorsToOwnAgent,
   onFixWithAssistant,
-  onOpenManageRemoval,
-  onOpenMedia,
   onAbandoned,
   onRetried,
 }: {
@@ -27,8 +35,6 @@ export function StudioBuildBanner({
   onSwitchToPlatform: () => Promise<void>;
   onSendErrorsToOwnAgent: () => void;
   onFixWithAssistant: () => void;
-  onOpenManageRemoval: () => void;
-  onOpenMedia?: () => void;
   onAbandoned: (token: string) => void | Promise<void>;
   onRetried: () => void;
 }) {
@@ -48,7 +54,6 @@ export function StudioBuildBanner({
   const activeStepText =
     latestEvent?.text?.trim() || currentChecklistItem?.text?.trim() || status.progress?.note?.trim() || null;
   const activeStepKicker = latestEvent?.step ? t(`statusView.progress.steps.${latestEvent.step}`) : null;
-  const latestShot = status.media?.[0] ?? null;
   const gateBar = buildBarModel(status, t, { liveVersion: game.publishedVersion });
   const latestBuild = status.recentBuilds?.[0];
   const isGateFailure = status.status === 'needs_changes' || latestBuild?.verdict === 'red' || Boolean(status.failure);
@@ -57,7 +62,8 @@ export function StudioBuildBanner({
   const platformUnavailable = status.platformBuilder?.available === false;
 
   const showAgentProgress =
-    status.status === 'building' || status.status === 'queued' || (totalCount > 0 && doneCount < totalCount);
+    status.stall !== 'awaiting_input' &&
+    (status.status === 'building' || status.status === 'queued' || (totalCount > 0 && doneCount < totalCount));
   const showGateProgress = Boolean(
     gateBar && (gateBar.state === 'running' || gateBar.state === 'starting' || gateBar.state === 'waiting'),
   );
@@ -123,24 +129,24 @@ export function StudioBuildBanner({
               style={totalCount > 0 ? { width: `${Math.round((doneCount / totalCount) * 100)}%` } : undefined}
             />
           </div>
-          {activeStepText ? (
+          {checklist.length > 0 ? (
+            <ul className="studio-progress-list">
+              {stepsAround(checklist, currentChecklistItem).map((item) => (
+                <li
+                  key={item.text}
+                  className={item.checked ? 'is-done' : item === currentChecklistItem ? 'is-now' : undefined}
+                >
+                  {item.checked ? <StudioIcon name="check" size={16} /> : <span aria-hidden="true" />}
+                  {item.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {activeStepText && checklist.length === 0 ? (
             <p className="studio-progress-step" data-testid="studio-agent-active-step">
               {activeStepKicker ? <span className="studio-progress-kicker">{activeStepKicker}</span> : null}
               <span>{activeStepText}</span>
             </p>
-          ) : null}
-          {latestShot ? (
-            <button
-              type="button"
-              className="studio-progress-shot"
-              data-testid="studio-agent-latest-shot"
-              onClick={onOpenMedia}
-            >
-              <img src={buildMediaUrl(token, latestShot)} alt="" loading="lazy" />
-              <span className="studio-progress-shot-caption">
-                {latestShot.label?.trim() || t('studioPanel.preview.shot')}
-              </span>
-            </button>
           ) : null}
         </div>
       ) : null}
@@ -192,7 +198,7 @@ export function StudioBuildBanner({
       {snapshot.selfAgentState === 'connected_gate_red' ? (
         <div className="studio-banner-actions" data-testid="studio-self-gate-red">
           <button type="button" className="primary-btn" onClick={onSendErrorsToOwnAgent}>
-            <PixelIcon name="wrench" size={12} /> {t('studioShell.sendErrorsToOwnAgent')}
+            <StudioIcon name="wrench" size={12} /> {t('studioShell.sendErrorsToOwnAgent')}
           </button>
           {snapshot.canSwitchSelfToPlatform ? (
             <button type="button" className="secondary-btn" disabled={busy} onClick={() => void runSwitchToPlatform()}>
@@ -214,7 +220,7 @@ export function StudioBuildBanner({
       ) : isGateFailure ? (
         <div className="studio-banner-actions" data-testid="studio-platform-gate-red">
           <button type="button" className="primary-btn" onClick={onFixWithAssistant}>
-            <PixelIcon name="sparkle" size={12} /> {t('studioShell.fixWithAssistant')}
+            <StudioIcon name="sparkle" size={12} /> {t('studioShell.fixWithAssistant')}
           </button>
           {latestBuild ? (
             <StudioRetryGateButton
@@ -229,13 +235,9 @@ export function StudioBuildBanner({
         </div>
       ) : null}
 
-      {snapshot.abandonVariant !== 'none' ? (
+      {snapshot.abandonVariant === 'abandon_keep_live' || snapshot.abandonVariant === 'abandon_unslugged' ? (
         <div className="studio-abandon-bar">
-          {snapshot.abandonVariant === 'trash_game' ? (
-            <button type="button" className="secondary-btn is-danger" onClick={onOpenManageRemoval}>
-              {t('studioShell.moveGameToTrash')}
-            </button>
-          ) : confirmAbandon ? (
+          {confirmAbandon ? (
             <div className="studio-abandon-confirm" role="alert">
               <span>
                 {snapshot.abandonVariant === 'abandon_keep_live'

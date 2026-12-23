@@ -97,8 +97,8 @@
   position: relative;
   margin: 8px 0 20px;
   padding: 16px 18px;
-  background: var(--panel, #171c20);
-  border: 1px solid var(--panel-border, #33383d);
+  background: var(--panel, #171e24);
+  border: 1px solid var(--panel-border, #28323b);
   border-radius: 12px;
   transition:
     border-color 0.3s ease,
@@ -196,7 +196,7 @@
 
 .studio-welcome-progress.is-ready {
   border-color: var(--turquoise, #00e4ac);
-  background: linear-gradient(135deg, rgba(0, 228, 172, 0.08) 0%, var(--panel, #171c20) 100%);
+  background: linear-gradient(135deg, rgba(0, 228, 172, 0.08) 0%, var(--panel, #171e24) 100%);
   box-shadow: 0 0 24px rgba(0, 228, 172, 0.16);
 }
 
@@ -284,7 +284,7 @@
   margin: 0;
   font-size: 1rem;
   line-height: 1.45;
-  color: var(--text, #e2e8f0);
+  color: var(--text, #f0f4f8);
 }
 
 /* Live "what's happening behind the scenes" checklist while the build runs. */
@@ -306,13 +306,13 @@
   margin: 0 0 10px;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--text, #e2e8f0);
+  color: var(--text, #f0f4f8);
 }
 
 .studio-welcome-primer-list {
   margin: 0;
   padding-left: 1.2em;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   font-size: 0.92rem;
   line-height: 1.5;
 }
@@ -323,14 +323,14 @@
 
 .studio-welcome-primer-one {
   margin: 0;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   font-size: 0.92rem;
   line-height: 1.5;
 }
 
 .studio-welcome-more {
   margin: 0 0 8px;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   font-size: 0.88rem;
 }
 

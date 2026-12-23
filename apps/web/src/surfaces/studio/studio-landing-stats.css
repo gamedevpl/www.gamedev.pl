@@ -1,7 +1,7 @@
 .landing-stats {
   --ls-accent: var(--turquoise, #00e4ac);
   --ls-note: var(--muted);
-  --ls-line: var(--panel-border, #34404a);
+  --ls-line: var(--panel-border, #28323b);
   min-width: 0;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
@@ -156,7 +156,7 @@
   margin-top: 8px;
 }
 .landing-campaign [role='alert'] {
-  color: var(--warning, #ffb454);
+  color: var(--warning, #f2b84b);
 }
 
 .landing-campaign select {

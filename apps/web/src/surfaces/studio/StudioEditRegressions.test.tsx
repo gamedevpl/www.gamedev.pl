@@ -136,11 +136,9 @@ function shellProps(overrides: Partial<Parameters<typeof StudioShell>[0]> = {}):
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
     isCompact: false,
-    stageHasHtml: true,
-    stageRawHtml: '<html></html>',
     stageNode: createElement('div'),
     threadNode: createElement('div'),
-    renderShelfSidebar: () => null,
+    coverOf: () => undefined,
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -326,7 +324,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     expect(outcome).toBe('ok');
   });
 
-  it('items 7, 13, 14, 15: disables Submit on no-params Edit, keeps dialog on failed deliver, avoids double telemetry', async () => {
+  it('items 7, 13, 14, 15: says why a no-params Edit cannot go, keeps the page open on failed deliver, avoids double telemetry', async () => {
     const batches: Parameters<VisitTelemetrySend>[0][] = [];
     const session = new VisitSession(
       'reg-visit',
@@ -345,7 +343,11 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
       );
       await flush();
     });
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.disabled).toBe(true);
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click());
+    const confirmBtn = () => document.body.querySelector<HTMLButtonElement>('[data-testid="studio-submit-confirm"]');
+    expect(document.body.querySelector('[data-testid="studio-publish-missing"]')).not.toBeNull();
+    expect(confirmBtn()?.disabled).toBe(true);
+    await act(async () => confirmBtn()!.click());
     expect(apiMocks.sealPreview).not.toHaveBeenCalled();
 
     apiMocks.fetchCodeSurfaceSources.mockResolvedValue({
@@ -361,26 +363,21 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
       root.render(createElement(StudioShell, shellProps({ tab: 'code' })));
       await flush();
     });
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.disabled).toBe(false);
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click();
     });
     await act(async () => {
-      document.body
-        .querySelector<HTMLButtonElement>(
-          '.studio-submit-confirm-card .studio-submit-confirm-actions button.primary-btn',
-        )
-        ?.click();
+      confirmBtn()?.click();
       await flush();
     });
-    const dialog = document.body.querySelector('.studio-submit-confirm-card');
+    const dialog = document.body.querySelector('[data-testid="studio-publish-view"]');
     expect(dialog?.textContent).toContain('Deliver failed');
     session.flush();
     const ctaEvents = batches.flatMap((b) => b.events).filter((e) => e.type === 'studio_publish_cta_clicked');
     expect(ctaEvents).toEqual([expect.objectContaining({ type: 'studio_publish_cta_clicked', via: 'bar' })]);
   });
 
-  it('item 8: flushes dirty params on logo, avatar profile, drawer home, and unmount (browser Back)', async () => {
+  it('item 8: flushes dirty params on logo, avatar profile, phone back, and unmount (browser Back)', async () => {
     vi.useFakeTimers();
     const onNavigate = vi.fn();
     const def: EditorDefinition = {
@@ -402,7 +399,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
 
     // Logo click triggers flush; server fails -> blocks navigation and opens guard dialog.
     await act(async () => {
-      host.querySelector<HTMLAnchorElement>('a.studio-brand')?.click();
+      host.querySelector<HTMLAnchorElement>('a.studio-rail-logo')?.click();
       await flush();
     });
     expect(onNavigate).not.toHaveBeenCalled();
@@ -411,7 +408,9 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     // Stay, then retry via avatar -> My profile once server recovers.
     await act(async () => {
       document.body
-        .querySelectorAll<HTMLButtonElement>('[data-testid="studio-save-guard-error"] button.secondary-btn')[1]
+        .querySelectorAll<HTMLButtonElement>(
+          '[data-testid="studio-save-guard-error"] button.studio-cta:not(.is-main)',
+        )[1]
         ?.click();
     });
     apiMocks.putEditorDraft.mockResolvedValueOnce({ revision: 1, updatedAt: 'now' });
@@ -424,7 +423,7 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     });
     expect(onNavigate).toHaveBeenCalledWith('/marek_dev');
 
-    // Drawer back link also guards dirty edits.
+    // The phone's back arrow also guards dirty edits.
     apiMocks.putEditorDraft.mockRejectedValueOnce(new Error('Still down'));
     await act(async () => {
       root.render(createElement(StudioShell, shellProps({ tab: 'edit', onNavigate, isCompact: true })));
@@ -433,15 +432,10 @@ describe('PR 2291 edit, code & save-guard regressions (items 5, 6, 7, 8, 13, 14,
     await act(async () => {
       setRange(host.querySelector<HTMLInputElement>('input[type="range"]')!, '7');
     });
+    const back = host.querySelector<HTMLButtonElement>('[data-testid="studio-back"]');
+    expect(back).not.toBeNull();
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
-    });
-    const drawerBack = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-drawer-action')).find(
-      (btn) => btn.textContent?.includes('Wróć do gamedev.pl'),
-    );
-    expect(drawerBack).toBeDefined();
-    await act(async () => {
-      drawerBack?.click();
+      back?.click();
       await flush();
     });
     expect(onNavigate).toHaveBeenCalledTimes(1);

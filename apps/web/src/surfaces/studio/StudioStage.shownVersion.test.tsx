@@ -95,13 +95,13 @@ describe('StudioStage shown version', () => {
       checkVerdict: () => check,
     });
     const playingChecked = await mount(props('checking'));
-    expect(playingChecked.host.querySelector('.studio-version-ribbon-exception')).toBeNull();
-    expect(playingChecked.host.querySelector('.studio-version-ribbon-depth.is-checking')).not.toBeNull();
+    const note = (host: HTMLElement) => host.querySelector('.studio-stage-note')?.textContent;
+    expect(note(playingChecked.host)).toBe(i18n.t('studioPanel.ribbon.checking'));
     playingChecked.unmount();
 
     // A different build in the gate is still worth a word.
     const otherInGate = await mount(props('passed'));
-    expect(otherInGate.host.querySelector('.studio-version-ribbon-exception')).not.toBeNull();
+    expect(note(otherInGate.host)).toBe(i18n.t('studioPanel.ribbon.deliveryInGate'));
     otherInGate.unmount();
   });
 });

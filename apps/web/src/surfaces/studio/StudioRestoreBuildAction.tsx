@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 export function StudioRestoreBuildAction({
   version,
@@ -26,7 +26,7 @@ export function StudioRestoreBuildAction({
         disabled={disabled}
         onClick={() => dialog.current?.showModal()}
       >
-        <PixelIcon name="undo" size={12} />
+        <StudioIcon name="undo" size={12} />
         {t(reverting ? 'studioPanel.buildHistory.reverting' : 'studioPanel.buildHistory.revertAction')}
       </button>
       <dialog

@@ -61,7 +61,7 @@
 
 .wasm-viewer-sub {
   margin: 0;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   font-size: 0.8rem;
 }
 
@@ -124,7 +124,7 @@
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   margin-bottom: 4px;
 }
 
@@ -147,7 +147,7 @@
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
 }
 
 .wasm-viewer-sections,
@@ -191,7 +191,7 @@
 
 .wasm-viewer-section-size {
   font-family: var(--mono-font, monospace);
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   min-width: 66px;
   text-align: right;
 }
@@ -247,6 +247,6 @@
 
 .wasm-viewer-empty {
   margin: 0;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #a3b1c2);
   font-size: 0.8rem;
 }

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import type { RecentBuild, SubmissionStatus } from '../../submissionApi.js';
 import { formatBuildHistoryVerdict } from './studioBuildHistoryModel.js';
@@ -38,8 +38,8 @@ export function StudioBuildHistorySummary({
       aria-expanded={expanded}
     >
       <span className={`studio-build-history-dot${live ? ' is-live' : ''}`} aria-hidden="true">
-        {build.verdict === 'green' && <PixelIcon name="check" size={10} />}
-        {build.verdict === 'red' && <PixelIcon name="close" size={10} />}
+        {build.verdict === 'green' && <StudioIcon name="check" size={10} />}
+        {build.verdict === 'red' && <StudioIcon name="close" size={10} />}
       </span>
       <span className="studio-build-history-mode">{t(`studioPanel.buildHistory.mode.${build.mode}`)}</span>
       <span className="studio-build-history-tag" title={build.version}>
@@ -55,7 +55,7 @@ export function StudioBuildHistorySummary({
       ) : null}
       {playing ? (
         <span className="studio-build-history-playing">
-          <PixelIcon name="eye" size={10} /> {t('studioPanel.buildHistory.playing')}
+          <StudioIcon name="eye" size={10} /> {t('studioPanel.buildHistory.playing')}
         </span>
       ) : null}
       <span className="studio-build-history-verdict">{formatBuildHistoryVerdict(t, status, build)}</span>
@@ -63,7 +63,7 @@ export function StudioBuildHistorySummary({
         {formatRelativeTime(build.createdAt, i18n.language)}
       </time>
       <span className="studio-build-history-expand-icon" aria-hidden="true">
-        <PixelIcon name={expanded ? 'chevronUp' : 'chevronDown'} size={10} />
+        <StudioIcon name={expanded ? 'chevronUp' : 'chevronDown'} size={10} />
       </span>
     </div>
   );

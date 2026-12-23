@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { recordTransferStep } from '../../visitTelemetry.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { studioPath } from '../../core/router.js';
@@ -172,7 +172,7 @@ export function StudioTransferProposalConfirm({
       {transfer ? (
         <div data-testid="studio-transfer-propose-sent">
           <p>
-            <PixelIcon name="handover" size={14} />{' '}
+            <StudioIcon name="handover" size={14} />{' '}
             {t('studioPanel.transfer.pending', {
               name: transfer.counterparty.profileName ?? t('studioPanel.transfer.someone'),
             })}

@@ -14,8 +14,11 @@ import {
 } from '../../studioShelf.js';
 import { stageFrameScale } from './stageFrameScale.js';
 import { StudioCommandPalette } from './StudioCommandPalette.js';
-import { StudioShelfList } from './StudioShelf.js';
+import { StudioRail } from './StudioRail.js';
 import { manageTabItems, resolveManageTab } from './studioManageTabs.js';
+
+vi.mock('../../AuthContext.js', () => ({ useAuth: () => ({ user: null, logout: vi.fn() }) }));
+vi.mock('../../NotificationBell.js', () => ({ NotificationBell: () => null }));
 
 const LIVE: StudioShelfGame = {
   token: 'tok-live',
@@ -89,25 +92,25 @@ describe('landing in the right place', () => {
     expect(filterStudioGames([LIVE], { filter: 'attention', pendingReviews })).toEqual([LIVE]);
     expect(filterStudioGames([LIVE], { filter: 'attention' })).toEqual([]);
 
-    const badge = () => host.querySelector('[data-testid="studio-shelf-reviews-tok-live"]')?.textContent;
+    const label = () => host.querySelector('[data-testid="studio-rail-game"]')?.getAttribute('aria-label');
     await act(async () => {
       notePendingReviews([proposal('p1', 'in_review'), proposal('p2', 'in_review'), proposal('p3', 'declined')]);
       root.render(
-        createElement(StudioShelfList, {
+        createElement(StudioRail, {
           games: [LIVE],
-          allGames: [LIVE],
-          selected: null,
-          locale: 'en',
-          emptyLabel: '',
-          onSelect: vi.fn(),
+          activeToken: null,
+          place: 'home',
+          coverOf: () => undefined,
+          onSelectGame: vi.fn(),
+          onNavigate: vi.fn(),
         }),
       );
     });
-    expect(badge()).toBe('2 player proposals');
+    expect(label()).toContain('waiting for you');
     await act(async () => noteReviewChanged(proposal('p1', 'accepted')));
-    expect(badge()).toBe('1 player proposal');
+    expect(label()).toContain('waiting for you');
     await act(async () => noteReviewChanged(proposal('p2', 'declined')));
-    expect(badge()).toBeUndefined();
+    expect(label()).toBe('Live Game');
   });
 
   it('keeps the Manage tab across games, falling back when the game lacks it', () => {
@@ -126,19 +129,20 @@ describe('landing in the right place', () => {
             onClose: vi.fn(),
             games: [game],
             activeGameToken: game.token,
-            hasSlug: Boolean(game.slug),
-            canCode: true,
-            canPlayPublic: false,
-            isStageMaximized: false,
-            isRailCollapsed: false,
-            showProjectRail: true,
+            coverOf: () => undefined,
+            game: {
+              hasSlug: Boolean(game.slug),
+              canCode: true,
+              canPlayPublic: false,
+              isStageMaximized: false,
+              onModeChange: vi.fn(),
+              onOpenManageTab,
+              onPlayAndNote: vi.fn(),
+              onPlayPublic: vi.fn(),
+              onToggleMaximizeStage: vi.fn(),
+            },
             onSelectGame: vi.fn(),
-            onModeChange: vi.fn(),
-            onOpenManageTab,
-            onPlayAndNote: vi.fn(),
-            onPlayPublic: vi.fn(),
-            onToggleMaximizeStage: vi.fn(),
-            onToggleRail: vi.fn(),
+            onOpenLibrary: vi.fn(),
             onOpenSettings: vi.fn(),
             onNewGame: vi.fn(),
           }),
@@ -146,7 +150,7 @@ describe('landing in the right place', () => {
       );
     const options = () =>
       Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).filter((option) =>
-        option.textContent?.startsWith('Manage →'),
+        option.textContent?.startsWith('Manage:'),
       );
 
     await render(LIVE);

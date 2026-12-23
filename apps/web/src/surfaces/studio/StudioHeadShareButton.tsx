@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { StudioGame } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { DraftShareControl } from './DraftShareControl.js';
@@ -12,6 +13,7 @@ export function StudioHeadShareButton({
   shareTitle,
   shareIsLive,
   setGames,
+  onInvite,
   iconOnly = false,
 }: {
   activeGame: StudioShelfGame;
@@ -21,8 +23,10 @@ export function StudioHeadShareButton({
   shareTitle: string;
   shareIsLive: boolean;
   setGames: Dispatch<SetStateAction<StudioGame[]>>;
+  onInvite?: () => void;
   iconOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="studio-head-share" ref={shareContainerRef}>
       <button
@@ -35,8 +39,10 @@ export function StudioHeadShareButton({
         data-testid="studio-head-share"
         onClick={() => setShareMenuOpen((open) => !open)}
       >
-        <PixelIcon name="share" size={iconOnly ? 14 : 13} />{' '}
-        <span className="studio-head-action-label">{shareTitle}</span>
+        <span className="studio-head-action-icon">
+          <StudioIcon name="share" size={20} />
+        </span>
+        <span className="studio-head-action-label">{t('studioUi.header.share')}</span>
       </button>
       {shareMenuOpen ? (
         <div className="studio-head-share-popover" role="dialog" aria-label={shareTitle}>
@@ -50,6 +56,11 @@ export function StudioHeadShareButton({
               )
             }
           />
+          {onInvite ? (
+            <button type="button" className="studio-cta is-quiet studio-head-share-invite" onClick={onInvite}>
+              {t('studioUi.header.invite')}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

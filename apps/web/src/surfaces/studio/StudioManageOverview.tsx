@@ -1,17 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
 import type { GameHealth } from '../../healthApi.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import type { StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { ProposalReviewPanel } from '../review/ProposalReviewPanel.js';
 import { StudioManageStatsCard } from './StudioManageStatsCard.js';
+import { StudioCover } from './StudioCover.js';
 import { PlayerReactions } from './StudioStatsSection.js';
 import { SuggestedImprovements } from './StudioSuggestions.js';
 
 export function StudioManageOverview({
   game,
+  cover,
+  newerNumber,
+  onOpenGamePage,
   isOwner,
   catalogLive,
   showBuild,
@@ -25,6 +29,9 @@ export function StudioManageOverview({
   onOpenStats,
 }: {
   game: StudioShelfGame;
+  cover?: string;
+  newerNumber: number | null;
+  onOpenGamePage?: () => void;
   isOwner: boolean;
   catalogLive: boolean;
   showBuild: boolean;
@@ -44,6 +51,27 @@ export function StudioManageOverview({
 
   return (
     <div className="studio-manage-overview">
+      <section className="studio-manage-hero" data-testid="studio-manage-hero">
+        <StudioCover title={game.title} src={cover} />
+        <div className="studio-manage-hero-copy">
+          <h2>{t(catalogLive ? 'studioUi.manage.playersOn' : 'studioUi.manage.notPublic')}</h2>
+          {catalogLive && newerNumber ? <p>{t('studioUi.manage.newer')}</p> : null}
+          <div className="studio-actions">
+            {showBuild ? (
+              <button type="button" className="studio-cta is-main" onClick={onOpenPlaytest}>
+                <StudioIcon name="play" size={15} />{' '}
+                {newerNumber ? t('studioUi.playVersion', { number: newerNumber }) : t('studioUi.play')}
+              </button>
+            ) : null}
+            {catalogLive && onOpenGamePage ? (
+              <button type="button" className="studio-cta is-quiet" onClick={onOpenGamePage}>
+                {t('studioUi.header.gamePage')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
       {!isOwner ? (
         <p className="studio-manage-role-note" data-testid="studio-manage-editor-notice">
           <strong>{t('studioShell.roleEditor')}</strong> · {t('studioShell.ownerPublishes')}
@@ -101,17 +129,11 @@ export function StudioManageOverview({
             </div>
           ) : null}
         </dl>
-
-        <div className="studio-actions">
-          <button type="button" className="secondary-btn" onClick={onOpenPlaytest}>
-            <PixelIcon name="play" size={12} /> {t('studioPanel.overview.playtest')}
+        {showBuild ? (
+          <button type="button" className="studio-cta is-muted" onClick={onOpenVersions}>
+            {t('studioManage.tabVersions')}
           </button>
-          {showBuild ? (
-            <button type="button" className="secondary-btn" onClick={onOpenVersions}>
-              <PixelIcon name="wrench" size={12} /> {t('studioManage.tabVersions')}
-            </button>
-          ) : null}
-        </div>
+        ) : null}
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { recordTransferStep } from '../../visitTelemetry.js';
 import {
   fetchIncomingTransfers,
@@ -106,7 +106,7 @@ export function StudioTransferInbox({
           {pending.map((invite) => (
             <li key={invite.slug} data-testid={`studio-transfer-invite-${invite.slug}`}>
               <p className="studio-transfer-who">
-                <PixelIcon name="handover" size={14} />
+                <StudioIcon name="handover" size={14} />
                 <span>
                   {t('studioShelf.transfer.offer', {
                     name: invite.counterparty.profileName ?? t('studioShelf.transfer.someone'),

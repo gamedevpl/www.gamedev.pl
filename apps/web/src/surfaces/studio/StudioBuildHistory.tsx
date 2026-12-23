@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isBuildLive, newestBuildIsCurrentRound } from '../../buildLive.js';
 import { deliveredPreview } from '../../studioPreviewDelivery.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { fetchGameBuilds } from '../../studioApi.js';
 import { sealPreview, type RecentBuild, type SubmissionStatus } from '../../submissionApi.js';
 import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
@@ -237,7 +237,7 @@ export function StudioBuildHistory({
                           disabled={sealing || sealSuccess}
                           onClick={() => void handleSeal()}
                         >
-                          <PixelIcon name="sparkle" size={12} />
+                          <StudioIcon name="sparkle" size={12} />
                           <span>{sealing ? t('statusView.seal.sending') : t('statusView.seal.action')}</span>
                         </button>
                       ) : (
@@ -250,7 +250,7 @@ export function StudioBuildHistory({
                         className={`studio-build-action-btn${isPreviewing ? ' is-active' : ''}`}
                         onClick={() => onSelectPreviewVersion?.(isPreviewing ? null : build.version)}
                       >
-                        <PixelIcon name={isPreviewing ? 'eye' : 'play'} size={12} />
+                        <StudioIcon name={isPreviewing ? 'eye' : 'play'} size={12} />
                         <span>
                           {t(`studioPanel.buildHistory.${isPreviewing ? 'latestPreviewAction' : 'previewAction'}`)}
                         </span>

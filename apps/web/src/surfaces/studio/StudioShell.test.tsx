@@ -122,18 +122,18 @@ function startCapturedVisit() {
 }
 
 describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
-  it('derives all 8 publishing states, keeps Play public active during builds, and handles self-agent red gate', () => {
+  it('derives the publishing states, keeps Play public active during builds, and handles self-agent red gate', () => {
     const baseGame = gameFixture();
 
-    // 1. Handle required blocks publishing in review/publishing states.
+    // 1. A missing handle blocks publishing without hiding the state.
     const noHandle = deriveStudioPublishSnapshot({
       game: baseGame,
       status: { status: 'in_review', slug: 'biplane-skirmish', canSeal: true },
       userHandle: null,
       mode: 'build',
-      stageHasHtml: true,
     });
-    expect(noHandle.kind).toBe('handle_required');
+    expect(noHandle.needsHandle).toBe(true);
+    expect(noHandle.canSubmitPreview).toBe(false);
     expect(noHandle.canPlayPublic).toBe(true);
 
     // 2. Green preview ready to submit.
@@ -147,7 +147,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      stageHasHtml: true,
     });
     expect(greenPreview.kind).toBe('preview_green');
     expect(greenPreview.draftTag).toBe('#7b2d8e');
@@ -163,7 +162,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      stageHasHtml: true,
     });
     expect(gateRunning.kind).toBe('full_gate_running');
     expect(gateRunning.canPlayPublic).toBe(true);
@@ -178,7 +176,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      stageHasHtml: true,
     });
     expect(awaiting.kind).toBe('awaiting_operator');
 
@@ -189,7 +186,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'publishing', slug: 'biplane-skirmish' },
         userHandle: 'marek',
         mode: 'build',
-        stageHasHtml: true,
       }).kind,
     ).toBe('publishing');
 
@@ -199,7 +195,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       status: { status: 'building', slug: 'biplane-skirmish' },
       userHandle: 'marek',
       mode: 'build',
-      stageHasHtml: true,
     });
     expect(dual.kind).toBe('live_and_draft');
     expect(dual.canPlayPublic).toBe(true);
@@ -217,7 +212,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       },
       userHandle: 'marek',
       mode: 'build',
-      stageHasHtml: true,
     });
     expect(selfRed.kind).toBe('live_and_draft');
     expect(selfRed.tone).toBe('warning');
@@ -232,7 +226,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         },
         userHandle: 'marek',
         mode: 'build',
-        stageHasHtml: false,
       }).kind,
     ).toBe('needs_changes');
 
@@ -243,7 +236,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'building' },
         userHandle: 'marek',
         mode: 'build',
-        stageHasHtml: false,
       }).abandonVariant,
     ).toBe('abandon_unslugged');
     expect(
@@ -252,7 +244,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
         status: { status: 'building', slug: 'biplane-skirmish' },
         userHandle: 'marek',
         mode: 'build',
-        stageHasHtml: false,
       }).abandonVariant,
     ).toBe('trash_game');
   });
@@ -314,16 +305,9 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
       onNavigate: vi.fn(),
       onPlay: vi.fn(),
       isCompact: false,
-      stageHasHtml: true,
-      stageRawHtml: '<html></html>',
       stageNode: createElement('div', { 'data-testid': 'mock-stage' }, 'Stage'),
       threadNode: createElement('div', { 'data-testid': 'mock-thread' }, 'Thread'),
-      renderShelfSidebar: (onSelect) =>
-        createElement(
-          'button',
-          { type: 'button', 'data-testid': 'shelf-game-2', onClick: () => onSelect('tok-2') },
-          'Game 2',
-        ),
+      coverOf: () => undefined,
       inviteInboxesNode: createElement('div', { 'data-testid': 'mock-invites' }, 'Invite'),
       hasPendingInboxes: true,
       shareSlot: createElement('button', { type: 'button' }, 'Udostępnij'),
@@ -359,26 +343,25 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     return { openTab, onPrefillChat };
   };
 
-  it('hides project rail for 1 game, keeps invites pinned, and confirms Submit target with telemetry', async () => {
+  it('keeps invites pinned, and confirms what goes out with telemetry', async () => {
     const readEvents = startCapturedVisit();
     await renderShell();
 
-    expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
     expect(host.querySelector('[data-testid="studio-pinned-inboxes"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="studio-play-btn"]')?.hasAttribute('disabled')).toBe(false);
 
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click();
     });
-    const dialog = document.body.querySelector('.studio-submit-confirm-card');
+    const dialog = document.body.querySelector('[data-testid="studio-publish-view"]');
     expect(dialog?.textContent).toContain('#7b2d8e');
     expect(dialog?.textContent).toContain('operator');
 
     await act(async () => {
-      dialog?.querySelector<HTMLButtonElement>('.studio-submit-confirm-actions button.primary-btn')?.click();
+      dialog?.querySelector<HTMLButtonElement>('[data-testid="studio-submit-confirm"]')?.click();
       await Promise.resolve();
     });
     expect(mockSealPreview).toHaveBeenCalledWith('tok-1');
+    expect(document.body.querySelector('[data-testid="studio-publish-sent"]')).not.toBeNull();
     expect(readEvents()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'studio_mode_opened', mode: 'build' }),
@@ -387,9 +370,9 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     );
   });
 
-  it('shows Editor role pill and Owner publishes instead of Submit button for editors', async () => {
+  it('shows the Editor role and Owner publishes instead of Submit button for editors', async () => {
     await renderShell({ game: gameFixture({ viewerRole: 'editor' }), studioStatus: { status: 'building' } });
-    expect(host.querySelector('[data-testid="studio-editor-pill"]')?.textContent).toContain('Rola: Edytor');
+    expect(host.querySelector('[data-testid="studio-status-pill"]')?.textContent).toContain('Edytor');
     expect(host.querySelector('[data-testid="studio-owner-publishes"]')?.textContent).toContain('Publikuje właściciel');
     expect(host.querySelector('[data-testid="studio-submit-btn"]')).toBeNull();
   });
@@ -415,7 +398,7 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
 
     await act(async () => {
       document.body
-        .querySelector<HTMLButtonElement>('[data-testid="studio-save-guard-conflict"] button.primary-btn')
+        .querySelector<HTMLButtonElement>('[data-testid="studio-save-guard-conflict"] button.studio-cta.is-main')
         ?.click();
       await Promise.resolve();
     });
@@ -423,7 +406,7 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     expect(openTab2).toHaveBeenCalledWith('thread');
   });
 
-  it('renders self-agent red gate CTA, mobile drawer with bell, and CodeSurfaceAgentRecovery diff', async () => {
+  it('renders self-agent red gate CTA, one way back on phones, and CodeSurfaceAgentRecovery diff', async () => {
     const onSwitchToPlatform = vi.fn(async () => {});
     const { onPrefillChat } = await renderShell({
       isCompact: true,
@@ -436,7 +419,9 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
         recentBuilds: [{ version: '20261221-bad111', createdAt: 'now', mode: 'preview', verdict: 'red' }],
       },
     });
-    expect(host.querySelector('[data-testid="studio-side-title"]')?.textContent).toBe('Własny agent');
+    expect(host.querySelector('[data-testid="studio-side-title"]')?.textContent).toBe(
+      'Ostatnia wersja nie przeszła testów',
+    );
     expect(host.querySelector('[data-testid="studio-self-gate-red"]')?.textContent).toContain(
       'Przekaż błędy swojemu agentowi',
     );
@@ -445,14 +430,8 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     });
     expect(onPrefillChat).toHaveBeenCalled();
 
-    // Open mobile drawer: bell, settings, back-to-site all present.
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
-    });
-    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
-    expect(drawer?.querySelector('[data-testid="mock-bell"]')).not.toBeNull();
-    expect(drawer?.textContent).toContain('Ustawienia');
-    expect(drawer?.textContent).toContain('Wróć do gamedev.pl');
+    expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
+    expect(host.querySelector('[data-testid="studio-back"]')).not.toBeNull();
 
     // Render CodeSurfaceAgentRecovery in diff & self_warning modes.
     const onTake = vi.fn();

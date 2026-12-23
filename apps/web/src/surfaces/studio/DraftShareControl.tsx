@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { playPath } from '../../core/router.js';
 import { setDraftShared, type StudioApiError, type StudioGame } from '../../studioApi.js';
 
@@ -108,7 +108,7 @@ export function DraftShareControl({
             {url}
           </a>
           <button type="button" className="status-share-copy" onClick={() => void copy()}>
-            <PixelIcon name={copied ? 'check' : 'globe'} size={12} />{' '}
+            <StudioIcon name={copied ? 'check' : 'globe'} size={12} />{' '}
             {copied ? t('statusView.shareCopied') : t('statusView.shareCopy')}
           </button>
         </p>

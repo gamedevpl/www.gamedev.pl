@@ -1,0 +1,154 @@
+/* Filmstrip of versions under the game, and the before/after slider. */
+.studio-versions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-versions ul {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.studio-versions li {
+  flex: 1 0 128px;
+  max-width: 190px;
+  min-width: 0;
+}
+
+.studio-version {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-version .studio-cover {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+
+.studio-version[aria-pressed='true'] .studio-cover {
+  box-shadow: 0 0 0 3px var(--studio-text);
+}
+
+.studio-version strong,
+.studio-version small {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-version strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio-version small {
+  font-size: 13px;
+  color: var(--studio-muted);
+}
+
+.studio-version small.studio-your-turn {
+  color: var(--studio-turn);
+}
+
+.studio-version:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.studio-versions-all {
+  flex: none;
+}
+
+.studio-version-old {
+  color: var(--studio-muted);
+}
+
+.studio-compare {
+  position: absolute;
+  z-index: 34;
+  inset: 0 0 auto;
+  height: min(56.25cqw, 100%);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #05070a;
+}
+
+.studio-compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.studio-compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--studio-text);
+}
+
+.studio-compare-tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(15, 20, 24, 0.86);
+  font-weight: 600;
+}
+
+.studio-compare-tag.is-after {
+  left: auto;
+  right: 14px;
+}
+
+/* Invisible, but it takes the drag and the arrow keys. */
+.studio-compare input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.studio-compare:has(input:focus-visible) .studio-compare-line {
+  background: var(--studio-accent);
+}
+
+.studio-compare > .studio-cta {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+}
+
+/* The strip needs height; a short window keeps the game instead. */
+@media (max-width: 1000px), (max-height: 720px) {
+  .studio-versions {
+    display: none;
+  }
+}

@@ -145,7 +145,7 @@
   border-radius: 13px;
   background: rgba(12, 18, 26, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #f1f5f9;
+  color: #f0f4f8;
   font-weight: 700;
 }
 
@@ -175,7 +175,7 @@
   top: -11px;
   left: 16px;
   background: var(--turquoise);
-  color: #06211a;
+  color: #0b1512;
   transform: rotate(-3deg);
 }
 
@@ -244,7 +244,7 @@
 
 .studio-hub-preview-tabs span.is-active {
   background: var(--turquoise);
-  color: #06211a;
+  color: #0b1512;
 }
 
 .studio-hub-preview-body {
@@ -321,7 +321,7 @@
 .studio-hub-msg.is-user {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
+  color: #f0f4f8;
 }
 
 .studio-hub-msg.is-agent {

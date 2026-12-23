@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
+import { StudioIcon, type StudioIconName } from './StudioIcon.js';
 import {
   buildMediaUrl,
   type BuildEvent,
@@ -16,7 +16,7 @@ import '../../build-progress.css';
 const QUIET_BUILD_MS = 15 * 60_000;
 
 // Icon per feed entry: what kind of moment it was.
-const EVENT_ICONS: Record<BuildEventKind, PixelIconName> = {
+const EVENT_ICONS: Record<BuildEventKind, StudioIconName> = {
   step: 'wrench',
   milestone: 'star',
   asking: 'pencil',
@@ -103,7 +103,7 @@ export function BuildProgressPanel({
             {checklist.map((item, index) => (
               <li key={index} className={item.checked ? 'checklist-done' : 'checklist-pending'}>
                 <span aria-hidden="true">
-                  <PixelIcon name={item.checked ? 'check' : 'checkbox'} size={12} />
+                  <StudioIcon name={item.checked ? 'check' : 'checkbox'} size={12} />
                 </span>{' '}
                 {item.text}
               </li>
@@ -140,7 +140,7 @@ export function BuildProgressPanel({
                   .join(' ')}
               >
                 <span className="build-activity-icon" aria-hidden="true">
-                  <PixelIcon
+                  <StudioIcon
                     name={
                       entry.kind === 'revision'
                         ? 'pencil'

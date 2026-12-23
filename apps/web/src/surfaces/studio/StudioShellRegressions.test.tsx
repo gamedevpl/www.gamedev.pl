@@ -67,11 +67,9 @@ function shellProps(overrides: Partial<Parameters<typeof StudioShell>[0]> = {}):
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
     isCompact: false,
-    stageHasHtml: true,
-    stageRawHtml: '<html>NEW_UNPUBLISHED_PREVIEW</html>',
     stageNode: createElement('div'),
     threadNode: createElement('div'),
-    renderShelfSidebar: () => null,
+    coverOf: () => undefined,
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -103,7 +101,7 @@ function shellProps(overrides: Partial<Parameters<typeof StudioShell>[0]> = {}):
   };
 }
 
-describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
+describe('Studio shell regressions (items 4, 10, 11)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -129,12 +127,16 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
       await flush();
     });
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-play-btn"]')?.click();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
     });
+    const playPublic = Array.from(document.body.querySelectorAll<HTMLElement>('.studio-cmd-item')).find((item) =>
+      item.textContent?.includes(i18n.t('studioShell.playPublic')),
+    );
+    await act(async () => playPublic!.click());
     expect(apiMocks.lastTheaterProps?.source).toEqual({ slug: 'biplane-skirmish' });
   });
 
-  it('items 10, 11, 16: exposes New game, shows building card, and keeps drawer close in header', async () => {
+  it('items 10, 11: exposes New game and shows the building card', async () => {
     const onNavigate = vi.fn();
     const g1 = baseGame({ token: 'tok-1', slug: 'biplane-skirmish', lastKnownStatus: 'building', live: false });
     const g2 = baseGame({ token: 'tok-2', slug: 'unicorn-snap', title: 'Unicorn Snap' });
@@ -150,15 +152,7 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
             studioStatus: buildStatus,
             onNavigate,
             isCompact: false,
-            stageHasHtml: false,
-            stageRawHtml: null,
             stageNode: createElement(StudioStageCard, { status: buildStatus }),
-            renderShelfSidebar: (_onSelect, onNewGame) =>
-              createElement(
-                'button',
-                { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame },
-                'Nowa gra',
-              ),
           }),
         ),
       );
@@ -167,41 +161,9 @@ describe('Studio shell regressions (items 4, 10, 11, 16)', () => {
 
     expect(host.querySelector('.studio-stage-card.is-assembling')?.textContent).toContain('Budowa gry trwa');
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-new-game"]')?.click();
+      host.querySelector<HTMLElement>('[data-testid="studio-new-game"]')?.click();
       await flush();
     });
     expect(onNavigate).toHaveBeenCalledWith('/create');
-
-    await act(async () => {
-      root.render(
-        createElement(
-          StudioShell,
-          shellProps({
-            game: g1,
-            shelfGames: [g1, g2],
-            studioStatus: buildStatus,
-            onNavigate,
-            isCompact: true,
-            stageHasHtml: false,
-            stageRawHtml: null,
-            stageNode: createElement(StudioStageCard, { status: buildStatus }),
-            renderShelfSidebar: (_onSelect, onNewGame) =>
-              createElement(
-                'button',
-                { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame },
-                'Nowa gra',
-              ),
-          }),
-        ),
-      );
-      await flush();
-    });
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
-    });
-    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
-    expect(drawer).not.toBeNull();
-    expect(drawer!.querySelector('.studio-drawer-head [data-testid="studio-drawer-close"]')).not.toBeNull();
-    expect(drawer!.querySelector('.modal-close-btn')).toBeNull();
   });
 });

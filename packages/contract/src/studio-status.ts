@@ -1,7 +1,8 @@
 import type { GameHealth } from './game-health.js';
+import type { StudioShelfGlance } from './studio-shelf-glance.js';
 import type { SubmissionState } from './submission-state.js';
 
-export interface StudioGame {
+export interface StudioGame extends StudioShelfGlance {
   token: string;
   title: string;
   createdAt: string;
@@ -9,8 +10,6 @@ export interface StudioGame {
   lastActivityAt?: string;
   slug?: string;
   publishedAt?: string;
-  // Catalog publish time when this row is an improvement tip.
-  livePublishedAt?: string;
   // Current public delivery, independent of this row's round and verdict.
   publishedVersion?: string;
   // The creator turned on the shared link for this draft.

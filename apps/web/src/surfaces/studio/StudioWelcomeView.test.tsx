@@ -83,9 +83,7 @@ describe('StudioWelcomeView', () => {
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     try {
       await act(async () => {
-        createRoot(container).render(
-          createElement(StudioWelcomeView, { game: 'bastion-wave', onOpenStudio: vi.fn() }),
-        );
+        createRoot(container).render(createElement(StudioWelcomeView, { game: 'bastion-wave', onOpenStudio: vi.fn() }));
         await Promise.resolve();
         await Promise.resolve();
       });

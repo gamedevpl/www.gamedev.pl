@@ -4,7 +4,7 @@ import { latestAgentActivityAt } from '../../agentActivity.js';
 import { readStorageItem, writeStorageItem } from '../../core/persistence.js';
 import { defaultBuilderFor, isBuilderKind, type BuilderKind } from '../../builderKind.js';
 import { GameTheater } from '../../GameTheater.js';
-import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
+import { StudioIcon, type StudioIconName } from './StudioIcon.js';
 import {
   buildMediaUrl,
   getChannelPlayable,
@@ -32,6 +32,7 @@ import type { ComposerDraft } from './FeedbackPanel.js';
 import type { ProposalHandlers } from './ProposalCard.js';
 import { useProposalsMuted } from './useProposalsMuted.js';
 import './status-thread.css';
+import './status-studio.css';
 import { FeedbackPanel } from './FeedbackPanel.js';
 import { BuildProgressPanel } from './BuildProgressPanel.js';
 import { buildActivityFeed, type PendingRevision } from './buildActivityFeed.js';
@@ -119,7 +120,7 @@ function canOfferSelfHandoff(status: SubmissionStatus | null | undefined): boole
   return true;
 }
 
-const STATUS_ICONS: Record<SubmissionStatus['status'], PixelIconName> = {
+const STATUS_ICONS: Record<SubmissionStatus['status'], StudioIconName> = {
   queued: 'clock',
   building: 'wrench',
   in_review: 'eye',
@@ -140,7 +141,7 @@ function StatusTimeline({ current }: { current: SubmissionStatus['status'] }) {
     return (
       <div className="status-timeline-halted">
         <span className="status-timeline-halted-icon" aria-hidden="true">
-          <PixelIcon name={STATUS_ICONS[current]} size={13} />
+          <StudioIcon name={STATUS_ICONS[current]} size={13} />
         </span>
         <span className="status-timeline-halted-label">{t(`statusView.states.${current}.label`)}</span>
       </div>
@@ -160,7 +161,7 @@ function StatusTimeline({ current }: { current: SubmissionStatus['status'] }) {
             aria-current={stepState === 'active' ? 'step' : undefined}
           >
             <span className="status-timeline-dot" aria-hidden="true">
-              <PixelIcon name={stepState === 'done' ? 'check' : STATUS_ICONS[step]} size={13} />
+              <StudioIcon name={stepState === 'done' ? 'check' : STATUS_ICONS[step]} size={13} />
             </span>
             <span className="status-timeline-label">{t(`statusView.states.${step}.label`)}</span>
           </li>
@@ -213,7 +214,7 @@ function ThreadStatusChip({ chipKey, children }: { chipKey: string; children: Re
         onClick={dismiss}
         aria-label={t('notifications.dismiss')}
       >
-        <PixelIcon name="close" size={12} />
+        <StudioIcon name="close" size={12} />
       </button>
     </div>
   );
@@ -767,11 +768,11 @@ export function SubmissionStatusView({
         <div className="studio-thread">
           {justHandedOff ? (
             <p className="status-handoff-notice" role="status">
-              <PixelIcon name="sparkle" size={13} /> {t('statusView.handoff.notice')}
+              <StudioIcon name="sparkle" size={13} /> {t('statusView.handoff.notice')}
             </p>
           ) : status?.openedBy === 'agent' ? (
             <p className="status-handoff-notice" role="status">
-              <PixelIcon name="sparkle" size={13} /> {t('statusView.handoff.agentOpened')}
+              <StudioIcon name="sparkle" size={13} /> {t('statusView.handoff.agentOpened')}
             </p>
           ) : null}
           {loading ? (
@@ -851,22 +852,22 @@ export function SubmissionStatusView({
                     key={`failure:${status.failure.reason}`}
                     chipKey={`failure:${status.failure.reason}`}
                   >
-                    <PixelIcon name="signal" size={13} />
+                    <StudioIcon name="signal" size={13} />
                     <span>{t(`statusView.failure.${failureCopyKey(status.failure.reason)}`)}</span>
                   </ThreadStatusChip>
-                ) : status.status === 'needs_changes' ? (
+                ) : status.status === 'needs_changes' && activity.length > 0 ? (
                   <ThreadStatusChip key="needs_changes" chipKey="needs_changes">
-                    <PixelIcon name="signal" size={13} />
+                    <StudioIcon name="signal" size={13} />
                     <span>{t('statusView.states.needs_changes.description')}</span>
                   </ThreadStatusChip>
                 ) : isAwaitingOwnAgent(status) || status.phase === 'ready_for_review' ? null : status.stall ? (
                   <ThreadStatusChip key={`stall:${status.stall}`} chipKey={`stall:${status.stall}`}>
-                    <PixelIcon name="signal" size={13} />
+                    <StudioIcon name="signal" size={13} />
                     <span>{t(`statusView.stall.${status.stall}`)}</span>
                   </ThreadStatusChip>
                 ) : status.progress?.checks === 'FAILURE' ? (
                   <ThreadStatusChip key="checks_failure" chipKey="checks_failure">
-                    <PixelIcon name="signal" size={13} />
+                    <StudioIcon name="signal" size={13} />
                     <span>{t('statusView.checksFailed')}</span>
                   </ThreadStatusChip>
                 ) : null}
@@ -880,7 +881,7 @@ export function SubmissionStatusView({
                 submittedConcept &&
                 onRetry ? (
                   <button className="primary-btn status-retry" onClick={() => onRetry(submittedConcept)}>
-                    <PixelIcon name="undo" size={13} /> {t('statusView.tryAgain')}
+                    <StudioIcon name="undo" size={13} /> {t('statusView.tryAgain')}
                   </button>
                 ) : null}
 
@@ -974,11 +975,11 @@ export function SubmissionStatusView({
       <section className="panel status-panel">
         {justHandedOff ? (
           <p className="status-handoff-notice" role="status">
-            <PixelIcon name="sparkle" size={13} /> {t('statusView.handoff.notice')}
+            <StudioIcon name="sparkle" size={13} /> {t('statusView.handoff.notice')}
           </p>
         ) : status?.openedBy === 'agent' ? (
           <p className="status-handoff-notice" role="status">
-            <PixelIcon name="sparkle" size={13} /> {t('statusView.handoff.agentOpened')}
+            <StudioIcon name="sparkle" size={13} /> {t('statusView.handoff.agentOpened')}
           </p>
         ) : null}
         {
@@ -1028,7 +1029,7 @@ export function SubmissionStatusView({
 
             {status.progress?.checks === 'FAILURE' ? (
               <p className="status-warning">
-                <PixelIcon name="signal" size={13} /> {t('statusView.checksFailed')}
+                <StudioIcon name="signal" size={13} /> {t('statusView.checksFailed')}
               </p>
             ) : null}
 
@@ -1039,20 +1040,21 @@ export function SubmissionStatusView({
                 check is Done, not "agent wandered off". */}
             {status.failure ? (
               <p className="status-warning">
-                <PixelIcon name="signal" size={13} /> {t(`statusView.failure.${failureCopyKey(status.failure.reason)}`)}
+                <StudioIcon name="signal" size={13} />{' '}
+                {t(`statusView.failure.${failureCopyKey(status.failure.reason)}`)}
               </p>
             ) : status.phase === 'ready_for_review' ? null : selfCopy === 'no_agent_yet' ? null : selfCopy ===
               'quiet_agent' ? (
               <p className="status-warning">
-                <PixelIcon name="signal" size={13} /> {t('statusView.stall.quietSelf')}
+                <StudioIcon name="signal" size={13} /> {t('statusView.stall.quietSelf')}
               </p>
             ) : selfCopy === 'agent_ended' ? (
               <p className="status-warning">
-                <PixelIcon name="signal" size={13} /> {t('statusView.stall.endedSelf')}
+                <StudioIcon name="signal" size={13} /> {t('statusView.stall.endedSelf')}
               </p>
             ) : status.stall ? (
               <p className="status-warning">
-                <PixelIcon name="signal" size={13} /> {t(`statusView.stall.${status.stall}`)}
+                <StudioIcon name="signal" size={13} /> {t(`statusView.stall.${status.stall}`)}
               </p>
             ) : null}
 
@@ -1071,7 +1073,7 @@ export function SubmissionStatusView({
 
             {TERMINAL_STATUSES.has(status.status) && status.status !== 'published' && submittedConcept && onRetry ? (
               <button className="primary-btn status-retry" onClick={() => onRetry(submittedConcept)}>
-                <PixelIcon name="undo" size={13} /> {t('statusView.tryAgain')}
+                <StudioIcon name="undo" size={13} /> {t('statusView.tryAgain')}
               </button>
             ) : null}
 

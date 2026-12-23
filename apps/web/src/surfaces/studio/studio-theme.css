@@ -1,0 +1,277 @@
+/* Studio look: Inter, one palette, buttons. The rest of the site keeps its own fonts. */
+
+@font-face {
+  font-family: 'Studio Inter';
+  src: url('../../font/InterVariable-latin-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Studio Inter';
+  src: url('../../font/InterVariable-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.studio-shell,
+.studio-cmd-backdrop,
+.studio-toast,
+.studio-guard,
+.studio-publish {
+  --studio-fs-xs: 13px;
+  --studio-fs-sm: 14px;
+  --studio-fs-md: 15px;
+  --studio-fs-lg: 17px;
+  --studio-fs-xl: 20px;
+  --studio-fs-2xl: 24px;
+  --studio-bg: #0f1418;
+  --studio-surface: #171e24;
+  --studio-raised: #222b33;
+  --studio-raised-2: #2c3741;
+  --studio-line: #28323b;
+  --studio-line-2: #36424d;
+  --studio-text: #f0f4f8;
+  --studio-muted: #a3b1c2;
+  --studio-accent: #00e4ac;
+  --studio-accent-ink: #0b1512;
+  --studio-accent-soft: rgba(0, 228, 172, 0.14);
+  --studio-accent-border: rgba(0, 228, 172, 0.42);
+  --studio-turn: #f2b84b;
+  --studio-surface-0: var(--studio-bg);
+  --studio-surface-1: var(--studio-surface);
+  --studio-surface-2: var(--studio-raised);
+  --bg: var(--studio-bg);
+  --panel: var(--studio-surface);
+  --panel-bg: var(--studio-surface);
+  --panel-card: var(--studio-raised);
+  --panel-border: var(--studio-line);
+  --text: var(--studio-text);
+  --muted: var(--studio-muted);
+
+  font-family:
+    'Studio Inter',
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  font-size: var(--studio-fs-md);
+  line-height: 1.45;
+  color: var(--studio-text);
+}
+
+.studio-shell :where(button, input, textarea, select),
+.studio-publish :where(button, input, textarea),
+.studio-toast button {
+  font-family: inherit;
+}
+
+.studio-shell :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible,
+.studio-publish :where(button, a, input, textarea):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+.studio-cta,
+.studio-shell .primary-btn,
+.studio-shell .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--studio-raised);
+  color: var(--studio-text);
+  font: inherit;
+  font-size: var(--studio-fs-md);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.studio-cta:hover:not(:disabled),
+.studio-shell .secondary-btn:hover:not(:disabled) {
+  background: var(--studio-raised-2);
+  color: var(--studio-text);
+}
+
+.studio-cta.is-main,
+.studio-shell .primary-btn {
+  background: var(--studio-accent);
+  color: var(--studio-accent-ink);
+}
+
+.studio-cta.is-main:hover:not(:disabled),
+.studio-shell .primary-btn:hover:not(:disabled) {
+  background: #2bf0c0;
+  color: var(--studio-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+
+.studio-cta.is-big {
+  min-height: 50px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+
+.studio-cta.is-light {
+  background: var(--studio-text);
+  color: var(--studio-bg);
+}
+
+.studio-cta.is-light:hover:not(:disabled) {
+  background: #fff;
+  color: var(--studio-bg);
+}
+
+.studio-cta.is-quiet {
+  background: transparent;
+}
+
+.studio-cta.is-muted {
+  background: transparent;
+  color: var(--studio-muted);
+}
+
+.studio-cta.is-quiet:hover:not(:disabled),
+.studio-cta.is-muted:hover:not(:disabled) {
+  background: var(--studio-raised);
+  color: var(--studio-text);
+}
+
+.studio-cta:disabled,
+.studio-shell .primary-btn:disabled,
+.studio-shell .secondary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.studio-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--studio-muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.studio-icon-btn:hover:not(:disabled) {
+  background: var(--studio-raised);
+  color: var(--studio-text);
+}
+
+.studio-icon-btn[aria-pressed='true'],
+.studio-icon-btn[aria-current='page'],
+.studio-icon-btn.is-raised {
+  background: var(--studio-raised);
+  color: var(--studio-text);
+}
+
+.studio-your-turn {
+  color: var(--studio-turn);
+}
+
+/* A game's picture; a tinted tile stands in until there is one. */
+.studio-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: linear-gradient(140deg, hsl(var(--cover-hue, 170) 32% 24%), hsl(var(--cover-hue, 170) 38% 12%));
+  color: rgba(240, 244, 248, 0.5);
+}
+
+.studio-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.studio-cover svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.studio-toast {
+  position: fixed;
+  z-index: 960;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: #f0f4f8;
+  color: #0f1418;
+  font-weight: 600;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.studio-toast button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #d5dee7;
+  color: #0f1418;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-toast button.is-close {
+  padding: 0;
+  background: transparent;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-cta,
+  .studio-shell .primary-btn,
+  .studio-shell .secondary-btn {
+    transition: none;
+  }
+}

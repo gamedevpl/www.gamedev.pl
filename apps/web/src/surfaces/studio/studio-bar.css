@@ -1,450 +1,195 @@
-/* Studio unified single bar: 32px targets, single accent, sliding mode indicator */
+/* Game header: name and state, four tabs in the middle, share and publish. */
 
-/* Hide separate site header when Studio owns the single unified bar. */
+/* The studio has its own navigation, so the site header steps aside. */
 .app:has(.studio-shell) > .app-header {
   display: none;
 }
 
 .studio-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  height: 56px;
-  padding: 0 0.75rem;
-  background: #0d121c;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
-  flex: none;
-  min-width: 0;
-  overflow: visible;
+  position: relative;
   z-index: 40;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 0 20px 0 8px;
 }
 
 .studio-bar-left,
 .studio-bar-right {
   display: flex;
   align-items: center;
-  gap: 0.42rem;
+  gap: 4px;
   min-width: 0;
-}
-
-.studio-bar-left {
-  flex: 1 1 auto;
 }
 
 .studio-bar-right {
-  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.studio-cmd-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 32px;
-  padding: 0 0.55rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #cbd5e1;
-  font-size: var(--studio-fs-xs, 12px);
-  font-weight: 600;
-  cursor: pointer;
-  flex: none;
-  transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    transform 90ms ease;
-}
-
-.studio-cmd-trigger kbd {
-  font-family: ui-monospace, monospace;
-  font-size: var(--studio-fs-xs, 12px);
-  color: #94a3b8;
-}
-
-.studio-cmd-trigger:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #f8fafc;
-}
-
-.studio-cmd-trigger:active {
-  transform: scale(0.97);
-}
-
-.studio-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 32px;
-  text-decoration: none;
-  color: #f8fafc;
-  font-weight: 800;
-  font-size: var(--studio-fs-md, 14px);
-  flex: none;
+.studio-game-id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
 .studio-game-title {
+  max-width: 100%;
+  font-size: 17px;
   font-weight: 700;
-  font-size: var(--studio-fs-md, 14px);
-  white-space: nowrap;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 190px;
-}
-
-.studio-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  min-height: 28px;
-  padding: 0 0.55rem;
-  border-radius: 999px;
-  font-size: var(--studio-fs-xs, 12px);
-  font-weight: 600;
   white-space: nowrap;
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  background: rgba(148, 163, 184, 0.14);
-  color: #e2e8f0;
-}
-
-.studio-status-pill.is-live {
-  background: rgba(0, 228, 172, 0.14);
-  color: var(--studio-accent, #00e4ac);
-}
-
-.studio-status-pill.is-preview {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
-}
-
-.studio-status-pill.is-warning {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fcd34d;
-}
-
-.studio-status-pill.is-error {
-  background: rgba(244, 63, 94, 0.2);
-  color: #fda4af;
-}
-
-.studio-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: none;
-}
-
-.studio-status-short,
-.studio-role-short,
-.studio-btn-short {
-  display: none;
-}
-
-.studio-role-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 0.5rem;
-  border-radius: 6px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #bae6fd;
-  font-size: var(--studio-fs-xs, 12px);
-  font-weight: 700;
-  white-space: nowrap;
-  flex: none;
 }
 
 .studio-modes {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  flex: none;
-}
-
-.studio-modes-indicator {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  border-radius: 7px;
-  background: #1b273a;
-  box-shadow: inset 0 0 0 1px var(--studio-accent-border, rgba(0, 228, 172, 0.42));
-  pointer-events: none;
-  transition:
-    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--studio-surface);
 }
 
 .studio-mode-btn {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  padding: 0 0.8rem;
-  border: none;
-  border-radius: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
   background: transparent;
-  color: #94a3b8;
-  font-size: var(--studio-fs-sm, 13px);
-  font-weight: 700;
+  color: var(--studio-muted);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 140ms ease,
-    background 140ms ease,
-    transform 90ms ease;
 }
 
 .studio-mode-btn:hover:not(:disabled) {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.studio-mode-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  color: var(--studio-text);
 }
 
 .studio-mode-btn.is-active {
-  background: #1b273a;
-  color: var(--studio-accent, #00e4ac);
-  box-shadow: inset 0 0 0 1px var(--studio-accent-border, rgba(0, 228, 172, 0.42));
-}
-
-.studio-modes.has-indicator .studio-mode-btn.is-active {
-  background: transparent;
-  box-shadow: none;
+  background: var(--studio-raised);
+  color: var(--studio-text);
 }
 
 .studio-mode-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.4;
   cursor: not-allowed;
-}
-
-.studio-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.38rem;
-  min-height: 32px;
-  padding: 0 0.72rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #f8fafc;
-  font-size: var(--studio-fs-sm, 13px);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  flex: none;
-  transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    transform 90ms ease;
-}
-
-.studio-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.studio-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.studio-btn.is-submit {
-  background: var(--studio-accent-soft, rgba(0, 228, 172, 0.14));
-  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
-  color: var(--studio-accent, #00e4ac);
-}
-
-.studio-btn.is-submit:hover:not(:disabled) {
-  background: rgba(0, 228, 172, 0.22);
-  border-color: var(--studio-accent, #00e4ac);
-}
-
-.studio-btn.is-play {
-  background: var(--studio-accent, #00e4ac);
-  border-color: var(--studio-accent, #00e4ac);
-  color: var(--studio-accent-ink, #041c16);
-}
-
-.studio-btn.is-play:hover:not(:disabled) {
-  filter: brightness(1.07);
-}
-
-.studio-btn.is-warning {
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #fde68a;
-}
-
-.studio-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-
-.studio-share-wrap .studio-head-action {
-  min-height: 32px;
 }
 
 .studio-owner-publishes {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  font-size: var(--studio-fs-xs, 12px);
-  color: #94a3b8;
-  padding: 0 0.55rem;
-  border-radius: 8px;
-  border: 1px dashed rgba(148, 163, 184, 0.35);
+  color: var(--studio-muted);
+  font-size: 14px;
   white-space: nowrap;
-  flex: none;
 }
 
-.studio-drawer-btn {
+.studio-shell .studio-head-action {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--studio-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.studio-shell .studio-head-action:hover,
+.studio-shell .studio-head-action.is-active {
+  color: var(--studio-text);
+  background: var(--studio-raised);
+}
+
+.studio-shell .studio-head-share-popover {
+  border: 0;
+  border-radius: 18px;
+  background: var(--studio-raised);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+/* Phone header, on Start and other pages without a game. */
+.studio-topbar {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #f8fafc;
-  cursor: pointer;
+  z-index: 45;
   flex: none;
-  transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    transform 90ms ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 4px 12px;
 }
 
-.studio-drawer-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+.studio-topbar-space {
+  flex: 1;
 }
 
-.studio-drawer-btn:active {
-  transform: scale(0.96);
+.studio-topbar .studio-rail-logo {
+  margin: 0;
 }
 
-.studio-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #f59e0b;
+.studio-bar .studio-head-action-icon {
+  display: none;
 }
 
-/* Progressive collapse order keeping 1100px PL/EN spacious with 32px targets */
-@media (max-width: 1519px) {
-  .studio-status-full {
-    display: none;
-  }
-
-  .studio-status-short {
-    display: inline;
-  }
-}
-
-@media (max-width: 1419px) {
-  .studio-cmd-trigger {
-    display: none;
-  }
-}
-
-@media (max-width: 1379px) {
-  .studio-wordmark {
-    display: none;
-  }
-}
-
-@media (max-width: 1299px) {
-  .studio-lang-inline {
-    display: none;
-  }
-}
-
-@media (max-width: 1219px) {
-  .studio-share-wrap .studio-head-action-label {
-    display: none;
-  }
-}
-
-@media (max-width: 1159px) {
-  .studio-game-title {
-    max-width: 132px;
-  }
-}
-
-/* 801-1099px, EN, and Editor role safety collapse */
-@media (max-width: 1040px) {
-  .studio-btn-full,
-  .studio-role-full {
-    display: none;
-  }
-
-  .studio-btn-short,
-  .studio-role-short {
-    display: inline;
-  }
-
-  .studio-game-title {
-    max-width: 104px;
+@media (max-width: 1100px) {
+  .studio-bar {
+    gap: 8px;
   }
 
   .studio-mode-btn {
-    padding: 0 0.58rem;
+    padding: 0 12px;
   }
 }
 
 @media (max-width: 800px), (max-height: 500px) {
   .studio-bar {
-    height: 50px;
-    padding: 0 0.5rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    min-height: 60px;
+    padding: 0 10px 0 4px;
   }
 
-  .studio-status-pill {
-    padding: 0 0.38rem;
+  .studio-bar-right {
+    gap: 2px;
   }
 
-  .studio-status-full,
-  .studio-status-short {
+  /* The sheet hangs from the whole header, not from its small button. */
+  .studio-bar .studio-head-share {
+    position: static;
+  }
+
+  .studio-bar .studio-head-share-popover {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .studio-bar .studio-head-action-icon {
+    display: flex;
+  }
+
+  .studio-bar .studio-head-action-label {
     display: none;
   }
 
-  .studio-btn-full {
-    display: none;
+  .studio-shell .studio-bar .studio-head-action {
+    padding: 0 10px;
   }
 
-  .studio-btn-short {
-    display: inline;
+  .studio-bar-right .studio-cta {
+    padding: 0 14px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .studio-modes-indicator,
-  .studio-mode-btn,
-  .studio-btn,
-  .studio-cmd-trigger,
-  .studio-drawer-btn {
-    transition: none;
-    animation: none;
+@media (max-height: 500px) {
+  .studio-bar,
+  .studio-topbar {
+    min-height: 50px;
   }
 }

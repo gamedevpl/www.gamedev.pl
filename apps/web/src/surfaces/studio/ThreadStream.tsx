@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildMediaUrl, type BuildMediaItem, type PriorRoundHistory } from '../../submissionApi.js';
-import { formatRelativeTime } from '../../relativeTime.js';
+import type { BuildMediaItem, PriorRoundHistory } from '../../submissionApi.js';
 import { studioThreadContentScrollTop, studioThreadNearContentEnd } from './studioThreadScroll.js';
 import { StudioPriorRounds } from './StudioPriorRounds.js';
 import { BuildHeartbeat } from './BuildHeartbeat.js';
 import { PRESENCE_THOUGHT_MS } from './presenceThought.js';
+import type { ProposalHandlers } from './ProposalCard.js';
 import { ShotLightbox } from './ShotLightbox.js';
 import type { ActivityEntry } from './buildActivityFeed.js';
-import { ProposalCard, type ProposalHandlers } from './ProposalCard.js';
-import { DreamsOfferCard } from './DreamsOfferCard.js';
+import { foldThread } from './threadFold.js';
+import { ThreadTurn } from './ThreadTurn.js';
 
 export type ThreadWorkingState = {
   // Coarse phase — "Writing code" / "Starting agent".
@@ -54,7 +54,7 @@ export function ThreadStream({
   // The game a sketches offer is about; absent leaves plain text.
   dreamsOfferSlug?: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [zoomed, setZoomed] = useState<BuildMediaItem | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
   const [, setThoughtTick] = useState(0);
@@ -96,6 +96,20 @@ export function ThreadStream({
     Date.now() - working.thoughtAt <= PRESENCE_THOUGHT_MS;
   const workingHeadline = thoughtFresh && working?.thoughtLabel ? working.thoughtLabel : working?.label;
 
+  const fold = foldThread(entries, Boolean(working));
+  const renderTurn = (entry: ActivityEntry, index: number) => (
+    <ThreadTurn
+      key={`${entry.kind}-${entry.at}-${index}`}
+      token={token}
+      entry={entry}
+      broken={broken}
+      onBroken={(ref) => setBroken((refs) => (refs.includes(ref) ? refs : [...refs, ref]))}
+      onZoom={setZoomed}
+      proposals={proposals}
+      dreamsOfferSlug={dreamsOfferSlug}
+    />
+  );
+
   return (
     <div className="studio-thread-scroll" ref={scrollRef} onScroll={onScroll}>
       <div className="studio-thread-scroll-body">
@@ -104,75 +118,23 @@ export function ThreadStream({
         ) : null}
         {entries.length === 0 && !working ? <p className="studio-thread-empty">{emptyLabel}</p> : null}
         <ol className="studio-thread-turns">
-          {entries.map((entry, index) => {
-            const mine = entry.kind === 'revision';
-            const isStudioVoice = entry.kind === 'studio';
-            const media = entry.media?.filter((item) => !broken.includes(item.ref)) ?? [];
-            return (
-              <li
-                key={`${entry.kind}-${entry.at}-${index}`}
-                className={`studio-turn${mine ? ' is-mine' : ''}${isStudioVoice ? ' is-studio-voice' : ''}${entry.pending ? ' is-pending' : ''}`}
-              >
-                <div className="studio-turn-body">
-                  {!mine && entry.step ? (
-                    <span className="studio-turn-kicker">{t(`statusView.progress.steps.${entry.step}`)}</span>
-                  ) : null}
-                  {mine && entry.relayed ? (
-                    <span className="studio-turn-kicker">{t('statusView.progress.relayedRequest')}</span>
-                  ) : null}
-                  {entry.kind === 'studio' ? (
-                    <span className="studio-turn-kicker studio-turn-kicker-studio">
-                      {t('statusView.progress.studioVoice')}
-                    </span>
-                  ) : null}
-                  <p className="studio-turn-text">{entry.text}</p>
-                  {entry.proposal && proposals ? (
-                    <ProposalCard token={token} proposal={entry.proposal} handlers={proposals} />
-                  ) : null}
-                  {entry.dreamsOffer && dreamsOfferSlug ? <DreamsOfferCard slug={dreamsOfferSlug} /> : null}
-                  {media.length > 0 ? (
-                    <span className="studio-turn-shots">
-                      {media.map((item) => (
-                        <button
-                          key={item.ref}
-                          type="button"
-                          className="build-activity-shot"
-                          onClick={() => setZoomed(item)}
-                          title={t('statusView.gallery.expand')}
-                        >
-                          <img
-                            src={buildMediaUrl(token, item)}
-                            alt={item.label || t('statusView.gallery.alt')}
-                            loading="lazy"
-                            onError={() => setBroken((refs) => (refs.includes(item.ref) ? refs : [...refs, item.ref]))}
-                          />
-                        </button>
-                      ))}
-                    </span>
-                  ) : null}
-                </div>
-                <time className="studio-turn-time" dateTime={new Date(entry.at).toISOString()}>
-                  {entry.pending ? (
-                    t('statusView.progress.yourRequestSending')
-                  ) : mine && entry.delivered !== undefined ? (
-                    <>
-                      <span className={`studio-turn-delivery${entry.delivered ? ' is-delivered' : ' is-queued'}`}>
-                        {t(
-                          entry.delivered
-                            ? 'statusView.progress.yourRequestDelivered'
-                            : 'statusView.progress.yourRequestQueued',
-                        )}
-                      </span>
-                      {' · '}
-                      {formatRelativeTime(entry.at, i18n.language)}
-                    </>
-                  ) : (
-                    formatRelativeTime(entry.at, i18n.language)
-                  )}
-                </time>
-              </li>
-            );
-          })}
+          {fold.earlier.length > 0 ? (
+            <li className="studio-thread-fold">
+              <details>
+                <summary>{t('studioUi.thread.earlier', { count: fold.earlier.length })}</summary>
+                <ol className="studio-thread-turns">{fold.earlier.map(renderTurn)}</ol>
+              </details>
+            </li>
+          ) : null}
+          {fold.shown.map(renderTurn)}
+          {fold.steps.length > 0 ? (
+            <li className="studio-thread-fold">
+              <details>
+                <summary>{t('studioUi.thread.steps')}</summary>
+                <ol className="studio-thread-turns">{fold.steps.map(renderTurn)}</ol>
+              </details>
+            </li>
+          ) : null}
           {working && workingHeadline ? (
             <li className={`studio-turn is-working${thoughtFresh ? ' is-thought' : ''}`} aria-live="polite">
               <div

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BuilderModeBadge } from '../../BuilderModeBadge.js';
 import type { BuilderUnavailableReason } from '../../BuilderChoice.js';
 import { saveLastBuilder, type BuilderKind } from '../../builderKind.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { submitFeedback, type SubmissionStatus } from '../../submissionApi.js';
 import { selfComposerRoute } from '../../selfBuildCopy.js';
 import { SwitchToPlatformControl, SwitchToSelfControl } from './StudioConnectCard.js';
@@ -408,7 +408,7 @@ export function FeedbackPanel({
       {failureReason === 'gate_red' && !quickActionDismissed && state !== 'sending' ? (
         <div className="status-feedback-quick-actions">
           <button type="button" className="status-feedback-quick-action" onClick={sendDebugCi}>
-            <PixelIcon name="wrench" size={12} />
+            <StudioIcon name="wrench" size={12} />
             {t('statusView.feedback.debugCi')}
           </button>
         </div>

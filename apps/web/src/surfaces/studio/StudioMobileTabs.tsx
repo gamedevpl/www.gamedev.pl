@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { studioModeItems } from './studioModes.js';
 
 export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDismiss?: () => void }) {
   const { t } = useTranslation();
   return (
     <aside className="studio-abandon-notice" role="status" aria-live="polite">
-      <PixelIcon name="trash" size={16} className="studio-abandon-notice__icon" />
+      <StudioIcon name="trash" size={16} className="studio-abandon-notice__icon" />
       <p className="studio-abandon-notice__text">{t('studioPanel.overview.abandonNotice', { title })}</p>
       <button
         type="button"
@@ -16,7 +16,7 @@ export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDis
         aria-label={t('studioPanel.overview.abandonNoticeDismiss')}
         title={t('studioPanel.overview.abandonNoticeDismiss')}
       >
-        <PixelIcon name="close" size={12} />
+        <StudioIcon name="close" size={12} />
       </button>
     </aside>
   );

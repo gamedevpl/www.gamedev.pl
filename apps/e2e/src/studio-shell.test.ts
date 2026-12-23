@@ -22,7 +22,7 @@ import {
 /**
  * Real Studio shell with fixture games and status responses.
  * Covers each responsive layout band: overflowing thread, pinned composer,
- * bottom banners, project rail/drawer, Manage mode, and Code header.
+ * bottom banners, project rail, game library, Manage mode, and Code header.
  */
 const prereq = e2ePrerequisites();
 if (!prereq.ok) {
@@ -120,14 +120,15 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         let padHeight = 0;
         let scrollerClientHeight = 0;
         let slackWithTurn = 0;
-        let defaultLastTurnTopRatio = 1;
+        let defaultLastTurnEndRatio = 0;
         let defaultScrollRemaining = 0;
         if (scroller && pad) {
           padHeight = pad.getBoundingClientRect().height;
           scrollerClientHeight = scroller.clientHeight;
           const turn = document.createElement('div');
           turn.dataset.e2eInjected = 'true';
-          const turnHeight = Math.min(200, Math.max(1, Math.floor(scrollerClientHeight * 0.3) || 1));
+          // A long talk: more than the pane holds.
+          const turnHeight = Math.max(1, scrollerClientHeight * 1.5);
           turn.style.cssText = `height:${turnHeight}px;flex:none;`;
           const mount = body ?? pad.parentElement;
           if (mount && body) body.appendChild(turn);
@@ -137,8 +138,8 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
           scroller.scrollTop = contentEnd;
           const scrollerRect = scroller.getBoundingClientRect();
           const turnRect = turn.getBoundingClientRect();
-          defaultLastTurnTopRatio =
-            scrollerClientHeight > 0 ? (turnRect.top - scrollerRect.top) / scrollerClientHeight : 1;
+          defaultLastTurnEndRatio =
+            scrollerClientHeight > 0 ? (turnRect.bottom - scrollerRect.top) / scrollerClientHeight : 0;
           defaultScrollRemaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
           turn.remove();
         }
@@ -152,7 +153,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
           padHeight,
           scrollerClientHeight,
           slackWithTurn,
-          defaultLastTurnTopRatio,
+          defaultLastTurnEndRatio,
           defaultScrollRemaining,
           sideHeight: side?.getBoundingClientRect().height ?? 0,
           mainWidth: main?.getBoundingClientRect().width ?? 0,
@@ -173,7 +174,8 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         shell.scrollerClientHeight * 0.5,
       );
       expect(shell.slackWithTurn, 'thread must scroll with a turn above the pad').toBeGreaterThan(80);
-      expect(shell.defaultLastTurnTopRatio, 'default stick keeps last turn low').toBeGreaterThan(0.4);
+      expect(shell.defaultLastTurnEndRatio, 'default stick keeps the newest words above the box').toBeGreaterThan(0.6);
+      expect(shell.defaultLastTurnEndRatio, 'default stick keeps the newest words on screen').toBeLessThanOrEqual(1.05);
       expect(shell.defaultScrollRemaining, 'default stick keeps runway below fold').toBeGreaterThan(
         shell.padHeight * 0.5,
       );
@@ -202,34 +204,36 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         for (const height of tabHeights) {
           expect(height, `mobile tab is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
         }
-        await page.locator('[data-testid="studio-drawer-open"]').click();
-        await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="studio-back"]').waitFor({ state: 'visible' });
+      } else {
+        expect(await page.locator('[data-testid="studio-rail-game"]').count(), 'the rail stays short').toBe(5);
+        const rail = await page.locator('[data-testid="studio-project-rail"]').boundingBox();
+        const account = await page.locator('.studio-rail [data-testid="avatar-menu-trigger"]').boundingBox();
+        expect(account!.y + account!.height, 'the account button stays on screen').toBeLessThanOrEqual(viewport.height);
+        expect(rail!.width, 'the rail leaves the width to the game').toBeLessThanOrEqual(80);
       }
 
-      const list = page.locator('.studio-shelf-list');
-      await list.waitFor({ state: 'visible' });
+      expect(describeProblems(watcher.drain())).toBe('');
+    });
+  }
+
+  for (const viewport of [...VIEWPORTS, { label: 'landscape phone', width: 844, height: 390 }]) {
+    it(`reaches the last of many games in the library on a ${viewport.label}`, async () => {
+      const watcher = collectProblems(page);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await visit(page, '/studio/~games', 4_000);
+      const tiles = page.locator('[data-testid="studio-library-game"]');
+      await tiles.first().waitFor({ state: 'visible', timeout: 15_000 });
+      expect(await tiles.count()).toBe(51);
       const pageOverflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-      expect(pageOverflow, 'long shelf must keep page within viewport').toBeLessThanOrEqual(2);
-      const scrollHost = viewport.width <= 800 ? page.locator('.studio-drawer-body') : list;
-      await scrollHost.hover();
-      const scrollHeight = await scrollHost.evaluate((el) => el.scrollHeight);
-      await page.mouse.wheel(0, scrollHeight);
-      await expect
-        .poll(() =>
-          page.evaluate((compact) => {
-            const target = document.querySelector(compact ? '.studio-drawer-body' : '.studio-shelf-list');
-            const railEl = document.querySelector('[data-testid="studio-project-rail"]');
-            return Math.max(target?.scrollTop ?? 0, railEl?.scrollTop ?? 0);
-          }, viewport.width <= 800),
-        )
-        .toBeGreaterThan(0);
+      expect(pageOverflow, 'a long library must keep the page within the viewport').toBeLessThanOrEqual(2);
+
+      await tiles.last().scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-      if (viewport.width <= 800) {
-        await page.keyboard.press('Escape');
-        await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'hidden' });
-      }
-
+      const box = await tiles.last().boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 2);
+      await tiles.last().click();
+      await page.waitForURL(/\/studio\/e2e-studio-shell-\d+/);
       expect(describeProblems(watcher.drain())).toBe('');
     });
   }
@@ -347,8 +351,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     await page.locator('.status-composer.is-compact').waitFor({ state: 'visible', timeout: 15_000 });
     expect(new URL(page.url()).pathname).toBe(`/studio/${FIXTURE_SLUG}/thread`);
 
-    await page.locator('[data-testid="studio-drawer-open"]').click();
-    await page.locator('[data-testid="studio-shelf-home"]').click();
+    await page.locator('[data-testid="studio-back"]').click();
     await page.locator('[data-testid="studio-home"]').waitFor({ state: 'visible' });
     expect(new URL(page.url()).pathname).toBe('/studio');
     expect(describeProblems(watcher.drain())).toBe('');
@@ -415,26 +418,20 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     expect(describeProblems(watcher.drain())).toBe('');
   });
 
-  it('lets a landscape phone open the drawer, scroll the game list, and click the last game', async () => {
+  it('gives a phone the whole window while playing and asks one question after', async () => {
     const watcher = collectProblems(page);
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
+    await page.locator('[data-testid="studio-stage-play-note-btn"]').first().click();
+    const stop = page.locator('[data-testid="studio-stage-stop"]');
+    await stop.waitFor({ state: 'visible', timeout: 15_000 });
+    const frame = await page.locator('.studio-stage iframe').first().boundingBox();
+    expect(frame!.height, 'the game must fill a phone while playing').toBeGreaterThan(600);
+    expect(await page.locator('.studio-mobile-tabs').isVisible()).toBe(false);
 
-    await page.locator('[data-testid="studio-drawer-open"]').click();
-    await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'visible' });
-    await page.locator('.studio-shelf-list').waitFor({ state: 'visible' });
-
-    const listHeight = await page.locator('.studio-shelf-list').evaluate((el) => el.getBoundingClientRect().height);
-    expect(listHeight, 'shelf list must not collapse to 0px inside landscape drawer').toBeGreaterThan(80);
-
-    const lastItem = page.locator('.studio-drawer-body .studio-shelf-item').last();
-    await lastItem.scrollIntoViewIfNeeded();
-    await lastItem.waitFor({ state: 'visible' });
-    const box = await lastItem.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.y + box!.height).toBeLessThanOrEqual(392);
-    await lastItem.click();
-    await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'hidden' });
+    await stop.click();
+    await page.locator('[data-testid="studio-play-review"]').waitFor({ state: 'visible' });
+    expect(await page.locator('.studio-mobile-tabs').isVisible()).toBe(true);
     expect(describeProblems(watcher.drain())).toBe('');
   });
 

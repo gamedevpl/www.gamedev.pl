@@ -1,22 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../AuthContext.js';
-import { catalogMediaUrl, defaultScreenshotIndex, type CatalogEntry } from '../../catalog.js';
+import type { CatalogEntry } from '../../catalog.js';
 import { studioPath, type StudioManageTab, type StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { GameHealth } from '../../healthApi.js';
 import { fetchStudioGames, fetchStudioHealth, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
 import {
   collapseStudioGames,
-  filterStudioGames,
   isStudioGamePublished,
   isStudioGameShelfLive,
-  needsStudioAttention,
-  type StudioShelfFilter,
   type StudioShelfGame,
 } from '../../studioShelf.js';
-import { buildMediaUrl } from '../../submissionApi.js';
-import { useLoadPendingReviews, usePendingReviews } from '../../pendingReviews.js';
+import { useLoadPendingReviews } from '../../pendingReviews.js';
 import { useStageSource } from '../../useStageSource.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { canShareStudioGame } from './studio-header-permissions.js';
@@ -28,7 +24,10 @@ import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
 import { isAgentPanelOpen, resolveManageTab } from './studioManageTabs.js';
 import { resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
-import { defaultStudioToken, hasStudioHome } from './studioHomeMatters.js';
+import { useStudioCovers } from './useStudioCovers.js';
+import { defaultStudioToken, STUDIO_LIBRARY } from './studioHomeMatters.js';
+import { noteOpened } from './studioShelfPrefs.js';
+import { useCompactStudio } from './useCompactStudio.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
@@ -39,13 +38,8 @@ import './studio-credentials.css';
 import './studio-head-rail.css';
 import './studio-panel.css';
 import './studio-share.css';
-import './studio-shelf.css';
 import './studio-stage.css';
 import './studio-stats.css';
-
-const SHELF_DRAWER_MAX_WIDTH = 800;
-const SHELF_DRAWER_MAX_HEIGHT = 500;
-const SHELF_DRAWER_QUERY = `(max-width: ${SHELF_DRAWER_MAX_WIDTH}px), (max-height: ${SHELF_DRAWER_MAX_HEIGHT}px)`;
 
 type NavigateOptions = { replace?: boolean };
 
@@ -61,7 +55,7 @@ type CreatorStudioViewProps = {
 };
 
 export function CreatorStudioView({
-  selectedGame,
+  selectedGame: addressedGame,
   selectedTab,
   selectedManageTab,
   selectedPosture,
@@ -74,15 +68,14 @@ export function CreatorStudioView({
   const { t } = useTranslation();
   const { user } = useAuth();
   useLoadPendingReviews(user?.uid);
-  const pendingReviews = usePendingReviews();
+  const libraryOpen = addressedGame === STUDIO_LIBRARY;
+  const selectedGame = libraryOpen ? undefined : addressedGame;
   const [editorInviteCount, setEditorInviteCount] = useState(0);
   const [transferOfferCount, setTransferOfferCount] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const hasPendingInboxes = editorInviteCount + transferOfferCount > 0;
   const [authOpen, setAuthOpen] = useState(false);
   const [shelfQuery, setShelfQuery] = useState('');
-  const [shelfFilter, setShelfFilter] = useState<StudioShelfFilter>('all');
-  const shelfPages = useStudioShelfPages(Boolean(shelfQuery.trim()) || shelfFilter !== 'all', user?.uid);
+  const shelfPages = useStudioShelfPages(Boolean(shelfQuery.trim()), user?.uid);
   const { games, setGames, applyShelfPage, totalGames, shelfTruncated, shelfLoadedFor } = shelfPages;
   const [healthRows, setHealthRows] = useState<GameHealth[]>([]);
   const [scorecards, setScorecards] = useState<StudioScorecard[]>([]);
@@ -99,14 +92,12 @@ export function CreatorStudioView({
   }, [selected]);
   const [tab, setTab] = useState<StudioTab>(selectedTab ?? 'thread');
   const [manageTab, setManageTab] = useState<StudioManageTab>(selectedManageTab ?? 'overview');
-  const [thumbByToken, setThumbByToken] = useState<Map<string, string>>(() => new Map());
   const editorPushRef = useRef<EditorContentPush | null>(null);
   const [editorController, setEditorController] = useState<EditorControllerState | null>(null);
-  const [shelfIsDrawer, setShelfIsDrawer] = useState(false);
+  const isCompact = useCompactStudio();
+  const coverOf = useStudioCovers(catalogEntries);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [handoffToken, setHandoffToken] = useState<string | null>(null);
-  const shelfSearchId = useId();
-  const shelfSearchRef = useRef<HTMLInputElement>(null!);
   const shareContainerRef = useRef<HTMLDivElement>(null);
 
   const requestedGameRef = useRef(selectedGame);
@@ -136,8 +127,9 @@ export function CreatorStudioView({
 
   useEffect(() => {
     if (requestedShelfGame) setSelected(requestedShelfGame.token);
-    else if (!shelfPending) setSelected((current) => (selectedGame ? null : defaultStudioToken(shelfGames, current)));
-  }, [requestedShelfGame, selectedGame, shelfPending, shelfGames]);
+    else if (!shelfPending)
+      setSelected((current) => (selectedGame || libraryOpen ? null : defaultStudioToken(shelfGames, current)));
+  }, [requestedShelfGame, selectedGame, libraryOpen, shelfPending, shelfGames]);
 
   useEffect(() => {
     if (!user) {
@@ -236,31 +228,8 @@ export function CreatorStudioView({
 
   const stageToken = playtestGame?.token ?? null;
   const [posture, setPosture] = useState<StagePosture>('watch');
-  const initialSelectedPostureRef = useRef(selectedPosture);
-  const firstStageTokenAppliedRef = useRef(false);
+  const playRequestedRef = useRef(selectedPosture === 'play');
   const studioStatus = useStudioStatusPoll(stageToken);
-  useEffect(() => {
-    const firstShot = studioStatus?.media?.[0];
-    if (!activeGame || !firstShot) return;
-    const url = buildMediaUrl(threadToken ?? activeGame.token, firstShot);
-    setThumbByToken((prev) => {
-      if (prev.get(activeGame.token) === url) return prev;
-      const next = new Map(prev);
-      next.set(activeGame.token, url);
-      return next;
-    });
-  }, [activeGame, threadToken, studioStatus?.media]);
-
-  const posterBySlug = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const entry of catalogEntries ?? []) {
-      const shots = entry.media?.screenshots ?? [];
-      if (shots.length === 0) continue;
-      const shot = shots[defaultScreenshotIndex(shots)];
-      if (shot?.file) map.set(entry.slug, catalogMediaUrl(entry.slug, shot.file, 160));
-    }
-    return map;
-  }, [catalogEntries]);
   const [activePreviewVersion, setActivePreviewVersion] = useStudioPreviewSelection(stageToken, studioStatus);
   const stageSource = useStageSource(stageToken ?? '', studioStatus, { selectedPreviewVersion: activePreviewVersion });
   const [stageStatus, setStageStatus] = useState<StageStatus>({ kind: 'empty' });
@@ -271,30 +240,31 @@ export function CreatorStudioView({
 
   useEffect(() => {
     if (!stageToken) return;
-    const deepLinkPlay = !firstStageTokenAppliedRef.current && initialSelectedPostureRef.current === 'play';
-    firstStageTokenAppliedRef.current = true;
-    setPosture(deepLinkPlay ? 'play' : 'watch');
+    setPosture(playRequestedRef.current ? 'play' : 'watch');
+    playRequestedRef.current = false;
     setStageStatus({ kind: 'empty' });
     setNewerStageWaiting(false);
     setChatDraft(null);
   }, [stageToken]);
 
+  // A "play" link can also arrive while the studio is open.
+  useEffect(() => {
+    if (selectedPosture !== 'play') return;
+    if (stageToken && stageToken === requestedShelfGame?.token) setPosture('play');
+    else playRequestedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPosture]);
+
+  useEffect(() => {
+    if (activeGame) noteOpened(activeGame);
+  }, [activeGame]);
+
   const selectedHealth = activeGame ? healthFor(activeGame, healthRows) : null;
   const selectedScorecard = activeGame?.slug
     ? (scorecards.find((card) => card.slug === activeGame.slug) ?? null)
     : null;
-  const visibleGames = useMemo(
-    () => filterStudioGames(shelfGames, { filter: shelfFilter, query: shelfQuery, pendingReviews }),
-    [shelfGames, shelfFilter, shelfQuery, pendingReviews],
-  );
   const shelfSummaryCount = shelfTruncated ? totalGames : shelfGames.length;
   const missingGame = Boolean(selectedGame) && !shelfPending && !shelfError && shelfGames.length > 0 && !activeGame;
-  const attentionCount = useMemo(
-    () => shelfGames.filter((game) => needsStudioAttention(game, Date.now(), pendingReviews)).length,
-    [shelfGames, pendingReviews],
-  );
-  const liveCount = useMemo(() => shelfGames.filter((game) => isStudioGameShelfLive(game)).length, [shelfGames]);
-
   useEffect(() => {
     if (!selected) return;
     if (selectedGame && selected !== requestedShelfGame?.token) return;
@@ -310,23 +280,6 @@ export function CreatorStudioView({
       onNavigate(canonical, { replace: true });
     }
   }, [selected, selectedTab, selectedManageTab, selectedGame, requestedShelfGame, shelfGames, onNavigate]);
-
-  useEffect(() => {
-    const query = typeof window.matchMedia === 'function' ? window.matchMedia(SHELF_DRAWER_QUERY) : null;
-    const sync = () =>
-      setShelfIsDrawer(
-        query
-          ? query.matches
-          : window.innerWidth <= SHELF_DRAWER_MAX_WIDTH || window.innerHeight <= SHELF_DRAWER_MAX_HEIGHT,
-      );
-    sync();
-    query?.addEventListener('change', sync);
-    window.addEventListener('resize', sync);
-    return () => {
-      query?.removeEventListener('change', sync);
-      window.removeEventListener('resize', sync);
-    };
-  }, []);
 
   function selectGame(token: string) {
     const next = shelfGames.find((game) => game.token === token) ?? null;
@@ -441,10 +394,7 @@ export function CreatorStudioView({
     }
   };
 
-  const inboxVisible =
-    shelfGames.length === 0 ||
-    (!activeGame && hasStudioHome(shelfGames)) ||
-    (shelfIsDrawer ? drawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
+  const inboxVisible = !activeGame || shelfGames.length >= 2 || hasPendingInboxes;
 
   const inviteInboxes = (
     <>
@@ -461,8 +411,6 @@ export function CreatorStudioView({
     </>
   );
 
-  const shelfListEmptyLabel = shelfPages.pending || shelfPages.failed ? '' : t('studioPanel.shelf.noMatches');
-
   return (
     <StudioContainer
       props={{
@@ -473,8 +421,6 @@ export function CreatorStudioView({
         shelfPages,
         games,
         shelfGames,
-        visibleGames,
-        shelfListEmptyLabel,
         studioStatus,
         userHandle: user.handle,
         selected,
@@ -484,8 +430,6 @@ export function CreatorStudioView({
         applyShelfPage,
         abandonNotice,
         setAbandonNotice,
-        drawerOpen,
-        setDrawerOpen,
         tab,
         manageTab,
         onManageTabChange: handleManageTabChange,
@@ -494,7 +438,7 @@ export function CreatorStudioView({
         onNavigate,
         onPlay,
         onRetryConcept,
-        shelfIsDrawer,
+        isCompact,
         stageSource,
         stageStatus,
         playtestGame,
@@ -519,17 +463,12 @@ export function CreatorStudioView({
         shareContainerRef,
         shareTitle,
         shareIsLive,
-        shelfSearchId,
-        shelfSearchRef,
         shelfQuery,
         setShelfQuery,
-        shelfFilter,
-        setShelfFilter,
-        attentionCount,
-        liveCount,
         shelfSummaryCount,
-        posterBySlug,
-        thumbByToken,
+        coverOf,
+        catalogEntries,
+        libraryOpen,
         inviteInboxes,
         hasPendingInboxes,
         selectedHealth,

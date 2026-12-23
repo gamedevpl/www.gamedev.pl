@@ -1,5 +1,5 @@
 import { StudioCreatorProfileProvider } from '../../studioCreatorProfile.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlayJournalBuffer } from './playJournalBuffer.js';
@@ -41,7 +41,7 @@ export function JournalAttachmentControl({
       title={`${label}. ${help}`}
       onClick={() => setAttached(attached ? null : buffer.snapshot())}
     >
-      {compact ? <PixelIcon name="gamepad" size={16} /> : null}
+      {compact ? <StudioIcon name="gamepad" size={16} /> : null}
       {compact ? t(attached ? 'studioJournal.attachedShort' : 'studioJournal.attachShort', { seconds }) : label}
     </button>
   );
@@ -78,7 +78,7 @@ export function JournalAttachmentChip({
   const seconds = Math.round(((attached.entries.at(-1)?.timeMs ?? 0) - (attached.entries[0]?.timeMs ?? 0)) / 1000);
   return (
     <div className="status-composer-attachment-chip studio-journal-chip">
-      <PixelIcon name="gamepad" size={16} />
+      <StudioIcon name="gamepad" size={16} />
       <span>{t('studioJournal.attachedShort', { seconds })}</span>
       <button
         type="button"
@@ -88,7 +88,7 @@ export function JournalAttachmentChip({
         title={t('studioJournal.remove')}
         onClick={() => setAttached(null)}
       >
-        <PixelIcon name="close" size={11} />
+        <StudioIcon name="close" size={11} />
       </button>
     </div>
   );

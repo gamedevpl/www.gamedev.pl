@@ -92,7 +92,7 @@
    nothing wrong and has nothing to redo — this is a caveat on "sent", not a failure. */
 .status-feedback-notice {
   margin: 0;
-  color: #fbbf24; /* same amber as .status-warning — one colour for "true, not alarming" */
+  color: #f2b84b; /* same amber as .status-warning — one colour for "true, not alarming" */
   font-size: 0.85rem;
   line-height: 1.4;
 }
@@ -100,7 +100,7 @@
 /* Self-build routing note: honest about whether a running agent will see the message. */
 .status-feedback-route {
   margin: 0 0 6px;
-  color: var(--muted, #9ca3af);
+  color: var(--muted, #a3b1c2);
   font-size: 0.8rem;
   line-height: 1.35;
 }

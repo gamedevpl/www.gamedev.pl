@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { recordShareStep } from '../../visitTelemetry.js';
 import {
   fetchIncomingEditorInvites,
@@ -90,7 +90,7 @@ export function StudioEditorInviteInbox({
           {pending.map((invite) => (
             <li key={invite.inviteId} data-testid={`studio-share-invite-${invite.slug}`}>
               <p className="studio-transfer-who">
-                <PixelIcon name="share" size={14} />
+                <StudioIcon name="share" size={14} />
                 <span>
                   {t('studioShelf.share.offer', {
                     name: invite.counterparty.profileName,

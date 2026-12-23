@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import './code-actions-menu.css';
 import './code-surface-explorer.css';
 import { formatShortcut, fuzzyMatch } from './codeActionsMatch.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 // VS Code-style palette: quick open, commands ('>' prefix), project search.
 
@@ -313,12 +313,12 @@ export function CodeActionsMenu({
             onClick={() => onClose()}
             aria-label={t('studioPanel.code.actions.close')}
           >
-            <PixelIcon name="close" size={13} />
+            <StudioIcon name="close" size={13} />
           </button>
         </header>
 
         <div className="code-surface-palette-input-row">
-          <PixelIcon name={displayMode === 'commands' ? 'bolt' : 'search'} size={13} />
+          <StudioIcon name={displayMode === 'commands' ? 'bolt' : 'search'} size={13} />
           <input
             ref={inputRef}
             className="code-surface-palette-input"
@@ -360,12 +360,12 @@ export function CodeActionsMenu({
                 onClick={() => onOpenFile(item.file.path)}
                 onMouseEnter={() => setActiveIndex(index)}
               >
-                <PixelIcon name="code" size={12} />
+                <StudioIcon name="code" size={12} />
                 <span className="code-surface-palette-option-path">
                   {highlightPositions(item.file.path, item.positions)}
                 </span>
                 {item.file.changed ? <span className="code-surface-rail-dot" aria-hidden="true" /> : null}
-                {item.file.path === selectedPath ? <PixelIcon name="check" size={12} /> : null}
+                {item.file.path === selectedPath ? <StudioIcon name="check" size={12} /> : null}
               </button>
             ))
           ) : displayMode === 'commands' ? (
@@ -380,7 +380,7 @@ export function CodeActionsMenu({
                 onClick={() => executeCommand(item)}
                 onMouseEnter={() => setActiveIndex(index)}
               >
-                <PixelIcon name="bolt" size={12} />
+                <StudioIcon name="bolt" size={12} />
                 <span className="code-surface-palette-option-label">
                   {highlightPositions(item.command.label, item.positions)}
                 </span>

@@ -2,8 +2,9 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
 import type { GameHealth } from '../../healthApi.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { StudioScorecard } from '../../studioApi.js';
+import { playPath } from '../../core/router.js';
 import { isStudioGamePublished, isStudioGameShelfLive, type StudioShelfGame } from '../../studioShelf.js';
 import { recordStudioDetailsPaneOpened } from '../../visitTelemetry.js';
 import { DraftShareControl } from './DraftShareControl.js';
@@ -22,6 +23,8 @@ export type { StudioManageTab };
 
 export function StudioManagePanel({
   game,
+  cover,
+  newerNumber = null,
   mediaToken,
   health,
   days,
@@ -46,6 +49,9 @@ export function StudioManagePanel({
   standalone = false,
 }: {
   game: StudioShelfGame;
+  cover?: string;
+  // The version ahead of the public one, when there is one.
+  newerNumber?: number | null;
   mediaToken?: string;
   health: GameHealth | null;
   days: number;
@@ -98,8 +104,8 @@ export function StudioManagePanel({
     const index = tabs.findIndex((entry) => entry.id === resolvedTab);
     if (index < 0) return;
     let nextIndex = -1;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = tabs.length - 1;
     if (nextIndex < 0) return;
@@ -136,7 +142,7 @@ export function StudioManagePanel({
         </div>
         {onClose ? (
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label={t('studioPanel.close')}>
-            <PixelIcon name="close" size={14} />
+            <StudioIcon name="close" size={14} />
           </button>
         ) : null}
       </div>
@@ -145,6 +151,9 @@ export function StudioManagePanel({
         {resolvedTab === 'overview' ? (
           <StudioManageOverview
             game={game}
+            cover={cover}
+            newerNumber={newerNumber}
+            onOpenGamePage={game.slug && onNavigate ? () => onNavigate(playPath(game.slug!)) : undefined}
             isOwner={isOwner}
             catalogLive={catalogLive}
             showBuild={showBuild}

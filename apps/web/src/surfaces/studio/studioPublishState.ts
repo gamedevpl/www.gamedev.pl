@@ -6,7 +6,6 @@ import type { SubmissionStatus } from '../../submissionApi.js';
 import { canClaimPublishHandle } from './studio-header-permissions.js';
 
 export type StudioPublishStateKind =
-  | 'handle_required'
   | 'publishing'
   | 'awaiting_operator'
   | 'full_gate_running'
@@ -29,6 +28,8 @@ export interface StudioPublishSnapshot {
   liveTag: string | null;
   draftTag: string | null;
   catalogLive: boolean;
+  // Publishing needs a creator name first; nothing else does.
+  needsHandle: boolean;
   canPlayPublic: boolean;
   canSubmitPreview: boolean;
   submitTarget: StudioSubmitTarget;
@@ -42,13 +43,11 @@ export function deriveStudioPublishSnapshot({
   status,
   userHandle,
   mode,
-  stageHasHtml,
 }: {
   game: StudioShelfGame;
   status: SubmissionStatus | null;
   userHandle?: string | null;
   mode: StudioMode;
-  stageHasHtml: boolean;
 }): StudioPublishSnapshot {
   const catalogLive = isStudioGameShelfLive(game);
   const liveTag = formatBuildTag(game.publishedVersion);
@@ -59,7 +58,7 @@ export function deriveStudioPublishSnapshot({
   const needsHandle = canClaimPublishHandle(game, userHandle);
   // Editors see the same state; only the owner can act on it.
   const previewReady = Boolean(status?.canSeal);
-  const canSubmitPreview = isOwner && previewReady;
+  const canSubmitPreview = isOwner && previewReady && !needsHandle;
   const isGateRed =
     status?.status === 'needs_changes' || status?.failure?.reason === 'gate_red' || latestBuild?.verdict === 'red';
   const isFullGateRunning = Boolean(
@@ -72,10 +71,7 @@ export function deriveStudioPublishSnapshot({
   let kind: StudioPublishStateKind = 'empty';
   let tone: StudioPublishSnapshot['tone'] = 'pending';
 
-  if (needsHandle) {
-    kind = 'handle_required';
-    tone = 'warning';
-  } else if (status?.status === 'publishing' || game.lastKnownStatus === 'publishing') {
+  if (status?.status === 'publishing' || game.lastKnownStatus === 'publishing') {
     kind = 'publishing';
     tone = 'pending';
   } else if (isFullGateRunning) {
@@ -134,7 +130,8 @@ export function deriveStudioPublishSnapshot({
     liveTag,
     draftTag,
     catalogLive,
-    canPlayPublic: Boolean(catalogLive || stageHasHtml),
+    needsHandle,
+    canPlayPublic: catalogLive,
     canSubmitPreview,
     submitTarget,
     selfAgentState,

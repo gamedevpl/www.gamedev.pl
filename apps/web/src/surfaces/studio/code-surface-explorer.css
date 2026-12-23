@@ -329,7 +329,7 @@
 .code-surface-tree-dialog-confirm {
   background: var(--turquoise);
   border-color: transparent;
-  color: #08241d;
+  color: #0b1512;
 }
 
 .code-surface-tree-dialog-confirm.is-danger {

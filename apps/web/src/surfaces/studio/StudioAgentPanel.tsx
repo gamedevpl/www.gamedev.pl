@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAccountSettings } from '../../accountSettingsBus.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { recordStudioDetailsPaneOpened } from '../../visitTelemetry.js';
 import { StudioConnectGuide } from './StudioConnectGuide.js';
@@ -46,7 +46,7 @@ export function StudioAgentPanel({
             <p className="studio-manage-muted">{t('studioManage.connectPublishedHint')}</p>
           </div>
           <button type="button" className="secondary-btn" onClick={onBackToChat}>
-            <PixelIcon name="wrench" size={12} /> {t('studioManage.openBuildToConnect')}
+            <StudioIcon name="wrench" size={12} /> {t('studioManage.openBuildToConnect')}
           </button>
         </section>
       )}
@@ -63,7 +63,7 @@ export function StudioAgentPanel({
           <p className="studio-manage-muted">{t('studioManage.accountKeysDesc')}</p>
         </div>
         <button type="button" className="secondary-btn" onClick={() => openAccountSettings('keys')}>
-          <PixelIcon name="lock" size={12} /> {t('studioManage.openAccountKeys')}
+          <StudioIcon name="lock" size={12} /> {t('studioManage.openAccountKeys')}
         </button>
       </section>
     </div>

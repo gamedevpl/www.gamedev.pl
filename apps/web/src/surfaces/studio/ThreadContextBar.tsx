@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { BuildHeartbeat } from './BuildHeartbeat.js';
 import { PRESENCE_THOUGHT_MS, isManagedStop, presenceThoughtLabel } from './presenceThought.js';
 
@@ -71,7 +71,7 @@ export function ThreadContextBar({
         ) : null}
         {primary ? (
           <button type="button" className="primary-btn status-play-cta" onClick={primary.onClick}>
-            <PixelIcon name="play" size={13} /> {primary.label}
+            <StudioIcon name="play" size={13} /> {primary.label}
           </button>
         ) : null}
       </span>

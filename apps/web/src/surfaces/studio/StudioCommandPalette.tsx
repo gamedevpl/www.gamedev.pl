@@ -2,21 +2,23 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { StudioManageTab, StudioMode } from '@gamedevpl/contract';
-import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
+import { StudioIcon, type StudioIconName } from './StudioIcon.js';
 import { studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
+import { StudioCover } from './StudioCover.js';
+import type { StudioCoverOf } from './useStudioCovers.js';
 import { canOpenAgentPanel, manageTabItems } from './studioManageTabs.js';
 import { studioModeItems } from './studioModes.js';
 import './StudioCommandPalette.css';
 
-const MODE_ICONS: Record<StudioMode, PixelIconName> = {
+const MODE_ICONS: Record<StudioMode, StudioIconName> = {
   build: 'wrench',
   edit: 'pencil',
   code: 'code',
   manage: 'panel',
 };
 
-const MANAGE_TAB_ICONS: Record<StudioManageTab, PixelIconName> = {
+const MANAGE_TAB_ICONS: Record<StudioManageTab, StudioIconName> = {
   overview: 'panel',
   stats: 'signal',
   versions: 'clock',
@@ -29,11 +31,25 @@ const MANAGE_TAB_ICONS: Record<StudioManageTab, PixelIconName> = {
 type PaletteEntry = {
   id: string;
   group: 'action' | 'game';
-  icon: PixelIconName;
+  icon: StudioIconName;
   label: string;
   hint?: string;
   shortcut?: string;
+  cover?: { title: string; src?: string };
   run: () => void;
+};
+
+// What only makes sense with a game open.
+export type StudioPaletteGameActions = {
+  hasSlug: boolean;
+  canCode: boolean;
+  canPlayPublic: boolean;
+  isStageMaximized: boolean;
+  onModeChange: (mode: StudioMode) => void;
+  onOpenManageTab: (tab: StudioManageTab) => void;
+  onPlayAndNote: () => void;
+  onPlayPublic: () => void;
+  onToggleMaximizeStage: () => void;
 };
 
 export function StudioCommandPalette({
@@ -41,39 +57,21 @@ export function StudioCommandPalette({
   onClose,
   games,
   activeGameToken,
-  hasSlug,
-  canCode,
-  canPlayPublic,
-  isStageMaximized,
-  isRailCollapsed,
-  showProjectRail,
+  coverOf,
+  game: gameActions,
   onSelectGame,
-  onModeChange,
-  onOpenManageTab,
-  onPlayAndNote,
-  onPlayPublic,
-  onToggleMaximizeStage,
-  onToggleRail,
+  onOpenLibrary,
   onOpenSettings,
   onNewGame,
 }: {
   isOpen: boolean;
   onClose: () => void;
   games: readonly StudioShelfGame[];
-  activeGameToken: string;
-  hasSlug: boolean;
-  canCode: boolean;
-  canPlayPublic: boolean;
-  isStageMaximized: boolean;
-  isRailCollapsed: boolean;
-  showProjectRail: boolean;
+  activeGameToken: string | null;
+  coverOf: StudioCoverOf;
+  game?: StudioPaletteGameActions;
   onSelectGame: (token: string) => void;
-  onModeChange: (mode: StudioMode) => void;
-  onOpenManageTab: (tab: StudioManageTab) => void;
-  onPlayAndNote: () => void;
-  onPlayPublic: () => void;
-  onToggleMaximizeStage: () => void;
-  onToggleRail: () => void;
+  onOpenLibrary: () => void;
   onOpenSettings: () => void;
   onNewGame: () => void;
 }) {
@@ -95,77 +93,78 @@ export function StudioCommandPalette({
 
   const activeGame = games.find((entry) => entry.token === activeGameToken);
   const entries = useMemo<PaletteEntry[]>(() => {
+    const inGame: PaletteEntry[] = gameActions
+      ? [
+          {
+            id: 'action-playtest',
+            group: 'action',
+            icon: 'play',
+            label: t('studioPanel.overview.playtest'),
+            run: gameActions.onPlayAndNote,
+          },
+          ...studioModeItems(gameActions)
+            .filter((item) => item.available)
+            .map((item) => ({
+              id: `mode-${item.mode}`,
+              group: 'action' as const,
+              icon: MODE_ICONS[item.mode],
+              label: t(item.labelKey),
+              shortcut: item.shortcut,
+              run: () => gameActions.onModeChange(item.mode),
+            })),
+          ...(gameActions.canPlayPublic
+            ? [
+                {
+                  id: 'action-play-public',
+                  group: 'action' as const,
+                  icon: 'gamepad' as StudioIconName,
+                  label: t('studioShell.playPublic'),
+                  run: gameActions.onPlayPublic,
+                },
+              ]
+            : []),
+          {
+            id: 'action-maximize',
+            group: 'action',
+            icon: gameActions.isStageMaximized ? 'collapse' : 'expand',
+            label: gameActions.isStageMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage'),
+            run: gameActions.onToggleMaximizeStage,
+          },
+          ...(activeGame && canOpenAgentPanel(activeGame)
+            ? [
+                {
+                  id: 'build-agent',
+                  group: 'action' as const,
+                  icon: 'code' as StudioIconName,
+                  label: `${t('studioShell.modeBuild')}: ${t('studioShell.agentPanel.title')}`,
+                  run: () => gameActions.onOpenManageTab('cli'),
+                },
+              ]
+            : []),
+          ...(activeGame ? manageTabItems(activeGame) : []).map((item) => ({
+            id: `manage-${item.id}`,
+            group: 'action' as const,
+            icon: MANAGE_TAB_ICONS[item.id],
+            label: `${t('studioShell.modeManage')}: ${t(item.labelKey)}`,
+            run: () => gameActions.onOpenManageTab(item.id),
+          })),
+        ]
+      : [];
     const actions: PaletteEntry[] = [
-      ...studioModeItems({ hasSlug, canCode })
-        .filter((item) => item.available)
-        .map((item) => ({
-          id: `mode-${item.mode}`,
-          group: 'action' as const,
-          icon: MODE_ICONS[item.mode],
-          label: t(item.labelKey),
-          shortcut: item.shortcut,
-          run: () => onModeChange(item.mode),
-        })),
-      {
-        id: 'action-playtest',
-        group: 'action',
-        icon: 'play',
-        label: t('studioPanel.overview.playtest'),
-        run: onPlayAndNote,
-      },
-      ...(canPlayPublic
-        ? [
-            {
-              id: 'action-play-public',
-              group: 'action' as const,
-              icon: 'gamepad' as PixelIconName,
-              label: t('studioShell.playPublic'),
-              run: onPlayPublic,
-            },
-          ]
-        : []),
-      {
-        id: 'action-maximize',
-        group: 'action',
-        icon: isStageMaximized ? 'collapse' : 'expand',
-        label: isStageMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage'),
-        run: onToggleMaximizeStage,
-      },
-      ...(showProjectRail
-        ? [
-            {
-              id: 'action-rail',
-              group: 'action' as const,
-              icon: 'panel' as PixelIconName,
-              label: isRailCollapsed ? t('studioShell.expandRail') : t('studioShell.collapseRail'),
-              run: onToggleRail,
-            },
-          ]
-        : []),
-      ...(activeGame && canOpenAgentPanel(activeGame)
-        ? [
-            {
-              id: 'build-agent',
-              group: 'action' as const,
-              icon: 'code' as PixelIconName,
-              label: `${t('studioShell.modeBuild')} → ${t('studioShell.agentPanel.title')}`,
-              run: () => onOpenManageTab('cli'),
-            },
-          ]
-        : []),
-      ...(activeGame ? manageTabItems(activeGame) : []).map((item) => ({
-        id: `manage-${item.id}`,
-        group: 'action' as const,
-        icon: MANAGE_TAB_ICONS[item.id],
-        label: `${t('studioShell.modeManage')} → ${t(item.labelKey)}`,
-        run: () => onOpenManageTab(item.id),
-      })),
+      ...inGame,
       {
         id: 'action-new-game',
         group: 'action',
         icon: 'sparkle',
         label: t('studioPanel.shelf.newGame'),
         run: onNewGame,
+      },
+      {
+        id: 'action-library',
+        group: 'action',
+        icon: 'grid',
+        label: t('studioUi.rail.all'),
+        run: onOpenLibrary,
       },
       {
         id: 'action-settings',
@@ -182,15 +181,16 @@ export function StudioCommandPalette({
         id: `game-${entry.token}`,
         group: 'game',
         icon: 'gamepad',
+        cover: { title: entry.title, src: coverOf(entry) },
         label: entry.title,
         hint: t(`studioPanel.shelf.status.${studioShelfStatusKind(entry)}`),
         run: () => onSelectGame(entry.token),
       }));
 
     const q = query.trim().toLowerCase();
-    const combined = [...gameItems, ...actions];
-    if (!q) return combined.slice(0, 14);
-    return combined.filter(
+    // Unasked: a few games, every action; typing finds the rest.
+    if (!q) return [...gameItems.slice(0, 5), ...actions];
+    return [...gameItems, ...actions].filter(
       (item) => item.label.toLowerCase().includes(q) || (item.hint?.toLowerCase().includes(q) ?? false),
     );
   }, [
@@ -198,19 +198,10 @@ export function StudioCommandPalette({
     games,
     activeGame,
     activeGameToken,
-    hasSlug,
-    canCode,
-    canPlayPublic,
-    isStageMaximized,
-    isRailCollapsed,
-    showProjectRail,
+    coverOf,
+    gameActions,
     query,
-    onModeChange,
-    onOpenManageTab,
-    onPlayAndNote,
-    onPlayPublic,
-    onToggleMaximizeStage,
-    onToggleRail,
+    onOpenLibrary,
     onOpenSettings,
     onNewGame,
     onSelectGame,
@@ -243,7 +234,7 @@ export function StudioCommandPalette({
           {t('studioShell.commandPaletteTitle')}
         </h2>
         <div className="studio-cmd-input-row">
-          <PixelIcon name="search" size={14} />
+          <StudioIcon name="search" size={14} />
           <input
             ref={inputRef}
             type="search"
@@ -280,7 +271,7 @@ export function StudioCommandPalette({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => execute(entry)}
                 >
-                  <PixelIcon name={entry.icon} size={13} />
+                  {entry.cover ? <StudioCover {...entry.cover} /> : <StudioIcon name={entry.icon} size={18} />}
                   <span className="studio-cmd-label">{entry.label}</span>
                   {entry.hint ? <span className="studio-cmd-hint">{entry.hint}</span> : null}
                   {entry.shortcut ? <kbd className="studio-cmd-kbd">{entry.shortcut}</kbd> : null}

@@ -2,7 +2,7 @@ import type { StudioGame } from './studioApi.js';
 import { isStudioGameShelfLive } from './studioShelf.js';
 
 export type StudioShelfStatusKind =
-  'needs_fixes' | 'ready_to_submit' | 'publishing' | 'building' | 'waiting_on_you' | 'live' | 'draft';
+  'asks' | 'needs_fixes' | 'ready_to_submit' | 'publishing' | 'building' | 'waiting_on_you' | 'live' | 'draft';
 
 // Idle building drafts older than 72h read as waiting on their creator.
 export const STUDIO_ATTENTION_WINDOW_MS = 72 * 60 * 60 * 1000;
@@ -22,6 +22,7 @@ export function studioShelfStatusKind(
   if (status === 'in_review') return 'ready_to_submit';
   if (status === 'publishing') return 'publishing';
   if (status === 'building' || status === 'queued') {
+    if (game.awaitsReply) return 'asks';
     const at = lastActivityMs(game);
     if (at > 0 && nowMs - at <= STUDIO_ATTENTION_WINDOW_MS) return 'building';
     return 'waiting_on_you';
@@ -31,6 +32,7 @@ export function studioShelfStatusKind(
 }
 
 const ATTENTION_KINDS: ReadonlySet<StudioShelfStatusKind> = new Set([
+  'asks',
   'needs_fixes',
   'ready_to_submit',
   'waiting_on_you',

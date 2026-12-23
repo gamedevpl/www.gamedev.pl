@@ -1,0 +1,121 @@
+/* Empty shelf: one idea field and four examples. */
+.studio-first {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 64px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.studio-first header {
+  text-align: center;
+}
+
+.studio-first header p {
+  margin: 8px 0 0;
+  font-size: 16px;
+  color: var(--studio-muted);
+}
+
+.studio-first form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--studio-surface);
+}
+
+.studio-first form:focus-within {
+  outline: 2px solid var(--studio-line-2);
+}
+
+.studio-first textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 6px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: none;
+  color: var(--studio-text);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.studio-first form .studio-cta {
+  align-self: flex-end;
+}
+
+.studio-first h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.studio-first ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-first li button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-first-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+
+.studio-first small {
+  font-size: 14px;
+  color: var(--studio-muted);
+}
+
+.studio-first footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-first {
+    padding: 12px 16px 24px;
+  }
+
+  .studio-first header {
+    text-align: left;
+  }
+
+  .studio-first ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.studio-first-tile img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+}

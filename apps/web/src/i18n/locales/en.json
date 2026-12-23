@@ -556,7 +556,8 @@
         "building": "Building…",
         "waiting_on_you": "Waiting on you",
         "live": "In catalog",
-        "draft": "Draft"
+        "draft": "Draft",
+        "asks": "AI has a question"
       },
       "noMatches": "No games match that search.",
       "pendingReviews_one": "{{count}} player proposal",
@@ -934,13 +935,13 @@
       "processingTitle": "Being checked: {{version}}"
     },
     "share": {
-      "title": "Share the draft",
+      "title": "Show the draft to friends",
       "liveTitle": "Share the game",
       "liveHint": "This game is live in the catalog. Anyone with this link plays the latest published version.",
       "on": "On",
       "off": "Off",
-      "hintOff": "Only you can play this game right now. Turn this on to give anyone with the link a go — it stays out of the catalog either way.",
-      "hintOn": "Anyone with this link can play the latest build. It's the same link the game keeps once it's published, so there's nothing to re-send.",
+      "hintOff": "Only you can play for now. Turn it on and anyone with the link can play. The game stays out of the catalog.",
+      "hintOn": "Anyone with the link plays the newest version, no account needed. The game stays out of the catalog.",
       "error": "We couldn't change that just now. Please try again in a moment.",
       "gateRed": "This build didn't pass its checks, and a shared link is public. Fix it, deliver again, then share.",
       "gatePending": "The checks on this build are still running. Sharing opens as soon as they come back green.",
@@ -1457,13 +1458,13 @@
     "feedback": {
       "title": "Want changes?",
       "hint": "Played it and something's off? Tell the agent what to change and it'll revise your game.",
-      "composerHint": "Say what to change",
+      "composerHint": "What should change?",
       "titleBuilding": "Want to steer it?",
       "hintBuilding": "It's still being made — you don't have to wait. Say what to change and the agent picks it up on its next update.",
-      "composerHintBuilding": "Say what to change as it builds",
+      "composerHintBuilding": "Add something while it builds",
       "titlePublished": "Ask for a change",
       "hintPublished": "Your game is live. Describe what to change and an agent picks it up as an improvement to it.",
-      "composerHintPublished": "Describe an improvement",
+      "composerHintPublished": "What should change?",
       "debugCi": "Fix checks",
       "debugCiPrompt": "Fix the failing checks and submit a fixed build.",
       "placeholder": "e.g. make the car faster, add a second track, use brighter colours…",
@@ -3089,7 +3090,7 @@
       },
       "action": {
         "claim_handle": "Claim a handle",
-        "submit": "Submit for review",
+        "submit": "Prepare to publish",
         "ask_owner": "Ask to submit",
         "fix": "Fix with the assistant",
         "reply": "Answer the agent",
@@ -3111,6 +3112,288 @@
       "title": "Your agent & CLI",
       "open": "Your agent",
       "back": "Back to chat"
+    }
+  },
+  "studioUi": {
+    "undo": "Undo",
+    "back": "Back",
+    "turn": "Your turn",
+    "play": "Play",
+    "playVersion": "Play version {{number}}",
+    "rail": {
+      "aria": "Your games",
+      "start": "Home",
+      "all": "All games",
+      "search": "Search games and actions",
+      "waiting": "{{title}}, waiting for you"
+    },
+    "start": {
+      "waiting_one": "One game is waiting for you",
+      "waiting_other": "{{count}} games are waiting for you",
+      "drafts": "Finish what you started",
+      "calm": "Nothing is waiting for you",
+      "queueHint": "Take them one at a time. We start with the one closest to players.",
+      "draftsHint": "We start with the draft that moved most recently.",
+      "draftsNoneLive_one": "You have one draft and no public game yet.",
+      "draftsNoneLive_other": "You have {{count}} drafts and no public game yet. Finish this one first.",
+      "calmWorking": "AI is working. You can close the studio or play earlier versions.",
+      "calmHint": "Go back to a game or start a new one.",
+      "now": "{{index}} of {{total}}",
+      "lastMoved": "Last change {{when}}",
+      "continue": "Continue",
+      "working": "AI is working, nothing for you to do",
+      "recent": "Recently opened",
+      "all_one": "All games",
+      "all_other": "All {{count}} games",
+      "moreDrafts": "More drafts",
+      "rest": "The rest, by what needs doing",
+      "text": {
+        "asks": "AI has a question and is waiting for your answer.",
+        "proposals_one": "A player suggests a change. Play it before you decide.",
+        "proposals_other": "{{count}} suggestions from players. Play them before you decide.",
+        "ready_to_submit": "The new version works. Play it and say if it stays.",
+        "needs_fixes": "The last version did not pass the tests. Ask AI to fix it."
+      },
+      "action": {
+        "asks": "Answer",
+        "proposals": "See",
+        "ready_to_submit": "Play",
+        "needs_fixes": "Fix"
+      }
+    },
+    "later": {
+      "action": "Later",
+      "aside": "Set aside",
+      "asideAll": "Set all aside",
+      "done": "“{{title}}” set aside. Find it in all games.",
+      "doneMany_one": "Game set aside. Find it in all games.",
+      "doneMany_other": "{{count}} games set aside. Find them in all games.",
+      "back": "“{{title}}” is back on Home",
+      "bring": "Bring back to Home"
+    },
+    "state": {
+      "turn": "Waiting for you",
+      "working": "AI is working",
+      "live": "Public",
+      "draft": "Draft",
+      "later": "Set aside"
+    },
+    "queue": {
+      "title": {
+        "asks_one": "AI asks in 1 game",
+        "asks_other": "AI asks in {{count}} games",
+        "proposals_one": "Suggestions for 1 game",
+        "proposals_other": "Suggestions for {{count}} games",
+        "ready_to_submit_one": "1 new version to play",
+        "ready_to_submit_other": "{{count}} new versions to play",
+        "needs_fixes_one": "1 game needs fixes",
+        "needs_fixes_other": "{{count}} games need fixes",
+        "idle_one": "1 game untouched for a month",
+        "idle_other": "{{count}} games untouched for a month"
+      },
+      "hint": {
+        "asks": "Answer without opening the game",
+        "proposals": "Play each one before you decide",
+        "ready_to_submit": "The next one shows up on top once you rate this one",
+        "needs_fixes": "The last version did not pass the tests",
+        "idle": "Set-aside games leave Home, nothing is deleted"
+      },
+      "show": "Show list",
+      "hide": "Hide list"
+    },
+    "answer": {
+      "sent": "Answer sent.",
+      "open": "Open the game",
+      "message": "My answer: {{answer}}",
+      "label": "Answer for {{title}}",
+      "placeholder": "Your answer",
+      "send": "Send",
+      "letAi": "Let AI decide",
+      "letAiMessage": "Decide for me and keep working."
+    },
+    "notify": {
+      "text": "Tell you when AI is done?",
+      "yes": "Notify me",
+      "no": "Not now"
+    },
+    "library": {
+      "search": "Search games",
+      "more": "More: {{title}}",
+      "pin": "Pin to the bar",
+      "unpin": "Unpin from the bar",
+      "pinned": "“{{title}}” pinned",
+      "unpinned": "“{{title}}” unpinned",
+      "filter": {
+        "all": "All",
+        "turn": "Waiting for you",
+        "working": "AI is working",
+        "live": "Public",
+        "draft": "Drafts",
+        "later": "Set aside"
+      }
+    },
+    "first": {
+      "title": "Make your first game",
+      "hint": "Describe it in one sentence. AI builds it, you play it and say what to change.",
+      "label": "What is the game about?",
+      "placeholder": "E.g. a cat jumps across rooftops collecting fish before dawn",
+      "build": "Build with AI",
+      "examples": "Or start from an example",
+      "ownAgent": "Connect your own agent",
+      "playOthers": "Play games by others",
+      "example": {
+        "race": {
+          "title": "Racing",
+          "hint": "A track, rivals, lap times",
+          "idea": "A race on a winding track with three rivals and lap times."
+        },
+        "platformer": {
+          "title": "Platformer",
+          "hint": "Jumps, shots, three stages",
+          "idea": "A platformer with a double jump, shooting and three stages that get harder."
+        },
+        "reflex": {
+          "title": "Reflex",
+          "hint": "One gesture, many levels",
+          "idea": "A one-gesture reflex game with many short levels."
+        },
+        "adventure": {
+          "title": "Adventure",
+          "hint": "Puzzles and items",
+          "idea": "An adventure where I collect items and solve puzzles to escape an island."
+        }
+      }
+    },
+    "review": {
+      "what": "What should change?",
+      "keep": "Does this version stay?",
+      "keepNumber": "Does version {{number}} stay?",
+      "yes": "Yes, keep it",
+      "no": "Not yet",
+      "again": "Keep playing",
+      "send": "Send to AI",
+      "nothing": "Nothing, go back",
+      "shot": "Screenshot of where the game stopped",
+      "kept": "Version accepted",
+      "keptNumber": "Version {{number}} accepted",
+      "sent": "Note sent to AI",
+      "hint": {
+        "tooHard": {
+          "label": "Too hard",
+          "text": "Too hard. "
+        },
+        "broken": {
+          "label": "Something is broken",
+          "text": "Not working: "
+        },
+        "controls": {
+          "label": "Controls",
+          "text": "Controls: "
+        }
+      }
+    },
+    "stage": {
+      "restart": "Restart",
+      "phone": "Phone preview",
+      "fullscreen": "Full screen",
+      "playing": "Playing",
+      "playingNumber": "Playing version {{number}}",
+      "stop": "Stop and rate",
+      "panel": "Versions and chat",
+      "settings": "Show settings"
+    },
+    "versions": {
+      "public": "public",
+      "failed": "failed the tests",
+      "checking": "checking",
+      "accepted": "accepted",
+      "yourTurn": "waiting for you",
+      "name": "Version {{number}}",
+      "unnamed": "Version",
+      "all_one": "All",
+      "all_other": "All {{count}}",
+      "looking": "You are viewing version {{number}}, the newest is {{head}}",
+      "lookingOlder": "You are viewing an older version",
+      "toNewest": "Back to the newest",
+      "compare": "Compare with {{number}}",
+      "comparePrevious": "Compare with the previous",
+      "slide": "Comparison divider",
+      "stopComparing": "Stop comparing"
+    },
+    "header": {
+      "building": "AI is working",
+      "draftReady": "Draft to rate",
+      "liveAndDraft": "Public, with a newer draft",
+      "gamePage": "Game page",
+      "publish": "Publish",
+      "invite": "Invite someone to work together",
+      "share": "Share"
+    },
+    "panel": {
+      "kept": "Version accepted",
+      "prepare": "Prepare to publish",
+      "changeMind": "Change rating",
+      "waiting": {
+        "you": "Your turn",
+        "agent": "AI is working",
+        "platform": "We are on it",
+        "owner": "Waiting for the owner",
+        "nobody": "Chat"
+      },
+      "title": {
+        "kept": "You can show it to players",
+        "publishing": "The game is going public",
+        "full_gate": "Checking the game before publishing",
+        "preview_gate": "Checking the new version",
+        "final_check": "Waiting for the final check",
+        "agent_asks": "Answer the question from AI",
+        "connect_agent": "Connect your agent",
+        "agent_quiet": "Your agent went quiet",
+        "fix": "The last version did not pass the tests",
+        "submit": "Play it and say if it stays",
+        "owner_submits": "The owner can publish it",
+        "building": "A new version is being made",
+        "published": "What is next for the game?",
+        "empty": "Describe what you want to play"
+      }
+    },
+    "publish": {
+      "needsHandle": "Choose a creator name. Players see it next to your game.",
+      "back": "Back to the game",
+      "title": "This is what players will see",
+      "sentTitle": "Sent for review",
+      "editPage": "Change the game page",
+      "news": "What is new",
+      "missing": "What is still missing",
+      "noEdits": "Change something first, then there will be something to send.",
+      "notPlayed": "You have not rated this version yet",
+      "send": "Send for review",
+      "sentHint": "You can close the studio. We will tell you when the game reaches players or if something needs fixing.",
+      "backToGame": "Back to the game",
+      "step": {
+        "sent": "Sent",
+        "gate": "Automatic tests",
+        "operator": "Final check by a person",
+        "live": "The game reaches players"
+      }
+    },
+    "thread": {
+      "earlier_one": "Earlier messages: {{count}}",
+      "earlier_other": "Earlier messages: {{count}}",
+      "steps": "What I changed and checked"
+    },
+    "ownEditor": {
+      "title": "Prefer your own editor?",
+      "text": "Open this game on your computer with one command. Saves come back here as a new version.",
+      "copy": "Copy the command",
+      "copied": "Command copied",
+      "close": "Close the tip"
+    },
+    "manage": {
+      "playersOn": "Players are playing this game",
+      "newer": "Your version is newer than the public one.",
+      "notPublic": "This game is not public yet.",
+      "about": "About this game"
     }
   }
 }

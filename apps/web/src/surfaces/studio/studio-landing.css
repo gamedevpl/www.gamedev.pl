@@ -69,7 +69,7 @@
 }
 
 .studio-landing-state[data-state='disabled']::before {
-  background: var(--warning, #ffb454);
+  background: var(--warning, #f2b84b);
 }
 
 .studio-landing-info,

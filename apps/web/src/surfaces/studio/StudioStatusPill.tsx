@@ -1,21 +1,20 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StudioIcon } from './StudioIcon.js';
 import type { StudioNextAction, StudioNextStep } from './studioNextStep.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import './studio-status-pill.css';
 
 export function StudioStatusPill({
   tone,
-  full,
-  short,
+  label,
   step,
   actionDisabled = false,
   actionLabel,
   onAction,
 }: {
   tone: StudioPublishSnapshot['tone'];
-  full: string;
-  short: string;
+  label: string;
   step: StudioNextStep;
   actionDisabled?: boolean;
   actionLabel?: string;
@@ -51,16 +50,15 @@ export function StudioStatusPill({
         ref={triggerRef}
         type="button"
         className={`studio-status-pill is-${tone}`}
-        title={full}
-        aria-label={t('studioShell.nextStep.trigger', { status: full })}
+        title={label}
+        aria-label={t('studioShell.nextStep.trigger', { status: label })}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="studio-status-pill"
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="studio-status-dot" aria-hidden="true" />
-        <span className="studio-status-full">{full}</span>
-        <span className="studio-status-short">{short}</span>
+        <span>{label}</span>
+        <StudioIcon name="chevronDown" size={14} />
       </button>
       {open ? (
         <div
@@ -72,7 +70,7 @@ export function StudioStatusPill({
           data-testid="studio-status-panel"
         >
           <h3 id={titleId} className="studio-status-panel-title">
-            {full}
+            {label}
           </h3>
           <p className={`studio-status-waiting is-${step.waitingOn}`}>
             {t(`studioShell.nextStep.waiting.${step.waitingOn}`)}

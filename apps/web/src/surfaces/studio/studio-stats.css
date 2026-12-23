@@ -245,7 +245,7 @@
     transform 90ms ease;
 }
 .studio-stats-views button:hover {
-  color: #f8fafc;
+  color: #f0f4f8;
   background: rgba(255, 255, 255, 0.06);
 }
 .studio-stats-views button:active {

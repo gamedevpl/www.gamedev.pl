@@ -20,6 +20,8 @@ const SHOT_PAGE_SIZE = 24;
 
 export interface BuildShotListOptions extends BuildShotCountOptions {
   limit?: number;
+  // Smaller first read for callers that want one picture per game.
+  pageSize?: number;
   // Only shots with this label, however many newer shots exist.
   label?: string;
 }
@@ -315,7 +317,7 @@ export class FirestoreBuildMediaStore implements BuildMediaStore {
         .sort(byNewestFirst)
         .slice(0, limit);
     }
-    const page = Math.max(limit, SHOT_PAGE_SIZE);
+    const page = Math.max(limit, opts?.pageSize ?? SHOT_PAGE_SIZE);
     const kept: BuildShotSummary[] = [];
     let after: { id: string } | undefined;
     // Until `limit` survive the filter, or the collection runs out.

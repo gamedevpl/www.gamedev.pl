@@ -1136,9 +1136,11 @@ export function EditorPanel(props: {
           </div>
 
           <div className="editor-side-group">
-            <button type="button" className="editor-discard" onClick={() => void discardDraft()}>
-              {t('studioPanel.editor.discard')}
-            </button>
+            {document.revision > 0 || saveState !== 'clean' ? (
+              <button type="button" className="editor-discard" onClick={() => void discardDraft()}>
+                {t('studioPanel.editor.discard')}
+              </button>
+            ) : null}
             <p className="editor-footnote">{t('studioPanel.editor.publishHint')}</p>
           </div>
         </aside>

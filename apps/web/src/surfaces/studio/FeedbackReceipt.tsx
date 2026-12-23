@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 export function FeedbackReceipt({ textKey, onDismiss }: { textKey: string; onDismiss: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="status-feedback-receipt" role="status">
       <span className="status-feedback-sent">
-        <PixelIcon name="check" size={13} />
+        <StudioIcon name="check" size={13} />
         <span className="status-feedback-sent-text">{t(textKey)}</span>
       </span>
       <button
@@ -14,7 +14,7 @@ export function FeedbackReceipt({ textKey, onDismiss }: { textKey: string; onDis
         onClick={onDismiss}
         aria-label={t('statusView.feedback.dismissSent')}
       >
-        <PixelIcon name="close" size={11} />
+        <StudioIcon name="close" size={11} />
       </button>
     </div>
   );

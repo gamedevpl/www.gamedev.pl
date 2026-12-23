@@ -238,7 +238,7 @@ describe('CreatorStudioView', () => {
     authUser = null;
   });
 
-  it('adds search and filters once the shelf has many games', async () => {
+  it('searches and filters every game in the library', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -250,30 +250,24 @@ describe('CreatorStudioView', () => {
       .mockResolvedValueOnce({ ...studioShelf(games, true, 11), nextCursor: 'page-2' })
       .mockResolvedValueOnce(studioShelf([games[0]!, older], false, 11));
 
-    const { container, root } = await renderStudio();
+    const { container, root } = await renderStudio({ selectedGame: '~games' });
 
-    expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/10 of 11/i);
-    expect(container.querySelector('input[type="search"]')).toBeTruthy();
-    expect(container.textContent).toContain('Needs attention');
-    expect(container.textContent).toContain('Live');
-    expect(container.querySelectorAll('.studio-shelf-item').length).toBe(10);
-
-    const attentionFilter = Array.from(container.querySelectorAll('.studio-shelf-filter')).find((button) =>
-      button.textContent?.startsWith('Needs attention'),
-    );
-    expect(attentionFilter).toBeTruthy();
-
-    await act(async () => {
-      attentionFilter!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    const items = Array.from(container.querySelectorAll('.studio-shelf-item'));
+    // The library reads on by itself, so its counts are whole.
     expect(fetchStudioGames).toHaveBeenCalledWith(undefined, 'page-2');
-    expect(items.length).toBe(4);
-    expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/4 of 11/i);
-    expect(container.querySelectorAll('.studio-shelf-identifier')).toHaveLength(2);
-    expect(items.find((item) => item.textContent?.includes('older-project'))).toBeTruthy();
-    expect(items.every((item) => item.textContent?.includes('Needs fixes'))).toBe(true);
+    const tiles = () => Array.from(container.querySelectorAll('[data-testid="studio-library-game"]'));
+    expect(tiles()).toHaveLength(11);
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-filter="turn"]')!.click());
+    expect(tiles()).toHaveLength(4);
+    expect(tiles().every((tile) => tile.querySelector('.studio-your-turn'))).toBe(true);
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-filter="all"]')!.click());
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'older-project');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(tiles()).toHaveLength(1);
 
     root.unmount();
   });
@@ -325,87 +319,13 @@ describe('CreatorStudioView', () => {
       ]),
     );
 
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
-
     const { container, root } = await renderStudio({ selectedGame: 'miniature-warfare-2d' });
 
-    // Collapsed tip+live pairs → 3 shelf rows. Open the phone drawer to count them.
-    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
-    expect(openDrawer).toBeTruthy();
-    await act(async () => {
-      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
+    // Collapsed tip and live pairs leave three games.
+    const rail = Array.from(container.querySelectorAll('[data-testid="studio-rail-game"]'));
+    expect(rail).toHaveLength(3);
+    expect(rail.filter((item) => item.querySelector('.studio-rail-dot'))).toHaveLength(2);
 
-    const drawer = container.querySelector('[data-testid="studio-mobile-drawer"]');
-    expect(drawer?.textContent).toMatch(/3 games/i);
-    expect(drawer?.querySelectorAll('.studio-shelf-item').length).toBe(3);
-    expect(drawer?.textContent).toMatch(/Needs attention\s*2/);
-    expect(drawer?.textContent).toMatch(/Live\s*3/);
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
-    root.unmount();
-  });
-
-  it('closes the mobile drawer on Escape while playing without exiting play posture', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(6)));
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
-
-    const { container, root } = await renderStudio({ selectedGame: 'game-2', selectedPosture: 'play' });
-
-    const openDrawer = container.querySelector('[data-testid="studio-drawer-open"]');
-    expect(openDrawer).toBeTruthy();
-    await act(async () => {
-      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
-
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-
-    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
-    expect(container.querySelector('.studio-stage')?.classList.contains('is-play')).toBe(true);
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
-    root.unmount();
-    authUser = null;
-  });
-
-  it('locks body scroll while the phone shelf drawer is open', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(studioShelf(manyGames(6)));
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
-
-    const { container, root } = await renderStudio();
-
-    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
-
-    const openDrawer = container.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]');
-    expect(openDrawer).toBeTruthy();
-    openDrawer!.focus();
-    await act(async () => {
-      openDrawer!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).not.toBeNull();
-    expect(document.body.style.overflow).toBe('hidden');
-
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-    expect(document.body.style.overflow).not.toBe('hidden');
-    expect(container.querySelector('[data-testid="studio-mobile-drawer"]')).toBeNull();
-    expect(document.activeElement).toBe(openDrawer);
-
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     root.unmount();
   });
 
@@ -630,9 +550,7 @@ describe('CreatorStudioView', () => {
     });
     expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
 
-    const activeItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find((item) =>
-      item.classList.contains('is-active'),
-    );
+    const activeItem = container.querySelector<HTMLElement>('.studio-rail-game[aria-current]');
     expect(activeItem?.title).toBe('Comet Courier');
     await act(async () => {
       activeItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -641,13 +559,13 @@ describe('CreatorStudioView', () => {
     expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.code-surface')).not.toBeNull();
 
-    const otherItem = Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-shelf-item')).find(
+    const otherItem = Array.from(container.querySelectorAll<HTMLElement>('.studio-rail-game')).find(
       (item) => item.title === 'Other Game',
     );
     await act(async () => {
       otherItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('.studio-shelf-item.is-active')?.getAttribute('title')).toBe('Other Game');
+    expect(container.querySelector('.studio-rail-game[aria-current]')?.getAttribute('title')).toBe('Other Game');
     expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
@@ -804,38 +722,6 @@ describe('CreatorStudioView', () => {
     await rerender({ selectedGame: 'dead-end', selectedTab: 'thread' });
     expect(agentToggle()).toBeNull();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
-
-    root.unmount();
-  });
-
-  it('shows title initials on shelf rows instead of anonymous status bulbs', async () => {
-    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    await i18n.changeLanguage('en');
-    authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    fetchStudioGames.mockResolvedValue(
-      studioShelf([
-        {
-          token: 'token-draft',
-          title: '2D Total War',
-          createdAt: '2026-07-30T09:00:00.000Z',
-          lastKnownStatus: 'building',
-          slug: '2d-total-war',
-        },
-        {
-          token: 'token-second',
-          title: 'Sky Dodge',
-          createdAt: '2026-07-29T09:00:00.000Z',
-          lastKnownStatus: 'building',
-          slug: 'sky-dodge',
-        },
-      ]),
-    );
-
-    const { container, root } = await renderStudio({ selectedGame: '2d-total-war' });
-
-    const mark = container.querySelector('.studio-shelf-mark');
-    expect(mark?.textContent).toBe('2T');
-    expect(container.querySelector('.studio-shelf-dot')).toBeNull();
 
     root.unmount();
   });
@@ -1030,12 +916,10 @@ describe('CreatorStudioView', () => {
     const { container, root, onNavigate } = await renderStudio();
 
     // Bare Studio keeps convenience selection out of the URL.
-    expect(container.querySelector('.studio-shelf-item.is-active')?.textContent).toContain('Game 1');
+    expect(container.querySelector('.studio-rail-game[aria-current]')?.getAttribute('title')).toBe('Game 1');
     expect(onNavigate).not.toHaveBeenCalled();
 
-    const second = Array.from(container.querySelectorAll('.studio-shelf-item')).find((item) =>
-      item.textContent?.includes('Game 2'),
-    );
+    const second = container.querySelector('.studio-rail-game[title="Game 2"]');
     expect(second).toBeTruthy();
     await act(async () => {
       second!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1690,9 +1574,7 @@ describe('CreatorStudioView abandon', () => {
     });
 
     // Pick a game before the pending refetch's fallback selection lands.
-    const third = Array.from(container.querySelectorAll('.studio-shelf-item')).find((item) =>
-      item.textContent?.includes('Third Game'),
-    );
+    const third = container.querySelector('.studio-rail-game[title="Third Game"]');
     expect(third).toBeTruthy();
     await act(async () => {
       third!.dispatchEvent(new MouseEvent('click', { bubbles: true }));

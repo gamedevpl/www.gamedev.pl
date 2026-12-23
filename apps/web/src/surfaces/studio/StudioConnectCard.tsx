@@ -1,7 +1,7 @@
 import type { BuilderKind, LocalActivity } from '@gamedevpl/contract';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { BuilderUnavailableReason } from '../../BuilderChoice.js';
 import {
   CONNECT_CLIENTS,
@@ -415,7 +415,7 @@ export function StudioConnectCard({
         )}
         <div className="studio-connect-collapsed-actions">
           <button type="button" className="studio-connect-show" onClick={showCard} data-testid="connect-show">
-            <PixelIcon name="expand" size={12} /> {isResume ? t('connect.resume.show') : t('connect.show')}
+            <StudioIcon name="expand" size={12} /> {isResume ? t('connect.resume.show') : t('connect.show')}
           </button>
           {payload?.canSwitchToPlatform && onSwitchToPlatform ? (
             <SwitchToPlatformControl
@@ -580,7 +580,7 @@ export function StudioConnectCard({
           </p>
           <div className="studio-connect-actions">
             <button type="button" className="status-share-copy" onClick={() => void copyConfig()}>
-              <PixelIcon name={copied === 'config' ? 'check' : 'sparkle'} size={12} />{' '}
+              <StudioIcon name={copied === 'config' ? 'check' : 'sparkle'} size={12} />{' '}
               {copied === 'config' ? t('connect.copied') : t('connect.copyConfig')}
             </button>
             {!rotateArmed ? (
@@ -628,7 +628,7 @@ export function StudioConnectCard({
           </pre>
           <div className="studio-connect-actions">
             <button type="button" className="status-share-copy" onClick={() => void copyText(payload.mcpUrl, 'config')}>
-              <PixelIcon name={copied === 'config' ? 'check' : 'sparkle'} size={12} />{' '}
+              <StudioIcon name={copied === 'config' ? 'check' : 'sparkle'} size={12} />{' '}
               {copied === 'config' ? t('connect.copied') : t('connect.copyUrl')}
             </button>
           </div>
@@ -662,7 +662,7 @@ export function StudioConnectCard({
           className="status-share-copy"
           onClick={() => void copyText(payload.kickoffPrompt, 'kickoff')}
         >
-          <PixelIcon name={copied === 'kickoff' ? 'check' : 'sparkle'} size={12} />{' '}
+          <StudioIcon name={copied === 'kickoff' ? 'check' : 'sparkle'} size={12} />{' '}
           {copied === 'kickoff' ? t('connect.copied') : t('connect.copyKickoff')}
         </button>
       </div>
@@ -708,7 +708,7 @@ export function StudioConnectCard({
               data-testid="connect-hide"
               title={t('connect.hide')}
             >
-              <PixelIcon name="close" size={11} /> {t('connect.hide')}
+              <StudioIcon name="close" size={11} /> {t('connect.hide')}
             </button>
           ) : null}
         </div>
@@ -746,7 +746,7 @@ export function StudioConnectCard({
                 onClick={onOpenInstall}
                 data-testid="connect-open-install"
               >
-                <PixelIcon name="expand" size={12} /> {t('connect.resume.openInstall')}
+                <StudioIcon name="expand" size={12} /> {t('connect.resume.openInstall')}
               </button>
             ) : (
               <>
@@ -771,7 +771,7 @@ export function StudioConnectCard({
               onClick={onOpenInstall}
               data-testid="connect-open-install"
             >
-              <PixelIcon name="expand" size={12} /> {t('connect.openInstall')}
+              <StudioIcon name="expand" size={12} /> {t('connect.openInstall')}
             </button>
             {kickoffPanel}
           </>
@@ -797,7 +797,7 @@ export function StudioConnectCard({
             onClick={hideCard}
             data-testid="connect-hide-foot"
           >
-            <PixelIcon name="close" size={11} /> {t('connect.hide')}
+            <StudioIcon name="close" size={11} /> {t('connect.hide')}
           </button>
         </div>
       ) : null}

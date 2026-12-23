@@ -71,7 +71,7 @@ import { diffLines } from './diffLines.js';
 import { declaredParamDefaultChanges, type DeclaredParamChange } from './editorJsonLiveDiff.js';
 import { clampParamValue, parseEditorParams, scrubStep, withParamDefault } from './editorParamsScrub.js';
 import { NumberScrubber } from './NumberScrubber.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { fetchGameEditor, type EditorContentDoc, type EditorParamValue } from '../../studioApi.js';
 import type { EditorContentPush } from '../../editorBridge.js';
 import { recordCodeStep, recordCodeCompletion } from '../../visitTelemetry.js';
@@ -1019,7 +1019,7 @@ export function CodeSurface({
             onClick={() => setShowDiff((current) => !current)}
             aria-pressed={showDiff}
           >
-            <PixelIcon name="eye" size={12} />
+            <StudioIcon name="eye" size={12} />
             {showDiff ? t('studioPanel.code.showCode') : t('studioPanel.code.showDiff')}
           </button>
         ) : null}
@@ -1047,7 +1047,7 @@ export function CodeSurface({
             aria-haspopup="dialog"
             aria-pressed={agentModeEnabled}
           >
-            <PixelIcon name="sparkle" size={12} />
+            <StudioIcon name="sparkle" size={12} />
             {t('studioPanel.code.agentMode.trigger')}
           </button>
         ) : null}
@@ -1063,7 +1063,7 @@ export function CodeSurface({
             search: formatShortcut('F', { shift: true }),
           })}
         >
-          <PixelIcon name="search" size={12} />
+          <StudioIcon name="search" size={12} />
           <span className="code-surface-actions-trigger-label">{t('studioPanel.code.actions.trigger')}</span>
           <kbd className="code-surface-palette-kbd">{formatShortcut('P')}</kbd>
         </button>
@@ -1080,9 +1080,9 @@ export function CodeSurface({
           aria-expanded={filePickerOpen}
           onClick={() => setFilePickerOpen(true)}
         >
-          <PixelIcon name="code" size={13} />
+          <StudioIcon name="code" size={13} />
           <span className="code-surface-file-trigger-path">{file?.path ?? t('studioPanel.code.noFiles')}</span>
-          <PixelIcon name="chevronDown" size={11} />
+          <StudioIcon name="chevronDown" size={11} />
         </button>
       </div>
 
@@ -1299,7 +1299,7 @@ export function CodeSurface({
                 onClick={() => closeFilePicker()}
                 aria-label={t('studioPanel.code.filePickerClose')}
               >
-                <PixelIcon name="close" size={13} />
+                <StudioIcon name="close" size={13} />
               </button>
             </header>
             <div className="code-surface-file-options">

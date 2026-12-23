@@ -5,18 +5,19 @@ import type { StudioEditSubTab } from './studioEditHandle.js';
 export type StudioSplitBucket = 'build' | 'params' | 'board' | 'code';
 
 const DEFAULTS: Record<StudioSplitBucket, number> = {
-  build: 390,
-  params: 360,
+  build: 400,
+  params: 400,
   board: 560,
-  code: 720,
+  code: 420,
 };
 
 const MIN_RIGHT_PX = 280;
-const SPLITTER_PX = 8;
+const SPLITTER_PX = 12;
 const STEP_PX = 24;
 
 function minStageWidthFor(bucket: StudioSplitBucket): number {
-  return bucket === 'code' || bucket === 'board' ? 340 : 320;
+  if (bucket === 'code') return 480;
+  return bucket === 'board' ? 340 : 320;
 }
 
 export function clampRightWidthForContainer(
@@ -32,7 +33,8 @@ export function clampRightWidthForContainer(
 }
 
 function storageKey(bucket: StudioSplitBucket): string {
-  return `gdpl:studio-split:${bucket}`;
+  // In Code the right side is the game, no longer the editor.
+  return `gdpl:studio-split:${bucket === 'code' ? 'code-preview' : bucket}`;
 }
 
 function readStoredWidth(bucket: StudioSplitBucket): number {
@@ -148,7 +150,7 @@ export function useStudioPanelSplit({
         (clientX) => {
           const rect = container.getBoundingClientRect();
           const rightWidth = rect.right - clientX;
-          if (rightWidth < COLLAPSE_BELOW_PX) {
+          if (rightWidth < COLLAPSE_BELOW_PX && bucket !== 'code') {
             stop();
             onCollapse();
             return;

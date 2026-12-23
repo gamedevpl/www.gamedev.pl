@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { recordTransferStep } from '../../visitTelemetry.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import {
@@ -110,7 +110,7 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
       {!loading && pending ? (
         <div className="studio-transfer-pending" data-testid="studio-transfer-pending">
           <p className="studio-transfer-who">
-            <PixelIcon name="handover" size={14} />
+            <StudioIcon name="handover" size={14} />
             <span>
               {t('studioPanel.transfer.pending', {
                 name: pending.counterparty.profileName ?? t('studioPanel.transfer.someone'),

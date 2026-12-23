@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 // Play CTA; opens the full-viewport theater instead of an inline iframe.
 
@@ -31,11 +31,11 @@ export function PlayCard({
       </div>
       <div className="status-play-card-actions">
         <button type="button" className="primary-btn status-play-cta" onClick={onPlay}>
-          <PixelIcon name="play" size={13} /> {cta}
+          <StudioIcon name="play" size={13} /> {cta}
         </button>
         {secondary ? (
           <button type="button" className="secondary-btn status-playtest-cta" onClick={secondary.onClick}>
-            <PixelIcon name="wrench" size={13} /> {secondary.label}
+            <StudioIcon name="wrench" size={13} /> {secondary.label}
           </button>
         ) : null}
       </div>

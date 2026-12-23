@@ -1,7 +1,7 @@
 import { useStageFeedback } from './useStageFeedback.js';
 import { useStudioJournalRecorder, useJournalAttachment } from './studioPlayJournalHooks.js';
-import { JournalAttachmentControl } from './StudioPlayJournal.js';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { StudioPlayReview } from './StudioPlayReview.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthModal } from '../../AuthModal.js';
 import { GameFrame } from '../../GameFrame.js';
@@ -14,12 +14,12 @@ import {
   requestStateSnapshot,
   requestStateRestore,
 } from '../../gamePlayer.js';
-import { useEditorDraftBridge, type EditorContentPush, type EditorControllerState } from '../../editorBridge.js';
-import { PixelIcon } from '../../PixelIcon.js';
-import type { StageOrigin, StageSource } from '../../useStageSource.js';
+import { useEditorDraftBridge } from '../../editorBridge.js';
+import { StudioIcon } from './StudioIcon.js';
+import type { StageOrigin } from '../../useStageSource.js';
 import './status-feedback.css';
 import './studio-stage.css';
-import type { StageCheck } from '../../stageCheckVerdict.js';
+import type { StagePosture, StageStatus, StudioStageProps } from './studioStageTypes.js';
 import { StageFrameBox } from './StageFrameBox.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
 import { StudioStageLoadingCover, StudioStageVersionReadyPill } from './StudioStageOverlays.js';
@@ -29,11 +29,7 @@ import { watchSwap } from './swapWatch.js';
 
 // Always-mounted stage running the game beneath Build and Edit surfaces.
 
-export type StagePosture = 'watch' | 'play';
-
-// What the stage is showing; crashed/drew-nothing are surfaced by the ribbon.
-export type StageStatus =
-  { kind: 'empty' } | { kind: 'ready' } | { kind: 'crashed'; message: string } | { kind: 'drew-nothing' };
+export type { StagePosture, StageStatus };
 
 /** Cheap battery honesty for a tab left open overnight. */
 const IDLE_THROTTLE_MS = 10 * 60 * 1000;
@@ -42,50 +38,7 @@ const INPUT_IDLE_MS = 400;
 // Spaced retries for a frame whose harness hasn't mounted yet.
 const STATE_RESTORE_RETRY_DELAYS_MS = [150, 350, 600];
 
-export type StudioStageProps = {
-  token: string;
-  title: string;
-  slug?: string;
-  editable?: boolean;
-  journalEnabled?: boolean;
-  /** This job is a published catalog game — routes notes as an improvement, not feedback. */
-  published: boolean;
-  source: StageSource;
-  posture: StagePosture;
-  telemetryEnabled?: boolean;
-  onPostureChange: (posture: StagePosture) => void;
-  /** True whenever a surface (rail/details/edit/shelf) covers the stage. */
-  covered: boolean;
-  // Keeps editor bridge active beside watch-posture stage in Edit/Code.
-  editing?: boolean;
-  // True when hidden in Manage mode: keeps iframe mounted but paused.
-  stageHidden?: boolean;
-  // Optional cover thumbnail shown while loading or switching games.
-  coverUrl?: string | null;
-  // True when an assembling build card already owns the empty stage.
-  assembling?: boolean;
-  isStageMaximized?: boolean;
-  onToggleStageMaximized?: () => void;
-  onStatusChange?: (status: StageStatus) => void;
-  onFixIt?: (message: string) => void;
-  /** A staged swap is being held for the ribbon's "newer stage waiting" exception. */
-  onNewerStageWaiting?: (waiting: boolean) => void;
-  /** A published-game improvement opened a new job; the parent moves the thread onto it. */
-  onImproved?: (token: string) => void;
-  /** Filled in with the editor bridge's live-push function, for the Code surface (§E tier 1). */
-  editorPushRef?: MutableRefObject<EditorContentPush | null>;
-  onEditorControllerChange?: (controller: EditorControllerState | null) => void;
-  // Relayed iframe activity, for mobile chrome auto-hide.
-  onPlayActivity?: () => void;
-  publishedAt?: string;
-  versionsSlot?: ReactNode;
-  deliveryInGate?: boolean;
-  newerStageWaiting?: boolean;
-  /** Gate verdict for a version; resolved against the build actually on screen. */
-  checkVerdict?: (version?: string | null) => StageCheck;
-  /** The version actually on screen, which can trail `source.origin`. */
-  onShownVersionChange?: (version: string | null) => void;
-};
+export type { StudioStageProps };
 
 export function StudioStage({
   token,
@@ -103,8 +56,13 @@ export function StudioStage({
   stageHidden = false,
   coverUrl,
   assembling = false,
-  isStageMaximized = false,
-  onToggleStageMaximized,
+  playOverlay = false,
+  numberOf,
+  versionTools,
+  askToKeep = false,
+  onKeep,
+  onReviewingChange,
+  onNoteSent,
   onStatusChange,
   onFixIt,
   onNewerStageWaiting,
@@ -112,7 +70,6 @@ export function StudioStage({
   editorPushRef,
   onEditorControllerChange,
   onPlayActivity,
-  publishedAt,
   versionsSlot,
   deliveryInGate,
   newerStageWaiting,
@@ -121,6 +78,7 @@ export function StudioStage({
 }: StudioStageProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
 
   // Track the displayed document separately from pending stage updates.
   const [shownHtml, setShownHtml] = useState<string | null>(source.rawHtml);
@@ -434,20 +392,35 @@ export function StudioStage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [posture, covered, requestWatch, studioAuthOpen, closeStudioAuth]);
 
-  const { noteText, setNoteText, sendState, setSendState, sendError, promptOpen, attachedPng, trimmedNote, sendNote } =
-    useStageFeedback({
-      token,
-      published,
-      posture,
-      paused,
-      snapshot,
-      instrumentation,
-      clearSnapshot,
-      resume,
-      onImproved,
-      journalAttachment,
-      journalEnabled,
-    });
+  const feedback = useStageFeedback({
+    token,
+    published,
+    posture,
+    paused,
+    snapshot,
+    instrumentation,
+    clearSnapshot,
+    resume,
+    onImproved,
+    journalAttachment,
+    journalEnabled,
+  });
+
+  const reviewing = feedback.promptOpen;
+  useEffect(() => onReviewingChange?.(reviewing), [reviewing, onReviewingChange]);
+  const noteSent = feedback.sendState === 'sent';
+  useEffect(() => {
+    if (!noteSent) return;
+    requestWatch();
+    onNoteSent?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noteSent]);
+
+  const [phonePreview, setPhonePreview] = useState(false);
+  const [restarts, setRestarts] = useState(0);
+  const number = numberOf?.(shownVersion) ?? null;
+  const startPlay = () => onPostureChange('play');
+  const showPlayOverlay = playOverlay && posture === 'watch' && Boolean(shownHtml) && status.kind === 'ready' && !idle;
 
   const stageClasses = [
     'studio-stage',
@@ -455,6 +428,8 @@ export function StudioStage({
     covered ? 'is-covered' : '',
     idle ? 'is-idle' : '',
     shimmer ? 'is-shimmering' : '',
+    showPlayOverlay ? 'is-dimmed' : '',
+    phonePreview && posture === 'watch' ? 'is-phone' : '',
     status.kind === 'crashed' || status.kind === 'drew-nothing' ? 'is-dead' : '',
   ]
     .filter(Boolean)
@@ -464,116 +439,117 @@ export function StudioStage({
 
   return (
     <div className={stageClasses}>
-      {shownHtml ? (
-        <StageFrameBox>
-          <GameFrame
-            frameRef={frameRef}
-            title={title}
-            html={shownHtml}
-            agentBridge={journalBridge}
-            embed
-            autoFocus={posture === 'play'}
-            onFrameLoad={onFrameLoad}
-          />
-        </StageFrameBox>
-      ) : (
-        <div className="studio-stage-void" aria-hidden="true" />
-      )}
-      <StudioStageLoadingCover title={title} coverUrl={coverUrl} visible={showLoadingCover} />
-      <StudioStageVersionReadyPill visible={versionReady} label={t('studioShell.newVersionReady')} />
+      <div ref={screenRef} className="studio-stage-screen">
+        {shownHtml ? (
+          <StageFrameBox>
+            <GameFrame
+              key={restarts}
+              frameRef={frameRef}
+              title={title}
+              html={shownHtml}
+              agentBridge={journalBridge}
+              embed
+              autoFocus={posture === 'play'}
+              onFrameLoad={onFrameLoad}
+            />
+          </StageFrameBox>
+        ) : (
+          <div className="studio-stage-void" aria-hidden="true" />
+        )}
+        <StudioStageLoadingCover title={title} coverUrl={coverUrl} visible={showLoadingCover} />
+        <StudioStageVersionReadyPill visible={versionReady} label={t('studioShell.newVersionReady')} />
 
-      {idle ? (
-        <button type="button" className="studio-stage-idle-poster" onClick={resumeFromIdle}>
-          <PixelIcon name="play" size={16} />
-          <span>{t('studioPanel.stage.idleResume')}</span>
-        </button>
-      ) : null}
+        {idle ? (
+          <button type="button" className="studio-stage-idle-poster" onClick={resumeFromIdle}>
+            <StudioIcon name="play" size={16} />
+            <span>{t('studioPanel.stage.idleResume')}</span>
+          </button>
+        ) : null}
 
-      {status.kind === 'crashed' || status.kind === 'drew-nothing' ? (
-        <div className="studio-stage-card is-crashed" role="alert">
-          <p className="studio-stage-card-title">
-            {status.kind === 'crashed' ? t('studioPanel.stage.crashedTitle') : t('studioPanel.stage.drewNothingTitle')}
-          </p>
-          {status.kind === 'crashed' ? <code className="studio-stage-card-detail">{status.message}</code> : null}
-          <div className="studio-stage-card-actions">
-            {status.kind === 'crashed' && onFixIt ? (
-              <button type="button" className="primary-btn" onClick={() => onFixIt(status.message)}>
-                <PixelIcon name="wrench" size={12} /> {t('studioPanel.stage.fixIt')}
+        {status.kind === 'crashed' || status.kind === 'drew-nothing' ? (
+          <div className="studio-stage-card is-crashed" role="alert">
+            <p className="studio-stage-card-title">
+              {status.kind === 'crashed'
+                ? t('studioPanel.stage.crashedTitle')
+                : t('studioPanel.stage.drewNothingTitle')}
+            </p>
+            {status.kind === 'crashed' ? <code className="studio-stage-card-detail">{status.message}</code> : null}
+            <div className="studio-stage-card-actions">
+              {status.kind === 'crashed' && onFixIt ? (
+                <button type="button" className="primary-btn" onClick={() => onFixIt(status.message)}>
+                  <StudioIcon name="wrench" size={12} /> {t('studioPanel.stage.fixIt')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={status.kind === 'crashed' && onFixIt ? 'secondary-btn' : 'primary-btn'}
+                onClick={recoverToLastGood}
+                disabled={!lastGoodRef.current}
+              >
+                <StudioIcon name="undo" size={12} />{' '}
+                {t('studioPanel.stage.backTo', { time: formatClock(lastGoodAtRef.current ?? Date.now()) })}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className={status.kind === 'crashed' && onFixIt ? 'secondary-btn' : 'primary-btn'}
-              onClick={recoverToLastGood}
-              disabled={!lastGoodRef.current}
-            >
-              <PixelIcon name="undo" size={12} />{' '}
-              {t('studioPanel.stage.backTo', { time: formatClock(lastGoodAtRef.current ?? Date.now()) })}
-            </button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {promptOpen ? (
-        <div className="studio-stage-sheet status-feedback">
-          <h3 className="status-feedback-title">{t('studioPanel.playtest.promptTitle')}</h3>
-          <p className="status-feedback-hint">{t('studioPanel.playtest.promptHint')}</p>
-          {attachedPng ? (
-            <figure className="studio-playtest-shot">
-              <img src={`data:image/png;base64,${attachedPng}`} alt="" />
-            </figure>
-          ) : null}
-          <textarea
-            className="status-feedback-input"
-            value={noteText}
-            onChange={(event) => {
-              setNoteText(event.target.value);
-              if (sendState === 'sent') setSendState('idle');
-            }}
-            placeholder={t('studioPanel.playtest.placeholder')}
-            rows={3}
-            maxLength={2000}
-          />
-          {journalEnabled ? (
-            <JournalAttachmentControl attachment={journalAttachment} disabled={sendState === 'sending'} />
-          ) : null}
-          <div className="status-feedback-actions">
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => void sendNote()}
-              disabled={sendState === 'sending' || trimmedNote.length < 10}
-            >
-              {sendState === 'sending' ? t('studioPanel.improve.sending') : t('studioPanel.playtest.submit')}
-            </button>
-            {sendState === 'sent' ? (
-              <span className="status-feedback-sent">
-                <PixelIcon name="check" size={13} /> {t('studioPanel.improve.sent')}
-              </span>
-            ) : null}
-          </div>
-          {sendError ? <p className="error">{sendError}</p> : null}
-        </div>
+        {showPlayOverlay && frameLoaded ? (
+          <button
+            type="button"
+            className="studio-play-overlay"
+            data-testid="studio-stage-play-note-btn"
+            title={t('studioShell.playAndNoteHint')}
+            onClick={startPlay}
+          >
+            <span className="studio-cta is-main is-big">
+              <StudioIcon name="play" size={18} /> {number ? t('studioUi.playVersion', { number }) : t('studioUi.play')}
+            </span>
+          </button>
+        ) : null}
+      </div>
+
+      {reviewing ? (
+        <StudioPlayReview
+          number={number}
+          askToKeep={askToKeep}
+          feedback={feedback}
+          journalAttachment={journalAttachment}
+          journalEnabled={journalEnabled}
+          onKeep={() => {
+            onKeep?.(shownVersion);
+            requestWatch();
+          }}
+          onResume={() => {
+            clearSnapshot();
+            resume();
+          }}
+          onClose={requestWatch}
+        />
       ) : null}
 
       <StudioStageStatusbar
-        shownOrigin={shownOrigin}
-        publishedAt={publishedAt}
-        versionsSlot={posture === 'watch' ? versionsSlot : null}
+        origin={shownOrigin}
+        number={number}
         stageStatus={status}
         deliveryInGate={gateIsNews}
         newerStageWaiting={Boolean(newerStageWaiting) || pendingHtml !== null}
         check={shownCheck}
         posture={posture}
-        shownHtml={shownHtml}
-        paused={paused}
-        onPause={pause}
-        onResume={resume}
-        onRequestWatch={requestWatch}
-        onPlayAndNote={() => onPostureChange('play')}
-        isMaximized={isStageMaximized}
-        onToggleMaximized={onToggleStageMaximized}
+        reviewing={reviewing}
+        hasGame={Boolean(shownHtml)}
+        phonePreview={phonePreview}
+        onTogglePhonePreview={() => setPhonePreview(!phonePreview)}
+        onFullscreen={
+          document.fullscreenEnabled
+            ? () => void screenRef.current?.requestFullscreen().catch(() => undefined)
+            : undefined
+        }
+        onRestart={() => setRestarts((count) => count + 1)}
+        onStop={pause}
+        onPlay={showPlayOverlay || reviewing ? undefined : startPlay}
+        versionTools={versionTools}
       />
+      {posture === 'watch' || reviewing ? versionsSlot : null}
       <AuthModal
         isOpen={studioAuth.modalOpen}
         onClose={studioAuth.closeModal}

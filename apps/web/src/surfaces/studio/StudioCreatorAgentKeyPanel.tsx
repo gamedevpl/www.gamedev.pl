@@ -8,7 +8,7 @@ import {
   type CreatorAgentKeyPayload,
   type CreatorAgentKeyStatus,
 } from './connectApi.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { recordStudioStep } from '../../visitTelemetry.js';
 import './studio-connect.css';
@@ -183,7 +183,7 @@ export function StudioCreatorAgentKeyPanel() {
           {!rotateArmed && !revokeArmed ? (
             <div className="studio-credential-actions" aria-live="polite">
               <button type="button" className="primary-btn studio-credential-action" onClick={() => void copyHeader()}>
-                <PixelIcon name={copied ? 'check' : 'sparkle'} size={12} />{' '}
+                <StudioIcon name={copied ? 'check' : 'sparkle'} size={12} />{' '}
                 {copied ? t('creatorKey.copied') : t('creatorKey.copyHeader')}
               </button>
 

@@ -9,6 +9,7 @@ import { collapseJobsToOwnerGames, MAX_OWNER_GAMES, pageOwnerGames, type OwnerGa
 import { observeShelf } from './shelf-shadow.js';
 import { loadShelfRecords, readOwnerShelfRecords } from './studio-shelf-records.js';
 import { shelfVerifySamplerFor } from './shelf-source.js';
+import { createShelfGlances } from './studio-shelf-glances.js';
 import { shelfReadsFromDocument } from '../platform/shelf-reads-env.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
 import { viewerRoleOnGame } from '../platform/game-access-permissions.js';
@@ -103,6 +104,7 @@ export async function registerCreatorStudioRoutes(
 ): Promise<void> {
   const { store } = options;
   const now = options.now ?? Date.now;
+  const shelfGlances = createShelfGlances(store);
   // Per process: a restart re-verifies, same rule the sweep cadence follows.
 
   function requireUser(
@@ -212,6 +214,7 @@ export async function registerCreatorStudioRoutes(
       }),
     );
 
+    const glances = await shelfGlances(shelf.map(({ tip }) => tip));
     const games: CreatorStudioGame[] = shelf.map(({ tip, catalogPublishedAt, draftShared }) => {
       const access = tip.slug ? accessBySlug.get(tip.slug) : undefined;
       const viewerRole = access ? viewerRoleOnGame(access, uid) : 'owner';
@@ -239,6 +242,7 @@ export async function registerCreatorStudioRoutes(
         ...(tip.slug && editableSlugs.has(tip.slug) ? { editable: true } : {}),
         ...(codeSurfaceEnabled() ? { codeSurface: true } : {}),
         ...(viewerRole ? { viewerRole } : {}),
+        ...glances.get(tip.jobId),
         ...(viewerRole === 'editor' && ownerUid ? { ownerProfileName: ownerNameByUid.get(ownerUid) } : {}),
       };
     });

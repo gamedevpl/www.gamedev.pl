@@ -34,12 +34,12 @@
 .studio-head-action.is-primary {
   background: var(--turquoise);
   border-color: var(--turquoise);
-  color: #08241d;
+  color: #0b1512;
   font-weight: 700;
 }
 
 .studio-head-action.is-primary:hover {
-  color: #08241d;
+  color: #0b1512;
   border-color: var(--turquoise);
   filter: brightness(1.1);
   box-shadow: 0 0 16px var(--turquoise-glow);
@@ -70,6 +70,6 @@
   width: min(360px, calc(100vw - 24px));
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: var(--panel-bg, #0c1218);
+  background: var(--panel-bg, #171e24);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }

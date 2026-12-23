@@ -27,13 +27,7 @@ function ruleFor(selector: string): string {
   return css.slice(open + 1, end);
 }
 
-describe('the Code surface chrome and top-bar submit styling', () => {
-  it('styles the top-bar Submit button with the turquoise accent', () => {
-    const rule = ruleFor('.studio-btn.is-submit');
-    expect(rule).toMatch(/background:\s*var\(--studio-accent-soft,\s*rgba\(0,\s*228,\s*172/);
-    expect(rule).toMatch(/color:\s*var\(--studio-accent,\s*#00e4ac\)/);
-  });
-
+describe('the Code surface chrome', () => {
   it('no longer ships a separate Stage-it primary CTA — preview rebuilds on autosave', () => {
     expect(css).not.toMatch(/\.code-surface-stage-it/);
   });

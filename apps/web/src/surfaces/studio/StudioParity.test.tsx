@@ -9,7 +9,7 @@ import type { EditorDefinition } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from '../../visitTelemetry.js';
-import type { StudioContainerProps } from './StudioContainer.js';
+import type { StudioContainerProps } from './studioContainerTypes.js';
 import type { StudioManageTab } from './StudioManagePanel.js';
 
 const mocks = vi.hoisted(() => ({
@@ -58,10 +58,6 @@ vi.mock('../../gamePlayer.js', async () => {
     },
   };
 });
-vi.mock('./StudioShotToasts.js', () => ({
-  StudioShotToasts: (props: { onOpenMedia?: () => void }) =>
-    createElement('button', { type: 'button', 'data-testid': 'mock-shot-toast', onClick: props.onOpenMedia }),
-}));
 vi.mock('./SubmissionStatusView.js', () => ({
   SubmissionStatusView: (props: { onOpenConnect?: () => void }) =>
     createElement(
@@ -139,8 +135,6 @@ function makeContainerProps(overrides: Partial<StudioContainerProps> = {}): Stud
     shelfPages: { hasMore: false, pending: false, failed: false, loadMore: vi.fn() },
     games: [g1, g2],
     shelfGames: [g1, g2],
-    visibleGames: [g1, g2],
-    shelfListEmptyLabel: '',
     studioStatus: { status: 'published', slug: 'biplane-skirmish', builder: 'platform' } as SubmissionStatus,
     userHandle: 'marek_dev',
     selected: 'tok-1',
@@ -150,14 +144,13 @@ function makeContainerProps(overrides: Partial<StudioContainerProps> = {}): Stud
     applyShelfPage: vi.fn(),
     abandonNotice: null,
     setAbandonNotice: vi.fn(),
-    drawerOpen: false,
-    setDrawerOpen: vi.fn(),
     tab: 'thread',
     openTab: vi.fn(),
     selectGame: vi.fn(),
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
-    shelfIsDrawer: false,
+    isCompact: false,
+    libraryOpen: false,
     stageSource: {
       html: '<html><body>game</body></html>',
       rawHtml: '<html><body>game</body></html>',
@@ -187,17 +180,10 @@ function makeContainerProps(overrides: Partial<StudioContainerProps> = {}): Stud
     shareContainerRef: { current: null },
     shareTitle: 'Share',
     shareIsLive: true,
-    shelfSearchId: 'shelf-search',
-    shelfSearchRef: { current: null! },
     shelfQuery: '',
     setShelfQuery: vi.fn(),
-    shelfFilter: 'all',
-    setShelfFilter: vi.fn(),
-    attentionCount: 0,
-    liveCount: 2,
     shelfSummaryCount: 2,
-    posterBySlug: new Map(),
-    thumbByToken: new Map(),
+    coverOf: () => undefined,
     inviteInboxes: null,
     hasPendingInboxes: false,
     selectedHealth: null,
@@ -289,37 +275,24 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     );
   });
 
-  it('A.2: renders Load more in desktop rail and mobile drawer with pending and error states', async () => {
+  it('A.2: reads every page in the library and offers a retry when one fails', async () => {
     const loadMore = vi.fn();
-    await act(async () => {
-      root.render(
-        createElement(StudioContainer, {
-          props: makeContainerProps({
-            shelfPages: { hasMore: true, pending: false, failed: true, loadMore },
-            shelfIsDrawer: false,
+    const show = (shelfPages: StudioContainerProps['shelfPages']) =>
+      act(async () =>
+        root.render(
+          createElement(StudioContainer, {
+            props: makeContainerProps({ activeGame: null, libraryOpen: true, shelfPages }),
           }),
-        }),
+        ),
       );
-      await flush();
-    });
-    expect(host.querySelector('[data-testid="studio-shelf-load-more"] [role="alert"]')).not.toBeNull();
-    host.querySelector<HTMLButtonElement>('[data-testid="studio-shelf-load-more"] button')?.click();
+    await show({ hasMore: true, pending: false, failed: false, loadMore });
     expect(loadMore).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      root.render(
-        createElement(StudioContainer, {
-          props: makeContainerProps({
-            shelfPages: { hasMore: true, pending: true, failed: false, loadMore },
-            shelfIsDrawer: true,
-            drawerOpen: true,
-          }),
-        }),
-      );
-      await flush();
-    });
-    const drawer = document.body.querySelector('[data-testid="studio-mobile-drawer"]');
-    expect(drawer?.querySelector('[data-testid="studio-shelf-load-more"] [role="status"]')).not.toBeNull();
+    await show({ hasMore: true, pending: true, failed: false, loadMore });
+    expect(host.querySelector('.studio-library [role="status"]')).not.toBeNull();
+    await show({ hasMore: true, pending: false, failed: true, loadMore });
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    host.querySelector<HTMLButtonElement>('.studio-library [role="alert"] button')!.click();
+    expect(loadMore).toHaveBeenCalledTimes(2);
   });
 
   it('A.3: renders loading, error, empty shelf with invites, and missing game inside new shell', async () => {
@@ -347,13 +320,12 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
             activeGame: null,
             games: [],
             shelfGames: [],
-            visibleGames: [],
             inviteInboxes: createElement('div', { 'data-testid': 'zero-invites' }, 'Zaproszenie'),
           }),
         }),
       );
     });
-    expect(host.querySelector('.studio-hub [data-testid="zero-invites"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="studio-first-game"] [data-testid="zero-invites"]')).not.toBeNull();
 
     await act(async () => {
       root.render(
@@ -385,9 +357,11 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(host.querySelector('.studio-stage.is-covered')).toBeNull();
     expect(mocks.lastStageTelemetry?.enabled).toBe(true);
 
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-play-btn"]')?.click();
-    });
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })));
+    const playPublic = Array.from(document.body.querySelectorAll<HTMLElement>('.studio-cmd-item')).find((item) =>
+      item.textContent?.includes(i18n.t('studioShell.playPublic')),
+    );
+    await act(async () => playPublic!.click());
     expect(host.querySelector('.studio-stage.is-covered')).not.toBeNull();
     expect(mocks.lastStageTelemetry?.enabled).toBe(false);
 
@@ -398,7 +372,7 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(mocks.lastStageTelemetry?.enabled).toBe(true);
   });
 
-  it('A.6 & A.8: Connect agent opens the own-agent panel in Build and shot toast opens Versions tab', async () => {
+  it('A.6: Connect agent opens the own-agent panel in Build and back', async () => {
     function Harness() {
       const [tab, setTab] = useState<'thread' | 'details'>('thread');
       const [manageTab, setManageTab] = useState<StudioManageTab>('overview');
@@ -428,13 +402,10 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(host.querySelector('.studio-side-body')?.hasAttribute('hidden')).toBe(true);
 
     await press('studio-agent-toggle');
-    await press('mock-shot-toast');
-    expect(host.querySelector('[data-testid="studio-manage-tab-versions"]')?.getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(host.querySelector('[data-testid="studio-agent-panel"]')).toBeNull();
   });
 
-  it('A.7: tracks inbox visibility on mobile drawer and clears menu dot once last invite is handled', async () => {
+  it('A.7: shows a pending offer above the open game on phones and clears it once handled', async () => {
     const batches: Parameters<VisitTelemetrySend>[0][] = [];
     const session = new VisitSession(
       'a7-visit',
@@ -449,26 +420,18 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     mocks.respondToTransfer.mockResolvedValue({ ok: true });
 
     function MobileInboxHarness() {
-      const [drawerOpen, setDrawerOpen] = useState(false);
       const [editorCount, setEditorCount] = useState(0);
       const [transferCount, setTransferCount] = useState(0);
-      const hasPending = editorCount + transferCount > 0;
-      const inboxes = createElement(
-        'div',
-        null,
-        createElement(StudioEditorInviteInbox, { visible: drawerOpen, onPendingCountChange: setEditorCount }),
-        createElement(StudioTransferInbox, { visible: drawerOpen, onPendingCountChange: setTransferCount }),
-      );
       return createElement(StudioContainer, {
         props: makeContainerProps({
-          shelfGames: [makeGame()],
-          games: [makeGame()],
-          visibleGames: [makeGame()],
-          shelfIsDrawer: true,
-          drawerOpen: drawerOpen,
-          setDrawerOpen: setDrawerOpen,
-          inviteInboxes: inboxes,
-          hasPendingInboxes: hasPending,
+          isCompact: true,
+          inviteInboxes: createElement(
+            'div',
+            null,
+            createElement(StudioEditorInviteInbox, { visible: true, onPendingCountChange: setEditorCount }),
+            createElement(StudioTransferInbox, { visible: true, onPendingCountChange: setTransferCount }),
+          ),
+          hasPendingInboxes: editorCount + transferCount > 0,
         }),
       });
     }
@@ -477,24 +440,16 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
       root.render(createElement(MobileInboxHarness));
       await flush();
     });
-    // Badge dot appears while drawer is closed, without firing offer_shown yet.
-    expect(host.querySelector('[data-testid="studio-drawer-open"] .studio-dot')).not.toBeNull();
-    session.flush();
-    expect(batches.flatMap((b) => b.events).filter((e) => e.type === 'transfer_step')).toHaveLength(0);
-
-    // Opening drawer makes inbox visible -> offer_shown fires; rejecting clears dot.
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-drawer-open"]')?.click();
-      await flush();
-    });
+    const pinned = () => host.querySelector<HTMLElement>('[data-testid="studio-pinned-inboxes"]')!;
+    expect(pinned().hidden).toBe(false);
     session.flush();
     expect(batches.flatMap((b) => b.events).some((e) => e.type === 'transfer_step' && e.step === 'offer_shown')).toBe(
       true,
     );
     await act(async () => {
-      document.body.querySelector<HTMLButtonElement>('[data-testid="studio-transfer-reject-sky-race"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="studio-transfer-reject-sky-race"]')?.click();
       await flush();
     });
-    expect(host.querySelector('[data-testid="studio-drawer-open"] .studio-dot')).toBeNull();
+    expect(pinned().hidden).toBe(true);
   });
 });

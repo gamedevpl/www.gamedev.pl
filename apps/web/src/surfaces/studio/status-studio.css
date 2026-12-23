@@ -1,0 +1,148 @@
+/* Inside the studio the chat is quiet: soft bubbles, folded history. */
+.studio-shell .studio-thread-foot {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+.studio-shell .studio-turn.is-mine .studio-turn-body {
+  max-width: 86%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px 16px 4px;
+  background: var(--studio-raised);
+}
+
+.studio-shell .studio-turn-text {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.studio-shell .studio-turn-kicker {
+  margin-bottom: 2px;
+  color: var(--studio-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.studio-shell .studio-turn-time {
+  font-size: 13px;
+}
+
+.studio-shell .studio-turn.is-studio-voice .studio-turn-body {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.studio-thread-fold summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.studio-thread-fold summary:hover {
+  color: var(--text);
+}
+
+.studio-thread-fold details[open] > .studio-thread-turns {
+  margin-top: 14px;
+}
+
+.studio-shell .studio-thread-context {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+
+.studio-shell .studio-prior-rounds {
+  border-bottom: 0;
+}
+
+.studio-shell .studio-prior-round {
+  border: 0;
+  border-radius: 12px;
+}
+
+.studio-shell .studio-turn-delivery {
+  color: var(--studio-muted);
+  font-weight: 400;
+}
+
+/* Short talks start under the heading. */
+.studio-shell .studio-thread-scroll-body {
+  justify-content: flex-start;
+}
+
+/* The panel heading already says it; the bar speaks up only with news. */
+.studio-shell .studio-thread-context:not(.is-active, .is-thought):not(:has(button, .studio-context-progress)) {
+  display: none;
+}
+
+/* Studio: one soft card, tools below, a light round-cornered send. */
+.studio-shell .status-composer.is-compact {
+  gap: 4px;
+  padding: 14px 10px 10px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--studio-raised);
+}
+
+.studio-shell .status-composer.is-compact:focus-within {
+  box-shadow: 0 0 0 2px var(--studio-line-2);
+}
+
+.studio-shell .status-composer.is-compact .status-feedback-input {
+  color: var(--studio-text);
+  font-size: 16px;
+}
+
+.studio-shell .status-composer.is-compact .status-composer-send {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--studio-text);
+  color: var(--studio-bg);
+}
+
+.studio-shell .status-composer.is-compact .status-composer-send:disabled {
+  background: var(--studio-raised-2);
+  color: var(--studio-muted);
+  opacity: 1;
+}
+
+.studio-shell .status-composer-attach-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.studio-shell .status-composer-toolbar-left {
+  margin-left: -10px;
+}
+
+.studio-shell .status-composer-send-spinner {
+  border-color: rgba(15, 20, 24, 0.25);
+  border-top-color: var(--studio-bg);
+}
+
+/* The question after playing takes the composer's place. */
+.studio-side-panel:has(.studio-review) .studio-thread-foot,
+/* The panel heading and its button already ask for these. */
+.studio-side-body .studio-status-chip:is([data-chip-key='stall:awaiting_input'], [data-chip-key='failure:gate_red']),
+.studio-side-body .status-feedback-quick-actions {
+  display: none;
+}
+
+.studio-shell .status-composer.is-compact .status-composer-stop {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--studio-raised-2);
+  color: var(--studio-text);
+}

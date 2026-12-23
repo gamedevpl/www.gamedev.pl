@@ -4,7 +4,6 @@
 
 // Rationale and measurements: ops repo docs/firestore-read-cost.md.
 
-
 // Untouched this long and nobody is watching.
 export const IDLE_AFTER_MS = 2 * 60_000;
 

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import './studio-hub.css';
 import { Mascot } from '../../Mascot.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 function StudioHandArrow() {
   return (
@@ -50,7 +50,7 @@ export function StudioEntryHub({
             <div className="studio-hub-hero-top">
               <p className="studio-kicker">{t('studioPanel.kicker')}</p>
               <button type="button" className="studio-home-link" onClick={onBackHome}>
-                <PixelIcon name="undo" size={12} /> {t('studioPanel.backHome')}
+                <StudioIcon name="undo" size={12} /> {t('studioPanel.backHome')}
               </button>
             </div>
             <h1 className="studio-hub-headline">{t('studioPanel.hub.headline')}</h1>
@@ -66,15 +66,15 @@ export function StudioEntryHub({
               <div className="studio-hub-actions">
                 {mode === 'signedOut' ? (
                   <button type="button" className="primary-btn studio-hub-primary" onClick={onSignIn}>
-                    <PixelIcon name="user" size={14} /> {t('studioPanel.hub.signInCta')}
+                    <StudioIcon name="user" size={14} /> {t('studioPanel.hub.signInCta')}
                   </button>
                 ) : (
                   <button type="button" className="primary-btn studio-hub-primary" onClick={onCreateGame}>
-                    <PixelIcon name="sparkle" size={14} /> {t('studioPanel.hub.buildNew')}
+                    <StudioIcon name="sparkle" size={14} /> {t('studioPanel.hub.buildNew')}
                   </button>
                 )}
                 <button type="button" className="secondary-btn studio-hub-secondary" onClick={onConnectCli}>
-                  <PixelIcon name="code" size={13} /> {t('studioPanel.hub.connectCli')}
+                  <StudioIcon name="code" size={13} /> {t('studioPanel.hub.connectCli')}
                 </button>
               </div>
             </div>
@@ -103,7 +103,7 @@ export function StudioEntryHub({
               <div className="studio-hub-preview-thread">
                 <div className="studio-hub-msg is-user">{t('studioPanel.hub.previewMsg1')}</div>
                 <div className="studio-hub-msg is-agent">
-                  <PixelIcon name="check" size={11} /> {t('studioPanel.hub.previewMsg2')}
+                  <StudioIcon name="check" size={11} /> {t('studioPanel.hub.previewMsg2')}
                 </div>
               </div>
             </div>
@@ -130,21 +130,21 @@ export function StudioEntryHub({
 
         <div className="studio-hub-start-card">
           <div className="studio-hub-start-head">
-            <PixelIcon name="sparkle" size={13} /> {t('studioPanel.hub.startProjectTitle')}
+            <StudioIcon name="sparkle" size={13} /> {t('studioPanel.hub.startProjectTitle')}
           </div>
           <button
             type="button"
             className="studio-hub-start-row"
             onClick={mode === 'signedOut' ? onSignIn : onCreateGame}
           >
-            <PixelIcon name="sparkle" size={14} />
+            <StudioIcon name="sparkle" size={14} />
             <span>
               <strong>{t('studioPanel.hub.fromWebTitle')}</strong>
               <small>{t('studioPanel.hub.fromWebDetail')}</small>
             </span>
           </button>
           <button type="button" className="studio-hub-start-row" onClick={onConnectCli}>
-            <PixelIcon name="code" size={14} />
+            <StudioIcon name="code" size={14} />
             <span>
               <strong>{t('studioPanel.hub.fromCliTitle')}</strong>
               <small>{t('studioPanel.hub.fromCliDetail')}</small>
