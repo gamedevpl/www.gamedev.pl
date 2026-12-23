@@ -114,6 +114,39 @@ describe('round push events', () => {
     expect(verifyToken(sent[0].url.split('/status/')[1], 'secret')).toBe(7);
   });
 
+  it('agent reply right after draft ready stays in the bell without a second push', async () => {
+    const green: SubmissionStatusResponse = {
+      status: 'building',
+      phase: 'building',
+      previewGate: { green: true, ranAt: at(29) },
+    };
+    await sweep(green);
+    const reply = { record: await record(), uid: 'g:owner', message: { text: 'Try it now', createdAt: at(30) } };
+    await notifyStudioReply(deps, reply, 'secret');
+    expect((await ids()).filter((id) => id.includes('reply'))).toHaveLength(1);
+    const titles = () => sent.map((p) => p.title).filter((t) => t !== 'Your game is being built');
+    expect(titles()).toEqual(['Your draft is ready']);
+
+    // Past the quiet window a reply pushes again.
+    deps.now = () => NOW + 3 * 60_000;
+    await notifyStudioReply(deps, { ...reply, message: { text: 'Later', createdAt: at(32) } }, 'secret');
+    expect(titles()).toEqual(['Your draft is ready', 'New reply in Studio']);
+  });
+
+  it('a draft ready on another round does not quiet this reply', async () => {
+    await store.createNotification('g:owner', {
+      id: 'sub-8-draft-x',
+      type: 'round.draft_ready',
+      createdAt: new Date(NOW).toISOString(),
+      titleKey: 't',
+      bodyKey: 'b',
+      params: {},
+    });
+    const reply = { record: await record(), uid: 'g:owner', message: { text: 'Hi', createdAt: at(30) } };
+    await notifyStudioReply(deps, reply, 'secret');
+    expect(sent.map((p) => p.title)).toEqual(['New reply in Studio']);
+  });
+
   it('agent reply skips stale messages and a missing token secret', async () => {
     const reply = { record: await record(), uid: 'g:owner', message: { text: 'old', createdAt: at(-200) } };
     await notifyStudioReply(deps, reply, 'secret');

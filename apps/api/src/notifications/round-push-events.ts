@@ -134,6 +134,21 @@ interface RoundEmit {
   selfBuilt: boolean;
 }
 
+// A reply this soon after draft-ready rides that push instead.
+export const REPLY_AFTER_DRAFT_QUIET_MS = 2 * 60 * 1000;
+
+// Whether this round's draft-ready notification landed moments ago.
+async function draftReadyJustEmitted(deps: EmitDeps, uid: string, jobId: number): Promise<boolean> {
+  const nowMs = deps.now?.() ?? Date.now();
+  const recent = await deps.store.listNotifications(uid, { limit: 20 });
+  return recent.some(
+    (n) =>
+      n.type === 'round.draft_ready' &&
+      n.id.startsWith(`sub-${jobId}-`) &&
+      nowMs - ms(n.createdAt) <= REPLY_AFTER_DRAFT_QUIET_MS,
+  );
+}
+
 // In-app plus push only; these moments are too chatty for email.
 export async function emitRoundNotification(deps: EmitDeps, event: RoundEmit): Promise<boolean> {
   const { created, notification } = await createNotification(deps, event.uid, {
@@ -145,8 +160,11 @@ export async function emitRoundNotification(deps: EmitDeps, event: RoundEmit): P
     params: { title: event.gameTitle, ...(event.selfBuilt ? { builder: 'self' } : {}) },
     link: `/status/${event.statusToken}`,
   });
-  if (created) await maybePush(deps, event.uid, notification);
-  return created;
+  if (!created) return false;
+  // The bell keeps both; the phone buzzes once per event.
+  const quiet = event.type === 'round.agent_reply' && (await draftReadyJustEmitted(deps, event.uid, event.jobId));
+  if (!quiet) await maybePush(deps, event.uid, notification);
+  return true;
 }
 
 // Called from notifyOnTransition, so the sweep and the status poll share it.
