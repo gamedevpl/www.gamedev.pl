@@ -99,7 +99,8 @@ describe.skipIf(!prereq.ok)('error and edge routes', () => {
     await visit(page, '/status/deadbeefdeadbeef', 3_000);
 
     expect(new URL(page.url()).pathname).toBe('/studio/deadbeefdeadbeef');
-    expect(await bodyText()).toMatch(/creator studio|studio twórcy/i);
+    // The bot owns no games, so Studio opens on its first-game screen.
+    expect(await bodyText()).toMatch(/make your first game|zrób swoją pierwszą grę/i);
     expect(describeProblems(watcher.drain())).toBe('');
   });
 
