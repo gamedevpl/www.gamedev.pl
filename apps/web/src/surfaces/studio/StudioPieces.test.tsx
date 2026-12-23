@@ -4,10 +4,12 @@ import { act, createElement, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
+import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import type { ActivityEntry } from './buildActivityFeed.js';
 import { StudioPublishView } from './StudioPublishView.js';
 import { StudioVersionTools } from './StudioVersionStrip.js';
+import { resolveTab, tabAvailable } from './studioTabs.js';
 import { studioVersions, versionNumber } from './studioVersions.js';
 import { foldThread } from './threadFold.js';
 
@@ -28,6 +30,21 @@ const STATUS: SubmissionStatus = {
     { source: 'channel', ref: 'mine', label: 'creator-reference', createdAt: '2026-12-02T00:01:00Z' },
   ],
 };
+
+const shelfGame = (over: Partial<StudioShelfGame>) =>
+  ({ token: 'tok', title: 'Sky', slug: 'sky', editable: true, ...over }) as StudioShelfGame;
+
+describe('studio tabs', () => {
+  it('allows /edit on slugged non-editable games, never without slug', () => {
+    const nonEditable = shelfGame({ editable: false });
+    expect(tabAvailable(nonEditable, 'edit')).toBe(true);
+    expect(resolveTab(nonEditable, 'edit')).toBe('edit');
+
+    const unslugged = shelfGame({ slug: undefined, editable: false });
+    expect(tabAvailable(unslugged, 'edit')).toBe(false);
+    expect(resolveTab(unslugged, 'edit')).toBe('thread');
+  });
+});
 
 describe('studio versions', () => {
   it('counts versions the way people do and pairs each with its own picture', () => {
@@ -122,6 +139,20 @@ describe('studio dialogs', () => {
     expect(find('studio-submit-confirm')?.hasAttribute('disabled')).toBe(false);
     await act(async () => document.body.querySelector<HTMLElement>('.studio-publish-missing button')!.click());
     expect(onPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the keyboard to account settings opened on top', async () => {
+    const onClose = vi.fn();
+    await publish({ onClose });
+    const settings = document.createElement('div');
+    settings.className = 'account-settings-modal-card';
+    document.body.appendChild(settings);
+    const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    escape();
+    expect(onClose).not.toHaveBeenCalled();
+    settings.remove();
+    escape();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('shows where a sent version is instead of a second send button', async () => {

@@ -9,7 +9,6 @@ import type { SubmissionStatus } from '../../submissionApi.js';
 import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from '../../visitTelemetry.js';
 import { CodeSurfaceAgentRecovery } from './CodeSurfaceAgentRecovery.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
-import { resolveTab, tabAvailable } from './studioTabs.js';
 import type { StudioEditHandle } from './studioEditHandle.js';
 
 const mockSealPreview = vi.hoisted(() => vi.fn());
@@ -247,16 +246,6 @@ describe('deriveStudioPublishSnapshot & studioTabs rules', () => {
       }).abandonVariant,
     ).toBe('trash_game');
   });
-
-  it('allows /edit on slugged non-editable games, never without slug', () => {
-    const nonEditable = gameFixture({ editable: false });
-    expect(tabAvailable(nonEditable, 'edit')).toBe(true);
-    expect(resolveTab(nonEditable, 'edit')).toBe('edit');
-
-    const unslugged = gameFixture({ slug: undefined, editable: false });
-    expect(tabAvailable(unslugged, 'edit')).toBe(false);
-    expect(resolveTab(unslugged, 'edit')).toBe('thread');
-  });
 });
 
 describe('StudioShell interactions, flush guards & agent recovery', () => {
@@ -416,6 +405,19 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     );
     expect(onSelectPreviewVersion).toHaveBeenCalledWith(null);
     expect(onOpenPlaytest).toHaveBeenCalledTimes(1);
+  });
+
+  it('guards leaving Edit from slots built outside the shell, such as Share', async () => {
+    mockEditHandle.flushBeforeLeave.mockResolvedValue('conflict');
+    const leaveEditRef = { current: null as ((action: () => void) => void) | null };
+    const openTeam = vi.fn();
+    await renderShell({ tab: 'edit', game: gameFixture({ editable: true }), leaveEditRef });
+    await act(async () => {
+      leaveEditRef.current!(openTeam);
+      await Promise.resolve();
+    });
+    expect(document.body.querySelector('[data-testid="studio-save-guard-conflict"]')).not.toBeNull();
+    expect(openTeam).not.toHaveBeenCalled();
   });
 
   it('asks about unsaved edits before the palette leaves Edit to play', async () => {

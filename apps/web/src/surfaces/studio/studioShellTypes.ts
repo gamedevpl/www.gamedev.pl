@@ -28,6 +28,8 @@ export type StudioShellProps = {
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;
+  // Lets slots built outside leave Edit through the save guard.
+  leaveEditRef?: MutableRefObject<((action: () => void) => void) | null>;
   health: GameHealth | null;
   days: number;
   healthDays: string[] | null;

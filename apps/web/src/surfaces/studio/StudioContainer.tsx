@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import { handoffToPlatform } from '../../submissionApi.js';
@@ -127,6 +127,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
   );
   const [accepted, setAccepted] = useAcceptedVersion(activeGame ? shelfKey(activeGame) : '');
   const [reviewing, setReviewing] = useState(false);
+  const leaveEditRef = useRef<((action: () => void) => void) | null>(null);
+  const leaveEdit = (action: () => void) => (leaveEditRef.current ? leaveEditRef.current(action) : action());
 
   if (shelfPending || shelfError || !activeGame) {
     const canList = !shelfPending && !shelfError && !missingGame && shelfGames.length > 0;
@@ -208,7 +210,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           ? undefined
           : () => {
               setShareMenuOpen(false);
-              openTab('details', 'team');
+              leaveEdit(() => openTab('details', 'team'));
             }
       }
     />
@@ -272,8 +274,10 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         telemetryEnabled={!theaterOpen}
         onStatusChange={setStageStatus}
         onFixIt={(message) => {
-          setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
-          if (routeTab !== 'thread') openTab('thread');
+          leaveEdit(() => {
+            setChatDraft({ text: t('studioPanel.stage.fixItPrompt', { message }), seq: Date.now() });
+            if (routeTab !== 'thread') openTab('thread');
+          });
         }}
         onNewerStageWaiting={setNewerStageWaiting}
         onImproved={(newToken) => setHandoffToken(newToken)}
@@ -360,6 +364,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
           inviteInboxesNode={inviteInboxes}
           hasPendingInboxes={hasPendingInboxes}
           shareSlot={shareSlot}
+          leaveEditRef={leaveEditRef}
           health={selectedHealth}
           days={days}
           healthDays={healthDays}

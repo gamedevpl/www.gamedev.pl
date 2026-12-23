@@ -63,7 +63,8 @@ export function StudioPublishView({
   const close = () => {
     if (!busy) onClose();
   };
-  useModalFocusTrap(isOpen, ref, close);
+  // Claiming a handle opens settings on top.
+  useModalFocusTrap(isOpen, ref, close, '.account-settings-modal-card');
   if (!isOpen) return null;
 
   const done = sent || (target === 'preview' && ALREADY_SENT.has(nextStep.id));

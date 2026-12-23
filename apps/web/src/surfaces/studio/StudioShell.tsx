@@ -53,6 +53,7 @@ export function StudioShell({
   inviteInboxesNode,
   hasPendingInboxes,
   shareSlot,
+  leaveEditRef,
   health,
   days,
   healthDays,
@@ -110,6 +111,14 @@ export function StudioShell({
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
   const { saveGuard, guardAndRun, onStay, onLeaveWithoutSaving, onRetry, onLoadLatest, onKeepMine } =
     useStudioSaveGuard(editorMode, editHandleRef);
+
+  useEffect(() => {
+    if (!leaveEditRef) return undefined;
+    leaveEditRef.current = (action) => void guardAndRun(action);
+    return () => {
+      leaveEditRef.current = null;
+    };
+  }, [leaveEditRef, guardAndRun]);
 
   useEffect(() => {
     setEditHasBoard(false);
@@ -360,9 +369,11 @@ export function StudioShell({
                       onOpenCode={modeAccess.canCode ? () => handleModeChange('code') : undefined}
                       onBackToBuild={() => handleModeChange('build')}
                       onAskAssistantForSliders={() => {
-                        onPrefillChat(t('studioShell.askSlidersPrompt'));
-                        setStageMaximized(false);
-                        openTab('thread');
+                        void guardAndRun(() => {
+                          onPrefillChat(t('studioShell.askSlidersPrompt'));
+                          setStageMaximized(false);
+                          openTab('thread');
+                        });
                       }}
                       pendingCodeActions={pendingCodeActions}
                       onPendingCodeActionsConsumed={onPendingCodeActionsConsumed}
