@@ -429,6 +429,7 @@ const FILE_BUCKET = {
   'game-transfer-proposal-routes': 'creation',
   'transfer-inbox-cache': 'creation',
   'game-editor-invite-routes': 'creation',
+  'game-submit-request-routes': 'creation',
   'editor-invite-inbox-cache': 'creation',
   'studio-health-cache': 'creation',
   'studio-health-cache.test': 'creation',

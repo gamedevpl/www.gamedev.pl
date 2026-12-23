@@ -1,7 +1,7 @@
 import { useStageFeedback } from './useStageFeedback.js';
 import { useStudioJournalRecorder, useJournalAttachment } from './studioPlayJournalHooks.js';
 import { JournalAttachmentControl } from './StudioPlayJournal.js';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthModal } from '../../AuthModal.js';
 import { GameFrame } from '../../GameFrame.js';
@@ -78,6 +78,7 @@ export type StudioStageProps = {
   // Relayed iframe activity, for mobile chrome auto-hide.
   onPlayActivity?: () => void;
   publishedAt?: string;
+  versionsSlot?: ReactNode;
   deliveryInGate?: boolean;
   newerStageWaiting?: boolean;
   /** Gate verdict for a version; resolved against the build actually on screen. */
@@ -112,6 +113,7 @@ export function StudioStage({
   onEditorControllerChange,
   onPlayActivity,
   publishedAt,
+  versionsSlot,
   deliveryInGate,
   newerStageWaiting,
   checkVerdict,
@@ -557,6 +559,7 @@ export function StudioStage({
       <StudioStageStatusbar
         shownOrigin={shownOrigin}
         publishedAt={publishedAt}
+        versionsSlot={posture === 'watch' ? versionsSlot : null}
         stageStatus={status}
         deliveryInGate={gateIsNews}
         newerStageWaiting={Boolean(newerStageWaiting) || pendingHtml !== null}

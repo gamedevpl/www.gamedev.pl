@@ -71,6 +71,8 @@ export type NotificationType =
   | 'share.removed'
   // An editor left; the owner is told.
   | 'share.left'
+  // An editor asks the owner to send the draft for review.
+  | 'share.submit_requested'
   // A decision with a deadline, not news about a game.
   | 'transfer.offered';
 

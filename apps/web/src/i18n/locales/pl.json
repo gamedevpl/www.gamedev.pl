@@ -97,6 +97,10 @@
       "left": {
         "title": "Edytor opuścił twoją grę",
         "body": "{{actorName}} opuścił „{{title}}”."
+      },
+      "submit_requested": {
+        "title": "Edytor prosi o wysłanie do publikacji",
+        "body": "{{actorName}} zgłasza, że „{{title}}” można wysłać do publikacji."
       }
     },
     "operator": {
@@ -1210,6 +1214,14 @@
       "open": "Podgląd",
       "frameTitle": "Podgląd landingu",
       "error": "Nie udało się wczytać stanu landingu."
+    },
+    "recentVersions": {
+      "button": "Wersje",
+      "title": "Ostatnie wersje",
+      "all": "Wszystkie wersje",
+      "compare": "Porównaj wersje",
+      "latest": "Najnowsza",
+      "stopComparing": "Zakończ porównanie"
     }
   },
   "submit": {
@@ -3019,6 +3031,50 @@
     "conflictTitle": "Ten szkic zmienił się na innym urządzeniu",
     "conflictDesc": "Wybierz, czy wczytać najnowszą wersję z serwera, czy nadpisać ją Twoją lokalną zmianą.",
     "conflictLoadLatest": "Wczytaj najnowszy",
-    "conflictKeepMine": "Zachowaj mój"
+    "conflictKeepMine": "Zachowaj mój",
+    "nextStep": {
+      "trigger": "{{status}}. Co dalej?",
+      "waiting": {
+        "you": "Teraz Twój ruch",
+        "agent": "Pracuje agent",
+        "platform": "Pracujemy nad tym",
+        "owner": "Czeka na właściciela",
+        "nobody": "Nic nie czeka"
+      },
+      "text": {
+        "handle": "Wybierz handle. Bez niego nie da się opublikować gry.",
+        "publishing": "Gra trafia do katalogu. Damy Ci znać, gdy będzie gotowa.",
+        "full_gate": "Trwa pełny sprawdzian przed publikacją. Możesz zamknąć studio, damy Ci znać.",
+        "final_check": "Gra przeszła testy i czeka na ostatnie sprawdzenie. Damy Ci znać.",
+        "agent_asks": "Agent zadał pytanie i czeka na Twoją odpowiedź.",
+        "connect_agent": "Ta runda czeka na Twojego agenta. Podłącz go, żeby zaczął.",
+        "agent_quiet": "Twój agent ucichł. Odezwij się do niego albo przekaż pracę naszemu asystentowi.",
+        "fix": "Ostatnia wersja nie przeszła sprawdzianu. Poproś asystenta o poprawkę.",
+        "submit": "Szkic działa i przeszedł sprawdzian. Zagraj, a potem wyślij go do publikacji.",
+        "owner_submits": "Szkic działa i przeszedł sprawdzian. Tylko właściciel może go wysłać do publikacji.",
+        "building": "Agent buduje nową wersję. Pojawi się tutaj, gdy będzie gotowa.",
+        "published": "Gra jest w katalogu. Sprawdź, jak grają gracze.",
+        "empty": "Napisz w czacie, jaką grę chcesz zbudować."
+      },
+      "action": {
+        "claim_handle": "Zajmij handle",
+        "submit": "Wyślij do publikacji",
+        "ask_owner": "Poproś o wysłanie",
+        "fix": "Popraw z asystentem",
+        "reply": "Odpowiedz agentowi",
+        "connect_agent": "Podłącz agenta",
+        "describe": "Opisz grę",
+        "watch_build": "Zobacz postęp",
+        "open_players": "Zobacz statystyki"
+      }
+    },
+    "askOwner": {
+      "idle": "Poproś o wysłanie",
+      "sending": "Wysyłam prośbę…",
+      "sent": "Prośba wysłana",
+      "failed": "Ponów prośbę",
+      "short": "Poproś",
+      "sentShort": "Wysłano"
+    }
   }
 }

@@ -97,6 +97,10 @@
       "left": {
         "title": "An editor left your game",
         "body": "{{actorName}} left “{{title}}”."
+      },
+      "submit_requested": {
+        "title": "An editor asks you to publish",
+        "body": "{{actorName}} says “{{title}}” is ready to submit for review."
       }
     },
     "operator": {
@@ -1198,6 +1202,14 @@
       "open": "Preview",
       "frameTitle": "Landing preview",
       "error": "Could not load the landing status."
+    },
+    "recentVersions": {
+      "button": "Versions",
+      "title": "Recent versions",
+      "all": "All versions",
+      "compare": "Compare versions",
+      "latest": "Latest",
+      "stopComparing": "Stop comparing"
     }
   },
   "submit": {
@@ -3001,6 +3013,50 @@
     "conflictTitle": "This draft changed on another device",
     "conflictDesc": "Choose whether to load the newest server version or overwrite it with your local changes.",
     "conflictLoadLatest": "Load latest",
-    "conflictKeepMine": "Keep mine"
+    "conflictKeepMine": "Keep mine",
+    "nextStep": {
+      "trigger": "{{status}}. What next?",
+      "waiting": {
+        "you": "Your move",
+        "agent": "The agent is working",
+        "platform": "We are on it",
+        "owner": "Waiting for the owner",
+        "nobody": "Nothing is waiting"
+      },
+      "text": {
+        "handle": "Pick a handle. You need one to publish the game.",
+        "publishing": "The game is on its way to the catalog. We will let you know when it is there.",
+        "full_gate": "The full check before publishing is running. You can close the studio, we will let you know.",
+        "final_check": "The game passed the tests and waits for one last look. We will let you know.",
+        "agent_asks": "The agent asked a question and is waiting for your answer.",
+        "connect_agent": "This round is waiting for your agent. Connect it to start.",
+        "agent_quiet": "Your agent went quiet. Get back to it, or hand the work to our assistant.",
+        "fix": "The last version did not pass the check. Ask the assistant to fix it.",
+        "submit": "The draft works and passed the check. Play it, then submit it for review.",
+        "owner_submits": "The draft works and passed the check. Only the owner can submit it for review.",
+        "building": "The agent is building a new version. It will show up here when it is ready.",
+        "published": "The game is in the catalog. See how people play it.",
+        "empty": "Tell the chat what game you want to build."
+      },
+      "action": {
+        "claim_handle": "Claim a handle",
+        "submit": "Submit for review",
+        "ask_owner": "Ask to submit",
+        "fix": "Fix with the assistant",
+        "reply": "Answer the agent",
+        "connect_agent": "Connect the agent",
+        "describe": "Describe the game",
+        "watch_build": "See progress",
+        "open_players": "See statistics"
+      }
+    },
+    "askOwner": {
+      "idle": "Ask to submit",
+      "sending": "Sending the request…",
+      "sent": "Request sent",
+      "failed": "Ask again",
+      "short": "Ask",
+      "sentShort": "Sent"
+    }
   }
 }

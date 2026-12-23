@@ -36,3 +36,15 @@ export function studioModeItems({ hasSlug, canCode }: StudioModeAccess): StudioM
     { mode: 'manage', labelKey: 'studioShell.modeManage', shortcut: '4', available: true },
   ];
 }
+
+export function workspaceClassName(mode: StudioMode, stageMaximized: boolean, resizing: boolean): string {
+  const layout = isEditorMode(mode) ? 'edit' : mode;
+  return [
+    'studio-workspace-grid',
+    `studio-${layout}-layout`,
+    stageMaximized ? 'is-stage-maximized' : '',
+    resizing ? 'is-resizing' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}

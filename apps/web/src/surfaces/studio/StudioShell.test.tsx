@@ -388,7 +388,7 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
   });
 
   it('shows Editor role pill and Owner publishes instead of Submit button for editors', async () => {
-    await renderShell({ game: gameFixture({ viewerRole: 'editor' }) });
+    await renderShell({ game: gameFixture({ viewerRole: 'editor' }), studioStatus: { status: 'building' } });
     expect(host.querySelector('[data-testid="studio-editor-pill"]')?.textContent).toContain('Rola: Edytor');
     expect(host.querySelector('[data-testid="studio-owner-publishes"]')?.textContent).toContain('Publikuje właściciel');
     expect(host.querySelector('[data-testid="studio-submit-btn"]')).toBeNull();

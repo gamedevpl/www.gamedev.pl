@@ -76,6 +76,11 @@ export async function removeGameEditor(slug: string, memberKey: string): Promise
   await request<{ ok: true }>(`${forSlug(slug)}/${encodeURIComponent(memberKey)}/remove`, { method: 'POST' });
 }
 
+export async function askOwnerToSubmit(slug: string): Promise<void> {
+  const path = `/api/me/studio/games/${encodeURIComponent(slug)}/submit-request`;
+  await request<{ ok: true }>(path, { method: 'POST' });
+}
+
 export async function leaveGameEditors(slug: string): Promise<void> {
   await request<{ ok: true }>(`${forSlug(slug)}/leave`, { method: 'POST' });
 }

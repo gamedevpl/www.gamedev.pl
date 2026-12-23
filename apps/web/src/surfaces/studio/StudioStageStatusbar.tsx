@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PixelIcon } from '../../PixelIcon.js';
 import type { StageCheck } from '../../stageCheckVerdict.js';
@@ -8,6 +9,7 @@ import { StudioVersionRibbon } from './StudioVersionRibbon.js';
 export type StudioStageStatusbarProps = {
   shownOrigin: StageOrigin;
   publishedAt?: string;
+  versionsSlot?: ReactNode;
   stageStatus: StageStatus;
   deliveryInGate?: boolean;
   newerStageWaiting?: boolean;
@@ -26,6 +28,7 @@ export type StudioStageStatusbarProps = {
 export function StudioStageStatusbar({
   shownOrigin,
   publishedAt,
+  versionsSlot,
   stageStatus,
   deliveryInGate,
   newerStageWaiting,
@@ -56,6 +59,7 @@ export function StudioStageStatusbar({
           />
         </div>
         <div className="studio-stage-statusbar-right">
+          {versionsSlot}
           {posture === 'play' && shownHtml ? (
             <div className="studio-stage-play-bar">
               {paused ? (

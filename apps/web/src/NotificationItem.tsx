@@ -23,6 +23,10 @@ const FALLBACK: Record<NotificationType, { title: string; body: string }> = {
   'share.accepted': { title: 'An editor joined your game', body: '{{actorName}} accepted the invite for “{{title}}”.' },
   'share.removed': { title: 'You were removed from a game', body: '{{actorName}} removed you from “{{title}}”.' },
   'share.left': { title: 'An editor left your game', body: '{{actorName}} left “{{title}}”.' },
+  'share.submit_requested': {
+    title: 'An editor asks you to publish',
+    body: '{{actorName}} says “{{title}}” is ready to send for review.',
+  },
 };
 
 // One bell row: link (operator alerts: plain text) plus dismiss.
