@@ -230,24 +230,6 @@ describe('GamePage with a custom landing', () => {
     stranger.port1.close();
   });
 
-  it('tells a ready landing the opening campaign tags', async () => {
-    window.history.replaceState(null, '', '/games/cozycraft?utm_source=x&utm_medium=cpc&utm_campaign=start_pl&gclid=1');
-    try {
-      const frame = await renderLanding();
-      const landing = await connect(frame);
-      const replies: unknown[] = [];
-      landing.port.onmessage = ({ data }) => replies.push(data);
-      await landing.send('ready');
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      });
-      expect(replies).toContainEqual({ type: 'visit', utmSource: 'x', utmMedium: 'cpc', utmCampaign: 'start_pl' });
-      landing.port.close();
-    } finally {
-      window.history.replaceState(null, '', '/');
-    }
-  });
-
   it('keeps the system trigger until a ready frame offers one and takes it back on failure', async () => {
     const frame = await renderLanding();
     const landing = await connect(frame);

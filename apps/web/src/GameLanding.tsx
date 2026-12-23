@@ -17,8 +17,7 @@ import { useReleaseButtons } from './useReleaseButtons.js';
 import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
-import { storeHandoffHref } from './storeHandoff.js';
-import { utmFields } from './visitTelemetry.js';
+import { landingVisitMessage, storeHandoffHref } from './storeHandoff.js';
 
 // Only show the default page when the landing misses its deadline.
 const ReleaseAlertDialog = lazy(() => import('./ReleaseAlertDialog.js'));
@@ -148,9 +147,8 @@ export function GameLanding({
       if (message.type === 'ready') {
         if (ready) return;
         port.current?.postMessage({ type: 'menu-init' });
-        // Campaign tags only, so a landing can adapt to ad traffic.
-        const tags = utmFields(window.location.search);
-        if (Object.keys(tags).length) port.current?.postMessage({ type: 'visit', ...tags });
+        const visit = landingVisitMessage(window.location.search);
+        if (visit) port.current?.postMessage(visit);
         if (markets) {
           const pl = openLabel === 'Otwórz';
           port.current?.postMessage({
