@@ -371,9 +371,11 @@ export function CreatorStudioView({
   }
 
   const [pendingCodeActions, setPendingCodeActions] = useState<{ mode: CodeActionsMode; nonce: number } | null>(null);
-  const codeShortcutStateRef = useRef({ tab, activeGame, posture });
-  codeShortcutStateRef.current = { tab, activeGame, posture };
-  const forcedCodeReturnRef = useRef<{ tab: StudioTab; posture: StagePosture } | null>(null);
+  const codeShortcutStateRef = useRef({ tab, manageTab, activeGame, posture });
+  codeShortcutStateRef.current = { tab, manageTab, activeGame, posture };
+  const forcedCodeReturnRef = useRef<{ tab: StudioTab; manageTab: StudioManageTab; posture: StagePosture } | null>(
+    null,
+  );
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -382,10 +384,10 @@ export function CreatorStudioView({
       const isQuickOpen = key === 'p';
       const isSearch = key === 'f' && event.shiftKey;
       if (!isQuickOpen && !isSearch) return;
-      const { tab: currentTab, activeGame: currentGame, posture: currentPosture } = codeShortcutStateRef.current;
-      if (currentTab === 'code' || !currentGame || !tabAvailable(currentGame, 'code')) return;
+      const { activeGame: currentGame, ...from } = codeShortcutStateRef.current;
+      if (from.tab === 'code' || !currentGame || !tabAvailable(currentGame, 'code')) return;
       event.preventDefault();
-      forcedCodeReturnRef.current = { tab: currentTab, posture: currentPosture };
+      forcedCodeReturnRef.current = from;
       setPendingCodeActions((current) => ({
         mode: isQuickOpen ? (event.shiftKey ? 'commands' : 'files') : 'search',
         nonce: (current?.nonce ?? 0) + 1,
@@ -400,7 +402,7 @@ export function CreatorStudioView({
     const restore = forcedCodeReturnRef.current;
     forcedCodeReturnRef.current = null;
     if (!restore) return;
-    openTab(restore.tab, undefined, { replace: true });
+    openTab(restore.tab, restore.manageTab, { replace: true });
     setPosture(restore.posture);
   }
 
