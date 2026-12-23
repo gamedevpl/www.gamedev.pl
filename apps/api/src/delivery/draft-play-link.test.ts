@@ -294,4 +294,12 @@ describe('draft play link', () => {
     expect((await play(app, A.slug)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v2') });
     expect((await play(app, A.slug, cookie)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
   });
+  it('counts redeemed links against the mint limit', async () => {
+    const { app } = await setup();
+    for (let i = 0; i < DRAFT_PLAY_MINT_MAX; i += 1) {
+      const { url } = (await mint(app, A.jobId)).json() as { url: string };
+      expect((await redeem(app, codeOf(url), A.slug)).statusCode).toBe(200);
+    }
+    expect((await mint(app, A.jobId)).statusCode).toBe(429);
+  });
 });

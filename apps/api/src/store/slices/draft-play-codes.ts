@@ -1,6 +1,6 @@
 import type { Firestore } from '@google-cloud/firestore';
 
-// Single-use play codes, stored by hash; consuming deletes the row.
+// Single-use play codes by hash; used rows still count for limits.
 export interface DraftPlayCode {
   hash: string;
   uid: string;
@@ -9,6 +9,7 @@ export interface DraftPlayCode {
   version: string;
   createdAt: number;
   expiresAt: number;
+  usedAt?: number;
 }
 
 export interface DraftPlayMintLimit {
@@ -52,13 +53,14 @@ export class DraftPlayCodes {
     });
   }
 
-  // Deletes the row whether or not it was still valid.
+  // Marks the row used; only a fresh, unused row is returned.
   async consume(hash: string, nowMs: number): Promise<DraftPlayCode | null> {
+    const usable = (row: DraftPlayCode) => row.usedAt === undefined && row.expiresAt > nowMs;
     if (!this.db) {
       const row = this.local.get(hash);
-      if (!row) return null;
-      this.local.delete(hash);
-      return row.expiresAt > nowMs ? { ...row } : null;
+      if (!row || row.usedAt !== undefined) return null;
+      this.local.set(hash, { ...row, usedAt: nowMs });
+      return usable(row) ? { ...row } : null;
     }
     const db = this.db;
     const ref = db.collection(COLLECTION).doc(hash);
@@ -66,8 +68,9 @@ export class DraftPlayCodes {
       const snap = await tx.get(ref);
       if (!snap.exists) return null;
       const row = snap.data() as DraftPlayCode;
-      tx.delete(ref);
-      return row.expiresAt > nowMs ? row : null;
+      if (row.usedAt !== undefined) return null;
+      tx.update(ref, { usedAt: nowMs });
+      return usable(row) ? row : null;
     });
   }
 
