@@ -48,7 +48,7 @@ const KNOWLEDGE_STEP =
   'and car handling"). It searches the kit docs, skills and example games at once; check any signature it names ' +
   'in the unpacked kit before you use it, and use a GameKit helper it names instead of writing your own.';
 
-// 2026-12-23: a 450-word cap cost the layout and look details.
+// 2026-12-23: a 450-word cap lost layout and look details.
 const ADVISOR_STEP =
   'Consult your advisor now, before you open any kit or game file. Give it the brief and these facts: one developer, about ten minutes, everything drawn in code with no image files, a 640x400 canvas, keyboard and phone, rounds of one to four minutes; the kit already has drawing, 3D scenes, physics, pathfinding, sound, touch controls and menus. Ask it to choose rather than list options, in as much detail as you can build from: the decision the player keeps making and what each side costs; the one memorable thing that comes from this theme; how it escalates; how each thing the brief names changes play; palette, light and camera; where everything stands on the screen or in the world, with sizes; how the few objects that carry the theme are shaped, shaded and animated; the numbers that make movement feel right; and what to leave out so it fits. It is the only consultation of the round, and its plan is a starting point: the brief, the kit and what you see in the running game outrank it. If no advisor answers, plan it yourself and go on.';
 
