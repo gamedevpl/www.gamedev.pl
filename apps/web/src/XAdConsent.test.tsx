@@ -86,6 +86,12 @@ describe('useXAdConsent', () => {
       ['config', 'ricyb'],
       ['event', 'tw-ricyb-robjn', {}],
     ]);
+    // After uwt.js loads it takes calls through exe.
+    const sent: unknown[][] = [];
+    window.twq!.exe = (...args: unknown[]) => sent.push(args);
+    api.storeClick(PLAY);
+    expect(sent).toEqual([['event', 'tw-ricyb-robjn', {}]]);
+    expect(window.twq?.queue).toHaveLength(2);
   });
 });
 

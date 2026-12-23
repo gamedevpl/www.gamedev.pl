@@ -9,7 +9,11 @@ const CONSENT_KEY = 'gdpl-x-ads-consent';
 const CLICK_KEY = 'gdpl-x-twclid';
 const TWCLID = /^[A-Za-z0-9_-]{1,256}$/;
 
-type XQueue = ((...args: unknown[]) => void) & { exe?: unknown; queue: unknown[]; version: string };
+type XQueue = ((...args: unknown[]) => void) & {
+  exe?: (...args: unknown[]) => void;
+  queue: unknown[];
+  version: string;
+};
 declare global {
   interface Window {
     twq?: XQueue;
@@ -46,7 +50,8 @@ export function xAdClick(search: string): string | null {
 export function loadXPixel(pixel: string) {
   if (window.twq) return;
   const twq = ((...args: unknown[]) => {
-    twq.queue.push(args);
+    if (typeof twq.exe === 'function') twq.exe(...args);
+    else twq.queue.push(args);
   }) as XQueue;
   twq.version = '1.1';
   twq.queue = [];
