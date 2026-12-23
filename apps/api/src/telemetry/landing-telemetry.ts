@@ -87,8 +87,8 @@ export function registerLandingStats(app: FastifyInstance, options: Options) {
     )
       return reply.code(202).send({ accepted: 0 });
     const accepted = await store.landingStats.record(slug, view, tags, signals);
-    // X gets only its own click id back.
-    if (ads && twclid && signals.includes('stores')) await ads.storeClick(slug, twclid, view.id, at);
+    // X gets only its own click id, after the opening check.
+    if (ads && twclid && accepted && signals.includes('stores')) await ads.storeClick(slug, twclid, view.id, at);
     return reply.code(202).send({ accepted });
   });
   app.put(

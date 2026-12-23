@@ -223,6 +223,8 @@ describe('landing metrics routes', () => {
       expect((await post({ signals: ['scroll25', 'scroll25', 'plays'] })).json()).toEqual({ accepted: 2 });
       expect((await post({ signals: ['stores'], twclid: 'bad id' })).statusCode).toBe(400);
       await post({ signals: ['plays'], twclid: 'click_1' });
+      await post({ signals: ['stores'], twclid: 'click_1', ticket: tickets.issue(slug) });
+      await post({ signals: ['stores'], twclid: 'click_1', tags: { utmSource: 'other' } });
       expect(xBodies).toHaveLength(0);
       await post({ signals: ['stores'], twclid: 'click_1' });
       expect(xBodies).toHaveLength(1);
