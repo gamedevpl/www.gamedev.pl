@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
@@ -78,9 +78,23 @@ function servesOldShell(req: http.IncomingMessage): boolean {
   return path === '/index.html' || req.headers['sec-fetch-mode'] === 'navigate';
 }
 
+// The same worker, built for a deploy without today's assets.
+function oldWorker(): string {
+  const source = readFileSync(join(WEB_DIST, 'sw.js'), 'utf8');
+  return source.replace(
+    /"revision":"[^"]*","shell":\[[^\]]*\]/,
+    '"revision":"old","shell":["/index.html","/offline.html"]',
+  );
+}
+
 // Forwards to the API the way Hosting does: only `__session` survives.
 function startHostingEdge(target: number): Promise<http.Server> {
   const edge = http.createServer((req, res) => {
+    if (edgeState.oldDeploy && req.url === '/sw.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
+      res.end(oldWorker());
+      return;
+    }
     if (servesOldShell(req)) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       res.end(OLD_SHELL);
