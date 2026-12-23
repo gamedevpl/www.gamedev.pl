@@ -79,10 +79,11 @@ export function matchesStudioShelfFilter(
   game: StudioShelfGame,
   filter: StudioShelfFilter,
   nowMs = Date.now(),
+  pendingReviews?: ReadonlyMap<string, number>,
 ): boolean {
   if (filter === 'all') return true;
   if (filter === 'attention') {
-    return needsStudioAttention(game, nowMs);
+    return needsStudioAttention(game, nowMs, pendingReviews);
   }
   if (filter === 'building') {
     return Boolean(game.lastKnownStatus && STUDIO_LIVE_STATUSES.has(game.lastKnownStatus));
@@ -98,12 +99,14 @@ export function matchesStudioShelfQuery(game: StudioShelfGame, query: string): b
 
 export function filterStudioGames(
   games: readonly StudioShelfGame[],
-  opts: { filter?: StudioShelfFilter; query?: string } = {},
+  opts: { filter?: StudioShelfFilter; query?: string; pendingReviews?: ReadonlyMap<string, number> } = {},
 ): StudioShelfGame[] {
   const filter = opts.filter ?? 'all';
   const query = opts.query ?? '';
+  const nowMs = Date.now();
   return sortStudioGames(games).filter(
-    (game) => matchesStudioShelfFilter(game, filter) && matchesStudioShelfQuery(game, query),
+    (game) =>
+      matchesStudioShelfFilter(game, filter, nowMs, opts.pendingReviews) && matchesStudioShelfQuery(game, query),
   );
 }
 

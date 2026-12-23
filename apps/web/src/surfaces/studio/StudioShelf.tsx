@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type RefObject } from 'react';
 import { PixelIcon } from '../../PixelIcon.js';
+import { usePendingReviews } from '../../pendingReviews.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import {
   isStudioGameShelfLive,
@@ -158,6 +159,7 @@ export function StudioShelfList({
   onSelect: (token: string) => void;
 }) {
   const { t } = useTranslation();
+  const pendingReviews = usePendingReviews();
 
   const descriptions = useMemo(() => {
     const groups = new Map<string, StudioShelfGame[]>();
@@ -192,6 +194,7 @@ export function StudioShelfList({
         const statusKind = studioShelfStatusKind(game);
         const statusLabel = t(`studioPanel.shelf.status.${statusKind}`);
         const statusTone = statusToneFor(statusKind);
+        const reviewCount = (game.slug ? pendingReviews.get(game.slug) : undefined) ?? 0;
         const thumbSrc = (game.slug ? posterBySlug?.get(game.slug) : undefined) ?? thumbByToken?.get(game.token);
         return (
           <li key={game.token}>
@@ -215,6 +218,11 @@ export function StudioShelfList({
                   <span className="studio-shelf-status-dot" aria-hidden="true" />
                   <span>{statusLabel}</span>
                 </span>
+                {reviewCount > 0 ? (
+                  <span className="studio-shelf-reviews" data-testid={`studio-shelf-reviews-${game.token}`}>
+                    {t('studioPanel.shelf.pendingReviews', { count: reviewCount })}
+                  </span>
+                ) : null}
                 {descriptions.has(game.token) && (
                   <span className="studio-shelf-identifier">{descriptions.get(game.token)}</span>
                 )}

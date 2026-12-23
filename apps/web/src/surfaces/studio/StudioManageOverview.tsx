@@ -50,6 +50,30 @@ export function StudioManageOverview({
         </p>
       ) : null}
 
+      {showDecisions && game.slug ? (
+        <div className="studio-manage-card studio-manage-decisions" data-testid="studio-manage-decisions">
+          <h4 className="studio-manage-card-title">{t('studioManage.decisionsTitle')}</h4>
+          <SuggestedImprovements slug={game.slug} />
+          {showBuild ? <ProposalReviewPanel scope="mine" slug={game.slug} /> : null}
+        </div>
+      ) : null}
+
+      {catalogLive && game.slug ? (
+        <StudioManageStatsCard
+          health={health}
+          days={days}
+          healthDays={healthDays}
+          onDaysChange={onDaysChange}
+          onOpenFullStats={onOpenStats}
+        />
+      ) : null}
+
+      {catalogLive && scorecard ? (
+        <div className="studio-manage-card" data-testid="studio-manage-reactions">
+          <PlayerReactions scorecard={scorecard} />
+        </div>
+      ) : null}
+
       <section className="studio-manage-card studio-manage-facts" aria-label={t('studioManage.detailsTitle')}>
         <dl className="studio-manage-meta-list">
           <div>
@@ -89,30 +113,6 @@ export function StudioManageOverview({
           ) : null}
         </div>
       </section>
-
-      {catalogLive && game.slug ? (
-        <StudioManageStatsCard
-          health={health}
-          days={days}
-          healthDays={healthDays}
-          onDaysChange={onDaysChange}
-          onOpenFullStats={onOpenStats}
-        />
-      ) : null}
-
-      <div className="studio-manage-pair">
-        {showDecisions && game.slug ? (
-          <div className="studio-manage-card" data-testid="studio-manage-decisions">
-            <SuggestedImprovements slug={game.slug} />
-            {showBuild ? <ProposalReviewPanel scope="mine" slug={game.slug} /> : null}
-          </div>
-        ) : null}
-        {catalogLive && scorecard ? (
-          <div className="studio-manage-card" data-testid="studio-manage-reactions">
-            <PlayerReactions scorecard={scorecard} />
-          </div>
-        ) : null}
-      </div>
     </div>
   );
 }

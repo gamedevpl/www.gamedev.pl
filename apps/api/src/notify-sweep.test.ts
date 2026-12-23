@@ -793,7 +793,7 @@ describe('health re-gate verdicts on the notify sweep', () => {
     const creator = (await store.listNotifications('g:creator')).find(
       (notification) => notification.type === 'submission.game_health',
     );
-    expect(creator).toMatchObject({ link: '/studio', params: { title: 'Sky Dodge' } });
+    expect(creator).toMatchObject({ link: '/studio/sky-dodge', params: { title: 'Sky Dodge' } });
 
     const operator = (await store.listNotifications('g:boss')).find(
       (notification) => notification.type === 'operator.game_unhealthy',

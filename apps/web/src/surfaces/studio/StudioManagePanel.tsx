@@ -17,7 +17,7 @@ import { StudioMembersPanel } from './StudioMembersPanel.js';
 import { StatsSection } from './StudioStatsSection.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { StudioWorkspaceCheckoutPanel } from './StudioWorkspaceCheckoutPanel.js';
-import { detailsPaneForManageTab, type StudioManageTab } from './studioManageTabs.js';
+import { detailsPaneForManageTab, manageTabItems, type StudioManageTab } from './studioManageTabs.js';
 import './studio-manage.css';
 
 export type { StudioManageTab };
@@ -85,20 +85,9 @@ export function StudioManagePanel({
   const showBuild = game.lastKnownStatus !== 'abandoned';
   const hasSlug = Boolean(game.slug && showBuild);
   const canRemove = isOwner && showBuild && (!publishedJob || catalogLive);
-  const showSettings = isOwner && (canRemove || Boolean(game.slug && catalogLive) || hasSlug);
   const showStats = Boolean(catalogLive && game.slug);
 
-  const tabs: { id: StudioManageTab; label: string }[] = [
-    { id: 'overview', label: t('studioManage.tabOverview') },
-    ...(showStats ? [{ id: 'stats' as const, label: t('studioManage.tabStats') }] : []),
-    { id: 'versions', label: t('studioManage.tabVersions') },
-    ...(hasSlug ? [{ id: 'landing' as const, label: t('studioManage.tabLanding') }] : []),
-    ...(showConnect || hasSlug ? [{ id: 'cli' as const, label: t('studioManage.tabCli') }] : []),
-    ...(hasSlug
-      ? [{ id: 'team' as const, label: t(isOwner ? 'studioManage.tabTeam' : 'studioManage.tabMembers') }]
-      : []),
-    ...(showSettings ? [{ id: 'settings' as const, label: t('studioManage.tabSettings') }] : []),
-  ];
+  const tabs = manageTabItems(game, hasHandoffRound);
 
   const resolvedTab = tabs.some((entry) => entry.id === activeTab) ? activeTab : 'overview';
 
@@ -147,7 +136,7 @@ export function StudioManagePanel({
               data-testid={`studio-manage-tab-${entry.id}`}
               onClick={() => onTabChange(entry.id)}
             >
-              {entry.label}
+              {t(entry.labelKey)}
             </button>
           ))}
         </div>

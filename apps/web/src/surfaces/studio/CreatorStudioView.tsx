@@ -17,6 +17,7 @@ import {
   type StudioShelfGame,
 } from '../../studioShelf.js';
 import { buildMediaUrl } from '../../submissionApi.js';
+import { useLoadPendingReviews, usePendingReviews } from '../../pendingReviews.js';
 import { useStageSource } from '../../useStageSource.js';
 import type { CodeActionsMode } from './CodeActionsMenu.js';
 import { canShareStudioGame } from './studio-header-permissions.js';
@@ -26,7 +27,8 @@ import type { StagePosture, StageStatus } from './StudioStage.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
 import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
-import { defaultTabFor, resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
+import { resolveManageTab } from './studioManageTabs.js';
+import { resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
@@ -71,6 +73,8 @@ export function CreatorStudioView({
   useHandoffClickGuard();
   const { t } = useTranslation();
   const { user } = useAuth();
+  useLoadPendingReviews(user?.uid);
+  const pendingReviews = usePendingReviews();
   const [editorInviteCount, setEditorInviteCount] = useState(0);
   const [transferOfferCount, setTransferOfferCount] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -281,12 +285,15 @@ export function CreatorStudioView({
     ? (scorecards.find((card) => card.slug === activeGame.slug) ?? null)
     : null;
   const visibleGames = useMemo(
-    () => filterStudioGames(shelfGames, { filter: shelfFilter, query: shelfQuery }),
-    [shelfGames, shelfFilter, shelfQuery],
+    () => filterStudioGames(shelfGames, { filter: shelfFilter, query: shelfQuery, pendingReviews }),
+    [shelfGames, shelfFilter, shelfQuery, pendingReviews],
   );
   const shelfSummaryCount = shelfTruncated ? totalGames : shelfGames.length;
   const missingGame = Boolean(selectedGame) && !shelfPending && !shelfError && shelfGames.length > 0 && !activeGame;
-  const attentionCount = useMemo(() => shelfGames.filter((game) => needsStudioAttention(game)).length, [shelfGames]);
+  const attentionCount = useMemo(
+    () => shelfGames.filter((game) => needsStudioAttention(game, Date.now(), pendingReviews)).length,
+    [shelfGames, pendingReviews],
+  );
   const liveCount = useMemo(() => shelfGames.filter((game) => isStudioGameShelfLive(game)).length, [shelfGames]);
 
   useEffect(() => {
@@ -324,11 +331,14 @@ export function CreatorStudioView({
 
   function selectGame(token: string) {
     const next = shelfGames.find((game) => game.token === token) ?? null;
-    const nextTab = token === selected ? tab : defaultTabFor();
     setSelected(token);
+    if (!next) return;
+    // Switching games keeps the place, so one check spans many games.
+    const nextTab = resolveTab(next, tab);
+    const nextManage = nextTab === 'details' ? resolveManageTab(next, manageTab) : undefined;
     setTab(nextTab);
-    if (token !== selected) setManageTab('overview');
-    if (next) onNavigate(studioPath(studioAddress(next), nextTab));
+    if (nextManage) setManageTab(nextManage);
+    onNavigate(studioPath(studioAddress(next), nextTab, nextManage));
   }
 
   const openTabRef = useRef((next: StudioTab, nextManage?: StudioManageTab) => {

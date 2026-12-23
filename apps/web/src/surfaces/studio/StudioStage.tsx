@@ -20,6 +20,7 @@ import type { StageOrigin, StageSource } from '../../useStageSource.js';
 import './status-feedback.css';
 import './studio-stage.css';
 import type { StageCheck } from '../../stageCheckVerdict.js';
+import { StageFrameBox } from './StageFrameBox.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
 import { StudioStageLoadingCover, StudioStageVersionReadyPill } from './StudioStageOverlays.js';
 import { useStageLifecycleOverlays } from './useStageLifecycleOverlays.js';
@@ -462,7 +463,7 @@ export function StudioStage({
   return (
     <div className={stageClasses}>
       {shownHtml ? (
-        <div className="studio-stage-frame">
+        <StageFrameBox>
           <GameFrame
             frameRef={frameRef}
             title={title}
@@ -472,7 +473,7 @@ export function StudioStage({
             autoFocus={posture === 'play'}
             onFrameLoad={onFrameLoad}
           />
-        </div>
+        </StageFrameBox>
       ) : (
         <div className="studio-stage-void" aria-hidden="true" />
       )}
