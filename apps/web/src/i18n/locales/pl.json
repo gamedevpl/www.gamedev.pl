@@ -3045,6 +3045,7 @@
         "handle": "Wybierz handle. Bez niego nie da się opublikować gry.",
         "publishing": "Gra trafia do katalogu. Damy Ci znać, gdy będzie gotowa.",
         "full_gate": "Trwa pełny sprawdzian przed publikacją. Możesz zamknąć studio, damy Ci znać.",
+        "preview_gate": "Sprawdzamy nową wersję. Pojawi się tutaj za kilka minut.",
         "final_check": "Gra przeszła testy i czeka na ostatnie sprawdzenie. Damy Ci znać.",
         "agent_asks": "Agent zadał pytanie i czeka na Twoją odpowiedź.",
         "connect_agent": "Ta runda czeka na Twojego agenta. Podłącz go, żeby zaczął.",

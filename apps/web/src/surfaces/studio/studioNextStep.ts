@@ -21,6 +21,7 @@ export type StudioNextStep = {
     | 'handle'
     | 'publishing'
     | 'full_gate'
+    | 'preview_gate'
     | 'final_check'
     | 'agent_asks'
     | 'connect_agent'
@@ -48,6 +49,13 @@ export function deriveStudioNextStep(
   if (snapshot.kind === 'awaiting_operator') return { id: 'final_check', waitingOn: 'platform', action: null };
 
   if (status?.stall === 'awaiting_input') return { id: 'agent_asks', waitingOn: 'you', action: 'reply' };
+  // An agent that delivered and left is done, not quiet.
+  const checking =
+    Boolean(status?.gateProgress) ||
+    (status?.recentBuilds?.[0]?.verdict === 'pending' && status.stall !== 'gate_not_started');
+  if (checking && !status?.canSeal) {
+    return { id: 'preview_gate', waitingOn: 'platform', action: 'watch_build' };
+  }
   if (snapshot.selfAgentState === 'unconnected') {
     return { id: 'connect_agent', waitingOn: 'you', action: 'connect_agent' };
   }

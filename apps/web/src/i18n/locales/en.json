@@ -3027,6 +3027,7 @@
         "handle": "Pick a handle. You need one to publish the game.",
         "publishing": "The game is on its way to the catalog. We will let you know when it is there.",
         "full_gate": "The full check before publishing is running. You can close the studio, we will let you know.",
+        "preview_gate": "We are checking the new version. It will show up here in a few minutes.",
         "final_check": "The game passed the tests and waits for one last look. We will let you know.",
         "agent_asks": "The agent asked a question and is waiting for your answer.",
         "connect_agent": "This round is waiting for your agent. Connect it to start.",

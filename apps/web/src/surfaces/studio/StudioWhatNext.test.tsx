@@ -86,9 +86,26 @@ describe('what happens next', () => {
     expect(stepFor(null, { lastKnownStatus: null })).toEqual(['empty', 'you', 'describe']);
   });
 
+  it('waits for the preview check after the agent left', () => {
+    const left = { status: 'building', builder: 'self', stall: 'ended' } as const;
+    const checking = ['preview_gate', 'platform', 'watch_build'];
+    const pending = [
+      { version: 'v3', createdAt: '2026-12-22T00:00:00Z', mode: 'preview', verdict: 'pending' },
+    ] as const;
+    const gateProgress = { stage: 'build', index: 1, total: 4, lane: 'preview' } as unknown as NonNullable<
+      SubmissionStatus['gateProgress']
+    >;
+    expect(stepFor({ ...left, recentBuilds: [...pending], gateProgress })).toEqual(checking);
+    expect(stepFor({ ...left, recentBuilds: [...pending] })).toEqual(checking);
+    expect(stepFor({ ...left, recentBuilds: BUILDS })).toEqual(['agent_quiet', 'you', 'watch_build']);
+    expect(stepFor({ ...left, stall: 'gate_not_started', recentBuilds: [...pending], agentEndedAt: 'x' })[0]).toBe(
+      'agent_quiet',
+    );
+  });
+
   it('has copy in both languages for every step', async () => {
     const ids = ['handle', 'publishing', 'full_gate', 'final_check', 'agent_asks', 'connect_agent', 'agent_quiet'];
-    ids.push('fix', 'submit', 'owner_submits', 'building', 'published', 'empty');
+    ids.push('preview_gate', 'fix', 'submit', 'owner_submits', 'building', 'published', 'empty');
     for (const lng of ['en', 'pl']) {
       await i18n.changeLanguage(lng);
       for (const id of ids) expect(i18n.exists(`studioShell.nextStep.text.${id}`, { lng })).toBe(true);
