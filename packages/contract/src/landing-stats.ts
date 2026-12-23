@@ -50,7 +50,14 @@ export function gameEntryTags(tags: {
     ...(utmMedium ? { utmMedium: media.find((x) => x === utmMedium) ?? 'other' } : {}),
   };
 }
-export type LandingCampaign = LandingTags & { views: number; visits: number; plays: number; other?: boolean };
+export type LandingCampaign = LandingTags & {
+  views: number;
+  visits: number;
+  plays: number;
+  // Absent on days before the split.
+  stores?: number;
+  other?: boolean;
+};
 export interface LandingReport {
   totals: LandingTotals;
   daily: { day: string; views: number; visits: number }[];

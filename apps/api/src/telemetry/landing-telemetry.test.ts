@@ -63,8 +63,8 @@ for (const mode of ['firestore', 'memory']) {
       expect(week.daily[0]).toEqual({ day: '2026-02-23', views: 1, visits: 1 });
       expect(week.daily[6]).toEqual({ day: '2026-03-01', views: 2, visits: 1 });
       expect(week.campaigns).toEqual([
-        { ...tags, views: 2, visits: 1, plays: 1 },
-        { utmSource: 'x', views: 1, visits: 1, plays: 0 },
+        { ...tags, views: 2, visits: 1, plays: 1, stores: 0 },
+        { utmSource: 'x', views: 1, visits: 1, plays: 0, stores: 0 },
       ]);
       expect((await stats.report(slug, 1, Date.parse(date))).totals.views).toBe(2);
       expect((await stats.report(slug, 30, Date.parse(date))).totals.views).toBe(4);
@@ -83,8 +83,8 @@ for (const mode of ['firestore', 'memory']) {
       expect(await stats.configure(slug, 'remove', tags)).toEqual([]);
       await stats.record(slug, opening('2026-03-01'), tags, ['views']);
       const report = await stats.report(slug, 1, Date.parse(date));
-      expect(report.campaigns).toContainEqual({ views: 3, visits: 0, plays: 0, other: true });
-      expect(report.campaigns).toContainEqual({ ...tags, views: 1, visits: 0, plays: 1 });
+      expect(report.campaigns).toContainEqual({ views: 3, visits: 0, plays: 0, stores: 0, other: true });
+      expect(report.campaigns).toContainEqual({ ...tags, views: 1, visits: 0, plays: 1, stores: 0 });
       expect(JSON.stringify(report)).not.toContain('unapproved');
     });
     it('keeps daily cardinality bounded and preserves untagged traffic and all totals', async () => {
@@ -98,7 +98,7 @@ for (const mode of ['firestore', 'memory']) {
         ]);
       await stats.record(slug, opening('2026-03-01'), {}, ['views', 'visits']);
       const data = await stats.report(slug, 7, Date.parse(date));
-      expect(data.campaigns).toContainEqual({ views: 1, visits: 1, plays: 0 });
+      expect(data.campaigns).toContainEqual({ views: 1, visits: 1, plays: 0, stores: 0 });
       expect(data.campaigns.some((x) => x.other)).toBe(true);
       expect(data.campaigns.length).toBeLessThanOrEqual(14);
       expect(data.campaigns.reduce((sum, c) => sum + c.views, 0)).toBe(51);
@@ -108,6 +108,28 @@ for (const mode of ['firestore', 'memory']) {
 }
 
 describe('landing metrics routes', () => {
+  it('splits store clicks by campaign and keeps days recorded before the split readable', async () => {
+    const mock = fakeFirestore();
+    const stats = new FirestoreStore(mock.db).landingStats;
+    await stats.configure(slug, 'add', tags);
+    const old = { views: 4, visits: 3, plays: 1 };
+    const zero = { notify: 0, scroll25: 0, scroll50: 0, scroll75: 0, scroll90: 0, scroll100: 0 };
+    await mock.db
+      .collection('landingDaily')
+      .doc(slug + '.2026-03-01')
+      .set({ totals: { ...old, ...zero, stores: 2 }, campaigns: [{ ...tags, ...old }] });
+    const view = opening('2026-03-01');
+    await stats.record(slug, view, tags, ['views', 'visits']);
+    expect(await stats.record(slug, view, tags, ['stores'])).toBe(1);
+    expect(await stats.record(slug, view, tags, ['stores'])).toBe(0);
+    await stats.record(slug, opening('2026-03-01'), {}, ['views', 'stores']);
+    const report = await stats.report(slug, 7, Date.parse(date));
+    expect(report.totals.stores).toBe(4);
+    expect(report.campaigns).toEqual([
+      { ...tags, views: 5, visits: 4, plays: 1, stores: 1 },
+      { views: 1, visits: 0, plays: 0, stores: 1 },
+    ]);
+  });
   it('rotates the aggregate filter and keeps the original UTC day for a late action', async () => {
     const mock = fakeFirestore();
     const stats = new FirestoreStore(mock.db).landingStats;
@@ -235,9 +257,9 @@ describe('landing metrics routes', () => {
       const report = await app.inject({ url, headers: cookie(owner) });
       expect(report.statusCode).toBe(200);
       expect(report.headers['cache-control']).toContain('no-store');
-      expect(report.json().totals).toMatchObject({ views: 2, visits: 2, scroll25: 1, plays: 1 });
+      expect(report.json().totals).toMatchObject({ views: 2, visits: 2, scroll25: 1, plays: 1, stores: 0 });
       expect(report.body).not.toContain('555123456');
-      expect(report.json().campaigns).toContainEqual({ ...tags, views: 1, visits: 1, plays: 1 });
+      expect(report.json().campaigns).toContainEqual({ ...tags, views: 1, visits: 1, plays: 1, stores: 0 });
       expect(report.body).not.toContain(owner);
       expect(report.body).not.toContain(payload.ticket);
       expect((await app.inject({ url, headers: cookie('g:other') })).statusCode).toBe(404);

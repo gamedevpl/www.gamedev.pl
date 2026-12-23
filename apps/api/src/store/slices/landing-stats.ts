@@ -9,6 +9,8 @@ import {
   type LandingTotals,
 } from '@gamedevpl/contract';
 
+const CAMPAIGN_SIGNALS = ['views', 'visits', 'plays', 'stores'] as const;
+
 interface Daily {
   totals: LandingTotals;
   campaigns: LandingCampaign[];
@@ -43,20 +45,20 @@ function group(rows: LandingCampaign[], tags: LandingTags, limit: number, other 
   if (other || (tagged && rows.length >= limit)) {
     const rest = rows.find((row) => row.other);
     if (rest) return rest;
-    const merged = { other: true, views: 0, visits: 0, plays: 0 };
+    const merged = { other: true, views: 0, visits: 0, plays: 0, stores: 0 };
     rows.push(merged);
     return merged;
   }
-  const created = { ...tags, views: 0, visits: 0, plays: 0 };
+  const created = { ...tags, views: 0, visits: 0, plays: 0, stores: 0 };
   rows.push(created);
   return created;
 }
 
 function apply(data: Daily, tags: LandingTags | null, signals: LandingSignal[]) {
   for (const key of signals) data.totals[key]++;
-  if (signals.includes('views') || signals.includes('plays')) {
+  if (CAMPAIGN_SIGNALS.some((key) => signals.includes(key))) {
     const row = group(data.campaigns, tags ?? {}, 34, tags === null);
-    for (const key of ['views', 'visits', 'plays'] as const) if (signals.includes(key)) row[key]++;
+    for (const key of CAMPAIGN_SIGNALS) if (signals.includes(key)) row[key] = (row[key] ?? 0) + 1;
   }
   return data;
 }
@@ -141,19 +143,15 @@ export class LandingStatsStore {
       for (const field of LANDING_SIGNALS) report.totals[field] += data.totals[field];
       for (const row of data.campaigns) {
         const id = campaignKey(row);
-        const total = byCampaign.get(id) ?? { ...row, views: 0, visits: 0, plays: 0 };
-        total.views += row.views;
-        total.visits += row.visits;
-        total.plays += row.plays;
+        const total = byCampaign.get(id) ?? { ...row, views: 0, visits: 0, plays: 0, stores: 0 };
+        for (const key of CAMPAIGN_SIGNALS) total[key] = (total[key] ?? 0) + (row[key] ?? 0);
         byCampaign.set(id, total);
       }
     }
     const sorted = [...byCampaign.values()].sort((a, b) => b.views - a.views);
     for (const row of sorted) {
       const combined = group(report.campaigns, row, 12, row.other);
-      combined.views += row.views;
-      combined.visits += row.visits;
-      combined.plays += row.plays;
+      for (const key of CAMPAIGN_SIGNALS) combined[key] = (combined[key] ?? 0) + (row[key] ?? 0);
     }
     return report;
   }

@@ -2478,6 +2478,7 @@
     "campaigns": "UTM campaigns",
     "untagged": "No UTM tags",
     "other": "Other campaigns",
+    "unsplitStores": "Store clicks from before the campaign split: {{clicks}}",
     "builder": "UTM links",
     "source": "Source",
     "medium": "Medium",

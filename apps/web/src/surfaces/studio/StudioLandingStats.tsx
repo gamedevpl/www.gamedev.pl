@@ -10,6 +10,8 @@ function Summary({ data }: { data: LandingReport }) {
   const { totals: counts, daily, campaigns } = data;
   const number = new Intl.NumberFormat(i18n.language);
   const date = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  // Days recorded before the split only have a total.
+  const unsplit = counts.stores - campaigns.reduce((sum, row) => sum + (row.stores ?? 0), 0);
   const max = Math.max(1, ...daily.map((day) => day.views));
   const [picked, setPicked] = useState<string>();
   const dayLabel = (row: LandingReport['daily'][number]) =>
@@ -102,14 +104,15 @@ function Summary({ data }: { data: LandingReport }) {
                   : t('landingStats.untagged')}
             </strong>
             <div>
-              {(['views', 'visits', 'plays'] as const).map((key) => (
+              {(['views', 'visits', 'plays', 'stores'] as const).map((key) => (
                 <span key={key}>
-                  {t('landingStats.' + key)} <b>{number.format(row[key])}</b>
+                  {t('landingStats.' + key)} <b>{number.format(row[key] ?? 0)}</b>
                 </span>
               ))}
             </div>
           </div>
         ))}
+        {unsplit > 0 && <p>{t('landingStats.unsplitStores', { clicks: number.format(unsplit) })}</p>}
       </div>
     </>
   );
