@@ -1136,12 +1136,13 @@
       "newerStageWaiting": "czeka nowsza wersja"
     },
     "transfer": {
+      "title": "Oddaj grę innemu twórcy",
       "intro": "Przekaż tę grę innemu twórcy. Nic się nie zmienia, dopóki nie przyjmie. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
       "loading": "Sprawdzam…",
       "codeLabel": "Kod odbiorcy",
       "codePlaceholder": "Jego kod",
       "codeHint": "Poproś drugiego twórcę o kod z jego ustawień konta.",
-      "send": "Wyślij zaproszenie",
+      "send": "Zaproponuj oddanie gry",
       "sending": "Wysyłam…",
       "pending": "Czekam, aż {{name}} przyjmie.",
       "expires": "Wygasa {{when}}.",
@@ -1170,12 +1171,13 @@
       "back": "Wróć do Studio"
     },
     "members": {
+      "title": "Zaproś do wspólnej pracy",
       "intro": "Zaproś innego twórcę jako edytora. Zobaczy projekt dopiero po przyjęciu. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
       "loading": "Sprawdzam…",
       "codeLabel": "Kod odbiorcy",
       "codePlaceholder": "Jego kod",
       "codeHint": "Poproś drugiego twórcę o kod z jego półki w Studio.",
-      "send": "Wyślij zaproszenie",
+      "send": "Zaproś jako edytora",
       "sending": "Wysyłam…",
       "pending": "Czekam, aż {{name}} przyjmie.",
       "expires": "Wygasa {{when}}.",

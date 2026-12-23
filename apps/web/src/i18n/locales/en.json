@@ -1124,12 +1124,13 @@
       "newerStageWaiting": "newer stage waiting"
     },
     "transfer": {
+      "title": "Give this game to another creator",
       "intro": "Hand this game to another creator. Nothing moves until they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
       "codeHint": "Ask the other creator for the code in their account settings.",
-      "send": "Send invitation",
+      "send": "Offer to hand over the game",
       "sending": "Sending…",
       "pending": "Waiting for {{name}} to accept.",
       "expires": "Expires {{when}}.",
@@ -1158,12 +1159,13 @@
       "back": "Back to Studio"
     },
     "members": {
+      "title": "Invite someone to work with you",
       "intro": "Invite another creator as an editor. They see the project only after they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
       "codeHint": "Ask the other creator for the code shown on their Studio shelf.",
-      "send": "Send invitation",
+      "send": "Invite as editor",
       "sending": "Sending…",
       "pending": "Waiting for {{name}} to accept.",
       "expires": "Expires {{when}}.",
