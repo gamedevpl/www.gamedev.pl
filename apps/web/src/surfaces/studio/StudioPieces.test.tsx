@@ -170,6 +170,7 @@ describe('studio dialogs', () => {
           previewVersion: null,
           onSelect: vi.fn(),
           onReverted: vi.fn(),
+          leaveEdit: (action: () => void) => action(),
           collapsed: false,
           expandLabel: '',
           onExpand: vi.fn(),

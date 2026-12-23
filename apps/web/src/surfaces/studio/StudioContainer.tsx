@@ -232,7 +232,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     if (selectedRef.current !== activeGame.token) return;
     setActivePreviewVersion(null);
     if (result.token) setHandoffToken(result.token);
-    openTab('thread');
+    // Edits made while the request ran are asked about too.
+    leaveEdit(() => openTab('thread'));
   };
 
   const stageNode = (
@@ -293,6 +294,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
               previewVersion={activePreviewVersion}
               onSelect={setActivePreviewVersion}
               onReverted={onReverted}
+              leaveEdit={leaveEdit}
               collapsed={stageMaximized && !isCompact && tab !== 'code'}
               expandLabel={t(tab === 'edit' ? 'studioUi.stage.settings' : 'studioUi.stage.panel')}
               onExpand={() => setStageMaximized(false)}

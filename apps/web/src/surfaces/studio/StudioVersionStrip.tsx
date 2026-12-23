@@ -99,6 +99,7 @@ export function StudioVersionTools({
   previewVersion,
   onSelect,
   onReverted,
+  leaveEdit,
   collapsed,
   expandLabel,
   onExpand,
@@ -108,6 +109,8 @@ export function StudioVersionTools({
   previewVersion: string | null;
   onSelect: (version: string | null) => void;
   onReverted: (result: RevertedBuild) => void;
+  // Restoring ends in Build, so unsaved edits are asked about first.
+  leaveEdit: (action: () => void) => void;
   collapsed: boolean;
   expandLabel: string;
   onExpand: () => void;
@@ -138,7 +141,7 @@ export function StudioVersionTools({
             version={older}
             disabled={revertingVersion !== null}
             reverting={revertingVersion === older}
-            onRestore={() => void revert(older)}
+            onRestore={() => leaveEdit(() => void revert(older))}
           />
           {revertError ? (
             <span className="studio-error" role="alert">

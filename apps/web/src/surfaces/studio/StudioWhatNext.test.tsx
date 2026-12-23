@@ -190,6 +190,7 @@ describe('what happens next', () => {
     const onReverted = vi.fn();
     const onSelect = vi.fn();
     let preview: string | null = null;
+    let release = () => {};
     const status: SubmissionStatus = {
       status: 'in_review',
       slug: 'biplane-skirmish',
@@ -222,6 +223,9 @@ describe('what happens next', () => {
               previewVersion: preview,
               onSelect: select,
               onReverted,
+              leaveEdit: (action: () => void) => {
+                release = action;
+              },
               collapsed: false,
               expandLabel: '',
               onExpand: vi.fn(),
@@ -249,6 +253,9 @@ describe('what happens next', () => {
     // Restoring takes two clicks: ask, then confirm.
     await click(host.querySelector('.studio-build-action-btn.is-revert'));
     await click(host.querySelector('.qa-confirm-btn.primary-btn'));
+    // Nothing is sent until the save guard lets go.
+    expect(revertGameVersion).not.toHaveBeenCalled();
+    await act(async () => release());
     expect(revertGameVersion).toHaveBeenCalledWith('biplane-skirmish', '20261221-bbbbbb');
     expect(onReverted).toHaveBeenCalledWith({ version: '20261221-bbbbbb', token: 'tok-new', roundOpened: 3 });
 
