@@ -2,6 +2,7 @@ import {
   SETTINGS_MODAL_KINDS,
   SETTINGS_SECTIONS,
   STUDIO_DETAILS_PANES,
+  STUDIO_HOME_STEPS,
   STUDIO_MODES,
   STUDIO_PUBLISH_CTA_VIAS,
 } from '@gamedevpl/contract';
@@ -91,6 +92,13 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
     );
   });
 
+  it('accepts every studio home step', async () => {
+    const events = STUDIO_HOME_STEPS.map((step) => ({ type: 'studio_home_step', step, msSinceStart: 10 }));
+    expect((await post(app, { visitId, flushMsSinceStart: 20, events })).statusCode).toBe(202);
+    const stored = await store.listVisitEvents(today(), { visitId });
+    expect(stored.map((row) => row.step).sort()).toEqual([...STUDIO_HOME_STEPS].sort());
+  });
+
   it('strips unexpected identity fields so slugs and uids never reach storage', async () => {
     const res = await post(app, {
       visitId,
@@ -121,6 +129,7 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
       { type: 'settings_modal_opened', msSinceStart: 0 },
       { type: 'settings_section_opened', section: 'bogus', msSinceStart: 0 },
       { type: 'studio_mode_opened', mode: 'bogus', msSinceStart: 0 },
+      { type: 'studio_home_step', step: 'bogus', msSinceStart: 0 },
     ];
 
     for (const event of badPayloads) {

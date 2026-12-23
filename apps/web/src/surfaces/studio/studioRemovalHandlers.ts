@@ -1,7 +1,8 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { studioPath } from '../../core/router.js';
 import { fetchStudioGames, type StudioGame } from '../../studioApi.js';
-import { collapseStudioGames, sortStudioGames, type StudioShelfGame } from '../../studioShelf.js';
+import { collapseStudioGames, type StudioShelfGame } from '../../studioShelf.js';
+import { defaultStudioToken } from './studioHomeMatters.js';
 
 export function createStudioRemovalHandlers({
   activeGame,
@@ -28,7 +29,7 @@ export function createStudioRemovalHandlers({
     if (selectedRef.current === token) selectedRef.current = null;
     setSelected((current) => (current === token ? null : current));
     setGames((prev) => prev.filter((game) => game.token !== token));
-    const fallbackToken = (list: readonly StudioGame[]) => sortStudioGames(collapseStudioGames(list))[0]?.token ?? null;
+    const fallbackToken = (list: readonly StudioGame[]) => defaultStudioToken(collapseStudioGames(list));
     try {
       const shelfPage = await fetchStudioGames(abandonedSlug ?? undefined);
       applyShelfPage(shelfPage, abandonedSlug ?? undefined);

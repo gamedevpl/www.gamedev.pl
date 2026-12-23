@@ -99,7 +99,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
       const watcher = collectProblems(page);
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await visit(page, '/studio', 4_000);
+      await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
 
       try {
         await page.waitForSelector('[data-testid="studio-shell"]', { state: 'visible', timeout: 15_000 });
@@ -337,9 +337,26 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     });
   }
 
+  it('opens /studio on the matters of all games and returns there from a game', async () => {
+    const watcher = collectProblems(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await visit(page, '/studio', 4_000);
+    await page.locator('[data-testid="studio-home"]').waitFor({ state: 'visible', timeout: 15_000 });
+
+    await page.locator('[data-kind="recent"] .studio-home-row').first().click();
+    await page.locator('.status-composer.is-compact').waitFor({ state: 'visible', timeout: 15_000 });
+    expect(new URL(page.url()).pathname).toBe(`/studio/${FIXTURE_SLUG}/thread`);
+
+    await page.locator('[data-testid="studio-drawer-open"]').click();
+    await page.locator('[data-testid="studio-shelf-home"]').click();
+    await page.locator('[data-testid="studio-home"]').waitFor({ state: 'visible' });
+    expect(new URL(page.url()).pathname).toBe('/studio');
+    expect(describeProblems(watcher.drain())).toBe('');
+  });
+
   it('keeps chat reachable beside the desktop rail and switches modes on compact landscape', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await visit(page, '/studio', 4_000);
+    await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
     const composer = page.locator('.studio-side-panel textarea').first();
     await composer.waitFor({ state: 'visible' });
     await page.locator('[data-testid="studio-project-rail"]').waitFor({ state: 'visible' });
@@ -359,7 +376,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
   it('keeps Edit sliders visible and interactive beside the game on a landscape phone', async () => {
     const watcher = collectProblems(page);
     await page.setViewportSize({ width: 844, height: 390 });
-    await visit(page, '/studio', 4_000);
+    await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
     await page.locator('[data-testid="studio-mobile-tab-edit"]').click();
     await page.waitForSelector('.editor-panel input[type="range"]', { state: 'visible', timeout: 15_000 });
 
@@ -401,7 +418,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
   it('lets a landscape phone open the drawer, scroll the game list, and click the last game', async () => {
     const watcher = collectProblems(page);
     await page.setViewportSize({ width: 844, height: 390 });
-    await visit(page, '/studio', 4_000);
+    await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
 
     await page.locator('[data-testid="studio-drawer-open"]').click();
     await page.locator('[data-testid="studio-mobile-drawer"]').waitFor({ state: 'visible' });
@@ -426,7 +443,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
 
     // Build chat composer focus on short portrait phone (390x667) must keep panel tall.
     await page.setViewportSize({ width: 390, height: 667 });
-    await visit(page, '/studio', 4_000);
+    await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
     const chatBox = page.locator('.studio-side-panel textarea').first();
     await chatBox.waitFor({ state: 'visible', timeout: 15_000 });
     await chatBox.click();
@@ -495,7 +512,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
       const watcher = collectProblems(page);
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await visit(page, '/studio', 4_000);
+      await visit(page, `/studio/${FIXTURE_SLUG}`, 4_000);
       await page.waitForSelector('.status-composer.is-compact', { state: 'visible', timeout: 15_000 });
 
       const compact = viewport.width <= 800 || viewport.height <= 500;

@@ -1,3 +1,4 @@
+import type { RenderShelfSidebar } from './StudioShelfSidebar.js';
 import type { MutableRefObject, ReactNode } from 'react';
 import type { CatalogOrientation } from '@gamedevpl/contract';
 import type { StudioTab } from '../../core/router.js';
@@ -25,7 +26,7 @@ export type StudioShellProps = {
   stageOrientation?: CatalogOrientation;
   stageNode: ReactNode;
   threadNode: ReactNode;
-  renderShelfSidebar: (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => ReactNode;
+  renderShelfSidebar: RenderShelfSidebar;
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;

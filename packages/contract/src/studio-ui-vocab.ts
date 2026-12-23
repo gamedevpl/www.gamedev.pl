@@ -30,6 +30,19 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 export const STUDIO_MODES = ['build', 'edit', 'code', 'manage'] as const;
 export type StudioMode = (typeof STUDIO_MODES)[number];
 
+// Studio home: shown, then the kind of row followed; never a slug.
+export const STUDIO_HOME_STEPS = [
+  'opened',
+  'resume',
+  'needs_fixes',
+  'proposals',
+  'ready_to_submit',
+  'in_progress',
+  'idle',
+  'recent',
+] as const;
+export type StudioHomeStep = (typeof STUDIO_HOME_STEPS)[number];
+
 // Manage mode tabs persisted in URL; never carries a slug.
 export const STUDIO_MANAGE_TABS = ['overview', 'stats', 'versions', 'landing', 'cli', 'team', 'settings'] as const;
 export type StudioManageTab = (typeof STUDIO_MANAGE_TABS)[number];

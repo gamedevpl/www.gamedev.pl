@@ -12,7 +12,6 @@ import {
   isStudioGamePublished,
   isStudioGameShelfLive,
   needsStudioAttention,
-  sortStudioGames,
   type StudioShelfFilter,
   type StudioShelfGame,
 } from '../../studioShelf.js';
@@ -29,6 +28,7 @@ import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
 import { isAgentPanelOpen, resolveManageTab } from './studioManageTabs.js';
 import { resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
+import { defaultStudioToken, hasStudioHome } from './studioHomeMatters.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
@@ -136,8 +136,7 @@ export function CreatorStudioView({
 
   useEffect(() => {
     if (requestedShelfGame) setSelected(requestedShelfGame.token);
-    else if (!shelfPending)
-      setSelected((current) => (selectedGame ? null : (current ?? sortStudioGames(shelfGames)[0]?.token ?? null)));
+    else if (!shelfPending) setSelected((current) => (selectedGame ? null : defaultStudioToken(shelfGames, current)));
   }, [requestedShelfGame, selectedGame, shelfPending, shelfGames]);
 
   useEffect(() => {
@@ -180,7 +179,7 @@ export function CreatorStudioView({
             if (!match) return null;
             return (match.slug ? collapsed.find((game) => game.slug === match.slug)?.token : null) ?? match.token;
           }
-          return sortStudioGames(collapsed)[0]?.token ?? null;
+          return defaultStudioToken(collapsed);
         });
       })
       .catch(() => {
@@ -444,6 +443,7 @@ export function CreatorStudioView({
 
   const inboxVisible =
     shelfGames.length === 0 ||
+    (!activeGame && hasStudioHome(shelfGames)) ||
     (shelfIsDrawer ? drawerOpen : !activeGame || shelfGames.length >= 2 || hasPendingInboxes);
 
   const inviteInboxes = (

@@ -26,6 +26,7 @@ export function StudioEmptyShell({
   onDismissAbandonNotice,
   shelfSidebarNode,
   inviteInboxesNode,
+  homeNode,
   onNavigate,
 }: {
   shelfPending: boolean;
@@ -40,6 +41,8 @@ export function StudioEmptyShell({
   onDismissAbandonNotice: () => void;
   shelfSidebarNode: ReactNode;
   inviteInboxesNode: ReactNode;
+  // Matters from all games; it holds the invites itself.
+  homeNode?: ReactNode;
   onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -68,7 +71,7 @@ export function StudioEmptyShell({
               onClick={() => onDrawerOpenChange(true)}
             >
               <PixelIcon name="menu" size={16} />
-              {hasPendingInboxes ? <span className="studio-dot" aria-hidden="true" /> : null}
+              {hasPendingInboxes && !homeNode ? <span className="studio-dot" aria-hidden="true" /> : null}
             </button>
           ) : (
             <a
@@ -130,7 +133,7 @@ export function StudioEmptyShell({
       <div className="studio-workspace">
         {showRail && !isCompact ? (
           <aside className="studio-project-rail" data-testid="studio-project-rail">
-            {inviteInboxesNode}
+            {homeNode ? null : inviteInboxesNode}
             {shelfSidebarNode}
           </aside>
         ) : null}
@@ -153,18 +156,20 @@ export function StudioEmptyShell({
             />
           ) : missingGame ? (
             <p className="studio-empty studio-error">{t('studioPanel.gameNotFound')}</p>
-          ) : null}
+          ) : (
+            homeNode
+          )}
         </div>
       </div>
 
-      {showRail && isCompact && !drawerOpen ? <div hidden>{inviteInboxesNode}</div> : null}
+      {showRail && isCompact && !drawerOpen && !homeNode ? <div hidden>{inviteInboxesNode}</div> : null}
 
       <StudioMobileDrawer
         isOpen={drawerOpen}
         onClose={() => onDrawerOpenChange(false)}
         onNavigateHome={() => onNavigate('/')}
         shelfContent={showRail ? shelfSidebarNode : null}
-        inviteInboxes={showRail && isCompact && drawerOpen ? inviteInboxesNode : null}
+        inviteInboxes={showRail && isCompact && drawerOpen && !homeNode ? inviteInboxesNode : null}
       />
     </div>
   );
