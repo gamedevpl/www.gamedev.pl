@@ -1,4 +1,4 @@
-// The shell lane: 2026-12-23 rewrite, blind-judged against the old one.
+// The shell lane; the MCP lane keeps its own text.
 
 // The bar first; the round's protocol last.
 const NEW_GAME = [
