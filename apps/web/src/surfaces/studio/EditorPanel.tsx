@@ -784,7 +784,7 @@ export function EditorPanel(props: {
         <aside className="editor-side">
           {paramSpecs ? (
             <div className="editor-side-group">
-              <h4>{t('studioPanel.editor.tuning')}</h4>
+              <h3>{t('studioPanel.editor.tuning')}</h3>
               {/*
                * The composer sits above the sliders on purpose: it is the fast
                * path when the creator knows what they want in words, and the
@@ -946,12 +946,12 @@ export function EditorPanel(props: {
                   </select>
                 </label>
               ) : null}
-              <h4>
+              <h3>
                 {name(spec.label)}{' '}
                 <span className="editor-count">
                   {items.length} / {spec.max}
                 </span>
-              </h4>
+              </h3>
               <ul className="editor-item-list">
                 {items.map((entry, index) => (
                   <li key={index}>
@@ -1020,7 +1020,7 @@ export function EditorPanel(props: {
 
           {item && spec ? (
             <div className="editor-side-group">
-              <h4>{t('studioPanel.editor.properties')}</h4>
+              <h3>{t('studioPanel.editor.properties')}</h3>
               {Object.entries(spec.item.properties ?? {}).map(([propertyName, propertySpec]) => {
                 const value = item.properties?.[propertyName];
                 const problem = valueProblem(propertySpec, value);
@@ -1111,7 +1111,7 @@ export function EditorPanel(props: {
           ) : null}
 
           <div className="editor-side-group">
-            <h4>{t('studioPanel.editor.checks')}</h4>
+            <h3>{t('studioPanel.editor.checks')}</h3>
             {(
               layerSpec
                 ? activeLayerProblems.length === 0 && layeredWideProblems.length === 0

@@ -83,7 +83,7 @@ function EditorNode({
   if (node.type === 'rail' || node.type === 'panel' || node.type === 'group') {
     return (
       <section className={`editor-controller-${node.type}`}>
-        {'title' in node && node.title ? <h4>{labelText(node.title, language)}</h4> : null}
+        {'title' in node && node.title ? <h3>{labelText(node.title, language)}</h3> : null}
         {node.children.map((child, index) => (
           <EditorNode key={index} node={child} language={language} controller={controller} />
         ))}
@@ -202,9 +202,9 @@ function EditorNode({
   if (node.type === 'propertySheet') {
     return (
       <div className="editor-side-group editor-controller-property-sheet">
-        <h4>
+        <h3>
           {node.layer} #{node.index + 1}
-        </h4>
+        </h3>
         {(node.fields ?? []).map((field) => (
           <EditorField
             key={field.name}
@@ -286,7 +286,7 @@ export function EditorSurface({ controller }: { controller: EditorControllerStat
       ) : null}
       {request?.spec.kind === 'confirm' ? (
         <div className="editor-controller-modal" role="dialog" aria-modal="true">
-          <h4>{request.spec.title ? labelText(request.spec.title, language) : ''}</h4>
+          <h3>{request.spec.title ? labelText(request.spec.title, language) : ''}</h3>
           <p>{request.spec.message ? labelText(request.spec.message, language) : ''}</p>
           <button type="button" onClick={() => controller.sendUiResult(request.id, true)}>
             OK
@@ -298,7 +298,7 @@ export function EditorSurface({ controller }: { controller: EditorControllerStat
       ) : null}
       {request?.spec.kind === 'form' ? (
         <div className="editor-controller-modal" role="dialog" aria-modal="true">
-          <h4>{request.spec.title ? labelText(request.spec.title, language) : ''}</h4>
+          <h3>{request.spec.title ? labelText(request.spec.title, language) : ''}</h3>
           {(request.spec.fields ?? []).map((field) => (
             <EditorField
               key={field.name}

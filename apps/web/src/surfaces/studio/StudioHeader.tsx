@@ -115,9 +115,9 @@ export function StudioHeader({
           </button>
         ) : null}
         <div className="studio-game-id">
-          <span className="studio-game-title" title={title}>
+          <h1 className="studio-game-title" title={title}>
             {title}
-          </span>
+          </h1>
           <StudioStatusPill
             tone={snapshot.tone}
             label={isOwner ? statusText : `${statusText} · ${t('studioShell.roleEditorShort')}`}

@@ -38,7 +38,7 @@ export function StudioFirstGame({
   const inputId = useId();
   const [idea, setIdea] = useState('');
   return (
-    <main className="studio-first" data-testid="studio-first-game">
+    <div className="studio-first" data-testid="studio-first-game">
       <header>
         <h1>{t('studioUi.first.title')}</h1>
         <p>{t('studioUi.first.hint')}</p>
@@ -102,6 +102,6 @@ export function StudioFirstGame({
           <StudioIcon name="play" size={16} /> {t('studioUi.first.playOthers')}
         </button>
       </footer>
-    </main>
+    </div>
   );
 }

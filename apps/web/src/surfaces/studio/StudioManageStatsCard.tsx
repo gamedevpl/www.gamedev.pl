@@ -32,7 +32,7 @@ export function StudioManageStatsCard({
   return (
     <section className="studio-manage-card studio-manage-stats-card" aria-label={t('studioManage.statsTitle')}>
       <div className="studio-manage-card-head">
-        <h4 className="studio-manage-card-title">{t('studioManage.statsTitle')}</h4>
+        <h3 className="studio-manage-card-title">{t('studioManage.statsTitle')}</h3>
         <div className="studio-manage-card-tools">
           <StudioDaysSwitch value={days} onChange={onDaysChange} ariaLabel={t('studioManage.windowGroup')} />
           <button

@@ -46,7 +46,7 @@ export function StudioManageSettings({
           data-testid="studio-manage-caution"
           aria-label={t('studioManage.cautionTitle')}
         >
-          <h4 className="studio-manage-caution-title">{t('studioManage.cautionTitle')}</h4>
+          <h3 className="studio-manage-caution-title">{t('studioManage.cautionTitle')}</h3>
           <StudioRemovalActions
             key={JSON.stringify([game.token, publishedJob, catalogLive])}
             game={game}

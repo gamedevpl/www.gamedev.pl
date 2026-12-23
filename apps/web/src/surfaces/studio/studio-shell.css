@@ -438,11 +438,11 @@ body.studio-resizing iframe {
   gap: 4px;
 }
 
-.studio-own-editor :is(h3, p) {
+.studio-own-editor :is(h2, p) {
   margin: 0;
 }
 
-.studio-own-editor h3 {
+.studio-own-editor h2 {
   font-size: 17px;
 }
 

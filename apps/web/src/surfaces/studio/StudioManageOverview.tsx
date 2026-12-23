@@ -80,7 +80,7 @@ export function StudioManageOverview({
 
       {showDecisions && game.slug ? (
         <div className="studio-manage-card studio-manage-decisions" data-testid="studio-manage-decisions">
-          <h4 className="studio-manage-card-title">{t('studioManage.decisionsTitle')}</h4>
+          <h3 className="studio-manage-card-title">{t('studioManage.decisionsTitle')}</h3>
           <SuggestedImprovements slug={game.slug} />
           {showBuild ? <ProposalReviewPanel scope="mine" slug={game.slug} /> : null}
         </div>

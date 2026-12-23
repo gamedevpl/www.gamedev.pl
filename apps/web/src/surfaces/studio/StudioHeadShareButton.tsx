@@ -34,7 +34,6 @@ export function StudioHeadShareButton({
         className={`studio-head-action${iconOnly ? ' is-icon-only' : ''}${shareMenuOpen ? ' is-active' : ''}`}
         aria-pressed={shareMenuOpen}
         aria-expanded={shareMenuOpen}
-        aria-label={shareTitle}
         title={shareTitle}
         data-testid="studio-head-share"
         onClick={() => setShareMenuOpen((open) => !open)}

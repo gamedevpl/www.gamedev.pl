@@ -46,6 +46,7 @@ export type CodeMirrorEditorProps = {
   // TA-02: the host supplies the optional ghost-text transport.
   fetchGhostText?: FetchGhostText;
   colorPickerLabel?: string;
+  label?: string;
   // Saved per-file state lets undo survive switching to Play.
   initialEditorState?: CodeSurfaceEditorState;
   onEditorStateChange?: (state: CodeSurfaceEditorState) => void;
@@ -64,6 +65,7 @@ export default function CodeMirrorEditor({
   initialSelection,
   fetchGhostText,
   colorPickerLabel = 'Choose color',
+  label = 'Code',
   initialEditorState,
   onEditorStateChange,
 }: CodeMirrorEditorProps) {
@@ -120,6 +122,7 @@ export default function CodeMirrorEditor({
           ),
           ...(readOnly ? [] : [colorPickerCompartmentRef.current.of(colorPickerExtension(colorPickerLabel))]),
           EditorView.editable.of(!readOnly),
+          EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
             // A document pushed by the parent is not a creator edit.
