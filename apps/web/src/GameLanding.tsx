@@ -17,6 +17,7 @@ import { useReleaseButtons } from './useReleaseButtons.js';
 import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
+import { storeHandoffHref } from './storeHandoff.js';
 
 // Only show the default page when the landing misses its deadline.
 const ReleaseAlertDialog = lazy(() => import('./ReleaseAlertDialog.js'));
@@ -178,7 +179,7 @@ export function GameLanding({
           if (message.wishlist && !liveUrl) return;
           if (liveUrl) {
             metrics?.mark('stores');
-            window.open(liveUrl, '_blank', 'noopener,noreferrer');
+            window.open(storeHandoffHref(liveUrl, window.location.search), '_blank', 'noopener,noreferrer');
             return;
           }
           metrics?.mark('notify');
@@ -206,7 +207,7 @@ export function GameLanding({
         [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
       ) {
         metrics?.mark('stores');
-        window.open(message.url, '_blank', 'noopener,noreferrer');
+        window.open(storeHandoffHref(message.url, window.location.search), '_blank', 'noopener,noreferrer');
       } else if (message.type === 'open' && gameLandingVideoAllowed(slug, message.url)) {
         window.open(message.url, '_blank', 'noopener,noreferrer');
       } else if (message.type === 'navigate') current.onNavigate(message.path);
