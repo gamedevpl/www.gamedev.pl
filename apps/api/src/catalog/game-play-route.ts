@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
+import { DRAFT_PLAY_HEADER } from '@gamedevpl/contract';
 import { CredentialLeakError, EmptyProjectError, ProjectTooLargeError } from '../platform/assemble.js';
 import { SnapshotIncompleteError, SnapshotUnavailableError, type GameSnapshotReader } from './game-snapshot.js';
 import { isRateLimited } from '../platform/ip-rate-limit.js';
@@ -50,7 +51,13 @@ export async function registerGamePlayRoute(
 
   // Drafts never pass here; only published games get widened.
   async function sendPublished(reply: FastifyReply, value: CachedAssembledGame) {
-    if (await playableWithoutSession(value.slug)) reply.header('cache-control', PUBLISHED_GAME_CACHE_CONTROL);
+    if (await playableWithoutSession(value.slug)) {
+      // No edge copy may answer a read carrying a play-link grant.
+      const vary = reply.getHeader('vary');
+      reply
+        .header('cache-control', PUBLISHED_GAME_CACHE_CONTROL)
+        .header('vary', vary ? `${String(vary)}, ${DRAFT_PLAY_HEADER}` : DRAFT_PLAY_HEADER);
+    }
     const artifactVersion = artifactVersions.get(value) ?? createHash('sha256').update(value.html).digest('hex');
     artifactVersions.set(value, artifactVersion);
     const { ownShell, ...game } = value;
@@ -73,7 +80,7 @@ export async function registerGamePlayRoute(
 
     // A sessionless play link pins its draft, even over published.
     const linked = request.user ? null : await draftPreview.playLinkGrant?.(request, slug);
-    if (linked) return draftPreview.replyWithDraft(request, reply, linked);
+    if (linked) return draftPreview.replyWithDraft(request, reply.header('cache-control', 'private, no-store'), linked);
 
     const cached = gameCache.get(slug, currentTime);
     if (cached) {

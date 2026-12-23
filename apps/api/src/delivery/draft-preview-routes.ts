@@ -34,7 +34,7 @@ export interface DraftPreviewRoutesHandle {
   canPlayDraft(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
   // Returns the reply, so a caller's `return` reads as answered.
   replyWithDraft(request: FastifyRequest, reply: FastifyReply, grant: DraftGrant): Promise<FastifyReply>;
-  // The app's play link grant, if this browser holds one.
+  // The app's play link grant, if this request carries one.
   playLinkGrant(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
   admitsDraftPlay(request: FastifyRequest): Promise<boolean>;
 }
@@ -99,7 +99,7 @@ export async function registerDraftPreviewRoutes(
     const grant = await grantForRecord(record, uid);
     // Owner sessions see the latest build; play links pin theirs.
     if (grant && !grant.version) return grant;
-    const linked = await playLinks.cookieGrant(request, slug);
+    const linked = await playLinks.headerGrant(request, slug);
     if (linked) return linked;
     if (grant || !record) return grant;
     if (record.moderationBlockedAt) return null;
@@ -289,7 +289,7 @@ export async function registerDraftPreviewRoutes(
   return {
     canPlayDraft,
     replyWithDraft,
-    playLinkGrant: playLinks.cookieGrant,
+    playLinkGrant: playLinks.headerGrant,
     admitsDraftPlay: playLinks.admits,
   };
 }

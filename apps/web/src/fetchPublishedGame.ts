@@ -1,6 +1,7 @@
 import { CATALOG_ORIENTATIONS, type CatalogOrientation } from '@gamedevpl/contract';
 import { readResponseBody, type FetchProgress } from './fetchProgress.js';
 import type { PublishedGame } from './catalog.js';
+import { draftPlayHeaders } from './draftPlayLink.js';
 
 export type { FetchProgress };
 export type GameFetchError = Error & { status?: number };
@@ -24,8 +25,10 @@ export async function fetchPublishedGame(
   const path = options?.reviewVersion
     ? `/api/review/games/${encodeURIComponent(slug)}?version=${encodeURIComponent(options.reviewVersion)}`
     : `/api/games/${encodeURIComponent(slug)}`;
+  const grant = options?.reviewVersion ? {} : draftPlayHeaders(slug);
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
+    ...(Object.keys(grant).length ? { headers: grant } : {}),
     ...(options?.signal ? { signal: options.signal } : {}),
   });
 

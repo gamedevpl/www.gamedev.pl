@@ -4,7 +4,6 @@
 
 // Why the TTL is the wrong ceiling: ops repo read-cost doc.
 
-
 // Nothing has moved recently, but an agent can rejoin at any moment.
 const QUIET_MS = 10_000;
 const MOVING_MS = 3_000;

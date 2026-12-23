@@ -8,13 +8,13 @@ import { mintToken } from '../platform/submission-token.js';
 import type { ContentChecker } from '../platform/moderation.js';
 import type { GitHubClient } from '../catalog/github-client.js';
 import type { GamesStore } from './games-store.js';
+import { DRAFT_PLAY_HEADER } from '@gamedevpl/contract';
 import {
   DRAFT_PLAY_CODE_TTL_MS,
-  DRAFT_PLAY_COOKIE,
-  DRAFT_PLAY_COOKIE_TTL_MS,
+  DRAFT_PLAY_GRANT_TTL_MS,
   DRAFT_PLAY_MINT_MAX,
   DRAFT_PLAY_MINT_WINDOW_MS,
-  signDraftPlayCookie,
+  signDraftPlayGrant,
 } from './draft-play-link.js';
 
 const githubClient = {
@@ -53,14 +53,9 @@ function session(uid: string) {
   return { cookie: `${SESSION_COOKIE_NAME}=${mintSessionToken(uid, sessionSecret)}` };
 }
 
-function setCookieOf(response: { headers: Record<string, unknown> }): string {
-  const raw = response.headers['set-cookie'];
-  const all = Array.isArray(raw) ? raw : [raw];
-  return String(all.find((line) => String(line).startsWith(`${DRAFT_PLAY_COOKIE}=`)) ?? '');
-}
-
-function cookiePair(setCookie: string): string {
-  return setCookie.split(';')[0];
+function grantOf(response: { statusCode: number; json: () => unknown }): string {
+  if (response.statusCode !== 200) return '';
+  return String((response.json() as { grant?: string }).grant ?? '');
 }
 
 describe('draft play link', () => {
@@ -124,11 +119,15 @@ describe('draft play link', () => {
     return new URL(url).hash.replace(/^#play=/, '');
   }
 
-  function play(app: App, slug: string, cookie?: string) {
-    return app.inject({ method: 'GET', url: `/api/games/${slug}`, headers: cookie ? { cookie } : {} });
+  function play(app: App, slug: string, grant?: string) {
+    return app.inject({
+      method: 'GET',
+      url: `/api/games/${slug}`,
+      headers: grant ? { [DRAFT_PLAY_HEADER]: grant } : {},
+    });
   }
 
-  it('opens the owner draft once, through a fragment code and a cookie scoped to its game', async () => {
+  it('opens the owner draft once, through a fragment code and a grant for its game', async () => {
     const { app } = await setup();
     const minted = await mint(app, A.jobId);
     expect(minted.statusCode).toBe(200);
@@ -146,17 +145,18 @@ describe('draft play link', () => {
     expect(redeemed.statusCode).toBe(200);
     expect(redeemed.headers['referrer-policy']).toBe('no-referrer');
     expect(redeemed.headers['cache-control']).toBe('no-store');
-    const setCookie = setCookieOf(redeemed);
-    expect(setCookie).toContain(`Path=/api/games/${A.slug}`);
-    expect(setCookie).toContain('HttpOnly');
-    expect(setCookie).toContain('SameSite=Strict');
-    expect(setCookie).toContain(`Max-Age=${DRAFT_PLAY_COOKIE_TTL_MS / 1000}`);
+    // Hosting forwards only `__session`, so no cookie carries the grant.
+    expect(redeemed.headers['set-cookie']).toBeUndefined();
+    const body = redeemed.json() as { slug: string; grant: string; expiresAt: string };
+    expect(body.slug).toBe(A.slug);
+    expect(Date.parse(body.expiresAt)).toBe(T0 + DRAFT_PLAY_GRANT_TTL_MS);
 
-    const served = await play(app, A.slug, cookiePair(setCookie));
+    const served = await play(app, A.slug, body.grant);
     expect(served.statusCode).toBe(200);
+    expect(served.headers['cache-control']).toBe('private, no-store');
     expect(served.json()).toMatchObject({ slug: A.slug, html: expect.stringContaining('sky-dodge v1') });
-    // A refresh is just another read with the same cookie.
-    expect((await play(app, A.slug, cookiePair(setCookie))).statusCode).toBe(200);
+    // A refresh is just another read with the same grant.
+    expect((await play(app, A.slug, body.grant)).statusCode).toBe(200);
   });
 
   it('refuses a play link for somebody else’s draft', async () => {
@@ -175,7 +175,7 @@ describe('draft play link', () => {
     clock = T0 + DRAFT_PLAY_CODE_TTL_MS + 1;
     const late = await redeem(app, codeOf(url), A.slug);
     expect(late.statusCode).toBe(404);
-    expect(setCookieOf(late)).toBe('');
+    expect(grantOf(late)).toBe('');
   });
 
   it('refuses a second use of the same code', async () => {
@@ -184,7 +184,7 @@ describe('draft play link', () => {
     expect((await redeem(app, codeOf(url), A.slug)).statusCode).toBe(200);
     const again = await redeem(app, codeOf(url), A.slug);
     expect(again.statusCode).toBe(404);
-    expect(setCookieOf(again)).toBe('');
+    expect(grantOf(again)).toBe('');
   });
 
   it('refuses a code for draft A presented for draft B, and burns it', async () => {
@@ -214,49 +214,57 @@ describe('draft play link', () => {
     expect((await mint(app, A.jobId)).statusCode).toBe(200);
   });
 
-  it('the cookie opens nothing but its own draft', async () => {
+  it('the grant opens nothing but its own draft', async () => {
     const { app } = await setup();
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
-    const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
+    const grant = grantOf(await redeem(app, codeOf(url), A.slug));
 
-    expect((await play(app, B.slug, cookie)).statusCode).toBe(404);
-    expect((await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } })).statusCode).toBe(401);
+    expect((await play(app, B.slug, grant)).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { [DRAFT_PLAY_HEADER]: grant } })).statusCode,
+    ).toBe(401);
     const token = mintToken(A.jobId, secret);
     expect(
-      (await app.inject({ method: 'GET', url: `/api/submissions/${token}/preview`, headers: { cookie } })).statusCode,
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/api/submissions/${token}/preview`,
+          headers: { [DRAFT_PLAY_HEADER]: grant },
+        })
+      ).statusCode,
     ).toBe(401);
     const share = await app.inject({
       method: 'POST',
       url: `/api/submissions/${token}/share`,
-      headers: { cookie },
+      headers: { [DRAFT_PLAY_HEADER]: grant },
       payload: { shared: true },
     });
     expect(share.statusCode).toBe(401);
   });
 
-  it('a forged or re-targeted cookie opens nothing', async () => {
+  it('a forged or re-targeted grant opens nothing', async () => {
     const { app } = await setup();
     const claims = { j: B.jobId, s: B.slug, v: 'v1', u: OWNER, e: T0 + 60_000 };
-    const forged = `${DRAFT_PLAY_COOKIE}=${signDraftPlayCookie(claims, 'wrong-secret')}`;
+    const forged = signDraftPlayGrant(claims, 'wrong-secret');
     expect((await play(app, B.slug, forged)).statusCode).toBe(404);
     // Validly signed for A, presented on B's address.
-    const retargeted = `${DRAFT_PLAY_COOKIE}=${signDraftPlayCookie({ ...claims, j: A.jobId, s: A.slug }, secret)}`;
+    const retargeted = signDraftPlayGrant({ ...claims, j: A.jobId, s: A.slug }, secret);
     expect((await play(app, B.slug, retargeted)).statusCode).toBe(404);
     // A signed stranger's uid still has to own the draft.
-    const stranger = `${DRAFT_PLAY_COOKIE}=${signDraftPlayCookie({ ...claims, u: STRANGER }, secret)}`;
+    const stranger = signDraftPlayGrant({ ...claims, u: STRANGER }, secret);
     expect((await play(app, B.slug, stranger)).statusCode).toBe(404);
   });
 
-  it('the cookie stops working after two hours or once the draft is abandoned', async () => {
+  it('the grant stops working after two hours or once the draft is abandoned', async () => {
     const { app, store } = await setup();
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
-    const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
-    clock = T0 + DRAFT_PLAY_COOKIE_TTL_MS + 1;
-    expect((await play(app, A.slug, cookie)).statusCode).toBe(404);
+    const grant = grantOf(await redeem(app, codeOf(url), A.slug));
+    clock = T0 + DRAFT_PLAY_GRANT_TTL_MS + 1;
+    expect((await play(app, A.slug, grant)).statusCode).toBe(404);
 
     clock = T0;
     const second = (await mint(app, A.jobId)).json() as { url: string };
-    const fresh = cookiePair(setCookieOf(await redeem(app, codeOf(second.url), A.slug)));
+    const fresh = grantOf(await redeem(app, codeOf(second.url), A.slug));
     expect((await play(app, A.slug, fresh)).statusCode).toBe(200);
     await store.setSubmissionAbandoned(A.jobId, new Date(T0).toISOString());
     expect((await play(app, A.slug, fresh)).statusCode).toBe(404);
@@ -265,9 +273,9 @@ describe('draft play link', () => {
   it('stays pinned to the version it was minted for', async () => {
     const { app, store } = await setup();
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
-    const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
+    const grant = grantOf(await redeem(app, codeOf(url), A.slug));
     await store.setSubmissionDeliveredVersion(A.jobId, 'v2');
-    expect((await play(app, A.slug, cookie)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
+    expect((await play(app, A.slug, grant)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
   });
   it('passes the closed-beta wall for its own draft only', async () => {
     const { app } = await setup({ beta: true });
@@ -275,24 +283,25 @@ describe('draft play link', () => {
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
     const redeemed = await redeem(app, codeOf(url), A.slug);
     expect(redeemed.statusCode).toBe(200);
-    const cookie = cookiePair(setCookieOf(redeemed));
-    expect((await play(app, A.slug, cookie)).statusCode).toBe(200);
-    expect((await play(app, B.slug, cookie)).statusCode).toBe(401);
+    const grant = grantOf(redeemed);
+    expect((await play(app, A.slug, grant)).statusCode).toBe(200);
+    expect((await play(app, B.slug, grant)).statusCode).toBe(401);
     expect(
-      (await app.inject({ method: 'GET', url: `/api/games/${A.slug}/votes`, headers: { cookie } })).statusCode,
+      (await app.inject({ method: 'GET', url: `/api/games/${A.slug}/votes`, headers: { [DRAFT_PLAY_HEADER]: grant } }))
+        .statusCode,
     ).toBe(401);
-    const junk = `${DRAFT_PLAY_COOKIE}=junk`;
+    const junk = 'junk';
     expect((await play(app, A.slug, junk)).statusCode).toBe(401);
   });
 
   it('plays its pinned version even when a newer build is shared', async () => {
     const { app, store } = await setup();
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
-    const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
+    const grant = grantOf(await redeem(app, codeOf(url), A.slug));
     await store.setSubmissionDeliveredVersion(A.jobId, 'v2');
     await store.setDraftShared(A.jobId, new Date(T0).toISOString());
     expect((await play(app, A.slug)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v2') });
-    expect((await play(app, A.slug, cookie)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
+    expect((await play(app, A.slug, grant)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
   });
   it('counts redeemed links against the mint limit', async () => {
     const { app } = await setup();

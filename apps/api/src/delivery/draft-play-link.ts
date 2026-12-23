@@ -1,17 +1,17 @@
-// App play links: a fragment code traded once for a draft cookie.
+// App play links: a fragment code traded once for a draft grant.
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { DRAFT_PLAY_HEADER } from '@gamedevpl/contract';
 import { canonicalAppBaseUrl } from '../platform/canonical-app-url.js';
 import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js';
 import { sessionWriteAllowed } from '../platform/session-csrf.js';
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 
-export const DRAFT_PLAY_COOKIE = 'gdp_draft_play';
 export const DRAFT_PLAY_CODE_TTL_MS = 3 * 60_000;
-export const DRAFT_PLAY_COOKIE_TTL_MS = 2 * 60 * 60_000;
+export const DRAFT_PLAY_GRANT_TTL_MS = 2 * 60 * 60_000;
 export const DRAFT_PLAY_MINT_WINDOW_MS = 10 * 60_000;
 export const DRAFT_PLAY_MINT_MAX = 20;
 
@@ -24,7 +24,7 @@ export interface DraftPlayGrant {
   version: string;
 }
 
-interface CookieClaims {
+interface GrantClaims {
   j: number;
   s: string;
   v: string;
@@ -43,29 +43,24 @@ export function hashDraftPlayCode(code: string): string {
   return createHash('sha256').update(code).digest('hex');
 }
 
-// Scoped to the one read that serves this draft's bytes.
-export function draftPlayCookiePath(slug: string): string {
-  return `/api/games/${slug}`;
+function grantKey(secret: string): Buffer {
+  return createHmac('sha256', secret).update('draft-play-grant:v1').digest();
 }
 
-function cookieKey(secret: string): Buffer {
-  return createHmac('sha256', secret).update('draft-play-cookie:v1').digest();
-}
-
-export function signDraftPlayCookie(claims: CookieClaims, secret: string): string {
+export function signDraftPlayGrant(claims: GrantClaims, secret: string): string {
   const body = Buffer.from(JSON.stringify(claims)).toString('base64url');
-  const mac = createHmac('sha256', cookieKey(secret)).update(body).digest('base64url');
+  const mac = createHmac('sha256', grantKey(secret)).update(body).digest('base64url');
   return `${body}.${mac}`;
 }
 
-function readCookieClaims(value: string, secret: string): CookieClaims | null {
+function readGrantClaims(value: string, secret: string): GrantClaims | null {
   const [body, mac, extra] = value.split('.');
   if (!body || !mac || extra !== undefined) return null;
-  const expected = createHmac('sha256', cookieKey(secret)).update(body).digest();
+  const expected = createHmac('sha256', grantKey(secret)).update(body).digest();
   const given = Buffer.from(mac, 'base64url');
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {
-    const claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as CookieClaims;
+    const claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as GrantClaims;
     const valid =
       Number.isSafeInteger(claims.j) &&
       typeof claims.s === 'string' &&
@@ -92,7 +87,6 @@ function noStore(reply: FastifyReply): FastifyReply {
 
 export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: DraftPlayLinkOptions) {
   const { store, now, submissionTokenSecret, checkUserAccess } = options;
-  const secure = process.env.NODE_ENV === 'production';
 
   // Owner only, Bearer or session; answers an absolute URL with the code.
   app.post(
@@ -134,7 +128,7 @@ export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: Draft
     },
   );
 
-  // The embed page trades the fragment's code for a cookie, once.
+  // The embed page trades the fragment's code for a grant, once.
   app.post(
     '/api/draft-play/redeem',
     { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
@@ -159,36 +153,31 @@ export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: Draft
         return reply.status(404).send({ error: 'this play link has expired or was already used' });
       }
 
-      const claims = { j: row.jobId, s: row.slug, v: row.version, u: row.uid, e: nowMs + DRAFT_PLAY_COOKIE_TTL_MS };
-      reply.setCookie(DRAFT_PLAY_COOKIE, signDraftPlayCookie(claims, submissionTokenSecret), {
-        path: draftPlayCookiePath(row.slug),
-        httpOnly: true,
-        secure,
-        sameSite: 'strict',
-        maxAge: DRAFT_PLAY_COOKIE_TTL_MS / 1000,
-      });
-      return reply.send({ slug: row.slug });
+      const expiresAt = nowMs + DRAFT_PLAY_GRANT_TTL_MS;
+      const claims = { j: row.jobId, s: row.slug, v: row.version, u: row.uid, e: expiresAt };
+      const grant = signDraftPlayGrant(claims, submissionTokenSecret);
+      return reply.send({ slug: row.slug, grant, expiresAt: new Date(expiresAt).toISOString() });
     },
   );
 
-  // Null unless this request carries a live cookie for exactly this slug.
-  async function cookieGrant(request: FastifyRequest, slug: string): Promise<DraftPlayGrant | null> {
-    const value = request.cookies?.[DRAFT_PLAY_COOKIE];
-    if (!value || !submissionTokenSecret || !store) return null;
-    const claims = readCookieClaims(value, submissionTokenSecret);
+  // Null unless this request carries a live grant for exactly this slug.
+  async function headerGrant(request: FastifyRequest, slug: string): Promise<DraftPlayGrant | null> {
+    const value = request.headers[DRAFT_PLAY_HEADER];
+    if (typeof value !== 'string' || !submissionTokenSecret || !store) return null;
+    const claims = readGrantClaims(value, submissionTokenSecret);
     if (!claims || claims.s !== slug || claims.e <= now()) return null;
     const record = (await store.getSubmission(claims.j)) ?? null;
     if (!record || !(await ownerStillPlays(store, record, claims.u, slug))) return null;
     return { jobId: record.jobId, record, version: claims.v };
   }
 
-  // Beta wall: the redeem post, or a read its cookie opens.
+  // Beta wall: the redeem post, or a read its grant opens.
   async function admits(request: FastifyRequest): Promise<boolean> {
     const path = request.url.split('?')[0];
     if (request.method === 'POST' && path === '/api/draft-play/redeem') return true;
     const slug = request.method === 'GET' ? /^\/api\/games\/([a-z0-9][a-z0-9-]*)$/.exec(path)?.[1] : undefined;
-    return slug !== undefined && (await cookieGrant(request, slug)) !== null;
+    return slug !== undefined && (await headerGrant(request, slug)) !== null;
   }
 
-  return { cookieGrant, admits };
+  return { headerGrant, admits };
 }

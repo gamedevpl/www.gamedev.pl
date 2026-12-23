@@ -155,15 +155,18 @@ describe('EmbeddedPlayView', () => {
   it('redeems an app play code before reading the game, and strips it from the address', async () => {
     const code = 'a'.repeat(43);
     window.history.pushState(null, '', `/embed/bawidev#play=${code}`);
-    const calls: Array<{ url: string; hash: string; body?: unknown }> = [];
+    const calls: Array<{ url: string; hash: string; body?: unknown; grant?: string | null }> = [];
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
-      calls.push({ url, hash: window.location.hash, body: init?.body });
+      const grant = new Headers(init?.headers).get('x-gdp-draft-play');
+      calls.push({ url, hash: window.location.hash, body: init?.body, grant });
       if (url.endsWith('/api/games/bawidev')) {
         const game = { slug: 'bawidev', title: 'Bawidev', html: '<!doctype html><html><body></body></html>' };
+        if (grant !== 'signed-grant') return new Response('{}', { status: 401 });
         return new Response(JSON.stringify(game), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
-      return new Response(JSON.stringify({ slug: 'bawidev' }), { status: 200 });
+      return new Response(JSON.stringify({ slug: 'bawidev', grant: 'signed-grant', expiresAt }), { status: 200 });
     });
 
     const container = document.createElement('div');
@@ -186,5 +189,22 @@ describe('EmbeddedPlayView', () => {
     expect(window.location.pathname + window.location.hash).toBe('/embed/bawidev');
     expect(container.querySelector('iframe.game-frame')).not.toBeNull();
     await act(async () => root.unmount());
+
+    // A reload has no code; tab storage still holds the grant.
+    resetDraftPlayLinkForTesting();
+    calls.length = 0;
+    const again = createRoot(container);
+    await act(async () => {
+      again.render(createElement(EmbeddedPlayView, { slug: 'bawidev' }));
+      await flush();
+    });
+    await act(async () => {
+      await flush();
+    });
+    expect(calls.some((call) => call.url.endsWith('/api/draft-play/redeem'))).toBe(false);
+    expect(calls.find((call) => call.url.endsWith('/api/games/bawidev'))?.grant).toBe('signed-grant');
+    expect(container.querySelector('iframe.game-frame')).not.toBeNull();
+    await act(async () => again.unmount());
+    window.sessionStorage.clear();
   });
 });

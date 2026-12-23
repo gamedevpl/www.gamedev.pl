@@ -30,9 +30,9 @@ describe('statusPollFloorMs', () => {
 
 describe('lastMovementAt', () => {
   it('takes the newest parseable stamp and ignores the rest', () => {
-    expect(
-      lastMovementAt(['2026-09-13T10:00:00.000Z', undefined, 'not-a-date', '2026-09-13T11:00:00.000Z']),
-    ).toBe(Date.parse('2026-09-13T11:00:00.000Z'));
+    expect(lastMovementAt(['2026-09-13T10:00:00.000Z', undefined, 'not-a-date', '2026-09-13T11:00:00.000Z'])).toBe(
+      Date.parse('2026-09-13T11:00:00.000Z'),
+    );
   });
 
   it('is undefined when nothing usable is known', () => {
