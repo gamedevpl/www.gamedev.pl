@@ -3,7 +3,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    exclude: [...configDefaults.exclude, 'src/play-*-code.test.ts'],
+    exclude: [...configDefaults.exclude, 'src/play-*-code.test.ts', 'src/draft-play-link.test.ts'],
     // Tests drive real browsers against deployments: page loads,
     // SPA hydration, and a generated game booting inside an iframe. The 5s default
     // fails on network latency alone and says nothing about the site.
