@@ -1,0 +1,89 @@
+/* The header status and its "what now" panel. */
+.studio-status {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.studio-status-pill {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.studio-status-pill:hover,
+.studio-status-pill[aria-expanded='true'] {
+  filter: brightness(1.2);
+}
+
+.studio-status-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(320px, calc(100vw - 24px));
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--panel-bg, #0c1218);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.studio-status-panel-title,
+.studio-status-panel p {
+  margin: 0;
+}
+
+.studio-status-panel-title {
+  font-size: var(--studio-fs-md, 14px);
+}
+
+.studio-status-panel .studio-status-waiting {
+  font-size: var(--studio-fs-xs, 12px);
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.studio-status-panel .studio-status-waiting.is-you {
+  color: #fcd34d;
+}
+
+.studio-status-panel-text {
+  font-size: var(--studio-fs-sm, 13px);
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.studio-status-panel .primary-btn {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-bar {
+    position: relative;
+  }
+
+  .studio-status {
+    position: static;
+    flex-shrink: 0;
+  }
+
+  .studio-status-pill {
+    min-height: 36px;
+    min-width: 36px;
+    justify-content: center;
+  }
+
+  .studio-status-panel {
+    top: calc(100% + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

@@ -65,5 +65,15 @@ export function createStudioRemovalHandlers({
       });
   };
 
-  return { onRemoved, onLeftGame };
+  const onDraftSharedChange = (shared: boolean) =>
+    setGames((prev) => prev.map((game) => (game.token === activeGame.token ? { ...game, draftShared: shared } : game)));
+
+  const onUnpublished = () =>
+    setGames((prev) =>
+      prev.map((game) =>
+        game.slug === activeGame.slug ? { ...game, live: false, draftShared: false, livePublishedAt: undefined } : game,
+      ),
+    );
+
+  return { onRemoved, onLeftGame, onDraftSharedChange, onUnpublished };
 }

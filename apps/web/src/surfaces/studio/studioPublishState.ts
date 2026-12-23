@@ -57,7 +57,9 @@ export function deriveStudioPublishSnapshot({
   const isOwner = game.viewerRole !== 'editor';
   const live = Boolean(status && isBuildLive(status));
   const needsHandle = canClaimPublishHandle(game, userHandle);
-  const canSubmitPreview = Boolean(isOwner && status?.canSeal);
+  // Editors see the same state; only the owner can act on it.
+  const previewReady = Boolean(status?.canSeal);
+  const canSubmitPreview = isOwner && previewReady;
   const isGateRed =
     status?.status === 'needs_changes' || status?.failure?.reason === 'gate_red' || latestBuild?.verdict === 'red';
   const isFullGateRunning = Boolean(
@@ -82,10 +84,10 @@ export function deriveStudioPublishSnapshot({
   } else if (isAwaitingOperator) {
     kind = 'awaiting_operator';
     tone = 'preview';
-  } else if (canSubmitPreview && !catalogLive) {
+  } else if (previewReady && !catalogLive) {
     kind = 'preview_green';
     tone = 'preview';
-  } else if (catalogLive && (live || canSubmitPreview || status?.status === 'needs_changes')) {
+  } else if (catalogLive && (live || previewReady || status?.status === 'needs_changes')) {
     kind = 'live_and_draft';
     tone = status?.status === 'needs_changes' ? 'warning' : 'live';
   } else if (catalogLive) {

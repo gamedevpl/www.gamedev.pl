@@ -18,7 +18,9 @@ export interface ShareNotice {
 }
 
 function noticeId(event: ShareNotice, at: string): string {
-  return `share-${event.type}-${event.slug}-${event.uid}-${at.slice(0, 16)}`;
+  // One request per game a day, however often editors press.
+  const window = event.type === 'share.submit_requested' ? at.slice(0, 10) : at.slice(0, 16);
+  return `share-${event.type}-${event.slug}-${event.uid}-${window}`;
 }
 
 async function createRow(
@@ -121,7 +123,9 @@ export async function emitShareNotice(deps: EmitDeps, event: ShareNotice): Promi
   const createdAt = new Date(deps.now?.() ?? Date.now()).toISOString();
   // Only the owner still sees the game's team list.
   const toOwner = event.type === 'share.accepted' || event.type === 'share.left';
-  const link = toOwner ? studioGameLink(event.slug, 'team') : '/studio';
+  const link = toOwner
+    ? studioGameLink(event.slug, 'team')
+    : studioGameLink(event.type === 'share.submit_requested' ? event.slug : undefined);
   const { created, notification } = await createRow(deps.store, event.uid, {
     id: noticeId(event, createdAt),
     type: event.type,

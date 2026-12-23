@@ -15,7 +15,8 @@ export type NotificationType =
   | 'share.offered'
   | 'share.accepted'
   | 'share.removed'
-  | 'share.left';
+  | 'share.left'
+  | 'share.submit_requested';
 
 export interface AppNotification {
   id: string;

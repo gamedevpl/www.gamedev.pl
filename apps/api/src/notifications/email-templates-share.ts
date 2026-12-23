@@ -60,6 +60,18 @@ const copy: Record<ShareNotificationType, Record<Locale, { subject: string; lead
       cta: 'Otwórz Studio',
     },
   },
+  'share.submit_requested': {
+    en: {
+      subject: 'An editor asks you to publish',
+      lead: 'says the new version is ready. Check it and send it for review.',
+      cta: 'Open the game in Studio',
+    },
+    pl: {
+      subject: 'Edytor prosi o wysłanie do publikacji',
+      lead: 'zgłasza, że nowa wersja jest gotowa. Sprawdź ją i wyślij do publikacji.',
+      cta: 'Otwórz grę w Studio',
+    },
+  },
 };
 
 export function shareNotificationMessage(

@@ -4,6 +4,7 @@ import type { StudioMode } from '@gamedevpl/contract';
 import { openAccountSettings } from '../../accountSettingsBus.js';
 import { recordStudioModeOpened } from '../../visitTelemetry.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
+import { createStatusActionHandler, deriveStudioNextStep } from './studioNextStep.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
 import { StudioBuildBanner } from './StudioBuildBanner.js';
@@ -14,7 +15,7 @@ import { StudioHeader } from './StudioHeader.js';
 import { StudioMobileDrawer } from './StudioMobileDrawer.js';
 import { StudioAbandonNotice, StudioMobileTabs } from './StudioMobileTabs.js';
 import { StudioShellDialogs } from './StudioShellDialogs.js';
-import { isEditorMode, modeForStudioTab, tabForStudioMode } from './studioModes.js';
+import { isEditorMode, modeForStudioTab, tabForStudioMode, workspaceClassName } from './studioModes.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
 import { StudioCollapsedPanel, StudioPanelCollapse, StudioProjectRail, StudioSplitter } from './StudioProjectRail.js';
@@ -193,6 +194,15 @@ export function StudioShell({
     editHandleRef,
   });
 
+  const handleStatusAction = createStatusActionHandler({
+    submit: submitEnabled ? openSubmitConfirm : null,
+    askForFix: () => onPrefillChat(t('studioShell.fixGatePrompt')),
+    openTab: (next, pane) => {
+      setStageMaximized(false);
+      void guardAndRun(() => openTab(next, pane));
+    },
+  });
+
   const publicPlaySlug = snapshot.catalogLive && game.slug ? game.slug : undefined;
 
   const guardedSelectGame = useCallback(
@@ -241,14 +251,7 @@ export function StudioShell({
     onRestoreStage: () => setStageMaximized(false),
   });
 
-  const workspaceGridClass = [
-    'studio-workspace-grid',
-    mode === 'build' ? 'studio-build-layout' : editorMode ? 'studio-edit-layout' : 'studio-manage-layout',
-    stageMaximized ? 'is-stage-maximized' : '',
-    split.dragging ? 'is-resizing' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const workspaceGridClass = workspaceClassName(mode, stageMaximized, split.dragging);
 
   const workspaceStyle: CSSProperties | undefined =
     !isCompact && !stageMaximized && split.currentWidth !== null && split.isCustomWidth
@@ -262,11 +265,14 @@ export function StudioShell({
       <div className="studio-shell" data-testid="studio-shell">
         <StudioHeader
           title={game.title}
+          slug={game.slug}
           {...modeAccess}
           isOwner={isOwner}
           mode={mode}
           onModeChange={handleModeChange}
           snapshot={snapshot}
+          nextStep={deriveStudioNextStep(snapshot, studioStatus, isOwner)}
+          onStatusAction={handleStatusAction}
           submitEnabled={submitEnabled}
           submitDisabledReason={editorMode ? editDisabledReason : null}
           submitBusy={submitBusy}

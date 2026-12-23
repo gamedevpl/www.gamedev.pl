@@ -4,7 +4,7 @@ import { canActOnGame, memberKey, viewerRoleOnGame } from '../platform/game-acce
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
 import { isRecipientCodeShape } from '../platform/recipient-code.js';
 import { isCanonicalSlug } from '../platform/slug-policy.js';
-import type { GameEditorInvitation } from '../platform/store.js';
+import type { GameEditorInvitation, ShareNotificationType } from '../platform/store.js';
 import type { Store } from '../platform/store.js';
 import { invalidateEditorInviteInboxCache, readIncomingEditorInvitesCached } from './editor-invite-inbox-cache.js';
 
@@ -15,7 +15,7 @@ export interface GameEditorInviteRoutesOptions {
 }
 
 export interface ShareNotice {
-  type: 'share.offered' | 'share.accepted' | 'share.removed' | 'share.left';
+  type: ShareNotificationType;
   uid: string;
   slug: string;
   gameTitle: string;
@@ -39,7 +39,7 @@ const MemberParams = SlugParams.extend({ memberKey: z.string().min(8).max(64) })
 const InviteIdParams = z.object({ inviteId: z.string().uuid() });
 const InviteCancelParams = SlugParams.extend({ inviteId: z.string().uuid() });
 
-function requireUser(
+export function requireUser(
   request: { user?: { uid: string; tier?: string } | null },
   reply: { status: (code: number) => { send: (body: unknown) => unknown } },
 ): boolean {
@@ -54,12 +54,12 @@ function requireUser(
   return true;
 }
 
-async function describeParticipant(store: Store, uid: string): Promise<string> {
+export async function describeParticipant(store: Store, uid: string): Promise<string> {
   const user = await store.getUser(uid);
   return user?.profileName?.trim() || user?.handle || 'a creator';
 }
 
-async function gameTitle(store: Store, slug: string): Promise<string> {
+export async function gameTitle(store: Store, slug: string): Promise<string> {
   const tip = await store.getSubmissionBySlug(slug);
   return tip?.title?.trim() || slug;
 }

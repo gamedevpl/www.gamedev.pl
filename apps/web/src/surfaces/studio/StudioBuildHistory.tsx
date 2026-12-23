@@ -4,7 +4,7 @@ import { isBuildLive, newestBuildIsCurrentRound } from '../../buildLive.js';
 import { deliveredPreview } from '../../studioPreviewDelivery.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { fetchGameBuilds } from '../../studioApi.js';
-import { revertGameVersion, sealPreview, type RecentBuild, type SubmissionStatus } from '../../submissionApi.js';
+import { sealPreview, type RecentBuild, type SubmissionStatus } from '../../submissionApi.js';
 import { recordStudioPublishCtaClicked } from '../../visitTelemetry.js';
 import {
   formatActiveStageBadge,
@@ -19,6 +19,7 @@ import { StudioPublicationStatus } from './StudioPublicationStatus.js';
 import { StudioBuildHistorySummary } from './StudioBuildHistorySummary.js';
 import { StudioRestoreBuildAction } from './StudioRestoreBuildAction.js';
 import { StudioRetryGateButton } from './StudioRetryGateButton.js';
+import { useRevertBuild } from './useRevertBuild.js';
 import './studio-build-history.css';
 import './studio-credentials.css';
 
@@ -56,9 +57,7 @@ export function StudioBuildHistory({
   const [showAll, setShowAll] = useState(false);
   const [extraBuilds, setExtraBuilds] = useState<RecentBuild[] | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [revertingVersion, setRevertingVersion] = useState<string | null>(null);
-  const [revertError, setRevertError] = useState<string | null>(null);
-  const [revertSuccess, setRevertSuccess] = useState<string | null>(null);
+  const { revertingVersion, revertError, revertSuccess, revert } = useRevertBuild(status.slug, onReverted);
   const [sealing, setSealing] = useState(false);
   const [sealError, setSealError] = useState<string | null>(null);
   const [sealSuccess, setSealSuccess] = useState(false);
@@ -91,23 +90,6 @@ export function StudioBuildHistory({
       }
     }
     setShowAll((prev) => !prev);
-  };
-
-  const handleRevert = async (build: RecentBuild) => {
-    const slug = status.slug;
-    if (!slug || revertingVersion || build.version === head?.version) return;
-    setRevertingVersion(build.version);
-    setRevertError(null);
-    setRevertSuccess(null);
-    try {
-      const outcome = await revertGameVersion(slug, build.version);
-      setRevertSuccess(t('studioPanel.buildHistory.revertSuccess', { version: build.version }));
-      onReverted?.({ version: build.version, token: outcome.token, roundOpened: outcome.roundOpened });
-    } catch (err) {
-      setRevertError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setRevertingVersion(null);
-    }
   };
 
   const handleSeal = async () => {
@@ -280,7 +262,7 @@ export function StudioBuildHistory({
                         version={build.version}
                         disabled={revertingVersion !== null || build.version === head?.version}
                         reverting={isReverting}
-                        onRestore={() => void handleRevert(build)}
+                        onRestore={() => void revert(build.version)}
                       />
                     ) : null}
                   </div>

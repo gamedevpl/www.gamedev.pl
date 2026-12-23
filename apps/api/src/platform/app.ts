@@ -37,6 +37,7 @@ import { registerCreatorProfileRoutes } from '../creation/creator-profile-routes
 import { registerRecipientCodeRoutes } from '../creation/recipient-code-routes.js';
 import { registerGameTransferRoutes, type GameTransferRoutesOptions } from '../creation/game-transfer-routes.js';
 import { registerGameEditorInviteRoutes } from '../creation/game-editor-invite-routes.js';
+import { registerGameSubmitRequestRoutes } from '../creation/game-submit-request-routes.js';
 import { emitShareNotice } from '../notifications/notify-share.js';
 import { catalogEntryFromSpec } from '../catalog/github-client.js';
 import { registerGamePageRoutes, type GamePageRoutesOptions } from '../catalog/game-page-routes.js';
@@ -1040,11 +1041,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     ...options.gameTransferRoutes,
   });
 
-  await registerGameEditorInviteRoutes(app, {
-    store,
-    notifyShare: (event) =>
-      emitShareNotice({ store, logError: (err, message) => app.log.error({ err }, message) }, event),
-  });
+  const notifyShare = (event: Parameters<typeof emitShareNotice>[1]) =>
+    emitShareNotice({ store, logError: (err, message) => app.log.error({ err }, message) }, event);
+  await registerGameEditorInviteRoutes(app, { store, notifyShare });
+  await registerGameSubmitRequestRoutes(app, { store, notifyShare });
 
   // Following a game: a subscription rather than a bookmark. The count is public,
   // the follower list is not, and the only message it sends is "new version".

@@ -16,6 +16,7 @@ import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
 import { useStudioPanelCollapse } from './useStudioRail.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
+import { StudioRecentVersions } from './StudioRecentVersions.js';
 import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
 import { StudioStageCard } from './StudioStageCard.js';
@@ -303,7 +304,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     );
   }
 
-  const { onRemoved, onLeftGame } = createStudioRemovalHandlers({
+  const { onRemoved, onLeftGame, onDraftSharedChange, onUnpublished } = createStudioRemovalHandlers({
     activeGame,
     games,
     selectedRef,
@@ -336,6 +337,13 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
 
   const activeCoverUrl =
     (activeGame.slug ? posterBySlug?.get(activeGame.slug) : undefined) ?? thumbByToken?.get(activeGame.token) ?? null;
+
+  const onReverted = (result: { version: string; token?: string }) => {
+    if (selectedRef.current !== activeGame.token) return;
+    setActivePreviewVersion(null);
+    if (result.token) setHandoffToken(result.token);
+    openTab('thread');
+  };
 
   const stageNode = (
     <>
@@ -370,6 +378,18 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         publishedAt={activeGame.publishedAt ?? activeGame.livePublishedAt}
         deliveryInGate={Boolean(studioStatus?.gateProgress)}
         newerStageWaiting={newerStageWaiting}
+        versionsSlot={
+          tab === 'thread' && studioStatus?.slug ? (
+            <StudioRecentVersions
+              status={studioStatus}
+              publishedVersion={shareIsLive ? activeGame.publishedVersion : undefined}
+              previewVersion={activePreviewVersion}
+              onSelectPreviewVersion={setActivePreviewVersion}
+              onReverted={onReverted}
+              onOpenAll={() => openTab('details', 'versions')}
+            />
+          ) : null
+        }
         checkVerdict={(version) => stageCheckVerdict(studioStatus, version)}
         onShownVersionChange={setShownStageVersion}
       />
@@ -444,31 +464,15 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onSelectPreviewVersion={setActivePreviewVersion}
         activePreviewVersion={activePreviewVersion}
         playingVersion={playingVersion}
-        onReverted={(result) => {
-          setActivePreviewVersion(null);
-          if (result.token) setHandoffToken(result.token);
-          openTab('thread');
-        }}
+        onReverted={onReverted}
         onSwitchToPlatform={async () => {
           const targetToken = threadToken ?? activeGame.token;
           await handoffToPlatform(targetToken);
           pokeStudioStatus(targetToken, i18n.language);
           openTab('thread');
         }}
-        onDraftSharedChange={(shared) =>
-          setGames((prev) =>
-            prev.map((game) => (game.token === activeGame.token ? { ...game, draftShared: shared } : game)),
-          )
-        }
-        onUnpublished={() =>
-          setGames((prev) =>
-            prev.map((game) =>
-              game.slug === activeGame.slug
-                ? { ...game, live: false, draftShared: false, livePublishedAt: undefined }
-                : game,
-            ),
-          )
-        }
+        onDraftSharedChange={onDraftSharedChange}
+        onUnpublished={onUnpublished}
         onRemoved={onRemoved}
         onLeftGame={onLeftGame}
         editorPushRef={editorPushRef}

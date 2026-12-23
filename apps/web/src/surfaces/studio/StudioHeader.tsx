@@ -9,16 +9,22 @@ import { NotificationBell } from '../../NotificationBell.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import { studioModeItems } from './studioModes.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
+import type { StudioNextStep, StudioStatusAction } from './studioNextStep.js';
+import { StudioStatusPill } from './StudioStatusPill.js';
+import { useAskOwnerToSubmit } from './useAskOwnerToSubmit.js';
 import './studio-bar.css';
 
 export function StudioHeader({
   title,
+  slug,
   hasSlug,
   canCode,
   isOwner,
   mode,
   onModeChange,
   snapshot,
+  nextStep,
+  onStatusAction,
   submitEnabled,
   submitDisabledReason,
   submitBusy,
@@ -34,12 +40,15 @@ export function StudioHeader({
   onOpenCommandPalette,
 }: {
   title: string;
+  slug?: string;
   hasSlug: boolean;
   canCode: boolean;
   isOwner: boolean;
   mode: StudioMode;
   onModeChange: (next: StudioMode) => void;
   snapshot: StudioPublishSnapshot;
+  nextStep: StudioNextStep;
+  onStatusAction: (action: StudioStatusAction) => void;
   submitEnabled: boolean;
   submitDisabledReason?: string | null;
   submitBusy: boolean;
@@ -139,6 +148,9 @@ export function StudioHeader({
     }
   })();
 
+  const askOwner = useAskOwnerToSubmit(slug);
+  const askBusy = askOwner.state === 'sending' || askOwner.state === 'sent';
+  const askLabel = t(`studioShell.askOwner.${askOwner.state}`);
   const playFullLabel = snapshot.catalogLive ? t('studioShell.playPublic') : t('studioShell.playGame');
   const submitFullLabel = t('studioShell.submitForReview');
   const submitTitle = !submitEnabled && submitDisabledReason ? submitDisabledReason : submitFullLabel;
@@ -181,15 +193,15 @@ export function StudioHeader({
           {title}
         </span>
 
-        <span
-          className={`studio-status-pill is-${snapshot.tone}`}
-          title={statusText.full}
-          data-testid="studio-status-pill"
-        >
-          <span className="studio-status-dot" aria-hidden="true" />
-          <span className="studio-status-full">{statusText.full}</span>
-          <span className="studio-status-short">{statusText.short}</span>
-        </span>
+        <StudioStatusPill
+          tone={snapshot.tone}
+          full={statusText.full}
+          short={statusText.short}
+          step={nextStep}
+          actionDisabled={nextStep.action === 'ask_owner' && askBusy}
+          actionLabel={nextStep.action === 'ask_owner' ? askLabel : undefined}
+          onAction={(action) => (action === 'ask_owner' ? void askOwner.ask() : onStatusAction(action))}
+        />
 
         {!isOwner ? (
           <span className="studio-role-pill" title={t('studioShell.roleEditor')} data-testid="studio-editor-pill">
@@ -248,7 +260,23 @@ export function StudioHeader({
           </button>
         ) : null}
 
-        {!isOwner ? (
+        {nextStep.action === 'ask_owner' ? (
+          <button
+            type="button"
+            className="studio-btn is-submit"
+            disabled={askBusy}
+            aria-label={askLabel}
+            title={askLabel}
+            data-testid="studio-ask-owner-btn"
+            onClick={() => void askOwner.ask()}
+          >
+            <PixelIcon name={askOwner.state === 'sent' ? 'check' : 'sparkle'} size={12} />
+            <span className="studio-btn-full">{askLabel}</span>
+            <span className="studio-btn-short">
+              {askOwner.state === 'sent' ? t('studioShell.askOwner.sentShort') : t('studioShell.askOwner.short')}
+            </span>
+          </button>
+        ) : !isOwner ? (
           <span className="studio-owner-publishes" data-testid="studio-owner-publishes">
             {t('studioShell.ownerPublishes')}
           </span>
