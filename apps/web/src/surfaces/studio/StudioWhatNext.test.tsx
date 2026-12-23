@@ -97,6 +97,7 @@ describe('what happens next', () => {
     >;
     expect(stepFor({ ...left, recentBuilds: [...pending], gateProgress })).toEqual(checking);
     expect(stepFor({ ...left, recentBuilds: [...pending] })).toEqual(checking);
+    expect(stepFor({ ...left, jobId: 8, recentBuilds: [{ ...pending[0], jobId: 7 }] })[0]).toBe('agent_quiet');
     expect(stepFor({ ...left, recentBuilds: BUILDS })).toEqual(['agent_quiet', 'you', 'watch_build']);
     expect(stepFor({ ...left, stall: 'gate_not_started', recentBuilds: [...pending], agentEndedAt: 'x' })[0]).toBe(
       'agent_quiet',
@@ -165,6 +166,23 @@ describe('what happens next', () => {
     await click(find('ask'));
     expect(find('ask')?.textContent).toBe('sent');
     expect(askOwnerToSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a late answer on the game it was asked for', async () => {
+    let answer = () => {};
+    askOwnerToSubmit.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)));
+    const Harness = ({ slug }: { slug: string }) => {
+      const { state, ask } = useAskOwnerToSubmit(slug);
+      return createElement('button', { 'data-testid': 'ask', onClick: () => void ask() }, state);
+    };
+    const show = (slug: string) => act(async () => root.render(createElement(Harness, { slug })));
+    await show('game-a');
+    await click(find('ask'));
+    await show('game-b');
+    await act(async () => answer());
+    expect(find('ask')?.textContent).toBe('idle');
+    await show('game-a');
+    expect(find('ask')?.textContent).toBe('sent');
   });
 
   it('compares an older version on the stage and restores it without leaving', async () => {

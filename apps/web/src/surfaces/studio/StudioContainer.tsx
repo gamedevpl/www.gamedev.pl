@@ -339,6 +339,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     (activeGame.slug ? posterBySlug?.get(activeGame.slug) : undefined) ?? thumbByToken?.get(activeGame.token) ?? null;
 
   const onReverted = (result: { version: string; token?: string }) => {
+    if (selectedRef.current !== activeGame.token) return;
     setActivePreviewVersion(null);
     if (result.token) setHandoffToken(result.token);
     openTab('thread');
