@@ -98,6 +98,22 @@ describe('ApnsPusher', () => {
     expect(await failing.send(sub, payload)).toEqual({ outcome: 'error' });
   });
 
+  it('logs the status and reason of a rejection, never the device or provider token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const { pusher: apns, requests } = pusher(400, '{"reason":"BadDeviceToken"}');
+      await apns.send(sub, payload);
+      await pusher(200).pusher.send(sub, payload);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = String(warn.mock.calls[0][0]);
+      expect(line).toBe('APNs rejected a push: status=400 reason=BadDeviceToken');
+      expect(line).not.toContain(token);
+      expect(line).not.toContain(requests[0].headers.authorization.replace('bearer ', ''));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('re-signs after Apple rejects the provider token', async () => {
     let now = 1_000_000;
     const { pusher: apns } = pusher(403, '{"reason":"ExpiredProviderToken"}', () => now);
