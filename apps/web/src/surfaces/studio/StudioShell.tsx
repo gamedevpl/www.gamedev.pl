@@ -6,8 +6,7 @@ import { recordStudioModeOpened } from '../../visitTelemetry.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 import { createStatusActionHandler, deriveStudioNextStep } from './studioNextStep.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
-import { pokeStudioStatus } from './studioStatusStore.js';
-import { StudioBuildBanner } from './StudioBuildBanner.js';
+import { StudioBuildPane } from './StudioBuildPane.js';
 import { StudioCommandPalette } from './StudioCommandPalette.js';
 import { StudioComposerDraftProvider } from './StudioComposerDraftContext.js';
 import { StudioEditPane } from './StudioEditPane.js';
@@ -83,6 +82,7 @@ export function StudioShell({
   stageMaximized: controlledStageMaximized,
   onStageMaximizedChange,
   isPlayPosture = false,
+  agentOpen = false,
 }: StudioShellProps) {
   const { t, i18n } = useTranslation();
   const mode = modeForStudioTab(tab);
@@ -232,6 +232,10 @@ export function StudioShell({
   const panelTitle =
     studioStatus?.builder === 'self' ? t('studioShell.selfAgentTitle') : t('studioShell.assistantTitle');
 
+  // Opening the own-agent panel unfolds the side panel that holds it.
+  useEffect(() => {
+    if (agentOpen) setStageMaximized(false);
+  }, [agentOpen, setStageMaximized]);
   const collapsePanel = useCallback(() => setStageMaximized(true), [setStageMaximized]);
   const collapseToggle = isCompact ? null : <StudioPanelCollapse onClick={collapsePanel} />;
 
@@ -328,28 +332,22 @@ export function StudioShell({
               ) : null}
 
               {mode === 'build' ? (
-                <aside className="studio-side-panel" aria-label={panelTitle} hidden={stageMaximized}>
-                  <header className="studio-side-head">
-                    <h3 className="studio-side-title" data-testid="studio-side-title">
-                      {panelTitle}
-                    </h3>
-                    {collapseToggle}
-                  </header>
-                  <StudioBuildBanner
-                    game={game}
-                    status={studioStatus}
-                    token={mediaToken}
-                    snapshot={snapshot}
-                    onSwitchToPlatform={onSwitchToPlatform}
-                    onSendErrorsToOwnAgent={() => onPrefillChat(t('studioShell.sendErrorsPrompt'))}
-                    onFixWithAssistant={() => onPrefillChat(t('studioShell.fixGatePrompt'))}
-                    onOpenManageRemoval={() => openTab('details', 'settings')}
-                    onOpenMedia={() => openTab('details', 'versions')}
-                    onAbandoned={onRemoved}
-                    onRetried={() => pokeStudioStatus(mediaToken, i18n.language)}
-                  />
-                  <div className="studio-side-body">{threadNode}</div>
-                </aside>
+                <StudioBuildPane
+                  game={game}
+                  status={studioStatus}
+                  token={mediaToken}
+                  snapshot={snapshot}
+                  title={panelTitle}
+                  hidden={stageMaximized}
+                  agentOpen={agentOpen}
+                  onAgentOpenChange={(open) => (open ? openTab('details', 'cli') : openTab('thread'))}
+                  collapseToggle={collapseToggle}
+                  threadNode={threadNode}
+                  onSwitchToPlatform={onSwitchToPlatform}
+                  onPrefillChat={onPrefillChat}
+                  onOpenManageTab={(next) => openTab('details', next)}
+                  onAbandoned={onRemoved}
+                />
               ) : editorMode ? (
                 <div className="studio-edit-pane-slot" hidden={stageMaximized}>
                   <StudioEditPane
@@ -405,7 +403,6 @@ export function StudioShell({
                   activePreviewVersion={activePreviewVersion}
                   playingVersion={playingVersion}
                   onReverted={onReverted}
-                  onSwitchToPlatform={onSwitchToPlatform}
                   onPlay={() => game.slug && onPlay(game.slug)}
                   onNavigate={guardedNavigate}
                   onDraftSharedChange={onDraftSharedChange}

@@ -749,7 +749,7 @@ describe('CreatorStudioView', () => {
     root.unmount();
   });
 
-  it('shows workspace checkout under CLI & agent only for a slugged active game', async () => {
+  it('shows workspace checkout in the own-agent panel only for a slugged active game', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -780,29 +780,29 @@ describe('CreatorStudioView', () => {
       ]),
     );
 
-    const { container, root, rerender } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'details' });
+    const { container, root, rerender } = await renderStudio({ selectedGame: 'tv-tycoon', selectedTab: 'thread' });
 
-    const cliTab = () => container.querySelector('[data-testid="studio-manage-tab-cli"]');
-    const openCli = async () => {
+    const agentToggle = () => container.querySelector('[data-testid="studio-agent-toggle"]');
+    const openAgent = async () => {
       await act(async () => {
-        cliTab()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        agentToggle()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
     };
 
-    expect(cliTab()).not.toBeNull();
-    await openCli();
+    expect(agentToggle()).not.toBeNull();
+    await openAgent();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).not.toBeNull();
     expect(container.textContent).toContain('Work on this game in your own IDE');
 
-    // No slug yet: CLI tab shows connect guide, without workspace checkout.
-    await rerender({ selectedGame: 'token-fresh', selectedTab: 'details' });
-    expect(cliTab()).not.toBeNull();
-    await openCli();
+    // No slug yet: the panel shows the connect guide, without workspace checkout.
+    await rerender({ selectedGame: 'token-fresh', selectedTab: 'thread' });
+    expect(agentToggle()).not.toBeNull();
+    await openAgent();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
-    // Abandoned game hides CLI tab and workspace checkout completely.
-    await rerender({ selectedGame: 'dead-end', selectedTab: 'details' });
-    expect(cliTab()).toBeNull();
+    // Abandoned game has no own-agent panel at all.
+    await rerender({ selectedGame: 'dead-end', selectedTab: 'thread' });
+    expect(agentToggle()).toBeNull();
     expect(container.querySelector('[data-testid="workspace-checkout"]')).toBeNull();
 
     root.unmount();
@@ -861,14 +861,14 @@ describe('CreatorStudioView', () => {
     const overview = container.querySelector('[data-testid="studio-manage-tab-overview"]');
     const versions = container.querySelector('[data-testid="studio-manage-tab-versions"]');
     const landing = container.querySelector('[data-testid="studio-manage-tab-landing"]');
-    const cli = container.querySelector('[data-testid="studio-manage-tab-cli"]');
     const team = container.querySelector('[data-testid="studio-manage-tab-team"]');
     expect(overview?.getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('[data-testid="studio-manage-pane-overview"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="studio-head-share"]')).not.toBeNull();
     expect(versions).not.toBeNull();
     expect(landing).not.toBeNull();
-    expect(cli).not.toBeNull();
+    // The own-agent panel lives in Build now.
+    expect(container.querySelector('[data-testid="studio-manage-tab-cli"]')).toBeNull();
     expect(team).not.toBeNull();
 
     await act(async () => {
@@ -878,14 +878,6 @@ describe('CreatorStudioView', () => {
     expect(overview?.getAttribute('aria-selected')).toBe('false');
     expect(container.querySelector('[data-testid="studio-manage-pane-versions"]')).not.toBeNull();
     expect(container.querySelector('.studio-share-toggle')).toBeNull();
-
-    await act(async () => {
-      cli!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(cli?.getAttribute('aria-selected')).toBe('true');
-    expect(container.querySelector('[data-testid="studio-manage-pane-cli"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="studio-manage-keys-link"]')).not.toBeNull();
-    expect(container.textContent).not.toMatch(/legacy|per-game key/i);
 
     await act(async () => {
       team!.dispatchEvent(new MouseEvent('click', { bubbles: true }));

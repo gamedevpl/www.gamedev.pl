@@ -27,7 +27,7 @@ import type { StagePosture, StageStatus } from './StudioStage.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
 import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
-import { resolveManageTab } from './studioManageTabs.js';
+import { isAgentPanelOpen, resolveManageTab } from './studioManageTabs.js';
 import { resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
@@ -334,7 +334,7 @@ export function CreatorStudioView({
     setSelected(token);
     if (!next) return;
     // Switching games keeps the place, so one check spans many games.
-    const nextTab = resolveTab(next, tab);
+    const nextTab = resolveTab(next, isAgentPanelOpen(tab, manageTab) ? 'thread' : tab);
     const nextManage = nextTab === 'details' ? resolveManageTab(next, manageTab) : undefined;
     setTab(nextTab);
     if (nextManage) setManageTab(nextManage);
@@ -350,8 +350,10 @@ export function CreatorStudioView({
     if (!activeGame || !tabAvailable(activeGame, next)) return;
     setShareMenuOpen(false);
     setTab(next);
-    const resolvedManage = next === 'details' ? (nextManage ?? manageTab) : undefined;
-    if (next === 'details' && nextManage) setManageTab(nextManage);
+    // Manage never reopens on the panel that moved to Build.
+    const lastManage = manageTab === 'cli' ? 'overview' : manageTab;
+    const resolvedManage = next === 'details' ? (nextManage ?? lastManage) : undefined;
+    if (resolvedManage) setManageTab(resolvedManage);
     if ((next === 'edit' || next === 'code' || next === 'details') && posture === 'play') {
       setPosture('watch');
     }

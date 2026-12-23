@@ -229,11 +229,17 @@ describe('CreatorStudioView publish→improve handoff', () => {
       expect(container.textContent).toContain('New round');
       expect(container.textContent).not.toContain('Old');
 
-      // CLI & agent tab reaches the handoff round's connect guide even on a published shelf game.
+      // The own-agent panel reaches the handoff round even on a published shelf game.
       connectFetch.mockClear();
       await act(async () => {
         container
-          .querySelector<HTMLButtonElement>('[data-testid="studio-manage-tab-cli"]')!
+          .querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await flushEffects();
+      });
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>('[data-testid="studio-agent-toggle"]')!
           .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
         await flushEffects();

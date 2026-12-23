@@ -14,6 +14,7 @@ import type { ComposerDraft } from './FeedbackPanel.js';
 import { StudioHeadShareButton } from './StudioHeadShareButton.js';
 import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
+import { isAgentPanelOpen } from './studioManageTabs.js';
 import { useStudioPanelCollapse } from './useStudioRail.js';
 import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
 import { StudioRecentVersions } from './StudioRecentVersions.js';
@@ -136,7 +137,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     setAbandonNotice,
     drawerOpen,
     setDrawerOpen,
-    tab,
+    tab: routeTab,
     manageTab,
     onManageTabChange,
     openTab,
@@ -201,6 +202,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
   const [stageMaximized, setStageMaximized] = useStudioPanelCollapse();
   const resolvedManageTab = manageTab ?? localManageTab;
   const handleManageTab = onManageTabChange ?? setLocalManageTab;
+  const agentOpen = isAgentPanelOpen(routeTab, manageTab);
+  const tab = agentOpen ? 'thread' : routeTab;
 
   useEffect(() => {
     setTheaterOpen(false);
@@ -398,10 +401,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         <StudioShotToasts
           token={threadToken ?? activeGame.token}
           placement="near-play"
-          onOpenMedia={() => {
-            handleManageTab('versions');
-            openTab('details', 'versions');
-          }}
+          onOpenMedia={() => openTab('details', 'versions')}
         />
       ) : null}
     </>
@@ -417,10 +417,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
       justHandedOff={handoffToken != null}
       onImproved={(newToken) => setHandoffToken(newToken)}
       onPlaytest={() => setPosture('play')}
-      onOpenConnect={() => {
-        handleManageTab('cli');
-        openTab('details', 'cli');
-      }}
+      onOpenConnect={() => openTab('details', 'cli')}
       onRetry={
         onRetryConcept
           ? (concept) => {
@@ -440,6 +437,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         studioStatus={studioStatus}
         userHandle={userHandle}
         tab={tab}
+        agentOpen={agentOpen}
         openTab={openTab}
         onSelectGame={selectGame}
         onNavigate={onNavigate}

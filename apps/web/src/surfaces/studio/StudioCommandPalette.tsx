@@ -5,7 +5,7 @@ import type { StudioManageTab, StudioMode } from '@gamedevpl/contract';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 import { studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
-import { manageTabItems } from './studioManageTabs.js';
+import { canOpenAgentPanel, manageTabItems } from './studioManageTabs.js';
 import { studioModeItems } from './studioModes.js';
 import './StudioCommandPalette.css';
 
@@ -139,6 +139,17 @@ export function StudioCommandPalette({
               icon: 'panel' as PixelIconName,
               label: isRailCollapsed ? t('studioShell.expandRail') : t('studioShell.collapseRail'),
               run: onToggleRail,
+            },
+          ]
+        : []),
+      ...(activeGame && canOpenAgentPanel(activeGame)
+        ? [
+            {
+              id: 'build-agent',
+              group: 'action' as const,
+              icon: 'code' as PixelIconName,
+              label: `${t('studioShell.modeBuild')} → ${t('studioShell.agentPanel.title')}`,
+              run: () => onOpenManageTab('cli'),
             },
           ]
         : []),

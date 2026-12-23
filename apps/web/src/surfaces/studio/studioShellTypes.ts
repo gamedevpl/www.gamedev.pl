@@ -55,6 +55,8 @@ export type StudioShellProps = {
   mediaToken: string;
   abandonNotice?: string | null;
   onDismissAbandonNotice?: () => void;
+  // Build shows the own-agent panel instead of the chat.
+  agentOpen?: boolean;
   manageTab?: StudioManageTab;
   onManageTabChange?: (tab: StudioManageTab) => void;
   theaterOpen?: boolean;
