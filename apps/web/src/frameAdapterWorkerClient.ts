@@ -2,6 +2,7 @@ import type { AdaptedFrameDocument } from './frameBootstrapScript.js';
 
 type Waiter = { resolve: (value: AdaptedFrameDocument) => void; reject: (error: Error) => void };
 let worker: Worker | null = null;
+export const WORKER_ANSWER_TIMEOUT_MS = 10_000;
 let sequence = 0;
 const waiters = new Map<number, Waiter>();
 
@@ -17,12 +18,16 @@ function startWorker(): Worker {
   started.onerror = (event) => {
     // A worker that cannot start fails every waiter; callers fall back inline.
     event.preventDefault();
-    started.terminate();
-    if (worker === started) worker = null;
-    for (const waiter of waiters.values()) waiter.reject(new Error('frame adapter worker failed'));
-    waiters.clear();
+    abandon(started, 'frame adapter worker failed');
   };
   return started;
+}
+
+function abandon(target: Worker, reason: string): void {
+  target.terminate();
+  if (worker === target) worker = null;
+  for (const waiter of waiters.values()) waiter.reject(new Error(reason));
+  waiters.clear();
 }
 
 export function adaptInWorker(html: string): Promise<AdaptedFrameDocument> {
@@ -30,7 +35,15 @@ export function adaptInWorker(html: string): Promise<AdaptedFrameDocument> {
   const id = ++sequence;
   const target = worker;
   return new Promise((resolve, reject) => {
-    waiters.set(id, { resolve, reject });
+    // A script load dropped mid worker swap neither answers nor errors.
+    const timer = setTimeout(() => {
+      if (waiters.has(id)) abandon(target, 'frame adapter worker timed out');
+    }, WORKER_ANSWER_TIMEOUT_MS);
+    const settle = () => clearTimeout(timer);
+    waiters.set(id, {
+      resolve: (value) => (settle(), resolve(value)),
+      reject: (error) => (settle(), reject(error)),
+    });
     target.postMessage({ id, html });
   });
 }

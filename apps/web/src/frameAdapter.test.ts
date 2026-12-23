@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adaptFrameDocument, withFrameDocument } from './frameBootstrap.js';
 import { adaptFrameDocumentLater, adaptFrameDocumentNow } from './frameAdapter.js';
 import { insertFrameBootstrap } from './frameBootstrapScript.js';
+import { WORKER_ANSWER_TIMEOUT_MS } from './frameAdapterWorkerClient.js';
 
 const game = (id: string) =>
   `<!doctype html><html><head></head><body><script>parent.postMessage('${id}','*')</script></body></html>`;
@@ -9,6 +10,7 @@ const game = (id: string) =>
 describe('frame document adapter', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('splices a fresh bootstrap into one cached adaptation per load', () => {
@@ -57,5 +59,21 @@ describe('frame document adapter', () => {
     const later = await adaptFrameDocumentLater(game('d'));
     expect(later.html).toContain("__GDPL_DOCUMENT_SEND__('d'");
     expect(adaptFrameDocumentNow(game('d'))).toBe(later);
+  });
+
+  it('falls back inline when the worker never answers', async () => {
+    const terminated = vi.fn();
+    class SilentWorker {
+      onerror = null;
+      onmessage = null;
+      terminate = terminated;
+      postMessage() {}
+    }
+    vi.stubGlobal('Worker', SilentWorker);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const later = adaptFrameDocumentLater(game('e'));
+    await vi.advanceTimersByTimeAsync(WORKER_ANSWER_TIMEOUT_MS);
+    expect((await later).html).toContain("__GDPL_DOCUMENT_SEND__('e'");
+    expect(terminated).toHaveBeenCalledTimes(1);
   });
 });

@@ -45,6 +45,12 @@ The same job also runs `framed-play` (`npm run e2e:framed-local`), against the A
 the branch's own web build on loopback, so an embedding regression fails the PR rather than
 the deploy.
 
+`draft-play-link` (`npm run e2e:draft-play-local`, same job, after the web build) mints an
+app play link for a seeded draft and opens it in a fresh browser. It puts a small proxy in
+front of the API that forwards only the `__session` cookie, as Firebase Hosting does in
+production. One case first installs the service worker against an older shell, then
+opens the link: a worker from the previous deploy must not answer it.
+
 ### Do not put `GAMEDEV_ACCESS_TOKEN` in `ci.yml`
 
 This is a public repo, and making the suite run in CI is the obvious next thought. It is

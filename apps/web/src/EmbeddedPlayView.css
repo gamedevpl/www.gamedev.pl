@@ -71,7 +71,18 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  /* The card's link is an <a>, which misses the button padding in styles.css. */
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .embed-player__site-link {
