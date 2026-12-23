@@ -42,7 +42,7 @@ function undeliveredRequest(brief: BuildBrief): string {
     : 'take the request from `get_brief` and `read_inbox` together, reading `get_transcript` when the latest message is terse';
 }
 
-// The mounted lane greps the kit; it skipped this search.
+// Revisions only: a new game starts from the API card.
 const KNOWLEDGE_STEP =
   'One `knowledge_query` with what this round needs most, in plain words (for a racer: "lap timing, checkpoints ' +
   'and car handling"). It searches the kit docs, skills and example games at once; check any signature it names ' +
@@ -50,7 +50,7 @@ const KNOWLEDGE_STEP =
 
 // 2026-11-16: left to the system prompt, this was skipped.
 const ADVISOR_STEP =
-  'Consult your advisor now, before you open any kit or game file: ask what would make this game fun and good-looking, and how `CAPTURE.json` can show it being won and lost. It answers in seconds and is the only consultation of the round. Use its plan as a starting point; the brief, the kit and what you see in the running game outrank it. If no advisor answers, plan it yourself and go on.';
+  'Consult your advisor now, before you open any kit or game file. Give it the brief and these facts: one developer, about ten minutes, everything drawn in code with no image files, a 640x400 canvas, keyboard and phone, rounds of one to four minutes; the kit already has drawing, 3D scenes, physics, pathfinding, sound, touch controls and menus. Ask it to choose rather than list options, in under 450 words: the decision the player keeps making and what each side costs; the one memorable thing that comes from this theme; how it escalates; how each thing the brief names changes play; palette, camera and the few objects that carry the theme; the few numbers to start from; and what to leave out so it fits. It is the only consultation of the round, and its plan is a starting point: the brief, the kit and what you see in the running game outrank it. If no advisor answers, plan it yourself and go on.';
 
 // 2026-11-17: the advisor planned before seeing references.
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
@@ -89,7 +89,7 @@ export function openingSteps(
   const steps = [
     `\`start\` with exactly \`{ "slug": "${brief.slug ?? '(slug)'}", "key": "${brief.channelToken}" }\`.`,
     ...(list ? [`${list}.`] : []),
-    ...(lane.workspace ? [KNOWLEDGE_STEP] : []),
+    ...(lane.workspace && !advise ? [KNOWLEDGE_STEP] : []),
     'One short `report_progress`, in the language of the creator’s own words, of what you will change, before you open any kit or game file.',
     ...(advise && lane.mountedReferences ? [REFERENCES_STEP] : []),
     ...(advise ? [ADVISOR_STEP] : []),
