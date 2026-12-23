@@ -205,6 +205,14 @@ A public landing counts when its frame has reported ready and the tab is visible
 
 The bootstrap reports the highest fraction of scrollable distance reached. The host batches each threshold and action at most once per view. Play and store clicks measure intent. Notify counts opening the dialog. See Stores for actual pending reminders.
 
+After `ready`, an opening with UTM tags also reaches the landing: the bootstrap dispatches a `gamedev-visit` event on `window` with `detail` `{ utmSource, utmMedium, utmCampaign }` (only the tags present, sanitized like the analytics). A landing can use it to put the store first for paid traffic:
+
+```js
+addEventListener('gamedev-visit', (e) => {
+  if (e.detail.utmMedium === 'cpc') showStoreFirst();
+});
+```
+
 A store click to Google Play from a tagged opening adds the page's `utm_source`, `utm_medium` and `utm_campaign` as Play's `referrer` (`storeHandoffHref`). Play Console then reports installs for that campaign under acquisition. Only those three labels leave the site. Other stores get the plain approved URL.
 
 Each public page response carries a fresh signed measurement ticket for that game. The parent keeps it in memory for up to 30 minutes. The iframe never receives it. Opening the page costs no extra network round trip. A burst limit admits at most 15 opening requests per game and IP per minute on each server instance.
