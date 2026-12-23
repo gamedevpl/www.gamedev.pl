@@ -288,8 +288,8 @@
 }
 
 .studio-build-action-btn.is-revert:hover:not(:disabled) {
-  border-color: var(--accent-orange, #f59e0b);
-  color: var(--accent-orange, #f59e0b);
+  border-color: var(--accent-orange, #f2b84b);
+  color: var(--accent-orange, #f2b84b);
 }
 
 .studio-build-action-btn:disabled {

@@ -1,4 +1,4 @@
-import type { RenderShelfSidebar } from './StudioShelfSidebar.js';
+import type { StudioCoverOf } from './useStudioCovers.js';
 import type { MutableRefObject, ReactNode } from 'react';
 import type { CatalogOrientation } from '@gamedevpl/contract';
 import type { StudioTab } from '../../core/router.js';
@@ -21,15 +21,15 @@ export type StudioShellProps = {
   onNavigate: (path: string) => void;
   onPlay: (slug: string) => void;
   isCompact: boolean;
-  stageHasHtml: boolean;
-  stageRawHtml: string | null;
   stageOrientation?: CatalogOrientation;
   stageNode: ReactNode;
   threadNode: ReactNode;
-  renderShelfSidebar: RenderShelfSidebar;
+  coverOf: StudioCoverOf;
   inviteInboxesNode: ReactNode;
   hasPendingInboxes: boolean;
   shareSlot: ReactNode;
+  // Lets slots built outside leave Edit through the save guard.
+  leaveEditRef?: MutableRefObject<((action: () => void) => void) | null>;
   health: GameHealth | null;
   days: number;
   healthDays: string[] | null;
@@ -62,9 +62,9 @@ export type StudioShellProps = {
   onManageTabChange?: (tab: StudioManageTab) => void;
   theaterOpen?: boolean;
   onTheaterOpenChange?: (open: boolean) => void;
-  drawerOpen?: boolean;
-  onDrawerOpenChange?: (open: boolean) => void;
   stageMaximized?: boolean;
   onStageMaximizedChange?: (open: boolean) => void;
   isPlayPosture?: boolean;
+  // Play is on and unpaused: the game gets the whole window.
+  playing?: boolean;
 };

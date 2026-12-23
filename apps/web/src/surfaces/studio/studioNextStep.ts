@@ -1,25 +1,15 @@
 import type { StudioManageTab, StudioTab } from '../../core/router.js';
-import { openAccountSettings } from '../../accountSettingsBus.js';
 import { newestBuildIsCurrentRound } from '../../buildLive.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 
 export type StudioWaitingOn = 'you' | 'agent' | 'platform' | 'owner' | 'nobody';
 export type StudioNextAction =
-  | 'claim_handle'
-  | 'submit'
-  | 'ask_owner'
-  | 'fix'
-  | 'reply'
-  | 'connect_agent'
-  | 'describe'
-  | 'watch_build'
-  | 'open_players';
+  'submit' | 'ask_owner' | 'fix' | 'reply' | 'connect_agent' | 'describe' | 'watch_build' | 'open_players';
 
 // What is happening, who moves next, and one thing to do.
 export type StudioNextStep = {
   id:
-    | 'handle'
     | 'publishing'
     | 'full_gate'
     | 'preview_gate'
@@ -42,7 +32,6 @@ export function deriveStudioNextStep(
   status: SubmissionStatus | null,
   isOwner: boolean,
 ): StudioNextStep {
-  if (snapshot.kind === 'handle_required') return { id: 'handle', waitingOn: 'you', action: 'claim_handle' };
   if (snapshot.kind === 'publishing') return { id: 'publishing', waitingOn: 'platform', action: null };
   if (snapshot.kind === 'full_gate_running') {
     return { id: 'full_gate', waitingOn: 'platform', action: 'watch_build' };
@@ -87,7 +76,6 @@ export function createStatusActionHandler(deps: {
   openTab: (tab: StudioTab, pane?: StudioManageTab) => void;
 }): (action: StudioStatusAction) => void {
   return (action) => {
-    if (action === 'claim_handle') return openAccountSettings('profile');
     if (action === 'submit' && deps.submit) return deps.submit();
     if (action === 'open_players') return deps.openTab('details', 'stats');
     if (action === 'connect_agent') return deps.openTab('details', 'cli');

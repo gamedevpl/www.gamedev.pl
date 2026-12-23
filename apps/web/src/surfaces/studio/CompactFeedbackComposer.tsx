@@ -1,6 +1,6 @@
 import type { MutableRefObject, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { JournalAttachmentControl, JournalAttachmentChip } from './StudioPlayJournal.js';
 import type { useJournalAttachment } from './studioPlayJournalHooks.js';
 import { SketchModal } from '../../SketchModal.js';
@@ -88,7 +88,7 @@ export function CompactFeedbackComposer({
       {failureReason === 'gate_red' && !quickActionDismissed && !sending ? (
         <div className="status-feedback-quick-actions">
           <button type="button" className="status-feedback-quick-action" onClick={onSendDebugCi}>
-            <PixelIcon name="wrench" size={12} />
+            <StudioIcon name="wrench" size={12} />
             {t('statusView.feedback.debugCi')}
           </button>
         </div>
@@ -141,7 +141,7 @@ export function CompactFeedbackComposer({
                 title={t('hero.removeAttachment')}
                 disabled={sending}
               >
-                <PixelIcon name="close" size={11} />
+                <StudioIcon name="close" size={11} />
               </button>
             </div>
           ))}
@@ -170,7 +170,7 @@ export function CompactFeedbackComposer({
               aria-haspopup="menu"
               disabled={sending}
             >
-              <PixelIcon name="plus" size={15} />
+              <StudioIcon name="plus" size={15} />
             </button>
             {attachMenuOpen && !sending ? (
               <div
@@ -192,7 +192,7 @@ export function CompactFeedbackComposer({
                     fileInputRef.current?.click();
                   }}
                 >
-                  <PixelIcon name="image" size={16} /> {t('hero.uploadImage')}
+                  <StudioIcon name="image" size={16} /> {t('hero.uploadImage')}
                 </button>
                 <button
                   type="button"
@@ -204,7 +204,7 @@ export function CompactFeedbackComposer({
                     setIsSketchOpen(true);
                   }}
                 >
-                  <PixelIcon name="palette" size={16} /> {t('hero.drawSketch')}
+                  <StudioIcon name="palette" size={16} /> {t('hero.drawSketch')}
                 </button>
                 {journalAttachment ? (
                   <JournalAttachmentControl compact attachment={journalAttachment} disabled={sending} />
@@ -241,7 +241,7 @@ export function CompactFeedbackComposer({
               aria-label={t('statusView.feedback.stopTitle')}
               title={t('statusView.feedback.stopTitle')}
             >
-              <PixelIcon name="stop" size={13} />
+              <StudioIcon name="stop" size={13} />
             </button>
           ) : stopRequested ? null : (
             <button
@@ -255,7 +255,7 @@ export function CompactFeedbackComposer({
               {sending ? (
                 <span className="status-composer-send-spinner" aria-hidden="true" />
               ) : (
-                <PixelIcon name="arrowRight" size={13} />
+                <StudioIcon name="arrowRight" size={13} />
               )}
             </button>
           )}

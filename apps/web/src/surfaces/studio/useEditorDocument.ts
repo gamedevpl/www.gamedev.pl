@@ -42,15 +42,15 @@ export function useEditorDocument({ slug, onPush, autosaveMs = 1500 }: EditorDoc
 
   const setContent: Dispatch<SetStateAction<EditorContentDoc>> = useCallback(
     (nextValue) => {
-      setContentState((current) => {
-        const next = typeof nextValue === 'function' ? nextValue(current) : nextValue;
-        if (next !== current) {
-          pastRef.current = [...pastRef.current.slice(-49), current];
-          futureRef.current = [];
-          refreshHistory();
-        }
-        return next;
-      });
+      // Resolved outside React updaters: callers push to the game.
+      const current = contentRef.current;
+      const next = typeof nextValue === 'function' ? nextValue(current) : nextValue;
+      if (next === current) return;
+      pastRef.current = [...pastRef.current.slice(-49), current];
+      futureRef.current = [];
+      contentRef.current = next;
+      setContentState(next);
+      refreshHistory();
     },
     [refreshHistory],
   );

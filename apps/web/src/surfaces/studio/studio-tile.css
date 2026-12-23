@@ -1,0 +1,37 @@
+/* A game as a picture with its name, on Start and in the library. */
+.studio-tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-tile .studio-cover {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+
+.studio-tile strong {
+  max-width: 100%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-tile small {
+  font-size: 14px;
+  color: var(--studio-muted);
+}
+
+.studio-tile small.studio-your-turn {
+  color: var(--studio-turn);
+}

@@ -1,0 +1,123 @@
+/* The narrow left rail: Start, a few games, new game, account. */
+.studio-rail {
+  position: relative;
+  z-index: 45;
+  flex: none;
+  box-sizing: border-box;
+  width: 76px;
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.studio-rail-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  flex: none;
+}
+
+.studio-rail-line {
+  flex: none;
+  width: 28px;
+  height: 1px;
+  background: var(--studio-line);
+}
+
+.studio-rail-space {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.studio-rail-game {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+}
+
+.studio-rail-game .studio-cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.studio-rail-game:hover {
+  border-color: var(--studio-line-2);
+}
+
+.studio-rail-game[aria-current='true'] {
+  border-color: var(--studio-text);
+}
+
+.studio-rail-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  box-sizing: content-box;
+  border: 3px solid var(--studio-bg);
+  border-radius: 50%;
+  background: var(--studio-turn);
+}
+
+.studio-rail .notif-trigger,
+.studio-topbar .notif-trigger {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--studio-muted);
+}
+
+.studio-rail .notif-trigger:hover,
+.studio-topbar .notif-trigger:hover {
+  background: var(--studio-raised);
+  color: var(--studio-text);
+}
+
+.studio-rail .avatar-account-trigger,
+.studio-topbar .avatar-account-trigger {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--studio-raised);
+}
+
+.studio-shell .notif-panel,
+.studio-shell .avatar-account-dropdown {
+  border: 0;
+  border-radius: 16px;
+  background: var(--studio-raised);
+}
+
+/* The rail sits at the left edge, so its menus open to the right and up. */
+.studio-rail .notif-panel,
+.studio-rail .avatar-account-dropdown {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: calc(100% + 14px);
+}
+
+@media (max-height: 640px) {
+  .studio-rail {
+    gap: 4px;
+    padding: 8px 0;
+  }
+
+  .studio-rail-game:nth-of-type(n + 6):not([aria-current='true']) {
+    display: none;
+  }
+}

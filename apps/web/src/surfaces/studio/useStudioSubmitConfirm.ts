@@ -45,6 +45,8 @@ export function useStudioSubmitConfirm({
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitWaiting, setSubmitWaiting] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Stays true until the page closes, to say what follows.
+  const [submitSent, setSubmitSent] = useState(false);
 
   useEffect(() => {
     if (!submitConfirm) return;
@@ -61,8 +63,8 @@ export function useStudioSubmitConfirm({
   }, [submitConfirm, gameToken, mode, activeEditSubTab, mediaToken]);
 
   const openSubmitConfirm = useCallback(() => {
-    if (!submitEnabled) return;
     setSubmitError(null);
+    setSubmitSent(false);
     setSubmitWaiting(null);
     const summary = isEditorMode(mode) ? editHandleRef.current?.describeChanges?.() : undefined;
     setSubmitConfirm({
@@ -74,7 +76,7 @@ export function useStudioSubmitConfirm({
       tag: summary?.versionTag ?? draftTag ?? null,
       changes: summary?.items ?? [],
     });
-  }, [submitEnabled, gameToken, mode, activeEditSubTab, mediaToken, submitTarget, draftTag, editHandleRef]);
+  }, [gameToken, mode, activeEditSubTab, mediaToken, submitTarget, draftTag, editHandleRef]);
 
   const closeSubmitConfirm = useCallback(() => {
     setSubmitConfirm(null);
@@ -115,7 +117,7 @@ export function useStudioSubmitConfirm({
         await sealPreview(submitConfirm.mediaToken);
       }
       pokeStudioStatus(submitConfirm.mediaToken, language);
-      setSubmitConfirm(null);
+      setSubmitSent(true);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -145,7 +147,7 @@ export function useStudioSubmitConfirm({
         pokeStudioStatus(mediaToken, language);
         setSubmitWaiting(null);
         setSubmitError(null);
-        setSubmitConfirm(null);
+        setSubmitSent(true);
         return;
       }
       setSubmitWaiting(null);
@@ -159,6 +161,7 @@ export function useStudioSubmitConfirm({
     submitBusy,
     submitWaiting,
     submitError,
+    submitSent,
     openSubmitConfirm,
     closeSubmitConfirm,
     confirmSubmit,

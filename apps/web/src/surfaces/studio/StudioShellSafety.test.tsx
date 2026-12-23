@@ -49,7 +49,6 @@ vi.mock('../../attachmentImages.js', () => ({
 
 const { FeedbackPanel } = await import('./FeedbackPanel.js');
 const { StudioContainer } = await import('./StudioContainer.js');
-const { StudioEmptyShell } = await import('./StudioEmptyShell.js');
 const { StudioShell } = await import('./StudioShell.js');
 const { StudioSignedOutPanel } = await import('./StudioSignedOutPanel.js');
 
@@ -104,11 +103,9 @@ function shellProps(overrides: Record<string, unknown> = {}) {
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
     isCompact: false,
-    stageHasHtml: true,
-    stageRawHtml: '<html></html>',
     stageNode: createElement('div', { 'data-testid': 'stage' }),
     threadNode: createElement('div', { 'data-testid': 'thread' }),
-    renderShelfSidebar: () => createElement('div'),
+    coverOf: () => undefined,
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -174,7 +171,7 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
       host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')!.click();
       await flush();
     });
-    expect(document.body.querySelector('.studio-submit-confirm-card')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-view"]')).not.toBeNull();
 
     await act(async () => {
       root.render(
@@ -189,7 +186,7 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
       await flush();
     });
 
-    expect(document.body.querySelector('.studio-submit-confirm-card')).toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-view"]')).toBeNull();
     expect(apiMocks.sealPreview).not.toHaveBeenCalled();
   });
 
@@ -211,8 +208,6 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
       shelfPages: { hasMore: false, pending: false, failed: false, loadMore: vi.fn() },
       games: [game],
       shelfGames: [game],
-      visibleGames: [game],
-      shelfListEmptyLabel: 'Empty',
       studioStatus: status,
       userHandle: 'marek_dev',
       selected: game.token,
@@ -222,14 +217,13 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
       applyShelfPage: vi.fn(),
       abandonNotice: null,
       setAbandonNotice: vi.fn(),
-      drawerOpen: false,
-      setDrawerOpen: vi.fn(),
       tab: 'thread' as const,
       openTab: vi.fn(),
       selectGame: vi.fn(),
       onNavigate: vi.fn(),
       onPlay: vi.fn(),
-      shelfIsDrawer: false,
+      isCompact: false,
+      libraryOpen: false,
       stageSource: {
         html: null,
         rawHtml: null,
@@ -260,14 +254,9 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
       shareContainerRef: { current: null },
       shareTitle: game.title,
       shareIsLive: true,
-      shelfSearchId: 's',
-      shelfSearchRef: { current: null },
       shelfQuery: '',
       setShelfQuery: vi.fn(),
-      shelfFilter: 'all' as const,
-      setShelfFilter: vi.fn(),
-      buildingCount: 1,
-      liveCount: 1,
+      coverOf: () => undefined,
       shelfSummaryCount: 1,
       inviteInboxes: null,
       hasPendingInboxes: false,
@@ -396,7 +385,7 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
     }
   });
 
-  it('routes New game to /create and renders StudioEntryHub for empty and signed-out states', async () => {
+  it('routes New game to /create and renders StudioEntryHub when signed out', async () => {
     const onNavigate = vi.fn();
     const g1 = baseGame({ token: 'tok-1', slug: 'game-1', title: 'Game 1' });
     const g2 = baseGame({ token: 'tok-2', slug: 'game-2', title: 'Game 2' });
@@ -409,8 +398,6 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
             shelfGames: [g1, g2],
             tab: 'thread',
             onNavigate,
-            renderShelfSidebar: (_onSelect: (token: string) => void, onNewGame: () => void) =>
-              createElement('button', { type: 'button', 'data-testid': 'studio-new-game', onClick: onNewGame }, 'New'),
           }),
         ),
       );
@@ -418,37 +405,8 @@ describe('Studio shell navigation, handoff, and composer safety', () => {
     });
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-new-game"]')!.click();
+      host.querySelector<HTMLElement>('[data-testid="studio-new-game"]')!.click();
       await flush();
-    });
-    expect(onNavigate).toHaveBeenCalledWith('/create');
-
-    // Zero-games StudioEmptyShell renders StudioEntryHub alongside pending invites.
-    onNavigate.mockClear();
-    await act(async () => {
-      root.render(
-        createElement(StudioEmptyShell, {
-          shelfPending: false,
-          shelfError: null,
-          missingGame: false,
-          hasGames: false,
-          isCompact: false,
-          drawerOpen: false,
-          onDrawerOpenChange: vi.fn(),
-          hasPendingInboxes: true,
-          abandonNotice: null,
-          onDismissAbandonNotice: vi.fn(),
-          shelfSidebarNode: null,
-          inviteInboxesNode: createElement('div', { 'data-testid': 'zero-game-invite' }, 'Invite'),
-          onNavigate,
-        }),
-      );
-      await flush();
-    });
-    expect(host.querySelector('.studio-hub')).not.toBeNull();
-    expect(host.querySelector('[data-testid="zero-game-invite"]')).not.toBeNull();
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('.studio-hub-primary')!.click();
     });
     expect(onNavigate).toHaveBeenCalledWith('/create');
 

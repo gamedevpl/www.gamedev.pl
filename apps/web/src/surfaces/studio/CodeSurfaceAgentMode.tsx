@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { StudioCreatorAgentKeyPanel } from './StudioCreatorAgentKeyPanel.js';
 import { recordCodeStep } from '../../visitTelemetry.js';
 import { AGENT_GUIDE, codeSurfaceToolNames, runAgentConsoleCommand } from './webmcp.js';
@@ -80,7 +80,7 @@ export function CodeSurfaceAgentMode({
             onClick={() => onClose()}
             aria-label={t('studioPanel.code.agentMode.close')}
           >
-            <PixelIcon name="close" size={13} />
+            <StudioIcon name="close" size={13} />
           </button>
         </header>
 

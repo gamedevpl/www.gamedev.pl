@@ -425,6 +425,7 @@ const FILE_BUCKET = {
   'shelf-shadow': 'creation',
   'shelf-source': 'creation',
   'shelf-mirror': 'creation',
+  'studio-shelf-glances': 'creation',
   'studio-shelf-records': 'creation',
   'game-transfer-routes': 'creation',
   'game-transfer-proposal-routes': 'creation',

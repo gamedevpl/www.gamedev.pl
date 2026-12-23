@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 export function EditorPanelHeadActions({
   canUndo,
@@ -24,7 +24,7 @@ export function EditorPanelHeadActions({
         ↷
       </button>
       <button type="button" className="studio-head-action" onClick={onTryDraft}>
-        <PixelIcon name="play" size={12} /> {t('studioPanel.editor.tryDraft')}
+        <StudioIcon name="play" size={12} /> {t('studioPanel.editor.tryDraft')}
       </button>
     </div>
   );

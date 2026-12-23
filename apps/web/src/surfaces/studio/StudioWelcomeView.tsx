@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { InteractiveMascot, type MascotEmotion } from '../../Mascot.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { welcomeHandoffHref } from './welcomeHandoff.js';
 import { BuildProgressChecklist } from '../../BuildProgressChecklist.js';
 import { isStudioOnboarded, markStudioOnboarded, resolveWelcomeToken } from './studioWelcome.js';
@@ -241,11 +241,11 @@ export function StudioWelcomeView({ game, onOpenStudio }: StudioWelcomeViewProps
               <p className="studio-welcome-progress-label">
                 <span className="studio-welcome-live-badge" aria-hidden="true">
                   {isReady ? (
-                    <PixelIcon name="check" size={13} />
+                    <StudioIcon name="check" size={13} />
                   ) : (
                     <>
                       <span className={`studio-welcome-pulse-ring${isRunning ? ' is-pulsing' : ''}`} />
-                      <PixelIcon name="sparkle" size={13} />
+                      <StudioIcon name="sparkle" size={13} />
                     </>
                   )}
                 </span>
@@ -257,7 +257,7 @@ export function StudioWelcomeView({ game, onOpenStudio }: StudioWelcomeViewProps
                   aria-hidden="true"
                   title={t(isReady ? 'welcome.completedIn' : 'welcome.runningFor', { time: elapsedText })}
                 >
-                  <PixelIcon name="clock" size={12} />
+                  <StudioIcon name="clock" size={12} />
                   <span>{isReady ? t('welcome.completedIn', { time: elapsedText }) : elapsedText}</span>
                 </span>
               ) : null}
@@ -280,7 +280,7 @@ export function StudioWelcomeView({ game, onOpenStudio }: StudioWelcomeViewProps
             {isReady ? (
               <button type="button" className="studio-welcome-ready-callout" onClick={openStudio}>
                 <p className="studio-welcome-ready-title">
-                  <PixelIcon name="play" size={14} /> {t('welcome.readyBanner')}
+                  <StudioIcon name="play" size={14} /> {t('welcome.readyBanner')}
                 </p>
               </button>
             ) : null}
@@ -313,7 +313,7 @@ export function StudioWelcomeView({ game, onOpenStudio }: StudioWelcomeViewProps
           className={`btn btn-primary qa-primary${isReady ? ' is-ready-cta' : ''}`}
           onClick={openStudio}
         >
-          <PixelIcon name={isReady ? 'play' : 'wrench'} size={14} />{' '}
+          <StudioIcon name={isReady ? 'play' : 'wrench'} size={14} />{' '}
           {isReady ? t('welcome.playDraft') : t('welcome.openStudio')}
         </button>
       </footer>

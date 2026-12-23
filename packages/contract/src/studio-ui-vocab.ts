@@ -34,6 +34,7 @@ export type StudioMode = (typeof STUDIO_MODES)[number];
 export const STUDIO_HOME_STEPS = [
   'opened',
   'resume',
+  'asks',
   'needs_fixes',
   'proposals',
   'ready_to_submit',

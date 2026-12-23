@@ -8,13 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
 import type { User } from '../../AuthContext.js';
 import { canonicalPath, parsePathRoute, studioPath } from '../../core/router.js';
-import { needsStudioAttention, studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
+import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { computeEditorChangeSummary, editorHasBoard } from './editorChangeSummary.js';
 import { StudioBuildBanner } from './StudioBuildBanner.js';
 import { deriveStudioPublishSnapshot } from './studioPublishState.js';
-import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
-import { StudioStageStatusbar } from './StudioStageStatusbar.js';
 import { clampRightWidthForContainer } from './useStudioPanelSplit.js';
 import type { StudioEditHandle } from './studioEditHandle.js';
 import type { StudioShellProps } from './studioShellTypes.js';
@@ -106,11 +104,9 @@ function makeShellProps(overrides: Partial<StudioShellProps> = {}): StudioShellP
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
     isCompact: false,
-    stageHasHtml: true,
-    stageRawHtml: '<html></html>',
     stageNode: createElement('div'),
     threadNode: createElement('div', null, 'Thread'),
-    renderShelfSidebar: (_select, _create, railAction) => createElement('div', null, 'Shelf', railAction),
+    coverOf: () => undefined,
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -209,36 +205,6 @@ describe('Studio UX polish', () => {
     expect(mountCount).toBe(1);
   });
 
-  it('items 2 & 19: renders Play & note and Maximize buttons in stage statusbar', async () => {
-    const onPlayAndNote = vi.fn();
-    const onToggleMaximized = vi.fn();
-    await act(async () => {
-      root.render(
-        createElement(StudioStageStatusbar, {
-          shownOrigin: { kind: 'delivered', version: '20261220-3fa9c1', at: null, versionLabel: null },
-          stageStatus: { kind: 'ready' },
-          posture: 'watch',
-          shownHtml: '<html></html>',
-          paused: false,
-          onPause: vi.fn(),
-          onResume: vi.fn(),
-          onRequestWatch: vi.fn(),
-          onPlayAndNote,
-          isMaximized: false,
-          onToggleMaximized,
-        }),
-      );
-    });
-    const playNoteBtn = host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-play-note-btn"]');
-    expect(playNoteBtn?.textContent).toContain('Play & note');
-    await act(async () => playNoteBtn?.click());
-    expect(onPlayAndNote).toHaveBeenCalledTimes(1);
-
-    const maxBtn = host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-maximize-btn"]');
-    await act(async () => maxBtn?.click());
-    expect(onToggleMaximized).toHaveBeenCalledTimes(1);
-  });
-
   it('items 4 & 5: hides Board when absent, computes param diffs, and lists title/tag/changes in submit confirm', async () => {
     expect(editorHasBoard({ version: 1, params: {}, content: {} }, false)).toBe(false);
     expect(
@@ -267,7 +233,7 @@ describe('Studio UX polish', () => {
     await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'edit' }))));
     expect(host.querySelector('[data-testid="studio-subtab-board"]')).toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click());
-    const dialog = document.body.querySelector('.studio-submit-confirm-card');
+    const dialog = document.body.querySelector('[data-testid="studio-publish-view"]');
     expect(dialog?.textContent).toContain('Neon Grand Prix');
     expect(dialog?.textContent).toContain('#3fa9c1');
     expect(dialog?.textContent).toContain('Gravity: 9.8 → 12');
@@ -286,74 +252,7 @@ describe('Studio UX polish', () => {
     expect(canonicalPath('/studio/neon-grand-prix/details/stats')).toBeNull();
   });
 
-  it('items 8 & 18: excludes 12-day stale drafts from Needs attention, renders thumbnails/status, and opens first match on Enter', async () => {
-    const now = Date.now();
-    const stale = gameFixture({
-      token: 'stale-1',
-      title: 'Old Draft',
-      slug: 'old-draft',
-      lastKnownStatus: 'building',
-      publishedAt: undefined,
-      createdAt: new Date(now - 12 * 86400_000).toISOString(),
-    });
-    const fresh = gameFixture({
-      token: 'fresh-1',
-      title: 'Active Race',
-      slug: 'active-race',
-      lastKnownStatus: 'building',
-      publishedAt: undefined,
-      createdAt: new Date(now - 3600_000).toISOString(),
-    });
-    expect(needsStudioAttention(stale, now)).toBe(true);
-    expect(studioShelfStatusKind(stale, now)).toBe('waiting_on_you');
-    expect(needsStudioAttention(fresh, now)).toBe(false);
-    expect(studioShelfStatusKind(fresh, now)).toBe('building');
-
-    const onSelectFirst = vi.fn();
-    await act(async () => {
-      root.render(
-        createElement('div', null, [
-          createElement(StudioShelfControls, {
-            key: 'c',
-            searchInputId: 'q',
-            query: 'old',
-            filter: 'all',
-            showTools: true,
-            attentionCount: 1,
-            liveCount: 0,
-            totalCount: 2,
-            partial: false,
-            onQueryChange: vi.fn(),
-            onFilterChange: vi.fn(),
-            onSelectFirst,
-          }),
-          createElement(StudioShelfList, {
-            key: 'l',
-            games: [fresh, stale],
-            allGames: [fresh, stale],
-            selected: fresh.token,
-            locale: 'en',
-            emptyLabel: 'Empty',
-            posterBySlug: new Map([['active-race', '/api/games/active-race/media/shot.png?w=160']]),
-            onSelect: vi.fn(),
-          }),
-        ]),
-      );
-    });
-    expect(host.querySelector('.studio-shelf-thumb img')?.getAttribute('src')).toBe(
-      '/api/games/active-race/media/shot.png?w=160',
-    );
-    expect(host.textContent).toContain('Waiting on you');
-    expect(host.textContent).toContain('Building…');
-
-    const search = host.querySelector<HTMLInputElement>('#q')!;
-    await act(async () => {
-      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    });
-    expect(onSelectFirst).toHaveBeenCalledTimes(1);
-  });
-
-  it('items 18 & 19: opens Cmd+K palette, switches modes with 1/2/3, and collapses desktop rail', async () => {
+  it('items 18 & 19: opens Cmd+K palette, switches modes with 1/2/3, and folds the side panel', async () => {
     const openTab = vi.fn();
     const g1 = gameFixture();
     const g2 = gameFixture({ token: 'tok-2', title: '2D Total War', slug: 'total-war' });
@@ -362,12 +261,9 @@ describe('Studio UX polish', () => {
     });
 
     expect(host.querySelector('[data-testid="studio-project-rail"]')).not.toBeNull();
-    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-rail-toggle"]')?.click());
-    expect(host.querySelector('[data-testid="studio-project-rail"]')).toBeNull();
-    expect(host.querySelector('[data-testid="studio-rail-strip"]')).not.toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-collapse"]')?.click());
     expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(true);
-    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-panel-expand"]')?.click());
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(host.querySelector<HTMLElement>('.studio-side-panel')?.hidden).toBe(false);
 
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true })));
@@ -379,8 +275,7 @@ describe('Studio UX polish', () => {
     expect(document.body.querySelector('[data-testid="studio-command-palette"]')).not.toBeNull();
   });
 
-  it('item 20: shows active agent step and clickable latest screenshot preview in StudioBuildBanner', async () => {
-    const onOpenMedia = vi.fn();
+  it('item 20: shows the plan with the step in hand in StudioBuildBanner', async () => {
     const g = gameFixture({ lastKnownStatus: 'building', publishedAt: undefined });
     const status: SubmissionStatus = {
       status: 'building',
@@ -390,7 +285,10 @@ describe('Studio UX polish', () => {
         headSha: 'abc123',
         commits: [],
         revisions: [],
-        checklist: [{ text: 'Tune steering', checked: false }],
+        checklist: [
+          { text: 'Lay the track', checked: true },
+          { text: 'Tune steering', checked: false },
+        ],
       },
       events: [{ id: 'ev-1', kind: 'step', createdAt: 'now', step: 'mechanics', text: 'Adding neon drift sparks' }],
       media: [{ source: 'channel', ref: 'shot-1', label: 'Track preview', createdAt: 'now' }],
@@ -400,7 +298,6 @@ describe('Studio UX polish', () => {
       status,
       userHandle: 'gtanczyk',
       mode: 'build',
-      stageHasHtml: true,
     });
     await act(async () => {
       root.render(
@@ -412,20 +309,16 @@ describe('Studio UX polish', () => {
           onSwitchToPlatform: vi.fn(async () => {}),
           onSendErrorsToOwnAgent: vi.fn(),
           onFixWithAssistant: vi.fn(),
-          onOpenManageRemoval: vi.fn(),
-          onOpenMedia,
           onAbandoned: vi.fn(),
           onRetried: vi.fn(),
         }),
       );
     });
-    expect(host.querySelector('[data-testid="studio-agent-active-step"]')?.textContent).toContain(
-      'Adding neon drift sparks',
-    );
-    const shotBtn = host.querySelector<HTMLButtonElement>('[data-testid="studio-agent-latest-shot"]');
-    expect(shotBtn?.textContent).toContain('Track preview');
-    await act(async () => shotBtn?.click());
-    expect(onOpenMedia).toHaveBeenCalledTimes(1);
+    const steps = Array.from(host.querySelectorAll('.studio-progress-list li'));
+    expect(steps.map((step) => [step.textContent, step.className])).toEqual([
+      ['Lay the track', 'is-done'],
+      ['Tune steering', 'is-now'],
+    ]);
   });
 
   it('guards command palette Manage tab navigation when leaving Edit fails to save', async () => {
@@ -460,9 +353,9 @@ describe('Studio UX polish', () => {
   });
 
   it('re-clamps persisted wide panel widths when the workspace shrinks', async () => {
-    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(372);
-    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(352);
-    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(172);
+    expect(clampRightWidthForContainer(900, 'build', 700)).toBe(368);
+    expect(clampRightWidthForContainer(900, 'code', 700)).toBe(208);
+    expect(clampRightWidthForContainer(900, 'build', 500)).toBe(168);
 
     localStorage.setItem('gdpl:studio-split:build', '920');
     let rectWidth = 760;
@@ -486,11 +379,11 @@ describe('Studio UX polish', () => {
     try {
       await act(async () => root.render(createElement(StudioShell, makeShellProps({ tab: 'thread' }))));
       const grid = host.querySelector<HTMLElement>('.studio-workspace-grid')!;
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('432px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('428px');
 
       rectWidth = 640;
       await act(async () => window.dispatchEvent(new Event('resize')));
-      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('312px');
+      expect(grid.style.getPropertyValue('--studio-right-width')).toBe('308px');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = origRect;
     }

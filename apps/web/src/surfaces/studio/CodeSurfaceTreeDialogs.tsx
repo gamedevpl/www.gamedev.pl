@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { PlannedUpload } from './codeSurfaceUpload.js';
 import './code-surface-explorer.css';
 
@@ -72,7 +72,7 @@ export function CodeSurfaceTreeDialogs(props: {
               onClick={props.onCancel}
               aria-label={t('studioPanel.code.tree.cancel')}
             >
-              <PixelIcon name="close" size={13} />
+              <StudioIcon name="close" size={13} />
             </button>
           </header>
           <label className="code-surface-tree-dialog-label">
@@ -134,7 +134,7 @@ export function CodeSurfaceTreeDialogs(props: {
             disabled={props.busy}
             aria-label={t('studioPanel.code.tree.cancel')}
           >
-            <PixelIcon name="close" size={13} />
+            <StudioIcon name="close" size={13} />
           </button>
         </header>
         <ConfirmBody confirm={props.confirm} />

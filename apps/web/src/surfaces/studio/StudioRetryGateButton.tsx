@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { retrySubmissionGate } from '../../retryGateApi.js';
 import type { RecentBuild, SubmissionStatus } from '../../submissionApi.js';
 
@@ -57,7 +57,7 @@ export function StudioRetryGateButton({
       disabled={retrying}
       onClick={() => void handleClick()}
     >
-      <PixelIcon name="bolt" size={12} />
+      <StudioIcon name="bolt" size={12} />
       <span>
         {retrying ? t('studioPanel.buildHistory.retryingGate') : t('studioPanel.buildHistory.retryGateAction')}
       </span>

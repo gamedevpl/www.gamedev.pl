@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { buildSourceTree, type TreeFile, type TreeNode } from './codeSurfaceTreeModel.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import './code-surface-explorer.css';
 
 const LOCKED_DIRS = ['shared/', 'tools/'] as const;
@@ -59,7 +59,7 @@ function ToolButton(props: {
       disabled={props.disabled}
       onClick={props.onClick}
     >
-      <PixelIcon name={props.icon} size={13} />
+      <StudioIcon name={props.icon} size={13} />
     </button>
   );
 }
@@ -198,7 +198,7 @@ function RowMenu(props: RowMenuProps) {
                 aria-label={props.moveAria}
                 onClick={() => choose(props.onMove)}
               >
-                <PixelIcon name="arrowRight" size={12} />
+                <StudioIcon name="arrowRight" size={12} />
                 <span>{props.moveLabel}</span>
               </button>
               <div className="code-surface-tree-menu-sep" role="separator" />
@@ -209,7 +209,7 @@ function RowMenu(props: RowMenuProps) {
                 aria-label={props.deleteAria}
                 onClick={() => choose(props.onDelete)}
               >
-                <PixelIcon name="trash" size={13} />
+                <StudioIcon name="trash" size={13} />
                 <span>{props.deleteLabel}</span>
               </button>
             </div>,
@@ -282,7 +282,7 @@ export function CodeSurfaceExplorerTreeView(props: CodeSurfaceExplorerTreeProps 
             className="code-surface-rail-locked code-surface-tree-locked"
             title={t('studioPanel.code.lockedHint')}
           >
-            <PixelIcon name="lock" size={11} />
+            <StudioIcon name="lock" size={11} />
             <span>{dir}</span>
           </div>
         ))}
@@ -334,7 +334,7 @@ function FileRow(
         <span className="code-surface-tree-indent" aria-hidden="true" />
         <span className="code-surface-rail-path code-surface-file-option-path">{label}</span>
         {props.node.stagedBy ? <span className="code-surface-rail-dot" aria-hidden="true" /> : null}
-        {active && props.variant === 'sheet' ? <PixelIcon name="check" size={13} /> : null}
+        {active && props.variant === 'sheet' ? <StudioIcon name="check" size={13} /> : null}
       </button>
       {props.editable ? (
         <RowMenu
@@ -395,8 +395,8 @@ function FolderRow(
         onDragEnd={props.onDragEnd}
       >
         <span className="code-surface-tree-indent" aria-hidden="true" />
-        <PixelIcon name={props.open ? 'chevronDown' : 'chevronUp'} size={11} />
-        <PixelIcon name="folder" size={12} />
+        <StudioIcon name={props.open ? 'chevronDown' : 'chevronUp'} size={11} />
+        <StudioIcon name="folder" size={12} />
         <span className="code-surface-tree-folder-name">{props.node.name}/</span>
       </button>
       {props.editable ? (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { recordShareStep } from '../../visitTelemetry.js';
 import {
@@ -137,7 +137,7 @@ export function StudioMembersPanel({ slug, onLeft }: { slug: string; onLeft?: ()
         <ul className="studio-transfer-invites" data-testid="studio-members-list">
           <li>
             <p className="studio-transfer-who">
-              <PixelIcon name="user" size={14} />
+              <StudioIcon name="user" size={14} />
               <span>
                 {t('studioPanel.members.owner', { name: owner.profileName })}
                 {owner.you ? ` ${t('studioPanel.members.you')}` : ''}
@@ -147,7 +147,7 @@ export function StudioMembersPanel({ slug, onLeft }: { slug: string; onLeft?: ()
           {editors.map((member) => (
             <li key={member.memberKey} data-testid={`studio-member-${member.memberKey}`}>
               <p className="studio-transfer-who">
-                <PixelIcon name="share" size={14} />
+                <StudioIcon name="share" size={14} />
                 <span>
                   {t('studioPanel.members.editor', { name: member.profileName })}
                   {member.you ? ` ${t('studioPanel.members.you')}` : ''}
@@ -177,7 +177,7 @@ export function StudioMembersPanel({ slug, onLeft }: { slug: string; onLeft?: ()
               data-testid={`studio-share-pending-${invite.memberKey}`}
             >
               <p className="studio-transfer-who">
-                <PixelIcon name="share" size={14} />
+                <StudioIcon name="share" size={14} />
                 <span>{t('studioPanel.members.pending', { name: invite.counterparty.profileName })}</span>
               </p>
               <p className="studio-transfer-expiry">

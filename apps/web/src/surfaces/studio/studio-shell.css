@@ -1,31 +1,59 @@
-/* Studio full shell: typography tokens, single accent, persistent stage grid, splitter & motion */
+/* Studio shell: rail, column with header, persistent stage grid. Tokens: studio-theme.css. */
 
 .studio-shell {
-  --studio-fs-xs: 12px;
-  --studio-fs-sm: 13px;
-  --studio-fs-md: 14px;
-  --studio-fs-lg: 16px;
-  --studio-fs-xl: 20px;
-  --studio-fs-2xl: 24px;
-  --studio-accent: var(--turquoise, #00e4ac);
-  --studio-accent-ink: #041c16;
-  --studio-accent-soft: rgba(0, 228, 172, 0.14);
-  --studio-accent-border: rgba(0, 228, 172, 0.42);
-  --studio-surface-0: #080b12;
-  --studio-surface-1: #0d121c;
-  --studio-surface-2: #131b2a;
-
   position: relative;
   display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
   width: 100%;
   overflow: hidden;
-  background: var(--studio-surface-0);
-  color: #f1f5f9;
-  font-size: var(--studio-fs-md);
+  background: var(--studio-bg);
+}
+
+.studio-column {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* While the game runs, nothing else asks for attention. */
+.studio-shell.is-playing
+  :is(.studio-rail, .studio-bar, .studio-pinned-inboxes, .studio-abandon-notice, .studio-splitter),
+.studio-shell.is-playing :is(.studio-side-panel, .studio-edit-pane-slot, .studio-mobile-tabs) {
+  display: none;
+}
+
+.studio-shell.is-playing .studio-workspace-grid.studio-workspace-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.studio-shell.is-playing .studio-stage-pane.studio-stage-pane {
+  grid-area: 1 / 1;
+  padding: 12px 12px 8px;
+}
+
+.studio-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-page-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
 }
 
 @keyframes studio-fade-in {
@@ -59,12 +87,13 @@ body.studio-resizing iframe {
 
 .studio-pinned-inboxes {
   flex: none;
-  padding: 0.45rem 0.75rem;
-  border-bottom: 1px solid rgba(0, 228, 172, 0.24);
-  background: rgba(0, 228, 172, 0.08);
+  margin: 0 20px 12px 8px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--studio-surface);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 8px;
 }
 
 .studio-pinned-inboxes[hidden] {
@@ -76,19 +105,6 @@ body.studio-resizing iframe {
   min-height: 0;
   display: flex;
   overflow: hidden;
-}
-
-.studio-project-rail {
-  width: 240px;
-  flex: none;
-  box-sizing: border-box;
-  padding: 0.7rem;
-  gap: 0.55rem;
-  background: #0b1019;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .studio-main {
@@ -114,20 +130,29 @@ body.studio-resizing iframe {
 }
 
 .studio-workspace-grid.studio-build-layout:not(.is-stage-maximized) {
-  grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 390px), max(240px, calc(100% - 328px)));
+  grid-template-columns: minmax(0, 1fr) 12px min(var(--studio-right-width, 400px), max(240px, calc(100% - 332px)));
 }
 
-/* Params tuning: wide game + compact ~360px tuning column; Board 50/50, Code 60%. */
+/* Sliders: wide game and a narrow column. Board: half and half. */
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='params']:not(.is-stage-maximized) {
-  grid-template-columns: minmax(0, 1fr) 8px min(var(--studio-right-width, 360px), max(240px, calc(100% - 328px)));
+  grid-template-columns: minmax(0, 1fr) 12px min(var(--studio-right-width, 400px), max(240px, calc(100% - 332px)));
 }
 
 .studio-workspace-grid.studio-edit-layout[data-mode='code']:not(.is-stage-maximized) {
-  grid-template-columns: minmax(340px, 1fr) 8px min(var(--studio-right-width, 60%), max(280px, calc(100% - 348px)));
+  grid-template-columns: minmax(480px, 1fr) 12px min(var(--studio-right-width, 420px), max(240px, calc(100% - 492px)));
+}
+
+/* Code is written on the left, the game answers on the right. */
+.studio-workspace-grid[data-mode='code'] > .studio-stage-pane {
+  order: 3;
+}
+
+.studio-workspace-grid[data-mode='code'] > .studio-splitter {
+  order: 2;
 }
 
 .studio-workspace-grid.studio-edit-layout[data-edit-subtab='board']:not(.is-stage-maximized) {
-  grid-template-columns: minmax(340px, 1fr) 8px min(var(--studio-right-width, 50%), max(280px, calc(100% - 348px)));
+  grid-template-columns: minmax(340px, 1fr) 12px min(var(--studio-right-width, 50%), max(280px, calc(100% - 352px)));
 }
 
 .studio-workspace-grid.studio-manage-layout {
@@ -135,9 +160,9 @@ body.studio-resizing iframe {
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* The collapsed panel leaves a 40px strip that reopens it. */
+/* Folded panel: the bar under the game brings it back. */
 .studio-workspace-grid.is-stage-maximized {
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -147,9 +172,11 @@ body.studio-resizing iframe {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0.65rem;
-  background: var(--studio-surface-0);
   overflow: hidden;
+}
+
+.studio-workspace-grid {
+  padding: 0 20px 20px 8px;
 }
 
 .studio-stage-pane[hidden],
@@ -159,15 +186,10 @@ body.studio-resizing iframe {
 }
 
 .studio-stage-box {
+  container: studio-stage-box / inline-size;
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: #05070c;
 }
 
 .studio-stage-box .studio-stage-card {
@@ -176,7 +198,8 @@ body.studio-resizing iframe {
 }
 
 .studio-side-panel {
-  background: var(--studio-surface-1);
+  border-radius: 18px;
+  background: var(--studio-surface);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -185,19 +208,54 @@ body.studio-resizing iframe {
 }
 
 .studio-side-head {
-  padding: 0.6rem 0.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
   flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 10px 10px 20px;
+}
+
+.studio-side-heading {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.studio-side-heading span {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio-side-kicker {
+  color: var(--studio-muted);
+}
+
+.studio-side-head-actions {
+  flex: none;
+  display: flex;
 }
 
 .studio-side-title {
   margin: 0;
-  font-size: var(--studio-fs-md);
+  font-size: 19px;
   font-weight: 700;
-  color: #f8fafc;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--studio-text);
+}
+
+.studio-side-kept {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 18px;
+}
+
+.studio-side-kept .is-main {
+  flex: 1 1 auto;
 }
 
 .studio-side-body {
@@ -215,7 +273,8 @@ body.studio-resizing iframe {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 8px 12px 10px;
+  padding: 0 14px 14px;
+  box-sizing: border-box;
 }
 
 .studio-side-body .studio-thread-scroll {
@@ -244,7 +303,8 @@ body.studio-resizing iframe {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--studio-surface-1);
+  border-radius: 18px;
+  background: var(--studio-surface);
   overflow: hidden;
 }
 
@@ -253,8 +313,8 @@ body.studio-resizing iframe {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
+  min-height: 44px;
+  padding: 14px 10px 6px 20px;
   flex: none;
 }
 
@@ -266,14 +326,14 @@ body.studio-resizing iframe {
 .studio-subtab-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 0.72rem;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #94a3b8;
+  color: #a3b1c2;
   font-size: var(--studio-fs-sm);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
     color 140ms ease,
@@ -283,7 +343,7 @@ body.studio-resizing iframe {
 }
 
 .studio-subtab-btn:hover:not(:disabled) {
-  color: #f8fafc;
+  color: #f0f4f8;
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -292,9 +352,8 @@ body.studio-resizing iframe {
 }
 
 .studio-subtab-btn.is-active {
-  background: var(--studio-accent-soft);
-  border-color: var(--studio-accent-border);
-  color: var(--studio-accent);
+  background: var(--studio-raised);
+  color: var(--studio-text);
 }
 
 .studio-subtab-btn:disabled {
@@ -307,8 +366,8 @@ body.studio-resizing iframe {
   font-weight: 700;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.14);
-  color: #fde68a;
+  background: rgba(242, 184, 75, 0.14);
+  color: #f2b84b;
   white-space: nowrap;
 }
 
@@ -339,7 +398,7 @@ body.studio-resizing iframe {
 
 .studio-no-params p {
   font-size: var(--studio-fs-md);
-  color: #94a3b8;
+  color: #a3b1c2;
   max-width: 440px;
 }
 
@@ -355,32 +414,57 @@ body.studio-resizing iframe {
   display: none;
 }
 
-.studio-shell > .studio-abandon-notice {
-  margin: 0.5rem 0.85rem 0;
+.studio-column > .studio-abandon-notice {
+  margin: 0 20px 12px 8px;
   flex: none;
 }
 
-.studio-empty-main {
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1.25rem;
-  overflow-y: auto;
-}
-
-.studio-empty-main:has(.studio-hub) {
-  justify-content: flex-start;
-}
-
-.studio-empty-main > .studio-hub {
-  width: min(1140px, 100%);
-  margin: 0 auto;
-}
-
-.studio-shelf-bar {
+.studio-own-editor {
+  flex: none;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 14px 16px 18px;
+  border-radius: 18px;
+  background: var(--studio-surface);
+}
+
+.studio-own-editor :is(header, div) {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.15rem;
+  gap: 4px;
+}
+
+.studio-own-editor :is(h3, p) {
+  margin: 0;
+}
+
+.studio-own-editor h3 {
+  font-size: 17px;
+}
+
+.studio-own-editor p {
+  color: var(--studio-muted);
+}
+
+.studio-own-editor code {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--studio-bg);
+  font-size: 14px;
+}
+
+.studio-own-editor .studio-cta:first-child {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 1099px), (max-height: 720px) {
+  .studio-own-editor {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

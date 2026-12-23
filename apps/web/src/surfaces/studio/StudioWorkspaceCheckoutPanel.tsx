@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { fetchGameWorkspace, type StudioApiError } from '../../studioApi.js';
 import { recordStudioStep } from '../../visitTelemetry.js';
 import './studio-connect.css';
@@ -108,7 +108,7 @@ export function StudioWorkspaceCheckoutPanel({ slug }: StudioWorkspaceCheckoutPa
           onClick={() => void handleCheckout()}
           data-testid="workspace-checkout-start"
         >
-          <PixelIcon name="folder" size={12} />{' '}
+          <StudioIcon name="folder" size={12} />{' '}
           {pending ? t('workspaceCheckout.pending') : t('workspaceCheckout.action')}
         </button>
       </div>

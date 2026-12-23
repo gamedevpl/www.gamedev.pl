@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { latestAgentActivityAt } from '../../agentActivity.js';
 import { BuildProgressChecklist } from '../../BuildProgressChecklist.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 
@@ -39,7 +39,7 @@ export function StudioLiveRoundRow({ status, emptyLabel }: { status: SubmissionS
           </time>
         ) : null}
         <span className="studio-build-history-expand-icon" aria-hidden="true">
-          <PixelIcon name={expanded ? 'chevronUp' : 'chevronDown'} size={10} />
+          <StudioIcon name={expanded ? 'chevronUp' : 'chevronDown'} size={10} />
         </span>
       </div>
       {expanded ? (

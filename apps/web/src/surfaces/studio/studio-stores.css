@@ -31,11 +31,11 @@
 }
 .studio-stores p,
 .studio-store small {
-  color: var(--text-muted, #a0a0b8);
+  color: var(--text-muted, #a3b1c2);
   font-size: 0.8125rem;
 }
 .studio-store-list {
-  border: 1px solid var(--panel-border, #34404a);
+  border: 1px solid var(--panel-border, #28323b);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -43,11 +43,11 @@
   text-align: right;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted, #a0a0b8);
+  color: var(--text-muted, #a3b1c2);
   padding: 8px 12px;
 }
 .studio-store {
-  border-top: 1px solid var(--panel-border, #34404a);
+  border-top: 1px solid var(--panel-border, #28323b);
 }
 .studio-store summary {
   padding: 12px;
@@ -131,14 +131,14 @@
   width: 100%;
   margin-top: 6px;
   background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--panel-border, #34404a);
+  border: 1px solid var(--panel-border, #28323b);
   border-radius: 6px;
   font: inherit;
   color: inherit;
   padding: 10px;
 }
 .studio-store [role='alert'] {
-  color: var(--warning, #ffb454);
+  color: var(--warning, #f2b84b);
 }
 .studio-store button {
   white-space: normal;

@@ -2,6 +2,7 @@ import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
+import './studio-guard.css';
 
 export type SaveGuardState = null | {
   kind: 'error' | 'conflict';
@@ -37,38 +38,36 @@ export function StudioSaveGuardDialog({
     <div className="modal-backdrop claim-handle-modal-backdrop" role="presentation" onClick={onStay}>
       <div
         ref={cardRef}
-        className="claim-handle-modal-card studio-submit-confirm-card"
+        className="studio-guard"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid={`studio-save-guard-${state.kind}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="claim-handle-modal-head">
+        <header>
           <h2 id={titleId}>{isConflict ? t('studioShell.conflictTitle') : t('studioShell.saveErrorTitle')}</h2>
         </header>
-        <p className="studio-submit-confirm-copy">
-          {isConflict ? t('studioShell.conflictDesc') : t('studioShell.saveErrorDesc')}
-        </p>
-        <div className="studio-submit-confirm-actions">
+        <p>{isConflict ? t('studioShell.conflictDesc') : t('studioShell.saveErrorDesc')}</p>
+        <div className="studio-guard-actions">
           {isConflict ? (
             <>
-              <button type="button" className="secondary-btn" disabled={state.busy} onClick={onLoadLatest}>
+              <button type="button" className="studio-cta" disabled={state.busy} onClick={onLoadLatest}>
                 {t('studioShell.conflictLoadLatest')}
               </button>
-              <button type="button" className="primary-btn" disabled={state.busy} onClick={onKeepMine}>
+              <button type="button" className="studio-cta is-main" disabled={state.busy} onClick={onKeepMine}>
                 {t('studioShell.conflictKeepMine')}
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="secondary-btn" disabled={state.busy} onClick={onLeaveWithoutSaving}>
+              <button type="button" className="studio-cta" disabled={state.busy} onClick={onLeaveWithoutSaving}>
                 {t('studioShell.saveErrorLeave')}
               </button>
-              <button type="button" className="secondary-btn" disabled={state.busy} onClick={onStay}>
+              <button type="button" className="studio-cta" disabled={state.busy} onClick={onStay}>
                 {t('studioShell.saveErrorStay')}
               </button>
-              <button type="button" className="primary-btn" disabled={state.busy} onClick={onRetry}>
+              <button type="button" className="studio-cta is-main" disabled={state.busy} onClick={onRetry}>
                 {t('studioShell.saveErrorRetry')}
               </button>
             </>

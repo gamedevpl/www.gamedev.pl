@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { tokenizeLine } from './codeTokens.js';
 
 // GA-09: the kit .d.ts, opened at the jump's line.
@@ -51,7 +51,7 @@ export function CodeSurfaceKitViewer({
             onClick={() => onClose()}
             aria-label={t('studioPanel.code.kitViewerClose')}
           >
-            <PixelIcon name="close" size={13} />
+            <StudioIcon name="close" size={13} />
           </button>
         </header>
         <pre className="code-surface-readonly-view code-surface-kit-viewer-body" ref={bodyRef}>

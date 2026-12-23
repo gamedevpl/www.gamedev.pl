@@ -156,11 +156,9 @@ function shellEditProps() {
     onNavigate: vi.fn(),
     onPlay: vi.fn(),
     isCompact: false,
-    stageHasHtml: true,
-    stageRawHtml: '<html></html>',
     stageNode: createElement('div', { 'data-testid': 'stage' }),
     threadNode: createElement('div', { 'data-testid': 'thread' }),
-    renderShelfSidebar: () => createElement('div'),
+    coverOf: () => undefined,
     inviteInboxesNode: null,
     hasPendingInboxes: false,
     shareSlot: null,
@@ -300,8 +298,7 @@ describe('Studio Edit & Code save/publish safety', () => {
       await flush();
     });
 
-    const confirmBtn = () =>
-      document.body.querySelector<HTMLButtonElement>('.studio-submit-confirm-actions .primary-btn');
+    const confirmBtn = () => document.body.querySelector<HTMLButtonElement>('[data-testid="studio-submit-confirm"]');
     let resolveStatus!: (v: { status: string; phase: string }) => void;
     apiMocks.getSubmissionStatus.mockImplementationOnce(
       () =>
@@ -325,7 +322,7 @@ describe('Studio Edit & Code save/publish safety', () => {
     });
 
     expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(2);
-    expect(document.body.querySelector('.studio-submit-confirm-card')).toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-sent"]')).not.toBeNull();
   });
 
   it('re-stages unsaved CodeSurface draft on remount after 500 before deliver', async () => {
@@ -452,13 +449,12 @@ describe('Studio Edit & Code save/publish safety', () => {
     });
     expect(apiMocks.putEditorDraft).toHaveBeenCalledTimes(1);
 
-    const confirmBtn = () =>
-      document.body.querySelector<HTMLButtonElement>('.studio-submit-confirm-actions .primary-btn');
+    const confirmBtn = () => document.body.querySelector<HTMLButtonElement>('[data-testid="studio-submit-confirm"]');
     await act(async () => {
       confirmBtn()!.click();
       await flush();
     });
-    expect(document.body.querySelector('.studio-submit-confirm-card')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-view"]')).not.toBeNull();
     expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(0);
 
     await act(async () => {
@@ -466,7 +462,11 @@ describe('Studio Edit & Code save/publish safety', () => {
       await flush();
     });
     expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(1);
-    expect(document.body.querySelector('.studio-submit-confirm-card')).toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-sent"]')).not.toBeNull();
+
+    await act(async () => {
+      document.body.querySelector<HTMLButtonElement>('[data-testid="studio-publish-sent"] button')!.click();
+    });
 
     // 409 before confirming keeps the dialog open with a reason.
     apiMocks.putEditorDraft.mockRejectedValueOnce(Object.assign(new Error('stale'), { status: 409 }));
@@ -480,8 +480,9 @@ describe('Studio Edit & Code save/publish safety', () => {
       confirmBtn()!.click();
       await flush();
     });
-    expect(document.body.querySelector('.studio-submit-confirm-card')).not.toBeNull();
-    expect(document.body.querySelector('.studio-submit-confirm-card [role="alert"]')?.textContent).toBeTruthy();
+    expect(document.body.querySelector('[data-testid="studio-publish-view"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="studio-publish-missing"] p')?.textContent).toBeTruthy();
+    expect(confirmBtn()!.disabled).toBe(true);
     expect(apiMocks.publishEditorContent).toHaveBeenCalledTimes(1);
   });
 });

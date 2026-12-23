@@ -1,4 +1,13 @@
-import { sortStudioGames, studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
+import {
+  isStudioGameShelfLive,
+  sortStudioGames,
+  studioShelfStatusKind,
+  type StudioShelfGame,
+} from '../../studioShelf.js';
+
+// Not a game address: a slug never starts with a tilde.
+export const STUDIO_LIBRARY = '~games';
+export const STUDIO_LIBRARY_PATH = `/studio/${STUDIO_LIBRARY}`;
 
 // Below this, opening the one game beats a list of matters.
 export const STUDIO_HOME_MIN_GAMES = 3;
@@ -13,8 +22,17 @@ export function defaultStudioToken(games: readonly StudioShelfGame[], current: s
   return current ?? sortStudioGames(games)[0]?.token ?? null;
 }
 
-export type StudioMatterKind = 'needs_fixes' | 'proposals' | 'ready_to_submit' | 'in_progress' | 'idle' | 'recent';
-export type StudioMatterGroup = { kind: StudioMatterKind; games: StudioShelfGame[] };
+export type StudioMatterKind = 'asks' | 'proposals' | 'ready_to_submit' | 'needs_fixes';
+export type StudioMatter = { kind: StudioMatterKind; game: StudioShelfGame };
+
+export type StudioHomePlan = {
+  // One entry per game that waits for the creator, newest first.
+  waiting: StudioMatter[];
+  working: StudioShelfGame[];
+  // Drafts nobody moves: untouched for days, or never sent.
+  drafts: StudioShelfGame[];
+  anyLive: boolean;
+};
 
 function activityMs(game: StudioShelfGame): number {
   return Date.parse(game.lastActivityAt ?? game.createdAt) || 0;
@@ -24,28 +42,23 @@ export function newestActivityFirst(games: readonly StudioShelfGame[]): StudioSh
   return [...games].sort((a, b) => activityMs(b) - activityMs(a));
 }
 
-// Most pressing first; idle drafts last. Empty groups are left out.
-export function studioMatters(
+export function planStudioHome(
   games: readonly StudioShelfGame[],
   pendingReviews: ReadonlyMap<string, number>,
+  isSetAside: (game: StudioShelfGame) => boolean = () => false,
   nowMs = Date.now(),
-): StudioMatterGroup[] {
-  const sorted = newestActivityFirst(games);
-  const ofKind = (...kinds: string[]) => sorted.filter((game) => kinds.includes(studioShelfStatusKind(game, nowMs)));
-  const groups: StudioMatterGroup[] = [
-    { kind: 'needs_fixes', games: ofKind('needs_fixes') },
-    { kind: 'proposals', games: sorted.filter((game) => Boolean(game.slug && pendingReviews.get(game.slug))) },
-    { kind: 'ready_to_submit', games: ofKind('ready_to_submit') },
-    { kind: 'in_progress', games: ofKind('building', 'publishing') },
-    { kind: 'idle', games: ofKind('waiting_on_you') },
-  ];
-  const waiting = groups.filter((group) => group.games.length > 0);
-  // A calm shelf still offers a way back in.
-  return waiting.length > 0 ? waiting : [{ kind: 'recent', games: sorted.slice(0, 4) }];
-}
-
-const PRESSING: ReadonlySet<StudioMatterKind> = new Set(['needs_fixes', 'proposals', 'ready_to_submit']);
-
-export function countPressingMatters(groups: readonly StudioMatterGroup[]): number {
-  return groups.reduce((sum, group) => sum + (PRESSING.has(group.kind) ? group.games.length : 0), 0);
+): StudioHomePlan {
+  const plan: StudioHomePlan = { waiting: [], working: [], drafts: [], anyLive: games.some(isStudioGameShelfLive) };
+  for (const game of newestActivityFirst(games)) {
+    const kind = studioShelfStatusKind(game, nowMs);
+    if (kind === 'building' || kind === 'publishing') {
+      plan.working.push(game);
+      continue;
+    }
+    if (isSetAside(game)) continue;
+    if (kind === 'asks' || kind === 'needs_fixes' || kind === 'ready_to_submit') plan.waiting.push({ kind, game });
+    else if (game.slug && pendingReviews.get(game.slug)) plan.waiting.push({ kind: 'proposals', game });
+    else if (kind === 'waiting_on_you' || kind === 'draft') plan.drafts.push(game);
+  }
+  return plan;
 }

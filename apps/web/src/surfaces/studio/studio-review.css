@@ -1,0 +1,82 @@
+/* The question after playing, in the side panel or over the game. */
+.studio-review-slot {
+  flex: none;
+}
+
+.studio-review-slot:empty {
+  display: none;
+}
+
+.studio-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.studio-review h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.studio-review-actions,
+.studio-review-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-review-actions.is-equal > button {
+  flex: 1 1 0;
+}
+
+.studio-review-hints .studio-cta {
+  padding: 0 14px;
+}
+
+.studio-review-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--studio-raised);
+}
+
+.studio-review-shot {
+  width: 120px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.studio-review textarea {
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: none;
+  color: var(--studio-text);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.studio-review-again {
+  align-self: flex-start;
+  padding: 0 4px;
+}
+
+.studio-review-sheet {
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--studio-surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}

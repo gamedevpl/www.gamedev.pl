@@ -101,34 +101,32 @@ describe('CreatorStudioView claim-handle gate', () => {
     return { container, root };
   }
 
-  it('shows Claim handle to publish when an in_review game has no handle', async () => {
-    const { container, root } = await renderInReview();
-    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement | null;
-    expect(cta).not.toBeNull();
-    expect(cta?.textContent).toContain('Claim handle');
-    await act(async () => root.unmount());
-  });
+  const openPublish = (container: HTMLElement) =>
+    act(async () => container.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')!.click());
+  const missing = () => document.body.querySelector('[data-testid="studio-publish-missing"]');
 
-  it('hides the claim CTA once the creator already has a handle', async () => {
-    const { container, root } = await renderInReview('ada');
-    expect(container.querySelector('[data-testid="studio-claim-handle-btn"]')).toBeNull();
-    await act(async () => root.unmount());
-  });
-
-  it('opens profile settings from the claim CTA', async () => {
+  it('asks for a handle on the publish page and opens profile settings', async () => {
     const opened = vi.fn();
     const unsubscribe = subscribeOpenAccountSettings(opened);
     const { container, root } = await renderInReview();
-    const cta = container.querySelector('[data-testid="studio-claim-handle-btn"]') as HTMLButtonElement;
     try {
-      await act(async () => {
-        cta.click();
-        await flush();
-      });
+      await openPublish(container);
+      expect(missing()?.querySelector('button')?.textContent).toContain('Claim handle');
+      expect(document.body.querySelector('[data-testid="studio-submit-confirm"]:not(:disabled)')).toBeNull();
+      await act(async () => missing()!.querySelector('button')!.click());
       expect(opened).toHaveBeenCalledWith('profile');
     } finally {
       unsubscribe();
       await act(async () => root.unmount());
     }
+  });
+
+  it('does not ask for a handle once the creator has one', async () => {
+    const { container, root } = await renderInReview('ada');
+    await openPublish(container);
+    expect(document.body.querySelector('[data-testid="studio-publish-view"]')?.textContent).not.toContain(
+      'Claim handle',
+    );
+    await act(async () => root.unmount());
   });
 });

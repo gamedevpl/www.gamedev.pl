@@ -558,7 +558,8 @@
         "building": "Buduje się…",
         "waiting_on_you": "Czeka na Ciebie",
         "live": "W katalogu",
-        "draft": "Szkic"
+        "draft": "Szkic",
+        "asks": "AI pyta"
       },
       "noMatches": "Żadna gra nie pasuje do tego wyszukiwania.",
       "pendingReviews_one": "{{count}} propozycja gracza",
@@ -944,13 +945,13 @@
       "processingTitle": "Sprawdzany: {{version}}"
     },
     "share": {
-      "title": "Udostępnij wersję roboczą",
+      "title": "Pokaż szkic znajomym",
       "liveTitle": "Udostępnij grę",
       "liveHint": "Ta gra jest już w katalogu. Każdy z tym linkiem zagra w najnowszą opublikowaną wersję.",
       "on": "Wł.",
       "off": "Wył.",
-      "hintOff": "Na razie tylko Ty możesz zagrać w tę grę. Włącz, aby każdy z linkiem mógł spróbować — i tak nie trafi do katalogu.",
-      "hintOn": "Każdy z tym linkiem może zagrać w najnowszą wersję. To ten sam link, który gra zachowa po publikacji, więc nie trzeba wysyłać go ponownie.",
+      "hintOff": "Na razie tylko Ty możesz zagrać. Włącz, a zagra każdy, kto ma link. Gry nie widać w katalogu.",
+      "hintOn": "Kto ma link, gra w najnowszą wersję bez konta. Gry nie widać w katalogu.",
       "error": "Nie udało się tego teraz zmienić. Spróbuj ponownie za chwilę.",
       "gateRed": "Ten build nie przeszedł testów, a udostępniony link jest publiczny. Popraw go, dostarcz ponownie i wtedy udostępnij.",
       "gatePending": "Testy tego buildu jeszcze trwają. Udostępnianie otworzy się, gdy wyjdą na zielono.",
@@ -1475,13 +1476,13 @@
     "feedback": {
       "title": "Chcesz zmian?",
       "hint": "Zagrałeś i coś jest nie tak? Napisz agentowi, co zmienić, a poprawi Twoją grę.",
-      "composerHint": "Napisz, co zmienić",
+      "composerHint": "Co zmienić?",
       "titleBuilding": "Chcesz coś podpowiedzieć?",
       "hintBuilding": "Gra wciąż powstaje — nie musisz czekać. Napisz, co zmienić, a agent odbierze wiadomość przy najbliższej aktualizacji.",
-      "composerHintBuilding": "Napisz, co zmienić w trakcie budowy",
+      "composerHintBuilding": "Dopowiedz coś w trakcie",
       "titlePublished": "Poproś o zmianę",
       "hintPublished": "Twoja gra jest opublikowana. Opisz, co zmienić — agent podejmie to jako ulepszenie.",
-      "composerHintPublished": "Opisz ulepszenie",
+      "composerHintPublished": "Co zmienić?",
       "debugCi": "Napraw testy",
       "debugCiPrompt": "Napraw nieudane testy i wyślij poprawioną wersję.",
       "placeholder": "np. przyspiesz samochód, dodaj drugą trasę, użyj jaśniejszych kolorów…",
@@ -3113,7 +3114,7 @@
       },
       "action": {
         "claim_handle": "Zajmij handle",
-        "submit": "Wyślij do publikacji",
+        "submit": "Przygotuj publikację",
         "ask_owner": "Poproś o wysłanie",
         "fix": "Popraw z asystentem",
         "reply": "Odpowiedz agentowi",
@@ -3135,6 +3136,312 @@
       "title": "Własny agent i CLI",
       "open": "Własny agent",
       "back": "Wróć do czatu"
+    }
+  },
+  "studioUi": {
+    "undo": "Cofnij",
+    "back": "Wróć",
+    "turn": "Twoja kolej",
+    "play": "Zagraj",
+    "playVersion": "Zagraj wersję {{number}}",
+    "rail": {
+      "aria": "Twoje gry",
+      "start": "Start",
+      "all": "Wszystkie gry",
+      "search": "Szukaj gry lub akcji",
+      "waiting": "{{title}}, czeka na Ciebie"
+    },
+    "start": {
+      "waiting_one": "Jedna gra czeka na Twój ruch",
+      "waiting_few": "{{count}} gry czekają na Twój ruch",
+      "waiting_many": "{{count}} gier czeka na Twój ruch",
+      "waiting_other": "{{count}} gry czekają na Twój ruch",
+      "drafts": "Dokończ to, co zaczęte",
+      "calm": "Nic na Ciebie nie czeka",
+      "queueHint": "Bierz po jednej. Zaczynamy od tej, która jest najbliżej graczy.",
+      "draftsHint": "Zaczynamy od szkicu, przy którym ostatnio coś się działo.",
+      "draftsNoneLive_one": "Masz jeden szkic i żadna gra nie jest jeszcze publiczna.",
+      "draftsNoneLive_few": "Masz {{count}} szkice i żadna gra nie jest jeszcze publiczna. Skończ najpierw tę.",
+      "draftsNoneLive_many": "Masz {{count}} szkiców i żadna gra nie jest jeszcze publiczna. Skończ najpierw tę.",
+      "draftsNoneLive_other": "Masz {{count}} szkice i żadna gra nie jest jeszcze publiczna. Skończ najpierw tę.",
+      "calmWorking": "AI pracuje. Możesz zamknąć studio albo pograć w poprzednie wersje.",
+      "calmHint": "Wróć do którejś gry albo zacznij nową.",
+      "now": "{{index}} z {{total}}",
+      "lastMoved": "Ostatni ruch {{when}}",
+      "continue": "Wróć do pracy",
+      "working": "AI pracuje, nic nie musisz robić",
+      "recent": "Ostatnio otwierane",
+      "all_one": "Wszystkie gry",
+      "all_few": "Wszystkie {{count}} gry",
+      "all_many": "Wszystkie {{count}} gier",
+      "all_other": "Wszystkie {{count}} gry",
+      "moreDrafts": "Kolejne szkice",
+      "rest": "Reszta, według tego, co trzeba zrobić",
+      "text": {
+        "asks": "AI pyta o coś i czeka na Twoją odpowiedź.",
+        "proposals_one": "Gracz proponuje zmianę. Zagraj w nią, zanim zdecydujesz.",
+        "proposals_few": "{{count}} propozycje od graczy. Zagraj w nie, zanim zdecydujesz.",
+        "proposals_many": "{{count}} propozycji od graczy. Zagraj w nie, zanim zdecydujesz.",
+        "proposals_other": "{{count}} propozycje od graczy. Zagraj w nie, zanim zdecydujesz.",
+        "ready_to_submit": "Nowa wersja działa. Zagraj i powiedz, czy zostaje.",
+        "needs_fixes": "Ostatnia wersja nie przeszła testów. Poproś AI o poprawkę."
+      },
+      "action": {
+        "asks": "Odpowiedz",
+        "proposals": "Zobacz",
+        "ready_to_submit": "Zagraj",
+        "needs_fixes": "Popraw"
+      }
+    },
+    "later": {
+      "action": "Później",
+      "aside": "Odłóż",
+      "asideAll": "Odłóż wszystkie",
+      "done": "Gra „{{title}}” odłożona. Jest we wszystkich grach.",
+      "doneMany_one": "Gra odłożona. Jest we wszystkich grach.",
+      "doneMany_few": "{{count}} gry odłożone. Są we wszystkich grach.",
+      "doneMany_many": "{{count}} gier odłożonych. Są we wszystkich grach.",
+      "doneMany_other": "{{count}} gry odłożone. Są we wszystkich grach.",
+      "back": "Gra „{{title}}” wróciła na Start",
+      "bring": "Przywróć na Start"
+    },
+    "state": {
+      "turn": "Czeka na Ciebie",
+      "working": "AI pracuje",
+      "live": "Publiczna",
+      "draft": "Szkic",
+      "later": "Odłożona"
+    },
+    "queue": {
+      "title": {
+        "asks_one": "AI pyta w 1 grze",
+        "asks_few": "AI pyta w {{count}} grach",
+        "asks_many": "AI pyta w {{count}} grach",
+        "asks_other": "AI pyta w {{count}} grach",
+        "proposals_one": "Propozycje do 1 gry",
+        "proposals_few": "Propozycje do {{count}} gier",
+        "proposals_many": "Propozycje do {{count}} gier",
+        "proposals_other": "Propozycje do {{count}} gier",
+        "ready_to_submit_one": "1 nowa wersja do zagrania",
+        "ready_to_submit_few": "{{count}} nowe wersje do zagrania",
+        "ready_to_submit_many": "{{count}} nowych wersji do zagrania",
+        "ready_to_submit_other": "{{count}} nowe wersje do zagrania",
+        "needs_fixes_one": "1 gra wymaga poprawek",
+        "needs_fixes_few": "{{count}} gry wymagają poprawek",
+        "needs_fixes_many": "{{count}} gier wymaga poprawek",
+        "needs_fixes_other": "{{count}} gry wymagają poprawek",
+        "idle_one": "1 gra czeka ponad miesiąc",
+        "idle_few": "{{count}} gry czekają ponad miesiąc",
+        "idle_many": "{{count}} gier czeka ponad miesiąc",
+        "idle_other": "{{count}} gry czekają ponad miesiąc"
+      },
+      "hint": {
+        "asks": "Odpowiesz bez wchodzenia do gry",
+        "proposals": "Zagrasz w każdą, zanim zdecydujesz",
+        "ready_to_submit": "Następna pokaże się u góry po ocenie poprzedniej",
+        "needs_fixes": "Ostatnia wersja nie przeszła testów",
+        "idle": "Odłożone znikną ze Startu, niczego nie kasujemy"
+      },
+      "show": "Pokaż listę",
+      "hide": "Zwiń listę"
+    },
+    "answer": {
+      "sent": "Odpowiedź wysłana.",
+      "open": "Otwórz grę",
+      "message": "Moja odpowiedź: {{answer}}",
+      "label": "Odpowiedź dla gry {{title}}",
+      "placeholder": "Twoja odpowiedź",
+      "send": "Wyślij",
+      "letAi": "Niech AI zdecyduje",
+      "letAiMessage": "Zdecyduj za mnie i pracuj dalej."
+    },
+    "notify": {
+      "text": "Dać Ci znać, gdy AI skończy?",
+      "yes": "Powiadom mnie",
+      "no": "Nie teraz"
+    },
+    "library": {
+      "search": "Szukaj gry",
+      "more": "Więcej: {{title}}",
+      "pin": "Przypnij do paska",
+      "unpin": "Odepnij od paska",
+      "pinned": "Gra „{{title}}” przypięta",
+      "unpinned": "Gra „{{title}}” odpięta",
+      "filter": {
+        "all": "Wszystkie",
+        "turn": "Czekają na Ciebie",
+        "working": "AI pracuje",
+        "live": "Publiczne",
+        "draft": "Szkice",
+        "later": "Odłożone"
+      }
+    },
+    "first": {
+      "title": "Zrób swoją pierwszą grę",
+      "hint": "Opisz ją jednym zdaniem. AI ją zbuduje, a Ty zagrasz i powiesz, co zmienić.",
+      "label": "O czym ma być gra?",
+      "placeholder": "Np. kot skacze po dachach i zbiera ryby przed świtem",
+      "build": "Zbuduj z AI",
+      "examples": "Albo zacznij od przykładu",
+      "ownAgent": "Podłącz własnego agenta",
+      "playOthers": "Zagraj w gry innych",
+      "example": {
+        "race": {
+          "title": "Wyścig",
+          "hint": "Tor, rywale, czas okrążenia",
+          "idea": "Wyścig po krętym torze z trzema rywalami i czasem okrążenia."
+        },
+        "platformer": {
+          "title": "Platformówka",
+          "hint": "Skoki, strzały, trzy etapy",
+          "idea": "Platformówka z podwójnym skokiem, strzelaniem i trzema coraz trudniejszymi etapami."
+        },
+        "reflex": {
+          "title": "Zręcznościowa",
+          "hint": "Jeden gest, wiele plansz",
+          "idea": "Gra zręcznościowa na jeden gest z wieloma krótkimi planszami."
+        },
+        "adventure": {
+          "title": "Przygoda",
+          "hint": "Zagadki i przedmioty",
+          "idea": "Przygoda, w której zbieram przedmioty i rozwiązuję zagadki, żeby uciec z wyspy."
+        }
+      }
+    },
+    "review": {
+      "what": "Co zmienić?",
+      "keep": "Czy ta wersja zostaje?",
+      "keepNumber": "Czy wersja {{number}} zostaje?",
+      "yes": "Tak, zostaw",
+      "no": "Jeszcze nie",
+      "again": "Graj dalej",
+      "send": "Wyślij do AI",
+      "nothing": "Nic, wracam",
+      "shot": "Zrzut z miejsca, w którym gra stoi",
+      "kept": "Wersja przyjęta",
+      "keptNumber": "Wersja {{number}} przyjęta",
+      "sent": "Uwaga wysłana do AI",
+      "hint": {
+        "tooHard": {
+          "label": "Za trudne",
+          "text": "Za trudne. "
+        },
+        "broken": {
+          "label": "Coś nie działa",
+          "text": "Nie działa: "
+        },
+        "controls": {
+          "label": "Sterowanie",
+          "text": "Sterowanie: "
+        }
+      }
+    },
+    "stage": {
+      "restart": "Od początku",
+      "phone": "Podgląd telefonu",
+      "fullscreen": "Pełny ekran",
+      "playing": "Grasz",
+      "playingNumber": "Grasz w wersję {{number}}",
+      "stop": "Zatrzymaj i oceń",
+      "panel": "Wersje i rozmowa",
+      "settings": "Pokaż ustawienia"
+    },
+    "versions": {
+      "public": "publiczna",
+      "failed": "nie przeszła testów",
+      "checking": "sprawdzamy",
+      "accepted": "przyjęta",
+      "yourTurn": "czeka na Ciebie",
+      "name": "Wersja {{number}}",
+      "unnamed": "Wersja",
+      "all_one": "Wszystkie",
+      "all_few": "Wszystkie {{count}}",
+      "all_many": "Wszystkie {{count}}",
+      "all_other": "Wszystkie {{count}}",
+      "looking": "Oglądasz wersję {{number}}, najnowsza to {{head}}",
+      "lookingOlder": "Oglądasz starszą wersję",
+      "toNewest": "Wróć do najnowszej",
+      "compare": "Porównaj z {{number}}",
+      "comparePrevious": "Porównaj z poprzednią",
+      "slide": "Granica porównania",
+      "stopComparing": "Zakończ porównanie"
+    },
+    "header": {
+      "building": "AI pracuje",
+      "draftReady": "Szkic do oceny",
+      "liveAndDraft": "Publiczna, masz nowszy szkic",
+      "gamePage": "Strona gry",
+      "publish": "Opublikuj",
+      "invite": "Zaproś do wspólnej pracy",
+      "share": "Udostępnij"
+    },
+    "panel": {
+      "kept": "Wersja przyjęta",
+      "prepare": "Przygotuj publikację",
+      "changeMind": "Zmień ocenę",
+      "waiting": {
+        "you": "Twoja kolej",
+        "agent": "AI pracuje",
+        "platform": "Pracujemy nad tym",
+        "owner": "Czeka na właściciela",
+        "nobody": "Rozmowa"
+      },
+      "title": {
+        "kept": "Możesz ją pokazać graczom",
+        "publishing": "Gra trafia do katalogu",
+        "full_gate": "Sprawdzamy grę przed publikacją",
+        "preview_gate": "Sprawdzamy nową wersję",
+        "final_check": "Czeka na ostatnie sprawdzenie",
+        "agent_asks": "Odpowiedz na pytanie AI",
+        "connect_agent": "Podłącz swojego agenta",
+        "agent_quiet": "Twój agent ucichł",
+        "fix": "Ostatnia wersja nie przeszła testów",
+        "submit": "Zagraj i powiedz, czy zostaje",
+        "owner_submits": "Właściciel może ją opublikować",
+        "building": "Powstaje nowa wersja",
+        "published": "Co dalej z grą?",
+        "empty": "Opisz, w co chcesz zagrać"
+      }
+    },
+    "publish": {
+      "needsHandle": "Wybierz nazwę twórcy. Gracze zobaczą ją przy Twojej grze.",
+      "back": "Wróć do gry",
+      "title": "Tak zobaczą ją gracze",
+      "sentTitle": "Wysłane do sprawdzenia",
+      "editPage": "Zmień stronę gry",
+      "news": "Co nowego",
+      "missing": "Czego jeszcze brakuje",
+      "noEdits": "Najpierw coś zmień, wtedy będzie co wysłać.",
+      "notPlayed": "Nie masz jeszcze ocenionej tej wersji",
+      "send": "Wyślij do sprawdzenia",
+      "sentHint": "Możesz zamknąć studio. Damy Ci znać, gdy gra trafi do graczy albo gdy trzeba będzie coś poprawić.",
+      "backToGame": "Wróć do gry",
+      "step": {
+        "sent": "Wysłane",
+        "gate": "Automatyczne testy",
+        "operator": "Ostatnie sprawdzenie przez człowieka",
+        "live": "Gra u graczy"
+      }
+    },
+    "thread": {
+      "earlier_one": "Wcześniejsze wiadomości: {{count}}",
+      "earlier_few": "Wcześniejsze wiadomości: {{count}}",
+      "earlier_many": "Wcześniejsze wiadomości: {{count}}",
+      "earlier_other": "Wcześniejsze wiadomości: {{count}}",
+      "steps": "Co zmieniłem i sprawdziłem"
+    },
+    "ownEditor": {
+      "title": "Wolisz swój edytor?",
+      "text": "Otwórz tę grę u siebie jednym poleceniem. Zapis wraca tutaj jako nowa wersja.",
+      "copy": "Kopiuj polecenie",
+      "copied": "Polecenie skopiowane",
+      "close": "Zamknij podpowiedź"
+    },
+    "manage": {
+      "playersOn": "Gracze grają w tę grę",
+      "newer": "Masz nowszą wersję niż gracze.",
+      "notPublic": "Ta gra nie jest jeszcze publiczna.",
+      "about": "O tej grze"
     }
   }
 }

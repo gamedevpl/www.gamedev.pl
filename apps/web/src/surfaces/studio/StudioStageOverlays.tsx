@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 
 export function StudioStageLoadingCover({
   title,
@@ -33,7 +33,7 @@ export function StudioStageVersionReadyPill({ visible, label }: { visible: boole
   if (!visible) return null;
   return (
     <div className="studio-stage-ready-toast" role="status" aria-live="polite" data-testid="studio-version-ready-toast">
-      <PixelIcon name="check" size={12} />
+      <StudioIcon name="check" size={12} />
       <span>{label}</span>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { deliverCodeSurface } from './codeSurfaceApi.js';
 
@@ -50,7 +50,7 @@ export function GateHoldNotice({ hold, slug, onSettled }: GateHoldNoticeProps) {
       </div>
       {slug && hold.mode && !accepted ? (
         <button type="button" className="secondary-btn" disabled={sending} onClick={() => void send()}>
-          <PixelIcon name={hold.state === 'ready' ? 'rocket' : 'undo'} size={13} />{' '}
+          <StudioIcon name={hold.state === 'ready' ? 'rocket' : 'undo'} size={13} />{' '}
           {t(`statusView.gateHold.${sending ? 'sending' : hold.state === 'ready' ? 'send' : 'retry'}`)}
         </button>
       ) : null}

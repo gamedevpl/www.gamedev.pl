@@ -143,6 +143,7 @@ export type {
   StudioScorecard,
   StudioScorecardsResponse,
 } from './studio-status.js';
+export type { StudioShelfGlance } from './studio-shelf-glance.js';
 export { TREND_GRAINS, type TrendGrain } from './trend-grain.js';
 export * from './visit-vocab-contract.js';
 export { MAX_WORLD_ENTRY_BYTES, MAX_WORLD_FIELDS, MAX_WORLD_KEY_LENGTH } from './world-limits.js';

@@ -4,7 +4,7 @@ import { GAME_LANDING_SANDBOX, RELEASE_STORES, releaseMarkets, type GameLandingS
 import { fetchLandingStatus, gameLandingPreviewSrc } from '../../landingMessage.js';
 import { StudioLandingStats } from './StudioLandingStats.js';
 import { StudioStores } from './StudioStores.js';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import './studio-landing.css';
 
 // Thumbnail: laid out at laptop size, then scaled down.
@@ -112,11 +112,11 @@ export function StudioLandingPanel({
           <div className="studio-actions">
             {live && status.pagePath && onNavigate ? (
               <button type="button" className="secondary-btn" onClick={() => onNavigate(status.pagePath!)}>
-                <PixelIcon name="eye" size={12} /> {t('studioManage.landingOpenGamePage')}
+                <StudioIcon name="eye" size={12} /> {t('studioManage.landingOpenGamePage')}
               </button>
             ) : onOpenBuild ? (
               <button type="button" className="secondary-btn" onClick={onOpenBuild}>
-                <PixelIcon name="wrench" size={12} /> {t('studioManage.landingGoBuild')}
+                <StudioIcon name="wrench" size={12} /> {t('studioManage.landingGoBuild')}
               </button>
             ) : null}
             {onNavigate ? (
@@ -160,7 +160,7 @@ export function StudioLandingPanel({
                   onNavigate(pageHref);
                 }}
               >
-                <PixelIcon name="eye" size={15} />
+                <StudioIcon name="eye" size={15} />
                 {t('studioPanel.landing.open')}
               </a>
             )}

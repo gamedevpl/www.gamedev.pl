@@ -4,29 +4,38 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
+import { stageNote } from './studioStageNote.js';
 import { StudioStageStatusbar, type StudioStageStatusbarProps } from './StudioStageStatusbar.js';
 
-async function mount(props: StudioStageStatusbarProps) {
+const props = (over: Partial<StudioStageStatusbarProps> = {}): StudioStageStatusbarProps => ({
+  origin: { kind: 'staged', at: 0, versionLabel: null },
+  number: 14,
+  stageStatus: { kind: 'ready' },
+  deliveryInGate: false,
+  newerStageWaiting: false,
+  check: 'passed',
+  posture: 'watch',
+  reviewing: false,
+  hasGame: true,
+  phonePreview: false,
+  onTogglePhonePreview: vi.fn(),
+  onFullscreen: vi.fn(),
+  onRestart: vi.fn(),
+  onStop: vi.fn(),
+  onPlay: vi.fn(),
+  ...over,
+});
+
+async function mount(over: Partial<StudioStageStatusbarProps> = {}) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   await i18n.changeLanguage('en');
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = createRoot(host);
-  await act(async () => {
-    root.render(<StudioStageStatusbar {...props} />);
-  });
-  return {
-    host,
-    rerender: async (next: StudioStageStatusbarProps) => {
-      await act(async () => {
-        root.render(<StudioStageStatusbar {...next} />);
-      });
-    },
-    unmount: () => {
-      root.unmount();
-      host.remove();
-    },
-  };
+  await act(async () => root.render(<StudioStageStatusbar {...props(over)} />));
+  const ids = () =>
+    Array.from(host.querySelectorAll<HTMLElement>('[data-testid^="studio-stage-"]')).map((el) => el.dataset.testid);
+  return { host, ids };
 }
 
 describe('StudioStageStatusbar', () => {
@@ -34,77 +43,38 @@ describe('StudioStageStatusbar', () => {
     document.body.innerHTML = '';
   });
 
-  it('renders version ribbon and omits play bar in watch posture', async () => {
-    const { host, unmount } = await mount({
-      shownOrigin: { kind: 'staged', at: Date.now(), versionLabel: null },
-      stageStatus: { kind: 'ready' },
-      posture: 'watch',
-      shownHtml: '<html></html>',
-      paused: false,
-      onPause: vi.fn(),
-      onResume: vi.fn(),
-      onRequestWatch: vi.fn(),
-    });
-
-    expect(host.querySelector('.studio-stage-statusbar')).not.toBeNull();
-    expect(host.querySelector('.studio-version-ribbon')).not.toBeNull();
-    expect(host.querySelector('.studio-stage-play-bar')).toBeNull();
-    unmount();
+  it('offers play, phone size and full screen while watching, and says nothing when all is well', async () => {
+    const { host, ids } = await mount();
+    expect(ids()).toEqual([
+      'studio-stage-bar',
+      'studio-stage-phone',
+      'studio-stage-fullscreen',
+      'studio-stage-play-note-btn',
+    ]);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('');
   });
 
-  it('renders play controls in play posture and calls callbacks', async () => {
-    const onPause = vi.fn();
-    const onResume = vi.fn();
-    const onRequestWatch = vi.fn();
+  it('keeps only restart, full screen and stop while playing', async () => {
+    const onStop = vi.fn();
+    const onRestart = vi.fn();
+    const { host, ids } = await mount({ posture: 'play', onStop, onRestart });
+    expect(ids()).toEqual(['studio-stage-bar', 'studio-stage-restart', 'studio-stage-fullscreen', 'studio-stage-stop']);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('14');
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-restart"]')!.click());
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-stop"]')!.click());
+    expect(onRestart).toHaveBeenCalledTimes(1);
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
 
-    const { host, rerender, unmount } = await mount({
-      shownOrigin: { kind: 'staged', at: Date.now(), versionLabel: null },
-      stageStatus: { kind: 'ready' },
-      posture: 'play',
-      shownHtml: '<html></html>',
-      paused: false,
-      onPause,
-      onResume,
-      onRequestWatch,
-    });
-
-    const playBar = host.querySelector('.studio-stage-play-bar');
-    expect(playBar).not.toBeNull();
-
-    const buttons = Array.from(playBar!.querySelectorAll('button'));
-    expect(buttons.length).toBe(2);
-
-    // Click pause
-    await act(async () => {
-      buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(onPause).toHaveBeenCalledTimes(1);
-
-    // Rerender paused
-    await rerender({
-      shownOrigin: { kind: 'staged', at: Date.now(), versionLabel: null },
-      stageStatus: { kind: 'ready' },
-      posture: 'play',
-      shownHtml: '<html></html>',
-      paused: true,
-      onPause,
-      onResume,
-      onRequestWatch,
-    });
-
-    const pausedButtons = Array.from(host.querySelectorAll('.studio-stage-play-bar button'));
-    // Click resume
-    await act(async () => {
-      pausedButtons[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(onResume).toHaveBeenCalledTimes(1);
-
-    // Click stop playing
-    await act(async () => {
-      pausedButtons[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(onRequestWatch).toHaveBeenCalledTimes(1);
-
-    unmount();
+  it('names the worst thing only, and never a cause it does not know', () => {
+    const all = props({ newerStageWaiting: true, deliveryInGate: true, check: 'failed' });
+    expect(stageNote({ ...all, stageStatus: { kind: 'crashed', message: 'boom' } })).toMatch(/crashed$/);
+    expect(stageNote(all)).toMatch(/newerStageWaiting$/);
+    expect(stageNote({ ...all, newerStageWaiting: false })).toMatch(/deliveryInGate$/);
+    expect(stageNote(props({ check: 'failed' }))).toMatch(/failed$/);
+    expect(stageNote(props({ origin: { kind: 'none', at: null, versionLabel: null }, check: 'failed' }))).toBeNull();
+    for (const lng of ['en', 'pl']) {
+      expect(i18n.t('studioPanel.ribbon.newerStageWaiting', { lng }).toLowerCase()).not.toContain('compile');
+    }
   });
 });

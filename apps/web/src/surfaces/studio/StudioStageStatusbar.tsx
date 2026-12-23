@@ -1,110 +1,111 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
 import type { StageCheck } from '../../stageCheckVerdict.js';
 import type { StageOrigin } from '../../useStageSource.js';
+import { StudioIcon } from './StudioIcon.js';
+import { stageNote } from './studioStageNote.js';
 import type { StagePosture, StageStatus } from './StudioStage.js';
-import { StudioVersionRibbon } from './StudioVersionRibbon.js';
 
 export type StudioStageStatusbarProps = {
-  shownOrigin: StageOrigin;
-  publishedAt?: string;
-  versionsSlot?: ReactNode;
+  origin: StageOrigin;
+  number: number | null;
   stageStatus: StageStatus;
-  deliveryInGate?: boolean;
-  newerStageWaiting?: boolean;
-  check?: StageCheck;
+  deliveryInGate: boolean;
+  newerStageWaiting: boolean;
+  check: StageCheck;
   posture: StagePosture;
-  shownHtml: string | null;
-  paused: boolean;
-  onPause: () => void;
-  onResume: () => void;
-  onRequestWatch: () => void;
-  onPlayAndNote?: () => void;
-  isMaximized?: boolean;
-  onToggleMaximized?: () => void;
+  // Play stopped; its question is on screen.
+  reviewing: boolean;
+  hasGame: boolean;
+  phonePreview: boolean;
+  onTogglePhonePreview?: () => void;
+  onFullscreen?: () => void;
+  onRestart: () => void;
+  onStop: () => void;
+  onPlay?: () => void;
+  versionTools?: ReactNode;
 };
 
-export function StudioStageStatusbar({
-  shownOrigin,
-  publishedAt,
-  versionsSlot,
-  stageStatus,
-  deliveryInGate,
-  newerStageWaiting,
-  check,
-  posture,
-  shownHtml,
-  paused,
-  onPause,
-  onResume,
-  onRequestWatch,
-  onPlayAndNote,
-  isMaximized,
-  onToggleMaximized,
-}: StudioStageStatusbarProps) {
+export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
   const { t } = useTranslation();
+  const { number, posture, hasGame, reviewing, phonePreview } = props;
+  const playing = posture === 'play' && hasGame && !reviewing;
+  const noteKey = stageNote(props);
+  const failed =
+    props.stageStatus.kind === 'crashed' || props.stageStatus.kind === 'drew-nothing' || props.check === 'failed';
 
   return (
-    <footer className="studio-stage-statusbar">
-      <div className="studio-stage-statusbar-row">
-        <div className="studio-stage-statusbar-left">
-          <StudioVersionRibbon
-            origin={shownOrigin}
-            publishedAt={publishedAt}
-            stageStatus={stageStatus}
-            deliveryInGate={deliveryInGate}
-            newerStageWaiting={newerStageWaiting}
-            check={check}
-          />
-        </div>
-        <div className="studio-stage-statusbar-right">
-          {versionsSlot}
-          {posture === 'play' && shownHtml ? (
-            <div className="studio-stage-play-bar">
-              {paused ? (
-                <button type="button" className="studio-stage-statusbar-btn secondary-btn" onClick={onResume}>
-                  <PixelIcon name="play" size={11} />{' '}
-                  <span className="btn-label">{t('studioPanel.playtest.resume')}</span>
-                </button>
-              ) : (
-                <button type="button" className="studio-stage-statusbar-btn primary-btn" onClick={onPause}>
-                  <PixelIcon name="pause" size={11} />{' '}
-                  <span className="btn-label">{t('studioPanel.playtest.pause')}</span>
-                </button>
-              )}
-              <button type="button" className="studio-stage-statusbar-btn secondary-btn" onClick={onRequestWatch}>
-                <PixelIcon name="close" size={11} />{' '}
-                <span className="btn-label">{t('studioPanel.stage.stopPlaying')}</span>
-              </button>
-            </div>
-          ) : posture === 'watch' && shownHtml && onPlayAndNote ? (
+    <footer className={`studio-stage-bar${playing ? ' is-playing' : ''}`} data-testid="studio-stage-bar">
+      {playing ? (
+        <button
+          type="button"
+          className="studio-icon-btn"
+          aria-label={t('studioUi.stage.restart')}
+          title={t('studioUi.stage.restart')}
+          data-testid="studio-stage-restart"
+          onClick={props.onRestart}
+        >
+          <StudioIcon name="restart" size={20} />
+        </button>
+      ) : hasGame && props.onTogglePhonePreview ? (
+        <button
+          type="button"
+          className="studio-icon-btn"
+          aria-pressed={phonePreview}
+          aria-label={t('studioUi.stage.phone')}
+          title={t('studioUi.stage.phone')}
+          data-testid="studio-stage-phone"
+          onClick={props.onTogglePhonePreview}
+        >
+          <StudioIcon name="phone" size={20} />
+        </button>
+      ) : null}
+      {hasGame && props.onFullscreen ? (
+        <button
+          type="button"
+          className="studio-icon-btn"
+          aria-label={t('studioUi.stage.fullscreen')}
+          title={t('studioUi.stage.fullscreen')}
+          data-testid="studio-stage-fullscreen"
+          onClick={props.onFullscreen}
+        >
+          <StudioIcon name="expand" size={20} />
+        </button>
+      ) : null}
+      <span className={`studio-stage-note${failed ? ' is-failed' : ''}`} role="status" aria-live="polite">
+        {[
+          playing ? t(number ? 'studioUi.stage.playingNumber' : 'studioUi.stage.playing', { number }) : null,
+          noteKey ? t(noteKey) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      {playing ? (
+        <button
+          type="button"
+          className="studio-cta is-light"
+          data-testid="studio-stage-stop"
+          title={t('studioShell.playAndNoteHint')}
+          onClick={props.onStop}
+        >
+          {t('studioUi.stage.stop')}
+        </button>
+      ) : (
+        <>
+          {hasGame && props.onPlay ? (
             <button
               type="button"
-              className="studio-stage-statusbar-btn primary-btn"
+              className="studio-cta"
               data-testid="studio-stage-play-note-btn"
               title={t('studioShell.playAndNoteHint')}
-              onClick={onPlayAndNote}
+              onClick={props.onPlay}
             >
-              <PixelIcon name="play" size={11} />{' '}
-              <span className="btn-label">{t('studioPanel.overview.playtest')}</span>
+              <StudioIcon name="play" size={15} /> {t('studioUi.play')}
             </button>
           ) : null}
-          {onToggleMaximized ? (
-            <button
-              type="button"
-              className="studio-stage-statusbar-btn secondary-btn"
-              data-testid="studio-stage-maximize-btn"
-              aria-pressed={Boolean(isMaximized)}
-              aria-label={isMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage')}
-              title={isMaximized ? t('studioShell.restoreStage') : t('studioShell.maximizeStage')}
-              onClick={onToggleMaximized}
-            >
-              <PixelIcon name={isMaximized ? 'collapse' : 'expand'} size={11} />
-            </button>
-          ) : null}
-        </div>
-      </div>
+          {props.versionTools}
+        </>
+      )}
     </footer>
   );
 }

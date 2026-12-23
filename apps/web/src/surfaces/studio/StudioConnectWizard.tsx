@@ -2,19 +2,14 @@ import type { BuilderKind } from '@gamedevpl/contract';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { PixelIcon } from '../../PixelIcon.js';
+import { StudioIcon } from './StudioIcon.js';
 import { studioPath } from '../../core/router.js';
 import { connectCardMode, shouldShowConnectCard, type SelfBuildCopyInput } from '../../selfBuildCopy.js';
 import { StudioConnectCard } from './StudioConnectCard.js';
 import { StudioConnectGuide } from './StudioConnectGuide.js';
 import { markStudioOnboarded, resolveWelcomeToken } from './studioWelcome.js';
 import { useGatedStatusPoll } from './useGatedStatusPoll.js';
-import {
-  buildMediaUrl,
-  handoffToPlatform,
-  type BuildEvent,
-  type SubmissionStatus,
-} from '../../submissionApi.js';
+import { buildMediaUrl, handoffToPlatform, type BuildEvent, type SubmissionStatus } from '../../submissionApi.js';
 import { recordCreateStep, recordStudioStep } from '../../visitTelemetry.js';
 import './studio-connect.css';
 import './studio-connect-wizard.css';
@@ -101,7 +96,6 @@ export function StudioConnectWizard({ game, onOpenStudio }: StudioConnectWizardP
       cancelled = true;
     };
   }, [game]);
-
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -224,7 +218,7 @@ export function StudioConnectWizard({ game, onOpenStudio }: StudioConnectWizardP
           {agentConnected ? (
             <div className="studio-welcome-progress" role="status" aria-live="polite">
               <p className="studio-welcome-progress-label">
-                <PixelIcon name="sparkle" size={13} /> {t('connectWizard.connectedLabel')}
+                <StudioIcon name="sparkle" size={13} /> {t('connectWizard.connectedLabel')}
               </p>
               <p className="studio-welcome-progress-message">{t('connectWizard.connectedBody')}</p>
               {reportedProgress && reportedProgress.total > 0 ? (
@@ -293,7 +287,7 @@ export function StudioConnectWizard({ game, onOpenStudio }: StudioConnectWizardP
           </button>
         ) : null}
         <button type="button" className="btn btn-primary qa-primary" onClick={() => goStudio(false)}>
-          <PixelIcon name="wrench" size={14} />{' '}
+          <StudioIcon name="wrench" size={14} />{' '}
           {agentConnected ? t('connectWizard.openStudio') : t('connectWizard.openStudioAnyway')}
         </button>
       </footer>

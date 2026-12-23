@@ -2,8 +2,7 @@
 
 .studio-build-banner {
   flex: none;
-  padding: 0.7rem 0.9rem;
-  background: rgba(255, 255, 255, 0.03);
+  padding: 4px 20px 14px;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -26,7 +25,7 @@
 .studio-progress-step {
   margin: 0;
   font-size: var(--studio-fs-xs, 12px);
-  color: #e2e8f0;
+  color: #f0f4f8;
   line-height: 1.4;
   overflow: hidden;
   display: -webkit-box;
@@ -40,49 +39,6 @@
   margin-right: 0.35rem;
   font-weight: 700;
   color: var(--studio-accent, #00e4ac);
-}
-
-.studio-progress-shot {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.35rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.25);
-  color: #cbd5e1;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease,
-    transform 90ms ease;
-}
-
-.studio-progress-shot:hover {
-  border-color: var(--studio-accent-border, rgba(0, 228, 172, 0.42));
-  background: rgba(0, 228, 172, 0.08);
-  color: #f8fafc;
-}
-
-.studio-progress-shot:active {
-  transform: scale(0.99);
-}
-
-.studio-progress-shot img {
-  width: 56px;
-  height: 36px;
-  object-fit: cover;
-  border-radius: 5px;
-  flex: none;
-  background: #000;
-}
-
-.studio-progress-shot-caption {
-  font-size: var(--studio-fs-xs, 12px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .studio-track {
@@ -125,8 +81,8 @@
 }
 
 .studio-banner-note.is-warning {
-  background: rgba(245, 158, 11, 0.14);
-  color: #fde68a;
+  background: rgba(242, 184, 75, 0.14);
+  color: #f2b84b;
 }
 
 .studio-banner-note.is-error {
@@ -147,8 +103,8 @@
 /* Code agent takeover & self-agent banners */
 .code-surface-self-warning {
   padding: 0.45rem 0.75rem;
-  background: rgba(245, 158, 11, 0.16);
-  color: #fde68a;
+  background: rgba(242, 184, 75, 0.16);
+  color: #f2b84b;
   font-size: var(--studio-fs-sm, 13px);
   font-weight: 600;
 }
@@ -202,12 +158,52 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio-progress-shot,
-  .studio-fill {
-    transition: none;
-  }
-
   .studio-track.is-indeterminate .studio-fill {
     animation: none;
   }
+}
+
+.studio-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-progress-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--studio-muted);
+}
+
+.studio-progress-list li.is-done {
+  color: var(--studio-text);
+}
+
+.studio-progress-list li.is-now {
+  color: var(--studio-text);
+  font-weight: 600;
+}
+
+.studio-progress-list svg {
+  flex: none;
+  width: 16px;
+}
+
+.studio-progress-list span {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+  border: 2px solid var(--studio-line-2);
+  border-radius: 50%;
+}
+
+.studio-progress-list .is-now span {
+  border-color: var(--studio-accent);
+  background: var(--studio-accent);
 }

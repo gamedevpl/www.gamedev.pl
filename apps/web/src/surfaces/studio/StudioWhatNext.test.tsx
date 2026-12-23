@@ -15,7 +15,8 @@ const revertGameVersion = vi.fn(async () => ({ token: 'tok-new', roundOpened: 3 
 vi.mock('../../submissionApi.js', async (original) => ({ ...(await original<object>()), revertGameVersion }));
 
 const { StudioStatusPill } = await import('./StudioStatusPill.js');
-const { StudioRecentVersions } = await import('./StudioRecentVersions.js');
+const { StudioVersionStrip, StudioVersionTools } = await import('./StudioVersionStrip.js');
+const { studioVersions } = await import('./studioVersions.js');
 const { useAskOwnerToSubmit } = await import('./useAskOwnerToSubmit.js');
 
 const GAME: StudioShelfGame = {
@@ -37,7 +38,7 @@ function stepFor(
   userHandle: string | null = 'm',
 ) {
   const full = { ...GAME, ...game };
-  const snapshot = deriveStudioPublishSnapshot({ game: full, status, userHandle, mode: 'build', stageHasHtml: true });
+  const snapshot = deriveStudioPublishSnapshot({ game: full, status, userHandle, mode: 'build' });
   const step = deriveStudioNextStep(snapshot, status, full.viewerRole !== 'editor');
   return [step.id, step.waitingOn, step.action];
 }
@@ -57,6 +58,7 @@ describe('what happens next', () => {
     vi.clearAllMocks();
     // jsdom has no dialog methods.
     HTMLDialogElement.prototype.close = vi.fn();
+    HTMLDialogElement.prototype.showModal = vi.fn();
   });
 
   afterEach(async () => {
@@ -105,7 +107,7 @@ describe('what happens next', () => {
   });
 
   it('has copy in both languages for every step', async () => {
-    const ids = ['handle', 'publishing', 'full_gate', 'final_check', 'agent_asks', 'connect_agent', 'agent_quiet'];
+    const ids = ['publishing', 'full_gate', 'final_check', 'agent_asks', 'connect_agent', 'agent_quiet'];
     ids.push('preview_gate', 'fix', 'submit', 'owner_submits', 'building', 'published', 'empty');
     for (const lng of ['en', 'pl']) {
       await i18n.changeLanguage(lng);
@@ -119,8 +121,7 @@ describe('what happens next', () => {
       root.render(
         createElement(StudioStatusPill, {
           tone: 'preview',
-          full: 'Preview passed',
-          short: 'Preview passed',
+          label: 'Preview passed',
           step: { id: 'submit', waitingOn: 'you', action: 'submit' },
           onAction,
         }),
@@ -185,46 +186,82 @@ describe('what happens next', () => {
     expect(find('ask')?.textContent).toBe('sent');
   });
 
-  it('compares an older version on the stage and restores it without leaving', async () => {
+  it('shows an older version without touching anything, and restores it on request', async () => {
     const onReverted = vi.fn();
     const onSelect = vi.fn();
     let preview: string | null = null;
+    let release = () => {};
+    const status: SubmissionStatus = {
+      status: 'in_review',
+      slug: 'biplane-skirmish',
+      canSeal: true,
+      totalBuildsCount: 9,
+      recentBuilds: BUILDS,
+    };
+    const versions = studioVersions('tok-1', status);
+    const select = (version: string | null) => {
+      preview = version;
+      onSelect(version);
+    };
     const render = () =>
       act(async () =>
         root.render(
-          createElement(StudioRecentVersions, {
-            status: { status: 'in_review', slug: 'biplane-skirmish', recentBuilds: BUILDS },
-            previewVersion: preview,
-            onSelectPreviewVersion: (version: string | null) => {
-              preview = version;
-              onSelect(version);
-            },
-            onReverted,
-            onOpenAll: vi.fn(),
-          }),
+          createElement(
+            'div',
+            null,
+            createElement(StudioVersionStrip, {
+              title: 'Biplane',
+              status,
+              versions,
+              previewVersion: preview,
+              onSelect: select,
+              onOpenAll: vi.fn(),
+            }),
+            createElement(StudioVersionTools, {
+              slug: 'biplane-skirmish',
+              versions,
+              previewVersion: preview,
+              onSelect: select,
+              onReverted,
+              leaveEdit: (action: () => void) => {
+                release = action;
+              },
+              collapsed: false,
+              expandLabel: '',
+              onExpand: vi.fn(),
+            }),
+          ),
         ),
       );
     await render();
-    await click(find('studio-recent-versions-btn'));
-    const rows = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-recent-row'));
-    expect(rows().map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    const shots = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.studio-version'));
+    expect(
+      shots().map((shot) => [shot.querySelector('small')?.textContent?.split(' · ')[0], shot.ariaPressed]),
+    ).toEqual([
+      ['9', 'true'],
+      ['8', 'false'],
+      ['7', 'false'],
+    ]);
+    expect(find('studio-version-old')).toBeNull();
 
-    await click(rows()[1]);
+    await click(shots()[1]);
     await render();
     expect(onSelect).toHaveBeenLastCalledWith('20261221-bbbbbb');
-    const [latest, older] = Array.from(
-      find('studio-version-compare')!.querySelectorAll('.studio-recent-switch button'),
-    );
-    expect(older?.getAttribute('aria-pressed')).toBe('true');
+    expect(find('studio-version-old')).not.toBeNull();
+    expect(revertGameVersion).not.toHaveBeenCalled();
 
-    await click(latest);
-    await render();
-    expect(onSelect).toHaveBeenLastCalledWith(null);
-    // Going back to the latest keeps the pair ready to flip again.
-    expect(find('studio-version-compare')).not.toBeNull();
-
-    await click(find('studio-version-compare')!.querySelector('.qa-confirm-btn.primary-btn'));
+    // Restoring takes two clicks: ask, then confirm.
+    await click(host.querySelector('.studio-build-action-btn.is-revert'));
+    await click(host.querySelector('.qa-confirm-btn.primary-btn'));
+    // Nothing is sent until the save guard lets go.
+    expect(revertGameVersion).not.toHaveBeenCalled();
+    await act(async () => release());
     expect(revertGameVersion).toHaveBeenCalledWith('biplane-skirmish', '20261221-bbbbbb');
     expect(onReverted).toHaveBeenCalledWith({ version: '20261221-bbbbbb', token: 'tok-new', roundOpened: 3 });
+
+    await click(shots()[0]);
+    await render();
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(find('studio-version-old')).toBeNull();
   });
 });

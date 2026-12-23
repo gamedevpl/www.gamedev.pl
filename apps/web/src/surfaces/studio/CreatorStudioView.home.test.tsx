@@ -88,7 +88,7 @@ describe('CreatorStudioView home', () => {
     await act(flush);
     expect(container.querySelector('[data-testid="studio-home"]')).toBeNull();
 
-    act(() => container.querySelector<HTMLButtonElement>('[data-testid="studio-shelf-home"]')!.click());
+    act(() => container.querySelector<HTMLElement>('[data-testid="studio-shelf-home"]')!.click());
     expect(onNavigate).toHaveBeenLastCalledWith('/studio');
     await render();
     expect(container.querySelector('[data-testid="studio-home"]')).not.toBeNull();

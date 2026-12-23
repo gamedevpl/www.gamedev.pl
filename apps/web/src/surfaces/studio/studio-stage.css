@@ -1,5 +1,4 @@
-/* The stage frame/void/idle poster, stage cards, and version ribbon
-   (StudioStage.tsx, StudioStageCard.tsx, StudioVersionRibbon.tsx). */
+/* The stage: game screen, covers, cards and the bar under it (StudioStage.tsx). */
 
 .studio-stage {
   position: absolute;
@@ -7,8 +6,91 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: space-between;
+  gap: 12px;
   overflow: hidden;
+}
+
+/* Wide as the column, 16:9 when there is room, shorter when there is not. */
+.studio-stage-screen {
+  position: relative;
+  flex: 0 1 56.25cqw;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #05070a;
+}
+
+.studio-shell.is-playing .studio-stage-screen {
+  flex: 1 1 auto;
+}
+
+.studio-stage-screen:fullscreen {
+  border-radius: 0;
+}
+
+.studio-stage.is-dimmed .studio-stage-frame {
+  filter: brightness(0.62);
+}
+
+.studio-stage.is-phone .studio-stage-frame {
+  align-self: center;
+  flex: 0 1 auto;
+  width: min(74%, 780px);
+  aspect-ratio: 19.5 / 9;
+  margin: auto 0;
+  box-sizing: border-box;
+  border: 10px solid var(--studio-raised);
+  border-radius: 34px;
+  overflow: hidden;
+}
+
+.studio-play-overlay {
+  position: absolute;
+  z-index: 16;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.studio-play-overlay .studio-cta {
+  min-height: 60px;
+  padding: 0 30px 0 26px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.studio-play-overlay:hover .studio-cta {
+  background: #2bf0c0;
+  color: var(--studio-accent-ink);
+}
+
+.studio-stage-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.studio-stage-note {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 8px;
+  color: var(--studio-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-stage-note.is-failed {
+  color: #ff9d9d;
 }
 
 .studio-stage-frame {
@@ -49,12 +131,12 @@
 /* Loading cover shown while switching games or waiting for iframe ready. */
 .studio-stage-cover {
   position: absolute;
-  inset: 0 0 34px 0;
+  inset: 0;
   z-index: 15;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #070b13;
+  background: #0f1418;
   opacity: 0;
   pointer-events: none;
   transition: opacity 200ms ease;
@@ -92,7 +174,7 @@
 .studio-stage-cover-title {
   font-size: var(--studio-fs-lg, 16px);
   font-weight: 700;
-  color: #f8fafc;
+  color: #f0f4f8;
 }
 
 .studio-stage-cover-bar {
@@ -114,7 +196,7 @@
 
 .studio-stage-cover-label {
   font-size: var(--studio-fs-xs, 12px);
-  color: #94a3b8;
+  color: #a3b1c2;
 }
 
 .studio-stage-ready-toast {
@@ -160,8 +242,7 @@
     animation: none;
   }
 
-  .studio-stage-cover,
-  .studio-stage-statusbar-btn {
+  .studio-stage-cover {
     transition: none;
   }
 }
@@ -286,169 +367,6 @@
   justify-content: center;
 }
 
-/* Stage statusbar — pinned at bottom of stage with Play & note + Maximize controls. */
-.studio-stage-statusbar {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  position: relative;
-  min-height: 36px;
-  padding: 4px 10px;
-  background: rgba(15, 22, 34, 0.92);
-}
-
-.studio-stage-statusbar-row {
-  container: studio-stage-bar / inline-size;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 28px;
-}
-
-/* Narrow viewports: let the bar wrap into two lines rather than clip controls (CodeSurface parity). */
-@media (max-width: 640px) {
-  .studio-stage-statusbar-row {
-    flex-wrap: wrap;
-    height: auto;
-  }
-}
-
-.studio-stage-statusbar-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.studio-stage-statusbar-left::-webkit-scrollbar {
-  display: none;
-}
-
-.studio-stage-statusbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-
-/* Version ribbon (the honesty organ) — inside stage status bar. */
-.studio-version-ribbon {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--studio-fs-xs, 12px);
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.studio-version-ribbon-identity {
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.studio-version-ribbon.has-exception .studio-version-ribbon-exception {
-  color: #fca5a5;
-  font-weight: 600;
-}
-
-.studio-version-ribbon-depth {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--turquoise);
-  font: inherit;
-  font-weight: 600;
-  cursor: default;
-}
-
-.studio-version-ribbon-depth.is-failed {
-  color: #fca5a5;
-}
-
-/* Background news, not a warning: the creator keeps playing. */
-.studio-version-ribbon-depth.is-checking {
-  color: inherit;
-  font-weight: 400;
-  opacity: 0.75;
-}
-
-.studio-stage-play-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.studio-stage-statusbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  font-size: var(--studio-fs-xs, 12px);
-  line-height: 1.3;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    transform 90ms ease;
-}
-
-.studio-stage-statusbar-btn:active {
-  transform: scale(0.97);
-}
-
-.studio-stage-statusbar-btn.primary-btn {
-  border: 1px solid var(--studio-accent, #00e4ac);
-  background: var(--studio-accent, #00e4ac);
-  color: var(--studio-accent-ink, #041c16);
-  font-weight: 700;
-}
-
-.studio-stage-statusbar-btn.primary-btn:hover {
-  filter: brightness(1.07);
-}
-
-.studio-stage-statusbar-btn.secondary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: #cbd5e1;
-  font-weight: 600;
-}
-
-.studio-stage-statusbar-btn.secondary-btn:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.studio-stage-sheet {
-  position: absolute;
-  z-index: 40;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: min(480px, 100%);
-  max-height: 70%;
-  overflow-y: auto;
-  border-radius: 16px 16px 0 0;
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-bottom: 0;
-  padding: 16px;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45);
-}
-
 /* The agent's screenshot on the stage sheet (StudioStage.tsx). */
 .studio-playtest-shot {
   margin: 0 0 12px;
@@ -475,4 +393,52 @@
   .studio-playtest-shot {
     max-width: 100%;
   }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-stage {
+    gap: 4px;
+  }
+
+  .studio-stage-screen {
+    border-radius: 14px;
+  }
+
+  .studio-build-layout .studio-stage-screen {
+    flex: 0 1 auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .studio-shell.is-playing :is(.studio-stage-pane, .studio-stage-box) {
+    display: flex;
+  }
+
+  .studio-shell.is-playing .studio-stage {
+    position: absolute;
+    max-height: none;
+  }
+
+  .studio-shell.is-playing .studio-stage-screen {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+  }
+
+  .studio-stage-bar [data-testid='studio-stage-phone'] {
+    display: none;
+  }
+
+  .studio-play-overlay .studio-cta {
+    min-height: 50px;
+    font-size: 16px;
+  }
+}
+
+.studio-stage-bar .studio-build-action-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--studio-raised);
+  color: var(--studio-text);
+  font-size: 15px;
 }

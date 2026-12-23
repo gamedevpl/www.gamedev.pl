@@ -65,7 +65,7 @@
   border: 1px solid rgba(251, 191, 36, 0.38);
   border-radius: 999px;
   background: rgba(251, 191, 36, 0.1);
-  color: #fbbf24;
+  color: #f2b84b;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -78,7 +78,7 @@
 }
 
 .status-feedback-quick-action:focus-visible {
-  outline: 2px solid #fbbf24;
+  outline: 2px solid #f2b84b;
   outline-offset: 2px;
 }
 
@@ -243,7 +243,7 @@
   border: none;
   border-radius: 50%;
   background: #1e293b;
-  color: #94a3b8;
+  color: #a3b1c2;
   cursor: pointer;
 }
 
