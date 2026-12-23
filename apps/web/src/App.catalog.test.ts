@@ -191,7 +191,7 @@ describe('catalog playback', () => {
     expect(initialCalls).toBeGreaterThan(0);
 
     await act(async () => {
-      window.history.pushState(null, '', '/status/some-token');
+      window.history.pushState(null, '', '/connect');
       window.dispatchEvent(new PopStateEvent('popstate'));
       await flushEffects();
     });

@@ -1237,6 +1237,7 @@ export async function registerSubmissionRoutes(
   });
   await registerCreatorMediaRoutes(app, {
     store,
+    gamesStore: gamesStoreForSeed,
     now,
     submissionTokenSecret,
     checkUserAccess,
@@ -1284,9 +1285,7 @@ export async function registerSubmissionRoutes(
   await registerModerationFlagRoutes(app, {
     store,
     notifyFlagRaised: adminUids?.size
-      ? async (event) => {
-          await emitModerationFlag({ ...buildNotifyDeps(), adminUids }, event);
-        }
+      ? (event) => emitModerationFlag({ ...buildNotifyDeps(), adminUids }, event).then(() => undefined)
       : undefined,
     adminUids,
     reviewerUids: options.reviewerUids,

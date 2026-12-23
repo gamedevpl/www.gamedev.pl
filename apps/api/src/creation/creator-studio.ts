@@ -104,7 +104,7 @@ export async function registerCreatorStudioRoutes(
 ): Promise<void> {
   const { store } = options;
   const now = options.now ?? Date.now;
-  const shelfGlances = createShelfGlances(store);
+  const shelfGlances = createShelfGlances(store, options.gamesStore);
   // Per process: a restart re-verifies, same rule the sweep cadence follows.
 
   function requireUser(

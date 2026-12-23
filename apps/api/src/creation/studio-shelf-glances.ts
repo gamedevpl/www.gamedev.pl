@@ -1,5 +1,7 @@
 import type { BuildMediaItem, StudioShelfGlance } from '@gamedevpl/contract';
+import type { GamesStore } from '../delivery/games-store.js';
 import { DREAM_SHOT_LABELS } from '../platform/dream-shots.js';
+import { parseGameMedia } from '../platform/game-media.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { isActiveBuildRound, resolveJobState } from './job-state.js';
 
@@ -15,8 +17,22 @@ function activityStamp(record: SubmissionRecord): string {
 }
 
 // One picture per shelf row, read once per change.
-export function createShelfGlances(store: Pick<Store, 'listBuildShots' | 'getSubmission'>) {
+export function createShelfGlances(
+  store: Pick<Store, 'listBuildShots' | 'getSubmission'>,
+  gamesStore?: Pick<GamesStore, 'getDerivedArtifact'>,
+) {
   const cache = new Map<number, CachedCover>();
+
+  // Every checked version has frames, even when the agent sent none.
+  async function gateCover(record: SubmissionRecord): Promise<BuildMediaItem | null> {
+    const version = record.deliveredVersion ?? record.previewVersion;
+    if (!gamesStore || !record.slug || !version) return null;
+    const metadata = await gamesStore.getDerivedArtifact(record.slug, version, 'media/metadata.json');
+    const shots = parseGameMedia(metadata?.toString('utf8') ?? null)?.screenshots ?? [];
+    // The opening frame is often empty.
+    const shot = shots.find((candidate) => candidate.name !== 'opening') ?? shots[0];
+    return shot ? { source: 'gate', ref: `${version}/${shot.file}` } : null;
+  }
 
   async function coverOf(record: SubmissionRecord): Promise<BuildMediaItem | null> {
     const stamp = activityStamp(record);
@@ -28,7 +44,12 @@ export function createShelfGlances(store: Pick<Store, 'listBuildShots' | 'getSub
       .catch(() => null);
     if (!shots) return null;
     const shot = shots[0];
-    const cover: BuildMediaItem | null = shot ? { source: 'channel', ref: shot.id, createdAt: shot.createdAt } : null;
+    let cover: BuildMediaItem | null = shot ? { source: 'channel', ref: shot.id, createdAt: shot.createdAt } : null;
+    if (!cover) {
+      const gate = await gateCover(record).catch(() => undefined);
+      if (gate === undefined) return null;
+      cover = gate;
+    }
     if (cache.size >= MAX_CACHED_COVERS) cache.clear();
     cache.set(record.jobId, { stamp, cover });
     return cover;

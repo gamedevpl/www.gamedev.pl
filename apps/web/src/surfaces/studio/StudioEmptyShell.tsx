@@ -80,7 +80,7 @@ export function StudioEmptyShell({
           </header>
         ) : null}
         {abandonNotice ? <StudioAbandonNotice title={abandonNotice} onDismiss={onDismissAbandonNotice} /> : null}
-        <div className="studio-page">
+        <div className="studio-page" key={place}>
           {shelfPending ? (
             <div className="studio-page-note">
               <div className="studio-shell-pending" hidden />

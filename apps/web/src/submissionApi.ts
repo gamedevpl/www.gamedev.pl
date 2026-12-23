@@ -69,8 +69,8 @@ export function buildPlayableUrl(token: string, item: BuildPlayableItem): string
  * only ever has an item, so the choice lives here rather than at every `<img>`.
  */
 export function buildMediaUrl(token: string, item: BuildMediaItem): string {
-  const path = item.source === 'branch' ? 'media' : 'shot';
-  return `${API_BASE}/api/submissions/${encodeURIComponent(token)}/${path}/${encodeURIComponent(item.ref)}`;
+  const path = { branch: 'media', channel: 'shot', gate: 'gate-frame' }[item.source];
+  return `${API_BASE}/api/submissions/${encodeURIComponent(token)}/${path}/${item.ref.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 export type SubmissionPreview = {
