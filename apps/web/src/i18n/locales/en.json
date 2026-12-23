@@ -1124,12 +1124,13 @@
       "newerStageWaiting": "newer stage waiting"
     },
     "transfer": {
+      "title": "Give this game to another creator",
       "intro": "Hand this game to another creator. Nothing moves until they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
       "codeHint": "Ask the other creator for the code in their account settings.",
-      "send": "Send invitation",
+      "send": "Offer to hand over the game",
       "sending": "Sending…",
       "pending": "Waiting for {{name}} to accept.",
       "expires": "Expires {{when}}.",
@@ -1158,12 +1159,13 @@
       "back": "Back to Studio"
     },
     "members": {
+      "title": "Invite someone to work with you",
       "intro": "Invite another creator as an editor. They see the project only after they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
       "codeHint": "Ask the other creator for the code shown on their Studio shelf.",
-      "send": "Send invitation",
+      "send": "Invite as editor",
       "sending": "Sending…",
       "pending": "Waiting for {{name}} to accept.",
       "expires": "Expires {{when}}.",
@@ -1210,6 +1212,52 @@
       "compare": "Compare versions",
       "latest": "Latest",
       "stopComparing": "Stop comparing"
+    },
+    "home": {
+      "nav": "Home",
+      "title": "What is waiting for you",
+      "pressing_one": "{{count}} thing to do across all your games.",
+      "pressing_other": "{{count}} things to do across all your games.",
+      "onlyInvites": "You have an invitation to answer.",
+      "nothing": "Nothing pressing. Go back to a game or start a new one.",
+      "resume": "Back to: {{title}}",
+      "more_one": "Show {{count}} more",
+      "more_other": "Show {{count}} more",
+      "less": "Show less",
+      "partial_one": "This covers the {{count}} game loaded so far. Load the rest in the game list.",
+      "partial_other": "This covers the {{count}} games loaded so far. Load the rest in the game list.",
+      "groups": {
+        "needs_fixes": {
+          "title": "Needs fixes",
+          "hint": "The latest version did not pass the checks or the review.",
+          "action": "Fix"
+        },
+        "proposals": {
+          "title": "Player proposals",
+          "hint": "Players suggested changes and wait for your decision.",
+          "action": "Decide"
+        },
+        "ready_to_submit": {
+          "title": "Ready to submit",
+          "hint": "The draft passed its tests. Play it and submit it.",
+          "action": "Check"
+        },
+        "in_progress": {
+          "title": "In progress",
+          "hint": "Nothing for you to do here.",
+          "action": "Watch"
+        },
+        "idle": {
+          "title": "Idle drafts",
+          "hint": "No activity for at least 3 days.",
+          "action": "Open"
+        },
+        "recent": {
+          "title": "Recent games",
+          "hint": "Where something happened last.",
+          "action": "Open"
+        }
+      }
     }
   },
   "submit": {

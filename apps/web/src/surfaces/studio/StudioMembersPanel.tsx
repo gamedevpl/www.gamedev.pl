@@ -129,6 +129,7 @@ export function StudioMembersPanel({ slug, onLeft }: { slug: string; onLeft?: ()
 
   return (
     <div className="studio-transfer" data-testid="studio-members">
+      <h3 className="studio-share-title">{t('studioPanel.members.title')}</h3>
       <p className="studio-rail-credentials-hint">{t('studioPanel.members.intro')}</p>
       {loading ? <p className="studio-connect-state">{t('studioPanel.members.loading')}</p> : null}
 

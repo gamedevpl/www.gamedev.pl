@@ -528,6 +528,8 @@ Anonymous visit-stream events for Studio and Account Settings live in
 - `settings_modal_opened` (`via`): `account_settings` | `edit_profile`.
 - `settings_section_opened` (`section`): `profile` | `notifications` | `keys` | `account`.
 - `studio_mode_opened` (`mode`): `build` | `edit` | `code` | `manage` (`code` split out of `edit` on 2026-12-22).
+- `studio_home_step` (`step`): `opened`, then the kind of row the creator followed (`resume` | `needs_fixes` |
+  `proposals` | `ready_to_submit` | `in_progress` | `idle` | `recent`). Shown at `/studio` from three games up.
 
 Read-side rollups for these events remain an open gap in the private ops console; the
 visit stream persists them cleanly for before/after Studio redesign comparisons.

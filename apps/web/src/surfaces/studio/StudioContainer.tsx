@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
 import type { GameHealth } from '../../healthApi.js';
-import { PixelIcon } from '../../PixelIcon.js';
 import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import type { StudioGame, StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfFilter, StudioShelfGame } from '../../studioShelf.js';
@@ -16,7 +15,9 @@ import type { StudioManageTab } from './StudioManagePanel.js';
 import { StudioJournalCreatorProvider } from './StudioPlayJournal.js';
 import { isAgentPanelOpen } from './studioManageTabs.js';
 import { useStudioPanelCollapse } from './useStudioRail.js';
-import { StudioShelfControls, StudioShelfList } from './StudioShelf.js';
+import { StudioHome } from './StudioHome.js';
+import { hasStudioHome } from './studioHomeMatters.js';
+import { StudioShelfSidebar, type RenderShelfSidebar } from './StudioShelfSidebar.js';
 import { StudioRecentVersions } from './StudioRecentVersions.js';
 import { StudioShotToasts } from './StudioShotToasts.js';
 import { StudioStage, type StagePosture, type StageStatus } from './StudioStage.js';
@@ -124,8 +125,6 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     shelfPages,
     games,
     shelfGames,
-    visibleGames,
-    shelfListEmptyLabel,
     studioStatus,
     userHandle,
     selected,
@@ -170,15 +169,6 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     shareContainerRef,
     shareTitle,
     shareIsLive,
-    shelfSearchId,
-    shelfSearchRef,
-    shelfQuery,
-    setShelfQuery,
-    shelfFilter,
-    setShelfFilter,
-    attentionCount,
-    liveCount,
-    shelfSummaryCount,
     posterBySlug,
     thumbByToken,
     inviteInboxes,
@@ -219,63 +209,16 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     return () => document.body.classList.remove('player-open');
   }, [theaterOpen, setShareMenuOpen]);
 
-  const shelfCountLabel =
-    visibleGames.length < shelfSummaryCount
-      ? t('studioPanel.shelf.countTruncated', { shown: visibleGames.length, total: shelfSummaryCount })
-      : t('studioPanel.shelf.count', { count: shelfSummaryCount });
-
-  const renderShelfSidebar = (onSelect: (token: string) => void, onNewGame: () => void, railAction?: ReactNode) => (
-    <>
-      <div className="studio-shelf-bar">
-        <span className="studio-shelf-count">{shelfCountLabel}</span>
-        {railAction}
-      </div>
-      <button type="button" className="studio-shelf-new" data-testid="studio-new-game" onClick={onNewGame}>
-        <PixelIcon name="sparkle" size={12} />{' '}
-        <span className="studio-shelf-new-label">{t('studioPanel.shelf.newGame')}</span>
-      </button>
-      <StudioShelfControls
-        searchInputId={shelfSearchId}
-        searchRef={shelfSearchRef}
-        query={shelfQuery}
-        filter={shelfFilter}
-        showTools={shelfGames.length > 1}
-        attentionCount={attentionCount}
-        liveCount={liveCount}
-        totalCount={shelfSummaryCount}
-        partial={shelfGames.length < shelfSummaryCount}
-        onQueryChange={setShelfQuery}
-        onFilterChange={setShelfFilter}
-        onSelectFirst={() => {
-          const first = visibleGames[0];
-          if (first) onSelect(first.token);
-        }}
-      />
-      <StudioShelfList
-        games={visibleGames}
-        allGames={shelfGames}
-        selected={selected}
-        locale={i18n.language}
-        emptyLabel={shelfListEmptyLabel}
-        posterBySlug={posterBySlug}
-        thumbByToken={thumbByToken}
-        onSelect={onSelect}
-      />
-      {shelfPages.hasMore ? (
-        <div className="studio-shelf-truncated" data-testid="studio-shelf-load-more">
-          {shelfPages.pending ? (
-            <p role="status">{t('studioPanel.shelf.loadingMore')}</p>
-          ) : (
-            <>
-              {shelfPages.failed ? <p role="alert">{t('studioPanel.shelf.loadMoreError')}</p> : null}
-              <button type="button" className="studio-shelf-filter" onClick={shelfPages.loadMore}>
-                {t('studioPanel.shelf.loadMore')}
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
-    </>
+  const atHome = !activeGame && !missingGame && hasStudioHome(shelfGames);
+  const renderShelfSidebar: RenderShelfSidebar = (onSelect, onNewGame, railAction, onHome) => (
+    <StudioShelfSidebar
+      {...p}
+      atHome={atHome}
+      onSelect={onSelect}
+      onNewGame={onNewGame}
+      onHome={onHome}
+      railAction={railAction}
+    />
   );
 
   if (shelfPending || shelfError || !activeGame) {
@@ -300,7 +243,25 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
             setDrawerOpen(false);
             onNavigate('/create');
           },
+          undefined,
+          () => {
+            setDrawerOpen(false);
+            if (missingGame) onNavigate('/studio');
+          },
         )}
+        homeNode={
+          atHome ? (
+            <StudioHome
+              games={shelfGames}
+              hasMore={shelfPages.hasMore}
+              posterBySlug={posterBySlug}
+              thumbByToken={thumbByToken}
+              invites={inviteInboxes}
+              hasInvites={hasPendingInboxes}
+              onNavigate={onNavigate}
+            />
+          ) : null
+        }
         inviteInboxesNode={inviteInboxes}
         onNavigate={onNavigate}
       />

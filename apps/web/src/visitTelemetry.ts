@@ -30,6 +30,7 @@ import {
   type SettingsSection,
   type ShareStep,
   type StudioDetailsPane,
+  type StudioHomeStep,
   type StudioMode,
   type StudioPublishCtaVia,
   type StudioStep,
@@ -149,6 +150,7 @@ export type VisitEvent =
   | { type: 'settings_modal_opened'; modal: SettingsModalKind }
   | { type: 'settings_section_opened'; section: SettingsSection }
   | { type: 'studio_mode_opened'; mode: StudioMode }
+  | { type: 'studio_home_step'; step: StudioHomeStep }
   | { type: 'editor_step'; step: EditorStep }
   | { type: 'assist_step'; step: AssistStep }
   | { type: 'code_step'; step: CodeStep; codeSurface?: CodeTelemetrySurface }
@@ -437,6 +439,8 @@ export const recordSettingsSectionOpened = (section: SettingsSection): void =>
   recordOnce(`settings_section:${section}`, { type: 'settings_section_opened', section });
 export const recordStudioModeOpened = (mode: StudioMode): void =>
   recordOnce(`studio_mode:${mode}`, { type: 'studio_mode_opened', mode });
+export const recordStudioHomeStep = (step: StudioHomeStep): void =>
+  recordOnce(`studio_home:${step}`, { type: 'studio_home_step', step });
 
 let recordedFramedPlaySteps = new Set<FramedPlayStep>();
 

@@ -200,13 +200,11 @@ export async function registerVisitTelemetryRoutes(
     // Crawlers that run JS are not visitors; accepted so nothing retries.
     if (isBotUserAgent(request.headers['user-agent'])) return reply.status(202).send({ accepted: 0 });
     if (!(await keepsVisit(parsed.data.visitId))) return reply.status(202).send({ accepted: 0 });
-    const visit =
-      visitCounts.get(parsed.data.visitId) ??
-      ({ coreCount: 0, completionCount: 0, lastSeen: currentTime } satisfies {
-        coreCount: number;
-        completionCount: number;
-        lastSeen: number;
-      });
+    const visit = visitCounts.get(parsed.data.visitId) ?? {
+      coreCount: 0,
+      completionCount: 0,
+      lastSeen: currentTime,
+    };
     if (visit.coreCount >= MAX_EVENTS_PER_VISIT && visit.completionCount >= MAX_COMPLETION_EVENTS_PER_VISIT) {
       rememberBounded(visitCounts, parsed.data.visitId, { ...visit, lastSeen: currentTime }, MAX_TRACKED_VISITS);
       return reply.status(202).send({ accepted: 0 });
@@ -304,6 +302,7 @@ export async function registerVisitTelemetryRoutes(
         case 'settings_modal_opened':
         case 'settings_section_opened':
         case 'studio_mode_opened':
+        case 'studio_home_step':
           return toStudioUiVisitEvent(base, event);
         case 'code_step':
           return {

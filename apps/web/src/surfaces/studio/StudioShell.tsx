@@ -218,11 +218,12 @@ export function StudioShell({
     },
     [game.token, guardAndRun, onSelectGame, setDrawerOpen],
   );
-  const openCreate = () => {
+  const leaveFor = (path: string) => () => {
     setDrawerOpen(false);
-    guardedNavigate('/create');
+    guardedNavigate(path);
   };
-  const renderShelf = (railAction?: ReactNode) => renderShelfSidebar(guardedSelectGame, openCreate, railAction);
+  const renderShelf = (railAction?: ReactNode) =>
+    renderShelfSidebar(guardedSelectGame, leaveFor('/create'), railAction, leaveFor('/studio'));
 
   const isPlatformAgentActive = Boolean(
     studioStatus &&

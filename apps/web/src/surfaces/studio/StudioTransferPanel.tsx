@@ -102,6 +102,7 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
 
   return (
     <div className="studio-transfer" data-testid="studio-transfer">
+      <h3 className="studio-share-title">{t('studioPanel.transfer.title')}</h3>
       <p className="studio-rail-credentials-hint">{t('studioPanel.transfer.intro')}</p>
 
       {loading ? <p className="studio-connect-state">{t('studioPanel.transfer.loading')}</p> : null}
@@ -148,7 +149,7 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
             data-testid="studio-transfer-code"
           />
           <p className="studio-transfer-expiry">{t('studioPanel.transfer.codeHint')}</p>
-          <button type="submit" className="primary-btn" disabled={busy || code.trim().length === 0}>
+          <button type="submit" className="secondary-btn" disabled={busy || code.trim().length === 0}>
             {busy ? t('studioPanel.transfer.sending') : t('studioPanel.transfer.send')}
           </button>
         </form>

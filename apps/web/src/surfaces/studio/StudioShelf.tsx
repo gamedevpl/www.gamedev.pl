@@ -31,7 +31,7 @@ function statusToneFor(kind: StudioShelfStatusKind): 'live' | 'error' | 'preview
   }
 }
 
-function StudioShelfThumb({
+export function StudioShelfThumb({
   title,
   src,
   building,

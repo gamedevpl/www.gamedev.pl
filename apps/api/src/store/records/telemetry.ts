@@ -123,6 +123,7 @@ export interface VisitEvent {
     | 'settings_modal_opened'
     | 'settings_section_opened'
     | 'studio_mode_opened'
+    | 'studio_home_step'
     | 'editor_step'
     | 'assist_step'
     | 'code_step'

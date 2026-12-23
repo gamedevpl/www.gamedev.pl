@@ -2,6 +2,7 @@ import {
   SETTINGS_MODAL_KINDS,
   SETTINGS_SECTIONS,
   STUDIO_DETAILS_PANES,
+  STUDIO_HOME_STEPS,
   STUDIO_MODES,
   STUDIO_PUBLISH_CTA_VIAS,
 } from '@gamedevpl/contract';
@@ -35,6 +36,11 @@ export function studioUiEventSchemas(offsetField: { msSinceStart: z.ZodNumber })
       mode: z.enum(STUDIO_MODES),
       ...offsetField,
     }),
+    z.object({
+      type: z.literal('studio_home_step'),
+      step: z.enum(STUDIO_HOME_STEPS),
+      ...offsetField,
+    }),
   ] as const;
 }
 
@@ -55,5 +61,7 @@ export function toStudioUiVisitEvent(
       return { ...base, type: event.type, section: event.section };
     case 'studio_mode_opened':
       return { ...base, type: event.type, mode: event.mode };
+    case 'studio_home_step':
+      return { ...base, type: event.type, step: event.step };
   }
 }
