@@ -45,21 +45,21 @@ describe('openingSteps', () => {
     expect(steps).toContain(
       'in this order (each step is required and takes seconds; the clock is no reason to skip one)',
     );
-    expect(steps).toMatch(
-      /`get_brief`.*\n3\. One `knowledge_query`.*\n4\. One short `report_progress`.*before you open any kit or game file/s,
-    );
+    expect(steps).toMatch(/`get_brief`.*\n3\. One short `report_progress`.*before you open any kit or game file/s);
   });
 
   // 2026-11-16: the system prompt line alone was not followed.
   it('numbers the advisor consultation for a new game on a mounted workspace only', () => {
     const lane = { workspace: true, mountedSources: true, inlined: { noFiles: true } };
     const fresh = openingSteps(BRIEF, lane).join('\n');
-    expect(fresh).toMatch(/\n5\. Consult your advisor now, before you open any kit or game file/);
-    expect(fresh).toContain('what would make this game fun and good-looking');
-    expect(fresh).toContain('Use its plan as a starting point');
-    expect(fresh).toContain('is the only consultation of the round');
+    expect(fresh).toMatch(/\n4\. Consult your advisor now, before you open any kit or game file/);
+    expect(fresh).toContain('the decision the player keeps making and what each side costs');
+    expect(fresh).toContain('its plan is a starting point');
+    expect(fresh).toContain('the only consultation of the round');
     expect(fresh).toContain('If no advisor answers, plan it yourself and go on');
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).not.toContain('advisor');
+    expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).toContain('One `knowledge_query`');
+    expect(fresh).not.toContain('knowledge_query');
     expect(openingSteps(BRIEF, { ...lane, workspace: false }).join('\n')).not.toContain('advisor');
   });
 
@@ -67,7 +67,7 @@ describe('openingSteps', () => {
   it('reads mounted reference images before the advisor', () => {
     const lane = { workspace: true, mountedSources: true, mountedReferences: true, inlined: { noFiles: true } };
     const steps = openingSteps(BRIEF, lane).join('\n');
-    expect(steps).toMatch(/\n5\. `read` every mounted reference image.*\n6\. Consult your advisor now/s);
+    expect(steps).toMatch(/\n4\. `read` every mounted reference image.*\n5\. Consult your advisor now/s);
     expect(openingSteps(BRIEF, { ...lane, mountedReferences: false }).join('\n')).not.toContain('reference image');
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).not.toContain('reference image');
   });

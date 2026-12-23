@@ -556,6 +556,7 @@ const FILE_BUCKET = {
   'managed-activity-evidence': 'agent-surface',
   'managed-activity-summary': 'agent-surface',
   'status-agent-activity': 'delivery',
+  'builder-shell-prompt': 'agent-surface',
   'builder-system-prompt': 'agent-surface',
   'gate-verdict': 'agent-surface',
   'canonical-game-manifest': 'platform',

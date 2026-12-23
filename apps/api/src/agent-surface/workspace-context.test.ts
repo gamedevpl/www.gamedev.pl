@@ -37,13 +37,13 @@ describe('kickoff context', () => {
     });
     expect(fresh).toContain('1. `start`');
     expect(fresh).toContain('2. `get_brief` (always, even with the spec inlined).');
-    expect(fresh).toContain('3. One `knowledge_query`');
-    expect(buildPrompt(BRIEF, { shell: true })).not.toContain('One `knowledge_query`');
-    expect(fresh).toContain('4. One short `report_progress`');
+    expect(fresh).toContain('3. One short `report_progress`');
+    expect(fresh).not.toContain('One `knowledge_query`');
+    expect(fresh).toContain('4. Consult your advisor now');
     expect(fresh).not.toContain('Call `get_sources` before deciding anything');
     expect(fresh).toContain('whose on-screen pad is on by default');
-    expect(fresh).toContain('asserts on the core loop');
-    expect(fresh).toContain('no debug key, cheat or test-only branch may exist in the game');
+    expect(fresh).toContain('`npm run bot` records it');
+    expect(fresh).toContain('no debug key, cheat or test-only branch in the game');
     const revision = buildPrompt(
       { ...BRIEF, feedback: 'faster', undelivered: true, previewVersion: 'v1' } as BuildBrief,
       {
@@ -84,6 +84,6 @@ describe('kickoff context', () => {
     const checks = NEW_GAME_CHECKS.join(' ');
     expect(checks).toContain('must reach the win `ACCEPTANCE.json` names');
     expect(checks).not.toContain('a win and a loss');
-    expect(checks).toContain('write a second short plan that loses');
+    expect(checks).toContain('keeps the losing plan for `look --loss`');
   });
 });
