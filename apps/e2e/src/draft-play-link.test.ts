@@ -12,6 +12,7 @@ import { mintToken } from '../../api/src/platform/submission-token.js';
 import type { GitHubClient } from '../../api/src/catalog/github-client.js';
 import type { GamesStore } from '../../api/src/delivery/games-store.js';
 import type { ContentChecker } from '../../api/src/platform/moderation.js';
+import { DRAFT_PLAY_OPEN_PREFIX } from '@gamedevpl/contract';
 import { browserPrerequisite, launchSiteBrowser } from './browser.js';
 
 // App Play on a draft, behind a Hosting-like cookie-dropping edge.
@@ -66,9 +67,25 @@ const gamesStore = {
   }),
 } as unknown as GamesStore;
 
+// An app shell from before play links: registers the worker, nothing else.
+const OLD_SHELL = `<!doctype html><title>old</title><p id="old-shell">old</p>
+<script>navigator.serviceWorker.register('/sw.js')</script>`;
+const edgeState = { oldDeploy: false };
+
+function servesOldShell(req: http.IncomingMessage): boolean {
+  const path = (req.url ?? '/').split('?')[0];
+  if (!edgeState.oldDeploy || req.method !== 'GET' || path.startsWith('/api/')) return false;
+  return path === '/index.html' || req.headers['sec-fetch-mode'] === 'navigate';
+}
+
 // Forwards to the API the way Hosting does: only `__session` survives.
 function startHostingEdge(target: number): Promise<http.Server> {
   const edge = http.createServer((req, res) => {
+    if (servesOldShell(req)) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+      res.end(OLD_SHELL);
+      return;
+    }
     const headers = { ...req.headers };
     const kept = (headers.cookie ?? '').split(/;\s*/).filter((pair) => pair.startsWith(`${SESSION_COOKIE_NAME}=`));
     if (kept.length) headers.cookie = kept.join('; ');
@@ -140,7 +157,7 @@ describe.skipIf(!prereq.ok || !built)('app play link for an unshared draft', () 
     });
     expect(response.status).toBe(200);
     const { url } = (await response.json()) as { url: string };
-    expect(url.startsWith(`${origin}/embed/${SLUG}#play=`)).toBe(true);
+    expect(url.startsWith(`${origin}${DRAFT_PLAY_OPEN_PREFIX}${SLUG}#play=`)).toBe(true);
     return url;
   }
 
@@ -171,6 +188,34 @@ describe.skipIf(!prereq.ok || !built)('app play link for an unshared draft', () 
     await expectDraftPlays(page);
     expect(reads.length).toBeGreaterThanOrEqual(2);
     expect(reads.every((status) => status === 200)).toBe(true);
+    await context.close();
+  });
+
+  it('plays from a browser whose service worker still holds the previous deploy', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
+    const page = await context.newPage();
+    edgeState.oldDeploy = true;
+    try {
+      await page.goto(`${origin}/`);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+      await page.reload();
+      expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    } finally {
+      edgeState.oldDeploy = false;
+    }
+    // New deploy live; the worker still answers /embed with its old shell.
+    await page.goto(`${origin}/embed/${SLUG}`);
+    expect(await page.locator('#old-shell').count()).toBe(1);
+
+    const redeems: number[] = [];
+    page.on('response', (response) => {
+      if (new URL(response.url()).pathname === '/api/draft-play/redeem') redeems.push(response.status());
+    });
+    await page.goto(await mintLink());
+    await expectDraftPlays(page);
+    expect(redeems).toEqual([200]);
+    await page.reload();
+    await expectDraftPlays(page);
     await context.close();
   });
 

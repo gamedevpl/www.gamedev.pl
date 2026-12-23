@@ -135,7 +135,7 @@ describe('draft play link', () => {
     const { url, expiresAt } = minted.json() as { url: string; expiresAt: string };
     const parsed = new URL(url);
     // Fragment only: never in a server log or a Referer.
-    expect(parsed.pathname).toBe(`/embed/${A.slug}`);
+    expect(parsed.pathname).toBe(`/api/draft-play/open/${A.slug}`);
     expect(parsed.search).toBe('');
     expect(codeOf(url)).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(Date.parse(expiresAt)).toBe(T0 + DRAFT_PLAY_CODE_TTL_MS);
@@ -277,6 +277,17 @@ describe('draft play link', () => {
     await store.setSubmissionDeliveredVersion(A.jobId, 'v2');
     expect((await play(app, A.slug, grant)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
   });
+  it('lands on a page no service worker caches, past the closed-beta wall', async () => {
+    const { app } = await setup({ beta: true });
+    const landing = await app.inject({ method: 'GET', url: `/api/draft-play/open/${A.slug}` });
+    // No web build here: hands over to the SPA route, fragment included.
+    expect(landing.statusCode).toBe(302);
+    expect(landing.headers.location).toBe(`/embed/${A.slug}`);
+    expect(landing.headers['cache-control']).toBe('no-store');
+    expect((await app.inject({ method: 'GET', url: '/api/draft-play/open/-bad' })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: `/api/draft-play/open/${A.slug}` })).statusCode).toBe(401);
+  });
+
   it('passes the closed-beta wall for its own draft only', async () => {
     const { app } = await setup({ beta: true });
     expect((await play(app, A.slug)).statusCode).toBe(401);

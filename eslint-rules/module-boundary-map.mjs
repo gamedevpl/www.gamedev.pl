@@ -100,6 +100,7 @@ const FILE_BUCKET = {
   // PNG/JPEG fixtures; a harness outside a test file imports them.
   'image-size.test': 'platform',
   'canonical-app-url': 'platform',
+  'play-link-shell': 'platform',
   'canonical-base64': 'platform',
   'presence-rejoin-cadence': 'platform',
   'presence-lease': 'platform',

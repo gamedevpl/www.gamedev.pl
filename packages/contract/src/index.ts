@@ -43,7 +43,7 @@ export { DECLINE_REASONS, type DeclineReason } from './decline-reason.js';
 export { DELIVERY_MODES, type DeliveryMode } from './delivery-mode.js';
 export * from './delivery-paths.js';
 export { DISMISS_REASONS, type DismissReason } from './dismiss-reason.js';
-export { DRAFT_PLAY_HEADER } from './draft-play-link.js';
+export { DRAFT_PLAY_HEADER, DRAFT_PLAY_OPEN_PREFIX } from './draft-play-link.js';
 export * from './game-health.js';
 export type { GamePublisherIdentity } from './game-publisher.js';
 export type { GameProject } from './game-project.js';

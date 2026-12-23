@@ -1,5 +1,5 @@
 import type { LegalDocId } from '../legal/types.js';
-import { STUDIO_MANAGE_TABS, type StudioManageTab } from '@gamedevpl/contract';
+import { DRAFT_PLAY_OPEN_PREFIX, STUDIO_MANAGE_TABS, type StudioManageTab } from '@gamedevpl/contract';
 import { decodeSegment } from '../pathSegment.js';
 
 export type { StudioManageTab };
@@ -195,7 +195,8 @@ function isAddressableGameHandle(handle: string): boolean {
 // Canonical play prefix is `/play`. `/ay` and `/ai` are accepted aliases (same view);
 // the app rewrites them to `/play/<slug>` so shared URLs stay consistent.
 const PLAY_PREFIX_PATTERN = /^\/(play|ay|ai)\/([^/]+)$/;
-const EMBED_PREFIX_PATTERN = /^\/embed\/([^/]+)$/;
+// App play links land under /api/, outside any service worker's cached shell.
+const EMBED_PREFIX_PATTERN = /^\/(?:embed|api\/draft-play\/open)\/([^/]+)$/;
 
 /**
  * Parse the SPA route from pathname (+ optional hash for the join credential).
@@ -432,7 +433,8 @@ export function canonicalPath(pathname: string): string | null {
       case 'play':
         return playPath(route.slug);
       case 'embed':
-        return embedPath(route.slug);
+        // A play link keeps its address, so a reload skips the cached shell too.
+        return pathname.startsWith(DRAFT_PLAY_OPEN_PREFIX) ? null : embedPath(route.slug);
       // Only the addressed form. `/studio` itself is canonical, and a tab is added by
       // the view once it knows which game it is showing rather than here. Rewriting a
       // token to its slug also happens there, for the same reason: it takes the shelf.

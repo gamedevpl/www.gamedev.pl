@@ -3,8 +3,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { DRAFT_PLAY_HEADER } from '@gamedevpl/contract';
+import { DRAFT_PLAY_HEADER, DRAFT_PLAY_OPEN_PREFIX } from '@gamedevpl/contract';
 import { canonicalAppBaseUrl } from '../platform/canonical-app-url.js';
+import { registerPlayLinkShell } from '../platform/play-link-shell.js';
 import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js';
 import { sessionWriteAllowed } from '../platform/session-csrf.js';
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
@@ -87,6 +88,7 @@ function noStore(reply: FastifyReply): FastifyReply {
 
 export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: DraftPlayLinkOptions) {
   const { store, now, submissionTokenSecret, checkUserAccess } = options;
+  registerPlayLinkShell(app);
 
   // Owner only, Bearer or session; answers an absolute URL with the code.
   app.post(
@@ -123,7 +125,7 @@ export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: Draft
       );
       if (!minted) return reply.status(429).send({ error: 'too many play links, please try again later' });
 
-      const url = `${canonicalAppBaseUrl()}/embed/${slug}#play=${code}`;
+      const url = `${canonicalAppBaseUrl()}${DRAFT_PLAY_OPEN_PREFIX}${slug}#play=${code}`;
       return reply.send({ url, slug, expiresAt: new Date(expiresAt).toISOString() });
     },
   );
@@ -171,10 +173,11 @@ export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: Draft
     return { jobId: record.jobId, record, version: claims.v };
   }
 
-  // Beta wall: the redeem post, or a read its grant opens.
+  // Beta wall: the landing shell, the redeem post, or a granted read.
   async function admits(request: FastifyRequest): Promise<boolean> {
     const path = request.url.split('?')[0];
     if (request.method === 'POST' && path === '/api/draft-play/redeem') return true;
+    if (['GET', 'HEAD'].includes(request.method) && path.startsWith(DRAFT_PLAY_OPEN_PREFIX)) return true;
     const slug = request.method === 'GET' ? /^\/api\/games\/([a-z0-9][a-z0-9-]*)$/.exec(path)?.[1] : undefined;
     return slug !== undefined && (await headerGrant(request, slug)) !== null;
   }

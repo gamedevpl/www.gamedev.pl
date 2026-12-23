@@ -48,7 +48,8 @@ the deploy.
 `draft-play-link` (`npm run e2e:draft-play-local`, same job, after the web build) mints an
 app play link for a seeded draft and opens it in a fresh browser. It puts a small proxy in
 front of the API that forwards only the `__session` cookie, as Firebase Hosting does in
-production.
+production. One case first installs the service worker against an older shell, then
+opens the link: a worker from the previous deploy must not answer it.
 
 ### Do not put `GAMEDEV_ACCESS_TOKEN` in `ci.yml`
 
