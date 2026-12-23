@@ -347,6 +347,12 @@ round-trips through it — but that is observed behaviour, not a documented prom
 session is the one cookie that must never depend on an undocumented one. Do not "tidy" it
 back to something descriptive.
 
+That observed behaviour did not last. On 2026-12-23 a `GET /oauth/token-login` carrying a
+valid CSRF cookie got a fresh nonce on every request: the cookie no longer reached Cloud
+Run. App play links (#2321) had kept their grant in a cookie of their own, and every
+phone saw the embed error card. Any new per-browser state the backend must read goes in
+`__session` or in a request header, never in another cookie.
+
 The pre-rename name `gamedev_session` was read as a fallback from 2026-09-02 until it was
 removed on 2026-09-08, after the cutover to Hosting and once every active account had
 been re-minted under the new name. A browser that still carries only the old cookie is
