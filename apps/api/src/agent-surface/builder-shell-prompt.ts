@@ -23,7 +23,7 @@ const WORK = [
   '',
   'Everything happens in the unpacked kit, and only files under `games/<slug>/` are yours. Run these from the kit root.',
   '1. Read `docs/api-card.md` and `docs/shell-scenes.md`, and for 3D `docs/api-card-3d.md` (in an older kit without it, `.github/skills/develop-scene3d-game/SKILL.md`). Take `docs/draw-surface.md` in the parts you need. Grep `shared/game-kit.d.ts` for exact signatures instead of reading it. Do not tour the examples.',
-  '2. When the game has no files yet, `npm run create -- <slug> "Title"` gives a running starter. Replace the code in `game/` with yours without studying it; keep and adapt the JSON files beside it, because publishing needs all of them. When it has files, a draft included, revise those.',
+  '2. When the game has no files yet, `npm run create -- <slug> "Title"` gives a running starter; for a 3D game add `--3d`, when `docs/api-card-3d.md` names that flag. Replace the code in `game/` with yours without studying it; keep and adapt the JSON files beside it, because publishing needs all of them. When it has files, a draft included, revise those.',
   '3. Write each file once, whole and finished. Prefer kit helpers for physics, AI, camera and pacing.',
   '4. `npm run --silent typecheck -- <slug>; echo "typecheck exit $?"` until it prints `typecheck exit 0`. Never tell the creator a typecheck passed unless you saw that line.',
   '5. Record the win with a short bot, `npm run bot -- <slug> /tmp/bot.ts --write` (the card shows how), with pictures at the moments that carry the game.',
