@@ -6,6 +6,7 @@ import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { useGamePlayer } from './gamePlayer.js';
 import { useGameSaveBridge } from './gameSave.js';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
+import { redeemDraftPlayCode, takeDraftPlayCode } from './draftPlayLink.js';
 import { playHandoffHref, recordEmbedStep } from './visitTelemetry.js';
 import './EmbeddedPlayView.css';
 
@@ -16,8 +17,27 @@ function wantsCoverMode(search: string): boolean {
   return value === '1' || value === 'true';
 }
 
+type EmbeddedPlayProps = { slug: string; onTitle?: (title: string) => void };
+
 // Account-free external iframe player at /embed/:slug, sandboxed via PublishedGameFrame.
-export function EmbeddedPlayView({ slug, onTitle }: { slug: string; onTitle?: (title: string) => void }) {
+export function EmbeddedPlayView(props: EmbeddedPlayProps) {
+  // An app play link redeems its code before the first game read.
+  const [code] = useState(takeDraftPlayCode);
+  const [ready, setReady] = useState(code === null);
+  useEffect(() => {
+    if (code) void redeemDraftPlayCode(code, props.slug).then(() => setReady(true));
+  }, [code, props.slug]);
+  if (!ready) {
+    return (
+      <main className="embed-player embed-player--state">
+        <GameLoadScreen progress={{ loaded: 0, total: null }} />
+      </main>
+    );
+  }
+  return <EmbeddedPlayer {...props} />;
+}
+
+function EmbeddedPlayer({ slug, onTitle }: EmbeddedPlayProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);

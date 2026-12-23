@@ -10,6 +10,7 @@ import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import type { GamesStore } from './games-store.js';
+import { registerDraftPlayLinkRoutes } from './draft-play-link.js';
 
 type DraftPreviewValue = { slug: string; title: string; html: string; orientation?: CatalogOrientation };
 // Carries the record it authorized, so serving it needs no second read.
@@ -43,6 +44,7 @@ export async function registerDraftPreviewRoutes(
   const { store, gamesStore, now, submissionTokenSecret, githubConfigured, checkUserAccess } = options;
   const shareGate = createSharedDraftGate({ gamesStore, now });
   const maxCachedDraftPreviews = options.maxCachedDraftPreviews ?? 50;
+  const playLinks = registerDraftPlayLinkRoutes(app, { store, now, submissionTokenSecret, checkUserAccess });
 
   // Cached per issue; coalesces misses and serves stale on refresh failure.
   const previewRateLimitWindowMs = 60 * 1000;
@@ -92,7 +94,10 @@ export async function registerDraftPreviewRoutes(
       record = (await listAuthorizedRoundsForSlug(store, uid, slug))[0] ?? null;
     }
     const grant = await grantForRecord(record, uid);
-    if (grant || !record) return grant;
+    if (grant) return grant;
+    // The app's play link: one pinned draft version, owner only.
+    const linked = await playLinks.cookieGrant(request, slug);
+    if (linked || !record) return linked;
     if (record.moderationBlockedAt) return null;
     const rounds = await store.listSubmissionsBySlug(slug);
     for (const older of rounds) {

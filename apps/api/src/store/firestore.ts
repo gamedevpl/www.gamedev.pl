@@ -1,6 +1,7 @@
 import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
+import { DraftPlayCodes } from './slices/draft-play-codes.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
 import { FirestoreShelfStore } from './slices/shelf.js';
@@ -9,7 +10,6 @@ import { invalidateTransferInboxCache } from '../creation/transfer-inbox-cache.j
 import { eraseTransferRows } from './erase-transfer-rows.js';
 import type { ShelfDocument } from './records/shelf.js';
 import type { Store } from '../platform/store.js';
-import type { TransitionGuard } from './slices/dispatch.js';
 import type { SeedFiles } from '../agent-surface/agent-backend.js';
 import type { ProposalState } from '../community/proposal-state.js';
 import type { AgentTaskState } from '../platform/agent-state.js';
@@ -67,7 +67,7 @@ import { FirestoreCreatorMemoryStore, type CreatorMemoryRecord } from './slices/
 import { FirestoreCreatorNotesStore, type CreatorNotesRecord } from './slices/creator-notes.js';
 import { FirestoreCliChatStore, type CliChatRecord } from './slices/cli-chat.js';
 import { FirestoreContributionStore } from './slices/contribution.js';
-import { FirestoreDispatchStore } from './slices/dispatch.js';
+import { FirestoreDispatchStore, type TransitionGuard } from './slices/dispatch.js';
 import { findUserByAppleSubFirestore, setAppleSubFirestore } from './slices/identity-apple-link.js';
 import { FirestoreIdentityStore } from './slices/identity.js';
 import { FirestoreNotificationsStore, OPERATOR_ALERTS_SENT_COLLECTION } from './slices/notifications.js';
@@ -85,13 +85,13 @@ import { FirestoreDreamQuotaStore } from './slices/quota-dreams.js';
 import { FirestoreQuotaStore } from './slices/quota.js';
 import { FirestoreReviewSweepStore } from './slices/review-sweeps.js';
 import { FirestoreReviewStore } from './slices/review.js';
-import { FirestoreModerationFlagStore } from './slices/moderation-flags.js';
 import type { ModerationFlag } from './records/moderation-flag.js';
-import type {
-  RaiseModerationFlagInput,
-  RaisedModerationFlag,
-  ResolveModerationFlagInput,
-  ResolveModerationFlagResult,
+import {
+  FirestoreModerationFlagStore,
+  type RaiseModerationFlagInput,
+  type RaisedModerationFlag,
+  type ResolveModerationFlagInput,
+  type ResolveModerationFlagResult,
 } from './slices/moderation-flags.js';
 import { FirestoreRoundBudgetStore, type DreamClaimRef, type DreamClaimResult } from './slices/round-budget.js';
 import { FirestoreRoundsStore } from './slices/rounds.js';
@@ -113,6 +113,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   readonly landingStats: LandingStatsStore;
   readonly releaseAlerts: ReleaseAlerts;
   readonly ownShellGames: OwnShellGames;
+  readonly draftPlayCodes: DraftPlayCodes;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
   listTelemetryEventsAcross?: TelemetryStore['listTelemetryEventsAcross'];
@@ -161,6 +162,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     this.landingStats = new LandingStatsStore(this.db);
     this.releaseAlerts = new ReleaseAlerts(this.db);
     this.ownShellGames = new OwnShellGames(this.db);
+    this.draftPlayCodes = new DraftPlayCodes(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
     this.discoveryJournalStore = discoveryJournalStoreFor();
@@ -210,11 +212,9 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   async getHandleReservation(handle: string): Promise<HandleRecord | null> {
     return this.identityStore.getHandleReservation(handle);
   }
-
   async claimHandle(uid: string, handle: string, at: string): Promise<ClaimHandleResult> {
     return this.identityStore.claimHandle(uid, handle, at);
   }
-
   async updateCreatorProfile(
     uid: string,
     patch: { profileName?: string; bio?: string; avatarMode?: AvatarMode },
@@ -229,7 +229,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: every access writer reads it transactionally and refuses after this.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await this.releaseAlerts.erase(uid);
+    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid)]);
     // Uncached: another instance's cache can hold a pre-rotation code for 30s.
     const userSnap = await this.db.collection('users').doc(uid).get();
     const user = userSnap.exists ? (userSnap.data() as User) : null;

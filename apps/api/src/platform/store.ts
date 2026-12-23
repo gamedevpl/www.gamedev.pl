@@ -25,8 +25,7 @@ import type { GameAccessStore } from '../store/slices/game-access.js';
 import type { CreatorMemoryStore, CreatorMemoryRecord } from '../store/slices/creator-memory.js';
 export type { CreatorMemoryStore, CreatorMemoryRecord };
 import type { CreatorNotesStore, CreatorNotesRecord } from '../store/slices/creator-notes.js';
-export type { CreatorNotesStore, CreatorNotesRecord };
-export type { GameAccessStore };
+export type { CreatorNotesStore, CreatorNotesRecord, GameAccessStore };
 import type { GameAccessRecord, GameAccessRole } from '../store/records/game-access.js';
 import type { GameTransferStore } from '../store/slices/game-transfer.js';
 export type { GameTransferStore };
@@ -305,6 +304,7 @@ export interface Store
   readonly releaseAlerts: import('../store/slices/release-alerts.js').ReleaseAlerts;
   readonly ownShellGames: import('../store/slices/own-shell-games.js').OwnShellGames;
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
+  readonly draftPlayCodes: import('../store/slices/draft-play-codes.js').DraftPlayCodes;
 }
 
 export { InMemoryStore } from '../store/in-memory.js';
