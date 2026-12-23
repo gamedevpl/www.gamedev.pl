@@ -18,7 +18,7 @@ import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 import { landingVisitMessage, storeHandoffHref } from './storeHandoff.js';
-import { useXAdConsent } from './XAdConsent.js';
+import { useXAdMeasure } from './XAdConsent.js';
 
 // Only show the default page when the landing misses its deadline.
 const ReleaseAlertDialog = lazy(() => import('./ReleaseAlertDialog.js'));
@@ -75,10 +75,9 @@ export function GameLanding({
   const [customTrigger, setCustomTrigger] = useState(false);
   const [alertStore, setAlertStore] = useState<ReleaseStore | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const ad = useXAdConsent(slug, !preview, openLabel === 'Otwórz');
+  const ad = useXAdMeasure(slug, !preview);
   const adRef = useRef(ad);
   adRef.current = ad;
-  const consentShown = ad.banner !== null;
   useLandingRefresh({
     slug,
     paused: preview || refreshPaused || menuOpen || alertStore !== null,
@@ -115,7 +114,7 @@ export function GameLanding({
     if (!frame || state !== 'shown') return;
     const top = frame.getBoundingClientRect().top + window.scrollY;
     frame.parentElement?.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
-  }, [state, consentShown]);
+  }, [state]);
 
   // A second load means the landing navigated itself; its messages stop counting.
   const loads = useRef(0);
@@ -153,7 +152,8 @@ export function GameLanding({
         if (ready) return;
         port.current?.postMessage({ type: 'menu-init' });
         const visit = landingVisitMessage(window.location.search);
-        if (visit) port.current?.postMessage(visit);
+        if (adRef.current.offer) port.current?.postMessage({ type: 'visit', ...visit, adMeasure: true });
+        else if (visit) port.current?.postMessage(visit);
         if (markets) {
           const pl = openLabel === 'Otwórz';
           port.current?.postMessage({
@@ -186,7 +186,7 @@ export function GameLanding({
           if (message.wishlist && !liveUrl) return;
           if (liveUrl) {
             metrics?.mark('stores');
-            adRef.current.storeClick(liveUrl);
+            adRef.current.storeClick(liveUrl, false);
             window.open(storeHandoffHref(liveUrl, window.location.search), '_blank', 'noopener,noreferrer');
             return;
           }
@@ -215,7 +215,7 @@ export function GameLanding({
         [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
       ) {
         metrics?.mark('stores');
-        adRef.current.storeClick(message.url);
+        adRef.current.storeClick(message.url, message.measure === true);
         window.open(storeHandoffHref(message.url, window.location.search), '_blank', 'noopener,noreferrer');
       } else if (message.type === 'open' && gameLandingVideoAllowed(slug, message.url)) {
         window.open(message.url, '_blank', 'noopener,noreferrer');
@@ -364,7 +364,6 @@ export function GameLanding({
             />
           </Suspense>
         ) : null}
-        {shown ? ad.banner : null}
         <iframe
           ref={frameRef}
           className="game-landing-frame"

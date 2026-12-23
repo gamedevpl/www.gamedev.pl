@@ -26,6 +26,22 @@ describe('game landing contract', () => {
     expect(
       parseGameLandingMessage({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x' }),
     ).toEqual({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x' });
+    expect(
+      parseGameLandingMessage({
+        source,
+        type: 'open',
+        url: 'https://play.google.com/store/apps/details?id=x',
+        measure: true,
+      }),
+    ).toEqual({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x', measure: true });
+    expect(
+      parseGameLandingMessage({
+        source,
+        type: 'open',
+        url: 'https://play.google.com/store/apps/details?id=x',
+        measure: 'yes',
+      }),
+    ).toEqual({ source, type: 'open', url: 'https://play.google.com/store/apps/details?id=x' });
     for (const url of [
       'http://apps.apple.com/app/id1',
       'https://evil.example/',

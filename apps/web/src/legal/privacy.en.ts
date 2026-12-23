@@ -362,13 +362,15 @@ export const privacyEn: LegalDocument = {
           kind: 'p',
           text:
             'X ad measurement. When you open a game landing from an ad on X (the link carries a twclid parameter), ' +
-            'we ask whether X may set a cookie to measure the ad. Only if you allow it do we load the X pixel ' +
-            '(static.ads-twitter.com). It tells X that the visit came from its ad and whether you clicked Google ' +
-            'Play. X then processes data such as your IP address, browser details and its cookies as a separate ' +
-            'controller, under its own privacy policy (x.com/privacy), and may transfer it outside the EEA. The ' +
-            'legal basis is your consent (Art. 6(1)(a) GDPR, Art. 399 of the Electronic Communications Law). ' +
-            'Without consent nothing is sent to X. Your answer is kept in local storage; clear site data to ' +
-            'change it, then open the ad link again.',
+            'you see two equal Google Play buttons instead of one: "Google Play and allow X measurement" and ' +
+            '"Google Play without measurement". Both open the store right away. Clicking the first is your ' +
+            'consent: only then do we load the X pixel (static.ads-twitter.com), which tells X that the visit came ' +
+            'from its ad and that you clicked Google Play, and may set X cookies. X then processes data such as ' +
+            'your IP address, browser details and its cookies as a separate controller, under its own privacy ' +
+            'policy (x.com/privacy), and may transfer it outside the EEA. The legal basis is your consent (Art. ' +
+            '6(1)(a) GDPR, Art. 399 of the Electronic Communications Law). After the second button nothing is ' +
+            'sent to X. We do not store the choice, so you decide again on each click; to withdraw consent, ' +
+            'delete X cookies in your browser.',
         },
         { kind: 'p', text: 'We use the following browser features.' },
         {

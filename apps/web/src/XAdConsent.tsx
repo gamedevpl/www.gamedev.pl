@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 // X ad conversions after consent; public ids. docs/game-landings.md.
 export const X_AD_PIXELS: Readonly<Record<string, { pixel: string; event: string }>> = {
   cozycraft: { pixel: 'ricyb', event: 'tw-ricyb-robjn' },
 };
 
-const CONSENT_KEY = 'gdpl-x-ads-consent';
 const CLICK_KEY = 'gdpl-x-twclid';
 const TWCLID = /^[A-Za-z0-9_-]{1,256}$/;
 
@@ -71,40 +70,16 @@ function isPlayStore(url: string) {
   }
 }
 
-// Banner only for X ad visitors; the store works without an answer.
-export function useXAdConsent(slug: string, active: boolean, pl: boolean) {
+// X ad visitors choose: Play with measurement, or without.
+export function useXAdMeasure(slug: string, active: boolean) {
   const config = X_AD_PIXELS[slug];
   const [ad] = useState(() => (config && active ? xAdClick(window.location.search) : null));
-  const [consent, setConsent] = useState(() => read(() => localStorage, CONSENT_KEY));
-  const allowed = Boolean(config && ad && consent === 'yes');
-  useEffect(() => {
-    if (allowed && config) loadXPixel(config.pixel);
-  }, [allowed, config]);
-  const answer = (value: 'yes' | 'no') => {
-    write(() => localStorage, CONSENT_KEY, value);
-    setConsent(value);
-  };
-  const banner =
-    config && ad && consent === null ? (
-      <aside className="x-ad-consent" aria-label={pl ? 'Zgoda na pomiar reklamy' : 'Ad measurement consent'}>
-        <p>
-          {pl
-            ? 'Ta wizyta jest z reklamy na X. Czy X może zapisać plik cookie, żeby zmierzyć skuteczność reklamy? '
-            : 'You came from an ad on X. May X set a cookie to measure whether the ad works? '}
-          <a href="/privacy#cookies">{pl ? 'Prywatność' : 'Privacy'}</a>
-        </p>
-        <button type="button" onClick={() => answer('yes')}>
-          {pl ? 'Zgoda' : 'Allow'}
-        </button>
-        <button type="button" onClick={() => answer('no')}>
-          {pl ? 'Nie, dzięki' : 'No thanks'}
-        </button>
-      </aside>
-    ) : null;
   return {
-    banner,
-    storeClick(url: string) {
-      if (allowed && config && isPlayStore(url)) window.twq?.('event', config.event, {});
+    offer: Boolean(config && ad),
+    storeClick(url: string, measure: boolean) {
+      if (!measure || !config || !ad || !isPlayStore(url)) return;
+      loadXPixel(config.pixel);
+      window.twq?.('event', config.event, {});
     },
   };
 }

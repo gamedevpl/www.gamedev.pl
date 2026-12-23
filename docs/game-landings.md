@@ -223,9 +223,9 @@ Daily documents contain counts, bounded campaign groups and a rolling Bloom filt
 
 Games listed in `X_AD_PIXELS` (`apps/web/src/XAdConsent.tsx`) can report Google Play clicks from X ads, for cost-per-action campaigns. The page, not the landing, owns this: the landing frame has no network access.
 
-- Only an opening whose URL carries `twclid` (X adds it to ad clicks) sees the consent bar. The tab keeps the click id in `sessionStorage`. Other visitors, previews and games without an entry see nothing.
-- The bar sits above the landing in the page flow, so it never covers the store button. The store button works without an answer.
-- Nothing loads before **Allow**. After it the page loads X's `uwt.js`, sends `config` with the pixel id, and sends the event on each Google Play click from the landing. **No thanks** loads nothing. The answer is kept in `localStorage` (`gdpl-x-ads-consent`).
+- Only an opening whose URL carries `twclid` (X adds it to ad clicks) gets `adMeasure: true` in the `visit` message, and the `gamedev-visit` event carries it. The tab keeps the click id in `sessionStorage`. Other visitors, previews and games without an entry get nothing.
+- The landing then shows two equal Google Play buttons, one with X measurement and one without, plus a line that links the privacy policy. Both send `open` for the Play URL; the one with measurement adds `measure: true`. The choice itself is the consent, so a footnote under a single button is not enough.
+- Nothing loads before an `open` with `measure: true`. Then the page loads X's `uwt.js`, sends `config` with the pixel id and the event. The store opens in a new tab at once, so the beacons leave from the page that stays behind. Nothing is stored; each click decides again.
 - The privacy policy (section 7) describes it. Pixel and event ids are public and created in X Ads Manager → Events Manager.
 
 ## Local preview

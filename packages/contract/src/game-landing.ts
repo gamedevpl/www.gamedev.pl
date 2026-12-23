@@ -206,6 +206,7 @@ export function gameLandingBootstrapScript() {
     }else if(data.type==='visit'){
       var visit={};
       ['utmSource','utmMedium','utmCampaign'].forEach(function(k){if(typeof data[k]==='string')visit[k]=data[k];});
+      if(data.adMeasure===true)visit.adMeasure=true;
       window.dispatchEvent(new CustomEvent('gamedev-visit',{detail:Object.freeze(visit)}));
     }else if(data.type==='menu-state'&&button){
       button.setAttribute('aria-expanded',String(data.open));
@@ -242,7 +243,8 @@ export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
-  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'open'; url: string };
+  // measure: the X ad visitor allowed X measurement.
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'open'; url: string; measure?: true };
 
 // Hosts a landing may open in a new tab: the game stores.
 export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'play.google.com', 'store.epicgames.com'];
@@ -340,7 +342,10 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
         : null;
     case 'open': {
       const url = gameLandingOpenUrl(raw.url);
-      return url ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'open', url } : null;
+      if (!url) return null;
+      return raw.measure === true
+        ? { source: GAME_LANDING_MESSAGE_SOURCE, type: 'open', url, measure: true }
+        : { source: GAME_LANDING_MESSAGE_SOURCE, type: 'open', url };
     }
     default:
       return null;

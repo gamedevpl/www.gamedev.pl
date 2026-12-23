@@ -368,14 +368,16 @@ export const privacyPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            'Pomiar reklam na X. Gdy otwierasz stronę gry z reklamy na X (link ma parametr twclid), pytamy, czy X ' +
-            'może zapisać plik cookie, żeby zmierzyć skuteczność reklamy. Piksel X (static.ads-twitter.com) ' +
-            'ładujemy tylko po Twojej zgodzie. Przekazuje on X, że wizyta przyszła z jego reklamy i czy kliknięto ' +
-            'Google Play. X przetwarza przy tym m.in. adres IP, dane przeglądarki i swoje pliki cookie jako ' +
-            'odrębny administrator, według własnej polityki prywatności (x.com/privacy), i może przekazywać je ' +
-            'poza EOG. Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO, art. 399 Prawa komunikacji ' +
-            'elektronicznej). Bez zgody nic nie trafia do X. Odpowiedź zapisujemy w pamięci lokalnej; aby ją ' +
-            'zmienić, wyczyść dane witryny i ponownie otwórz link z reklamy.',
+            'Pomiar reklam na X. Gdy otwierasz stronę gry z reklamy na X (link ma parametr twclid), zamiast ' +
+            'jednego przycisku Google Play widzisz dwa równorzędne: „Google Play i zgoda na pomiar przez X” oraz ' +
+            '„Google Play bez pomiaru”. Oba od razu otwierają sklep. Kliknięcie pierwszego to zgoda na pomiar: ' +
+            'dopiero wtedy ładujemy piksel X (static.ads-twitter.com), który przekazuje X, że wizyta przyszła z ' +
+            'jego reklamy i że kliknięto Google Play, i może zapisać pliki cookie X. X przetwarza przy tym m.in. ' +
+            'adres IP, dane przeglądarki i swoje pliki cookie jako odrębny administrator, według własnej polityki ' +
+            'prywatności (x.com/privacy), i może przekazywać je poza EOG. Podstawą jest Twoja zgoda (art. 6 ust. 1 ' +
+            'lit. a RODO, art. 399 Prawa komunikacji elektronicznej). Po drugim przycisku nic nie trafia do X. ' +
+            'Wyboru nie zapisujemy, więc przy każdym kliknięciu decydujesz od nowa; zgodę wycofasz, usuwając ' +
+            'pliki cookie X w przeglądarce.',
         },
         { kind: 'p', text: 'W przeglądarce używamy następujących mechanizmów.' },
         {

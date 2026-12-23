@@ -3,21 +3,21 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { useXAdConsent, xAdClick } from './XAdConsent.js';
+import { useXAdMeasure, xAdClick } from './XAdConsent.js';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=pl.gamedev.games.cozycraft';
-let api: ReturnType<typeof useXAdConsent>;
+let api: ReturnType<typeof useXAdMeasure>;
 
 function Probe({ slug, active }: { slug: string; active: boolean }) {
-  api = useXAdConsent(slug, active, false);
-  return api.banner;
+  api = useXAdMeasure(slug, active);
+  return null;
 }
 
 function pixelScripts() {
   return document.querySelectorAll('script[src="https://static.ads-twitter.com/uwt.js"]').length;
 }
 
-describe('useXAdConsent', () => {
+describe('useXAdMeasure', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -43,55 +43,49 @@ describe('useXAdConsent', () => {
     act(() => root.render(createElement(Probe, { slug, active })));
   }
 
-  it('asks nothing of visitors who did not come from an X ad', () => {
+  it('offers nothing to visitors who did not come from an X ad', () => {
     mount('?utm_source=x&utm_medium=post');
-    expect(host.querySelector('.x-ad-consent')).toBeNull();
-    api.storeClick(PLAY);
+    expect(api.offer).toBe(false);
+    api.storeClick(PLAY, true);
     expect(pixelScripts()).toBe(0);
   });
 
-  it('asks nothing on games without a pixel or in a preview', () => {
+  it('offers nothing on games without a pixel or in a preview', () => {
     mount('?twclid=abc', 'other-game');
-    expect(host.querySelector('.x-ad-consent')).toBeNull();
-    act(() => root.render(createElement(Probe, { slug: 'cozycraft', active: false })));
-    expect(host.querySelector('.x-ad-consent')).toBeNull();
+    expect(api.offer).toBe(false);
+    mount('?twclid=abc', 'cozycraft', false);
+    expect(api.offer).toBe(false);
+    api.storeClick(PLAY, true);
+    expect(pixelScripts()).toBe(0);
   });
 
-  it('loads nothing until the visitor allows it', () => {
+  it('loads nothing on the Google Play button without measurement', () => {
     mount('?twclid=abc');
-    expect(host.querySelector('.x-ad-consent')).not.toBeNull();
-    api.storeClick(PLAY);
+    expect(api.offer).toBe(true);
+    api.storeClick(PLAY, false);
     expect(pixelScripts()).toBe(0);
     expect(window.twq).toBeUndefined();
   });
 
-  it('stays off after a refusal', () => {
+  it('loads the pixel and reports the click only on the button with measurement', () => {
     mount('?twclid=abc');
-    act(() => host.querySelectorAll('button')[1]!.click());
-    expect(host.querySelector('.x-ad-consent')).toBeNull();
-    expect(localStorage.getItem('gdpl-x-ads-consent')).toBe('no');
-    api.storeClick(PLAY);
+    api.storeClick('https://apps.apple.com/app/id1', true);
     expect(pixelScripts()).toBe(0);
-  });
-
-  it('after consent loads the pixel and reports only Google Play clicks', () => {
-    mount('?twclid=abc');
-    act(() => host.querySelectorAll('button')[0]!.click());
-    expect(host.querySelector('.x-ad-consent')).toBeNull();
+    api.storeClick(PLAY, true);
     expect(pixelScripts()).toBe(1);
-    expect(window.twq?.queue).toEqual([['config', 'ricyb']]);
-    api.storeClick('https://apps.apple.com/app/id1');
-    api.storeClick(PLAY);
     expect(window.twq?.queue).toEqual([
       ['config', 'ricyb'],
       ['event', 'tw-ricyb-robjn', {}],
     ]);
+    // A later click without measurement sends nothing.
+    api.storeClick(PLAY, false);
+    expect(window.twq?.queue).toHaveLength(2);
     // After uwt.js loads it takes calls through exe.
     const sent: unknown[][] = [];
     window.twq!.exe = (...args: unknown[]) => sent.push(args);
-    api.storeClick(PLAY);
+    api.storeClick(PLAY, true);
     expect(sent).toEqual([['event', 'tw-ricyb-robjn', {}]]);
-    expect(window.twq?.queue).toHaveLength(2);
+    expect(pixelScripts()).toBe(1);
   });
 });
 
