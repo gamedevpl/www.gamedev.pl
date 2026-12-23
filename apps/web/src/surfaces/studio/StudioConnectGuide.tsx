@@ -99,7 +99,7 @@ function ConnectGuide({
   if (unavailable && unavailableLabel) return <p className="studio-rail-empty">{unavailableLabel}</p>;
   if (error || unavailable)
     return (
-      <div role="alert">
+      <div className="connect-guide" role="alert">
         <p>{t('connectWizard.loadError')}</p>
         <button className="btn btn-secondary" onClick={() => setAttempt(attempt + 1)}>
           {t('connectGuide.retry')}

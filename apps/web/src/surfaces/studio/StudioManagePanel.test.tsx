@@ -7,7 +7,6 @@ import i18n from '../../i18n/index.js';
 import type { GameHealth } from '../../healthApi.js';
 import type { StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
-import { subscribeOpenAccountSettings } from '../../accountSettingsBus.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
 
@@ -128,7 +127,6 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
           onTabChange,
           onDaysChange: vi.fn(),
           onOpenPlaytest: vi.fn(),
-          onSwitchToPlatform: vi.fn(async () => {}),
           onPlay: vi.fn(),
           onDraftSharedChange: vi.fn(),
           onUnpublished: vi.fn(),
@@ -140,16 +138,15 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     return { onTabChange };
   };
 
-  it('renders 7 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
+  it('renders 6 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
     await renderPanel(sampleGame(), 'overview');
 
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
     expect(tabs).toEqual([
       'Przegląd',
-      'Statystyki',
+      'Gracze',
       'Wersje i media',
-      'Strona gry i sklepy',
-      'CLI i agent',
+      'Strona i udostępnianie',
       'Zespół i własność',
       'Ustawienia gry',
     ]);
@@ -182,9 +179,9 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.textContent).not.toContain('0%');
   });
 
-  it('keeps draft sharing in Settings, where phones can reach it', async () => {
+  it('keeps draft sharing in Page and sharing, where phones can reach it', async () => {
     const draft = sampleGame({ lastKnownStatus: 'in_review', publishedAt: undefined, draftShared: true });
-    await renderPanel(draft, 'settings');
+    await renderPanel(draft, 'landing');
     const share = host.querySelector('[data-testid="studio-manage-share"]');
     expect(share?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
   });
@@ -210,16 +207,7 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.querySelector('[data-testid="mock-transfer"]')).toBeNull();
   });
 
-  it('opens Settings Keys & CLI from CLI tab and shows old-preview banner in Versions', async () => {
-    const opened = vi.fn();
-    const unsub = subscribeOpenAccountSettings(opened);
-    await renderPanel(sampleGame(), 'cli');
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-manage-keys-link"] button')?.click();
-    });
-    expect(opened).toHaveBeenCalledWith('keys');
-    unsub();
-
+  it('shows old-preview banner in Versions', async () => {
     const onSelectPreviewVersion = vi.fn();
     await renderPanel(sampleGame(), 'versions', sampleHealth(), {
       activePreviewVersion: '20261210-abc123',

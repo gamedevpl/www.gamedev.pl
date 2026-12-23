@@ -1043,7 +1043,7 @@
     },
     "feedback": {
       "title": "Opinie graczy",
-      "body": "Głosy, liczba notatek i to, co napisali gracze, są w zakładce Statystyki — z nocnego podsumowania. Lista pojedynczych notatek pojawi się tutaj."
+      "body": "Głosy, liczba notatek i to, co napisali gracze, są w zakładce Gracze — z nocnego podsumowania. Lista pojedynczych notatek pojawi się tutaj."
     },
     "suggestions": {
       "title": "Proponowane ulepszenia",
@@ -2898,10 +2898,9 @@
   "studioManage": {
     "decisionsTitle": "Czeka na Twoją decyzję",
     "tabOverview": "Przegląd",
-    "tabStats": "Statystyki",
+    "tabStats": "Gracze",
     "tabVersions": "Wersje i media",
-    "tabLanding": "Strona gry i sklepy",
-    "tabCli": "CLI i agent",
+    "tabLanding": "Strona i udostępnianie",
     "tabTeam": "Zespół i własność",
     "tabMembers": "Członkowie",
     "tabSettings": "Ustawienia gry",
@@ -2925,8 +2924,8 @@
     "landingGoBuild": "Przejdź do Buduj",
     "landingRequestAccess": "Poproś o dostęp",
     "cliGameTitle": "CLI i agent dla tej gry",
-    "connectPublishedHint": "Otwórz tryb Buduj i rozpocznij nową rundę, aby podłączyć własnego agenta do tej gry.",
-    "openBuildToConnect": "Otwórz Buduj i zacznij rundę",
+    "connectPublishedHint": "Napisz w czacie, co zmienić, a zacznie się nowa runda. Wtedy podłączysz tu własnego agenta.",
+    "openBuildToConnect": "Przejdź do czatu",
     "accountKeysTitle": "Klucze konta i tokeny CLI",
     "accountKeysDesc": "Klucze agenta, tokeny PAT i klienci OAuth obowiązują dla całego konta.",
     "openAccountKeys": "Otwórz Klucze i CLI w Ustawieniach"
@@ -3076,6 +3075,11 @@
       "failed": "Ponów prośbę",
       "short": "Poproś",
       "sentShort": "Wysłano"
+    },
+    "agentPanel": {
+      "title": "Własny agent i CLI",
+      "open": "Własny agent",
+      "back": "Wróć do czatu"
     }
   }
 }

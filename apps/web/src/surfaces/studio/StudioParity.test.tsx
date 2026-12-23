@@ -10,6 +10,7 @@ import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { VisitSession, setVisitSessionForTesting, type VisitTelemetrySend } from '../../visitTelemetry.js';
 import type { StudioContainerProps } from './StudioContainer.js';
+import type { StudioManageTab } from './StudioManagePanel.js';
 
 const mocks = vi.hoisted(() => ({
   fetchGameEditor: vi.fn(),
@@ -397,14 +398,18 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
     expect(mocks.lastStageTelemetry?.enabled).toBe(true);
   });
 
-  it('A.6 & A.8: Connect agent opens Manage CLI tab and shot toast opens Versions tab', async () => {
+  it('A.6 & A.8: Connect agent opens the own-agent panel in Build and shot toast opens Versions tab', async () => {
     function Harness() {
       const [tab, setTab] = useState<'thread' | 'details'>('thread');
+      const [manageTab, setManageTab] = useState<StudioManageTab>('overview');
       return createElement(StudioContainer, {
         props: makeContainerProps({
           tab,
-          openTab: (next) => {
+          manageTab,
+          onManageTabChange: setManageTab,
+          openTab: (next, pane) => {
             if (next === 'thread' || next === 'details') setTab(next);
+            if (pane) setManageTab(pane);
           },
         }),
       });
@@ -413,20 +418,17 @@ describe('Studio Part A parity features (A.1–A.8)', () => {
       root.render(createElement(Harness));
       await flush();
     });
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="mock-open-connect"]')?.click();
-      await flush();
-    });
-    expect(host.querySelector('[data-testid="studio-manage-tab-cli"]')?.getAttribute('aria-selected')).toBe('true');
+    const press = (id: string) =>
+      act(async () => {
+        host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+        await flush();
+      });
+    await press('mock-open-connect');
+    expect(host.querySelector('[data-testid="studio-agent-panel"]')).not.toBeNull();
+    expect(host.querySelector('.studio-side-body')?.hasAttribute('hidden')).toBe(true);
 
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="studio-mode-build"]')?.click();
-      await flush();
-    });
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="mock-shot-toast"]')?.click();
-      await flush();
-    });
+    await press('studio-agent-toggle');
+    await press('mock-shot-toast');
     expect(host.querySelector('[data-testid="studio-manage-tab-versions"]')?.getAttribute('aria-selected')).toBe(
       'true',
     );

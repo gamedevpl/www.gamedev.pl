@@ -436,7 +436,7 @@ describe('Studio UX polish', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
     });
     const statsItem = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-cmd-item')).find((b) =>
-      b.textContent?.includes('Stats'),
+      b.textContent?.includes('Players'),
     );
     expect(statsItem).toBeDefined();
     await act(async () => statsItem!.click());

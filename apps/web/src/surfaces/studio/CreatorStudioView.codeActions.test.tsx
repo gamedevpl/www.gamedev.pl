@@ -213,6 +213,21 @@ describe('CreatorStudioView — Code actions shortcut reaches beyond the Code ta
     root.unmount();
   });
 
+  it('Escape returns to the agent panel when the shortcut was pressed there', async () => {
+    const { container, root, onNavigate } = await render();
+    await clickTestId(container, 'studio-agent-toggle');
+    expect(onNavigate).toHaveBeenLastCalledWith('/studio/sky-dodge/details/cli');
+    await pressGlobal('p');
+    await act(flush);
+    const input = container.querySelector<HTMLInputElement>('.code-surface-palette-input')!;
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(onNavigate).toHaveBeenLastCalledWith('/studio/sky-dodge/details/cli', { replace: true });
+    expect(container.querySelector('[data-testid="studio-agent-panel"]')).not.toBeNull();
+    root.unmount();
+  });
+
   it('picking a file from the shortcut-opened menu stays on Code, no snap back', async () => {
     const { container, root } = await render();
     await pressGlobal('p');

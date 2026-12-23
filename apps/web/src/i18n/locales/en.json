@@ -1031,7 +1031,7 @@
     },
     "feedback": {
       "title": "Player feedback",
-      "body": "Votes, note counts and what players wrote appear under Stats, from the nightly roll-up. A per-note reading list will land here."
+      "body": "Votes, note counts and what players wrote appear under Players, from the nightly roll-up. A per-note reading list will land here."
     },
     "suggestions": {
       "title": "Suggested improvements",
@@ -2880,10 +2880,9 @@
   "studioManage": {
     "decisionsTitle": "Waiting for your decision",
     "tabOverview": "Overview",
-    "tabStats": "Stats",
+    "tabStats": "Players",
     "tabVersions": "Versions & media",
-    "tabLanding": "Game page & stores",
-    "tabCli": "CLI & agent",
+    "tabLanding": "Page & sharing",
     "tabTeam": "Team & ownership",
     "tabMembers": "Members",
     "tabSettings": "Game settings",
@@ -2907,8 +2906,8 @@
     "landingGoBuild": "Open Build",
     "landingRequestAccess": "Request access",
     "cliGameTitle": "CLI & agent for this game",
-    "connectPublishedHint": "Start a new build round in Build mode to connect a coding agent to this game.",
-    "openBuildToConnect": "Open Build to start round",
+    "connectPublishedHint": "Say in the chat what to change and a new round starts. Then you can connect your own agent here.",
+    "openBuildToConnect": "Go to the chat",
     "accountKeysTitle": "Account keys & CLI tokens",
     "accountKeysDesc": "Agent keys, personal access tokens, and OAuth clients apply across your entire account.",
     "openAccountKeys": "Open Keys & CLI in Settings"
@@ -3058,6 +3057,11 @@
       "failed": "Ask again",
       "short": "Ask",
       "sentShort": "Sent"
+    },
+    "agentPanel": {
+      "title": "Your agent & CLI",
+      "open": "Your agent",
+      "back": "Back to chat"
     }
   }
 }

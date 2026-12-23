@@ -27,7 +27,7 @@ import type { StagePosture, StageStatus } from './StudioStage.js';
 import { StudioTransferInbox } from './StudioTransferInbox.js';
 import { StudioContainer } from './StudioContainer.js';
 import { healthFor } from './studioHealth.js';
-import { resolveManageTab } from './studioManageTabs.js';
+import { isAgentPanelOpen, resolveManageTab } from './studioManageTabs.js';
 import { resolveTab, studioAddress, tabAvailable } from './studioTabs.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
@@ -334,7 +334,7 @@ export function CreatorStudioView({
     setSelected(token);
     if (!next) return;
     // Switching games keeps the place, so one check spans many games.
-    const nextTab = resolveTab(next, tab);
+    const nextTab = resolveTab(next, isAgentPanelOpen(tab, manageTab) ? 'thread' : tab);
     const nextManage = nextTab === 'details' ? resolveManageTab(next, manageTab) : undefined;
     setTab(nextTab);
     if (nextManage) setManageTab(nextManage);
@@ -350,8 +350,10 @@ export function CreatorStudioView({
     if (!activeGame || !tabAvailable(activeGame, next)) return;
     setShareMenuOpen(false);
     setTab(next);
-    const resolvedManage = next === 'details' ? (nextManage ?? manageTab) : undefined;
-    if (next === 'details' && nextManage) setManageTab(nextManage);
+    // Manage never reopens on the panel that moved to Build.
+    const lastManage = manageTab === 'cli' ? 'overview' : manageTab;
+    const resolvedManage = next === 'details' ? (nextManage ?? lastManage) : undefined;
+    if (resolvedManage) setManageTab(resolvedManage);
     if ((next === 'edit' || next === 'code' || next === 'details') && posture === 'play') {
       setPosture('watch');
     }
@@ -369,9 +371,11 @@ export function CreatorStudioView({
   }
 
   const [pendingCodeActions, setPendingCodeActions] = useState<{ mode: CodeActionsMode; nonce: number } | null>(null);
-  const codeShortcutStateRef = useRef({ tab, activeGame, posture });
-  codeShortcutStateRef.current = { tab, activeGame, posture };
-  const forcedCodeReturnRef = useRef<{ tab: StudioTab; posture: StagePosture } | null>(null);
+  const codeShortcutStateRef = useRef({ tab, manageTab, activeGame, posture });
+  codeShortcutStateRef.current = { tab, manageTab, activeGame, posture };
+  const forcedCodeReturnRef = useRef<{ tab: StudioTab; manageTab: StudioManageTab; posture: StagePosture } | null>(
+    null,
+  );
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -380,10 +384,10 @@ export function CreatorStudioView({
       const isQuickOpen = key === 'p';
       const isSearch = key === 'f' && event.shiftKey;
       if (!isQuickOpen && !isSearch) return;
-      const { tab: currentTab, activeGame: currentGame, posture: currentPosture } = codeShortcutStateRef.current;
-      if (currentTab === 'code' || !currentGame || !tabAvailable(currentGame, 'code')) return;
+      const { activeGame: currentGame, ...from } = codeShortcutStateRef.current;
+      if (from.tab === 'code' || !currentGame || !tabAvailable(currentGame, 'code')) return;
       event.preventDefault();
-      forcedCodeReturnRef.current = { tab: currentTab, posture: currentPosture };
+      forcedCodeReturnRef.current = from;
       setPendingCodeActions((current) => ({
         mode: isQuickOpen ? (event.shiftKey ? 'commands' : 'files') : 'search',
         nonce: (current?.nonce ?? 0) + 1,
@@ -398,7 +402,7 @@ export function CreatorStudioView({
     const restore = forcedCodeReturnRef.current;
     forcedCodeReturnRef.current = null;
     if (!restore) return;
-    openTab(restore.tab, undefined, { replace: true });
+    openTab(restore.tab, restore.manageTab, { replace: true });
     setPosture(restore.posture);
   }
 

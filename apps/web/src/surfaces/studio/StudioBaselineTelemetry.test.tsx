@@ -110,7 +110,6 @@ describe('Studio and Settings telemetry hooks', () => {
             onTabChange={vi.fn()}
             onDaysChange={vi.fn()}
             onOpenPlaytest={vi.fn()}
-            onSwitchToPlatform={vi.fn(async () => {})}
             onPlay={vi.fn()}
             onDraftSharedChange={vi.fn()}
             onUnpublished={vi.fn()}

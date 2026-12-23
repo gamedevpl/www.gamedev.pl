@@ -1,4 +1,5 @@
 import type { StudioDetailsPane, StudioManageTab } from '@gamedevpl/contract';
+import type { StudioTab } from '../../core/router.js';
 import { isStudioGamePublished, isStudioGameShelfLive, type StudioShelfGame } from '../../studioShelf.js';
 
 export type { StudioManageTab };
@@ -26,11 +27,10 @@ export function detailsPaneForManageTab(tab: StudioManageTab): StudioDetailsPane
 export type ManageTabItem = { id: StudioManageTab; labelKey: string };
 
 // One list for the tab bar, the command palette and game switching.
-export function manageTabItems(game: StudioShelfGame, hasHandoffRound = false): ManageTabItem[] {
+export function manageTabItems(game: StudioShelfGame): ManageTabItem[] {
   const catalogLive = isStudioGameShelfLive(game);
   const isOwner = game.viewerRole !== 'editor';
   const abandoned = game.lastKnownStatus === 'abandoned';
-  const canConnect = !abandoned && (game.lastKnownStatus !== 'published' || hasHandoffRound);
   const hasSlug = Boolean(game.slug && !abandoned);
   const canRemove = isOwner && !abandoned && (!isStudioGamePublished(game) || catalogLive);
   const showSettings = isOwner && (canRemove || Boolean(game.slug && catalogLive) || hasSlug);
@@ -39,12 +39,21 @@ export function manageTabItems(game: StudioShelfGame, hasHandoffRound = false): 
     ...(catalogLive && game.slug ? [{ id: 'stats' as const, labelKey: 'studioManage.tabStats' }] : []),
     { id: 'versions', labelKey: 'studioManage.tabVersions' },
     ...(hasSlug ? [{ id: 'landing' as const, labelKey: 'studioManage.tabLanding' }] : []),
-    ...(canConnect || hasSlug ? [{ id: 'cli' as const, labelKey: 'studioManage.tabCli' }] : []),
     ...(hasSlug
       ? [{ id: 'team' as const, labelKey: isOwner ? 'studioManage.tabTeam' : 'studioManage.tabMembers' }]
       : []),
     ...(showSettings ? [{ id: 'settings' as const, labelKey: 'studioManage.tabSettings' }] : []),
   ];
+}
+
+// Address `details/cli` means Build with this panel open.
+export function isAgentPanelOpen(tab: StudioTab, manageTab: StudioManageTab | undefined): boolean {
+  return tab === 'details' && manageTab === 'cli';
+}
+
+// The old `cli` tab lives in Build; its address still opens it.
+export function canOpenAgentPanel(game: StudioShelfGame): boolean {
+  return game.lastKnownStatus !== 'abandoned' && (Boolean(game.slug) || game.lastKnownStatus !== 'published');
 }
 
 export function resolveManageTab(game: StudioShelfGame, requested: StudioManageTab): StudioManageTab {
