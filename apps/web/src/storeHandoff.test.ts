@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storeHandoffHref } from './storeHandoff.js';
+import { landingVisitMessage, storeHandoffHref } from './storeHandoff.js';
 
 describe('storeHandoffHref', () => {
   const play = 'https://play.google.com/store/apps/details?id=pl.gamedev.games.cozycraft';
@@ -15,5 +15,17 @@ describe('storeHandoffHref', () => {
     expect(storeHandoffHref(play, '?ref=abc')).toBe(play);
     const apple = 'https://apps.apple.com/app/id6848534387';
     expect(storeHandoffHref(apple, '?utm_source=x')).toBe(apple);
+  });
+});
+
+describe('landingVisitMessage', () => {
+  it('passes only the campaign tags to a landing', () => {
+    expect(landingVisitMessage('?utm_source=x&utm_medium=cpc&utm_campaign=start_pl&twclid=abc')).toEqual({
+      type: 'visit',
+      utmSource: 'x',
+      utmMedium: 'cpc',
+      utmCampaign: 'start_pl',
+    });
+    expect(landingVisitMessage('?twclid=abc')).toBeNull();
   });
 });

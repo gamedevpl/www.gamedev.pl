@@ -203,6 +203,10 @@ export function gameLandingBootstrapScript() {
       new IntersectionObserver(report,{threshold:1}).observe(button);
       new MutationObserver(report).observe(button,{attributes:true,attributeFilter:['disabled','hidden','style','class']});
       heartbeat=setInterval(report,2000);
+    }else if(data.type==='visit'){
+      var visit={};
+      ['utmSource','utmMedium','utmCampaign'].forEach(function(k){if(typeof data[k]==='string')visit[k]=data[k];});
+      window.dispatchEvent(new CustomEvent('gamedev-visit',{detail:Object.freeze(visit)}));
     }else if(data.type==='menu-state'&&button){
       button.setAttribute('aria-expanded',String(data.open));
       if(data.focus)button.focus({preventScroll:true});

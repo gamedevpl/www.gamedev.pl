@@ -18,3 +18,9 @@ export function storeHandoffHref(url: string, search: string): string {
   target.searchParams.set('referrer', referrer.toString());
   return target.href;
 }
+
+// Campaign tags only, so a landing can adapt to ad traffic.
+export function landingVisitMessage(search: string) {
+  const tags = utmFields(search);
+  return Object.keys(tags).length ? { type: 'visit' as const, ...tags } : null;
+}
