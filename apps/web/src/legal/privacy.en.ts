@@ -1,12 +1,12 @@
 import type { LegalDocument } from './types.js';
 import { storeAppsPrivacyEn } from './store-apps.en.js';
-import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
+import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // English translation; the Polish text is binding.
 export const privacyEn: LegalDocument = {
   id: 'privacy',
   title: 'Privacy Policy',
-  effectiveDate: PRIVACY_EFFECTIVE_DATE,
+  effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
     `This document explains what personal data ${SERVICE_DOMAIN} collects, why, on what legal basis, and how long ` +
     'we keep it. We wrote it to be read — no wall of legalese.',
@@ -287,8 +287,8 @@ export const privacyEn: LegalDocument = {
         {
           kind: 'p',
           text:
-            'We do not sell data. We share it for marketing only with X, only with your consent, as described in ' +
-            'section 7. We do rely on providers that process data on our behalf:',
+            'We do not sell data and do not share it for marketing. We do rely on providers that process data on ' +
+            'our behalf:',
         },
         {
           kind: 'table',
@@ -354,21 +354,9 @@ export const privacyEn: LegalDocument = {
         {
           kind: 'p',
           text:
-            'The Service uses no analytics or profiling cookies and no Google Analytics. The one marketing tool is ' +
-            'described below and runs only with your consent. We count game landing views, visits, clicks, scroll ' +
-            'depth and UTM campaigns. Game teams see aggregate statistics.',
-        },
-        {
-          kind: 'p',
-          text:
-            'X ad measurement. When you open a game landing from an ad on X (the link carries a twclid parameter), ' +
-            'we ask whether X may set a cookie to measure the ad. Only if you allow it do we load the X pixel ' +
-            '(static.ads-twitter.com). It tells X that the visit came from its ad and whether you clicked Google ' +
-            'Play. X then processes data such as your IP address, browser details and its cookies as a separate ' +
-            'controller, under its own privacy policy (x.com/privacy), and may transfer it outside the EEA. The ' +
-            'legal basis is your consent (Art. 6(1)(a) GDPR, Art. 399 of the Electronic Communications Law). ' +
-            'Without consent nothing is sent to X. Your answer is kept in local storage; clear site data to ' +
-            'change it, then open the ad link again.',
+            'The Service uses no analytics, marketing or profiling cookies. We do not use Google Analytics or any ' +
+            'other third-party tracker. We count game landing views, visits, clicks, scroll depth and UTM campaigns. ' +
+            'Game teams see aggregate statistics.',
         },
         { kind: 'p', text: 'We use the following browser features.' },
         {
@@ -402,7 +390,7 @@ export const privacyEn: LegalDocument = {
             'restrict processing (Art. 18 GDPR);',
             'data portability in a machine-readable format (Art. 20 GDPR);',
             'object to processing based on our legitimate interest (Art. 21 GDPR);',
-            'withdraw consent at any time — this applies to push notifications and X ad measurement; withdrawal does not affect the ' +
+            'withdraw consent at any time — this applies to push notifications; withdrawal does not affect the ' +
               'lawfulness of processing before it.',
           ],
         },
