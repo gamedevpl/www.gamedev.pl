@@ -33,7 +33,7 @@ const WORK = [
   '',
   'Each step rereads everything before it, so few large steps cost far less than many small ones: read files together, write files together, run commands together, keep output short. A command that runs past four minutes makes the next step many times dearer: give it a `timeout` and a smaller job.',
   '',
-  '`GAME.json` needs `engine.modules`, `howToPlay` with goal, hint and touch, sounds and one music id from the catalog (`npm run audio:find -- <words>`, `-- --music`). The game needs an editor with at least three meaningful tunables (`EDITOR.json`, `EDITOR.content.json`, `game/editor-content.ts`, made by the starter’s `EDITOR.ts`). No runtime network access and no per-game dependencies.',
+  '`GAME.json` needs `engine.modules`, `howToPlay` with goal, hint and touch, sounds and music, chosen as `docs/api-card.md` shows. The game needs an editor with at least three meaningful tunables (`EDITOR.json`, `EDITOR.content.json`, `game/editor-content.ts`, made by the starter’s `EDITOR.ts`). No runtime network access and no per-game dependencies.',
 ];
 
 const REVISION = [
