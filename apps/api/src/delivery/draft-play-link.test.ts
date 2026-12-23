@@ -72,7 +72,7 @@ describe('draft play link', () => {
     while (apps.length) await apps.pop()!.close();
   });
 
-  async function setup() {
+  async function setup(opts: { beta?: boolean } = {}) {
     const store = new InMemoryStore();
     await store.upsertUser({ uid: OWNER });
     await store.upsertUser({ uid: STRANGER });
@@ -84,12 +84,17 @@ describe('draft play link', () => {
     const gamesStore = {
       getDerivedArtifact: async (slug: string, version: string, name: string) =>
         name === 'bundle.html' ? Buffer.from(`<!doctype html><title>${slug} ${version}</title>`) : null,
-      getManifest: async (_s: string, version: string) => ({ version, deliveryMode: 'preview' }),
+      getManifest: async (_s: string, version: string) => ({
+        version,
+        deliveryMode: 'publish',
+        gate: { green: true, ranAt: '2026-12-23T00:00:00.000Z' },
+      }),
     } as unknown as GamesStore;
     const app = await buildApp({
       store,
       sessionSecret,
       contentChecker: allowAll,
+      ...(opts.beta ? { betaAllowedUids: OWNER } : {}),
       submissionRoutes: {
         githubToken: 'token',
         githubClient,
@@ -262,6 +267,31 @@ describe('draft play link', () => {
     const { url } = (await mint(app, A.jobId)).json() as { url: string };
     const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
     await store.setSubmissionDeliveredVersion(A.jobId, 'v2');
+    expect((await play(app, A.slug, cookie)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
+  });
+  it('passes the closed-beta wall for its own draft only', async () => {
+    const { app } = await setup({ beta: true });
+    expect((await play(app, A.slug)).statusCode).toBe(401);
+    const { url } = (await mint(app, A.jobId)).json() as { url: string };
+    const redeemed = await redeem(app, codeOf(url), A.slug);
+    expect(redeemed.statusCode).toBe(200);
+    const cookie = cookiePair(setCookieOf(redeemed));
+    expect((await play(app, A.slug, cookie)).statusCode).toBe(200);
+    expect((await play(app, B.slug, cookie)).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: 'GET', url: `/api/games/${A.slug}/votes`, headers: { cookie } })).statusCode,
+    ).toBe(401);
+    const junk = `${DRAFT_PLAY_COOKIE}=junk`;
+    expect((await play(app, A.slug, junk)).statusCode).toBe(401);
+  });
+
+  it('plays its pinned version even when a newer build is shared', async () => {
+    const { app, store } = await setup();
+    const { url } = (await mint(app, A.jobId)).json() as { url: string };
+    const cookie = cookiePair(setCookieOf(await redeem(app, codeOf(url), A.slug)));
+    await store.setSubmissionDeliveredVersion(A.jobId, 'v2');
+    await store.setDraftShared(A.jobId, new Date(T0).toISOString());
+    expect((await play(app, A.slug)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v2') });
     expect((await play(app, A.slug, cookie)).json()).toMatchObject({ html: expect.stringContaining('sky-dodge v1') });
   });
 });

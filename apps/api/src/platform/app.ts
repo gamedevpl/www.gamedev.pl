@@ -1097,7 +1097,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       now: options.submissionRoutes?.now,
     });
   }
-
   registerCanonicalHostRedirect(app, process.env.CANONICAL_HOST);
 
   // In private-beta mode all API data reads require a session so the app is usable only
@@ -1148,6 +1147,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     if (request.url === '/api/csp-report') return; // browser-posted, mostly before sign-in
     const playSlug = closedByRung ? null : publicPlayRequestSlug(request);
     if (playSlug !== null && (await pastBetaWall(playSlug))) return;
+    if (!request.user && (await submissionSeams.admitsDraftPlay(request))) return; // app play links
     if (!request.user) {
       return reply.status(401).send({ error: 'authentication required' });
     }

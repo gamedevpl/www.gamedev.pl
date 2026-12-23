@@ -182,5 +182,13 @@ export function registerDraftPlayLinkRoutes(app: FastifyInstance, options: Draft
     return { jobId: record.jobId, record, version: claims.v };
   }
 
-  return { cookieGrant };
+  // Beta wall: the redeem post, or a read its cookie opens.
+  async function admits(request: FastifyRequest): Promise<boolean> {
+    const path = request.url.split('?')[0];
+    if (request.method === 'POST' && path === '/api/draft-play/redeem') return true;
+    const slug = request.method === 'GET' ? /^\/api\/games\/([a-z0-9][a-z0-9-]*)$/.exec(path)?.[1] : undefined;
+    return slug !== undefined && (await cookieGrant(request, slug)) !== null;
+  }
+
+  return { cookieGrant, admits };
 }

@@ -34,6 +34,9 @@ export interface DraftPreviewRoutesHandle {
   canPlayDraft(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
   // Returns the reply, so a caller's `return` reads as answered.
   replyWithDraft(request: FastifyRequest, reply: FastifyReply, grant: DraftGrant): Promise<FastifyReply>;
+  // The app's play link grant, if this browser holds one.
+  playLinkGrant(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
+  admitsDraftPlay(request: FastifyRequest): Promise<boolean>;
 }
 
 // Serves a build's playable HTML to its owner or sharer.
@@ -94,10 +97,11 @@ export async function registerDraftPreviewRoutes(
       record = (await listAuthorizedRoundsForSlug(store, uid, slug))[0] ?? null;
     }
     const grant = await grantForRecord(record, uid);
-    if (grant) return grant;
-    // The app's play link: one pinned draft version, owner only.
+    // Owner sessions see the latest build; play links pin theirs.
+    if (grant && !grant.version) return grant;
     const linked = await playLinks.cookieGrant(request, slug);
-    if (linked || !record) return linked;
+    if (linked) return linked;
+    if (grant || !record) return grant;
     if (record.moderationBlockedAt) return null;
     const rounds = await store.listSubmissionsBySlug(slug);
     for (const older of rounds) {
@@ -282,5 +286,10 @@ export async function registerDraftPreviewRoutes(
     return reply;
   });
 
-  return { canPlayDraft, replyWithDraft };
+  return {
+    canPlayDraft,
+    replyWithDraft,
+    playLinkGrant: playLinks.cookieGrant,
+    admitsDraftPlay: playLinks.admits,
+  };
 }
