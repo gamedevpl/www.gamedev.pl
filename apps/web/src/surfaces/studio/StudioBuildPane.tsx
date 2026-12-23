@@ -73,9 +73,9 @@ export function StudioBuildPane({
               {kicker}
             </span>
           ) : null}
-          <h3 className="studio-side-title" data-testid="studio-side-title">
+          <h2 className="studio-side-title" data-testid="studio-side-title">
             {heading}
-          </h3>
+          </h2>
         </div>
         <div className="studio-side-head-actions">
           {canOpenAgentPanel(game) ? (

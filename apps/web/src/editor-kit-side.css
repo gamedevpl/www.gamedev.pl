@@ -10,7 +10,7 @@
   gap: 18px;
 }
 
-.editor-side-group h4 {
+.editor-side-group h3 {
   margin: 0 0 8px;
   font-size: var(--studio-fs-xs, 12px);
   font-weight: 700;

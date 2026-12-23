@@ -115,6 +115,9 @@ export function StudioManagePanel({
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="studio-manage-tab-${target.id}"]`)?.focus();
   };
 
+  const active = tabs.find((entry) => entry.id === resolvedTab);
+  const sectionName = active ? t(active.labelKey) : undefined;
+
   return (
     <div className={`studio-manage-shell${standalone ? ' is-standalone' : ''}`} data-testid="studio-manage-panel">
       <div className="studio-manage-header">
@@ -147,7 +150,13 @@ export function StudioManagePanel({
         ) : null}
       </div>
 
-      <div className="studio-manage-body" role="tabpanel" data-testid={`studio-manage-pane-${resolvedTab}`}>
+      <div
+        className="studio-manage-body"
+        role="tabpanel"
+        aria-label={sectionName}
+        data-testid={`studio-manage-pane-${resolvedTab}`}
+      >
+        {resolvedTab === 'overview' ? null : <h2 className="studio-sr-only">{sectionName}</h2>}
         {resolvedTab === 'overview' ? (
           <StudioManageOverview
             game={game}
@@ -211,7 +220,7 @@ export function StudioManagePanel({
               )}
             </section>
             <section className="studio-manage-card">
-              <h4 className="studio-manage-card-title">{t('studioPanel.rail.media')}</h4>
+              <h3 className="studio-manage-card-title">{t('studioPanel.rail.media')}</h3>
               <StudioDetailsMedia token={shotToken} emptyLabel={t('studioPanel.rail.mediaEmpty')} />
             </section>
           </div>

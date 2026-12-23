@@ -84,7 +84,7 @@ export function DraftShareControl({
   return (
     <div className={`studio-share${compact ? ' is-compact' : ''}${live ? ' is-live' : ''}`}>
       <div className="studio-share-head">
-        <h3 className="studio-share-title">{t(live ? 'studioPanel.share.liveTitle' : 'studioPanel.share.title')}</h3>
+        <h2 className="studio-share-title">{t(live ? 'studioPanel.share.liveTitle' : 'studioPanel.share.title')}</h2>
         {live ? null : (
           <button
             type="button"

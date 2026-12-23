@@ -353,7 +353,7 @@ dialog.qa-confirm-dialog .qa-confirm-actions {
 }
 
 /* Settings column in Edit: plain labels, values on the right. */
-.studio-shell .editor-side-group h4 {
+.studio-shell .editor-side-group h3 {
   margin-bottom: 14px;
   color: var(--studio-text);
   font-size: 15px;

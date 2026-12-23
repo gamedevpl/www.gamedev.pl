@@ -1221,6 +1221,7 @@ export function CodeSurface({
                   initialSelection={initialSelectionForEditor}
                   fetchGhostText={fetchGhostText}
                   colorPickerLabel={t('studioPanel.code.colorPicker')}
+                  label={`${t('studioPanel.tabs.code')}: ${file.path}`}
                   initialEditorState={selected ? getCodeSurfaceSessionState(slug)?.editorStates?.[selected] : undefined}
                   onEditorStateChange={(state) => {
                     if (selected) setCodeSurfaceEditorState(slug, selected, state);

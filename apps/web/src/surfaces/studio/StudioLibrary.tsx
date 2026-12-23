@@ -102,7 +102,7 @@ export function StudioLibrary({
   }, [hasMore, pending, failed, loadMore]);
 
   return (
-    <main className="studio-library" data-testid="studio-library">
+    <div className="studio-library" data-testid="studio-library">
       <header className="studio-library-head">
         <div className="studio-library-title">
           {onBack ? (
@@ -182,7 +182,7 @@ export function StudioLibrary({
           <StudioIcon name="plus" size={18} /> {t('studioPanel.shelf.newGame')}
         </button>
       )}
-    </main>
+    </div>
   );
 }
 

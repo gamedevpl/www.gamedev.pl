@@ -155,8 +155,17 @@ describe('landing in the right place', () => {
 
     await render(LIVE);
     expect(options()).toHaveLength(manageTabItems(LIVE).length);
-    await act(async () => options()[0]!.querySelector('button')!.click());
+    await act(async () => options()[0]!.click());
     expect(onOpenManageTab).toHaveBeenCalledWith('overview');
+
+    // Focus stays in the box; the box names the chosen row.
+    const box = document.body.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    const chosen = () => document.getElementById(box.getAttribute('aria-activedescendant')!);
+    const first = chosen();
+    expect(first?.ariaSelected).toBe('true');
+    await act(async () => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    expect(chosen()).not.toBe(first);
+    expect(chosen()?.ariaSelected).toBe('true');
 
     await render(DRAFT);
     expect(options().some((option) => option.textContent?.includes('Statistics'))).toBe(false);

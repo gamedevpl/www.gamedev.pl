@@ -30,7 +30,7 @@ export function StudioAgentPanel({
     <div className="studio-agent-panel" data-testid="studio-agent-panel">
       {roundOpen ? (
         <section className="studio-manage-card">
-          <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
+          <h3 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h3>
           <StudioConnectGuide
             token={mediaToken}
             pending={false}
@@ -42,7 +42,7 @@ export function StudioAgentPanel({
       ) : (
         <section className="studio-manage-card studio-manage-keys-link" data-testid="studio-manage-start-round">
           <div className="studio-manage-keys-link-copy">
-            <h4 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h4>
+            <h3 className="studio-manage-card-title">{t('studioManage.cliGameTitle')}</h3>
             <p className="studio-manage-muted">{t('studioManage.connectPublishedHint')}</p>
           </div>
           <button type="button" className="secondary-btn" onClick={onBackToChat}>
@@ -59,7 +59,7 @@ export function StudioAgentPanel({
 
       <section className="studio-manage-card studio-manage-keys-link" data-testid="studio-manage-keys-link">
         <div className="studio-manage-keys-link-copy">
-          <h4 className="studio-manage-card-title">{t('studioManage.accountKeysTitle')}</h4>
+          <h3 className="studio-manage-card-title">{t('studioManage.accountKeysTitle')}</h3>
           <p className="studio-manage-muted">{t('studioManage.accountKeysDesc')}</p>
         </div>
         <button type="button" className="secondary-btn" onClick={() => openAccountSettings('keys')}>

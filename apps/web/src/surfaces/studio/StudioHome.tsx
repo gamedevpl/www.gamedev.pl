@@ -118,7 +118,7 @@ export function StudioHome({
   const wide = queue || side.length === 0;
 
   return (
-    <main className="studio-home" data-testid="studio-home">
+    <div className="studio-home" data-testid="studio-home">
       <header className="studio-home-head">
         <h1>{title}</h1>
         {subtitle ? <p>{subtitle}</p> : null}
@@ -129,7 +129,13 @@ export function StudioHome({
       {lead ? (
         <section className="studio-home-now" aria-label={t('studioUi.turn')} data-testid="studio-home-now">
           <article className={`studio-home-hero${wide ? ' is-wide' : ''}`} data-kind={lead.kind}>
-            <button type="button" className="studio-home-hero-shot" tabIndex={-1} onClick={() => open(lead)}>
+            <button
+              type="button"
+              className="studio-home-hero-shot"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={() => open(lead)}
+            >
               <StudioCover title={lead.game.title} src={coverOf(lead.game, 'large')} />
             </button>
             <div className="studio-home-hero-copy">
@@ -187,6 +193,7 @@ export function StudioHome({
               type="button"
               className="studio-home-hero-shot"
               tabIndex={-1}
+              aria-hidden="true"
               onClick={() => openGame(lone, 'idle')}
             >
               <StudioCover title={lone.title} src={coverOf(lone, 'large')} />
@@ -279,7 +286,7 @@ export function StudioHome({
       <button type="button" className="studio-cta is-big studio-home-new" onClick={() => onNavigate('/create')}>
         <StudioIcon name="plus" size={18} /> {t('studioPanel.shelf.newGame')}
       </button>
-    </main>
+    </div>
   );
 }
 

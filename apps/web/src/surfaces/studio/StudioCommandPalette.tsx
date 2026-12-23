@@ -81,6 +81,8 @@ export function StudioCommandPalette({
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
+  const listId = useId();
+  const optionId = (index: number) => `${listId}-${index}`;
 
   useModalFocusTrap(isOpen, dialogRef, onClose);
 
@@ -211,6 +213,11 @@ export function StudioCommandPalette({
     setActiveIndex(0);
   }, [query]);
 
+  // Focus stays in the box, so the chosen row scrolls itself in.
+  useEffect(() => {
+    document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [listId, activeIndex]);
+
   if (!isOpen) return null;
 
   const execute = (entry: PaletteEntry | undefined) => {
@@ -238,6 +245,10 @@ export function StudioCommandPalette({
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={entries.length > 0}
+            aria-controls={listId}
+            aria-activedescendant={entries[activeIndex] ? optionId(activeIndex) : undefined}
             className="studio-cmd-input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -259,23 +270,26 @@ export function StudioCommandPalette({
           <kbd className="studio-cmd-kbd">ESC</kbd>
         </div>
 
-        <ul className="studio-cmd-list" role="listbox">
+        <ul id={listId} className="studio-cmd-list" role="listbox" aria-labelledby={titleId}>
           {entries.length === 0 ? (
-            <li className="studio-cmd-empty">{t('studioPanel.shelf.noMatches')}</li>
+            <li className="studio-cmd-empty" role="presentation">
+              {t('studioPanel.shelf.noMatches')}
+            </li>
           ) : (
             entries.map((entry, idx) => (
-              <li key={entry.id} role="option" aria-selected={idx === activeIndex}>
-                <button
-                  type="button"
-                  className={`studio-cmd-item${idx === activeIndex ? ' is-active' : ''}`}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => execute(entry)}
-                >
-                  {entry.cover ? <StudioCover {...entry.cover} /> : <StudioIcon name={entry.icon} size={18} />}
-                  <span className="studio-cmd-label">{entry.label}</span>
-                  {entry.hint ? <span className="studio-cmd-hint">{entry.hint}</span> : null}
-                  {entry.shortcut ? <kbd className="studio-cmd-kbd">{entry.shortcut}</kbd> : null}
-                </button>
+              <li
+                key={entry.id}
+                id={optionId(idx)}
+                role="option"
+                aria-selected={idx === activeIndex}
+                className={`studio-cmd-item${idx === activeIndex ? ' is-active' : ''}`}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => execute(entry)}
+              >
+                {entry.cover ? <StudioCover {...entry.cover} /> : <StudioIcon name={entry.icon} size={18} />}
+                <span className="studio-cmd-label">{entry.label}</span>
+                {entry.hint ? <span className="studio-cmd-hint">{entry.hint}</span> : null}
+                {entry.shortcut ? <kbd className="studio-cmd-kbd">{entry.shortcut}</kbd> : null}
               </li>
             ))
           )}

@@ -38,6 +38,7 @@
 }
 
 .studio-game-title {
+  margin: 0;
   max-width: 100%;
   font-size: 17px;
   font-weight: 700;

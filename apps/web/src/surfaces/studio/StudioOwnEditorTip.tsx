@@ -20,7 +20,7 @@ export function StudioOwnEditorTip({ onOpenGuide }: { onOpenGuide: () => void })
   return (
     <aside className="studio-own-editor" data-testid="studio-own-editor">
       <header>
-        <h3>{t('studioUi.ownEditor.title')}</h3>
+        <h2>{t('studioUi.ownEditor.title')}</h2>
         <button type="button" className="studio-icon-btn" aria-label={t('studioUi.ownEditor.close')} onClick={dismiss}>
           <StudioIcon name="close" size={16} />
         </button>

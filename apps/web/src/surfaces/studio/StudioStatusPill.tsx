@@ -69,9 +69,9 @@ export function StudioStatusPill({
           tabIndex={-1}
           data-testid="studio-status-panel"
         >
-          <h3 id={titleId} className="studio-status-panel-title">
+          <h2 id={titleId} className="studio-status-panel-title">
             {label}
-          </h3>
+          </h2>
           <p className={`studio-status-waiting is-${step.waitingOn}`}>
             {t(`studioShell.nextStep.waiting.${step.waitingOn}`)}
           </p>

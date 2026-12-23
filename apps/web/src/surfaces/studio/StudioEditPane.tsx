@@ -101,9 +101,9 @@ export function StudioEditPane({
               ))}
             </div>
           ) : (
-            <h3 className="studio-side-title" data-testid="studio-edit-title">
+            <h2 className="studio-side-title" data-testid="studio-edit-title">
               {t('studioShell.subTabParams')}
-            </h3>
+            </h2>
           )}
           {headActions}
         </div>
