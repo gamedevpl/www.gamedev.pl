@@ -26,16 +26,16 @@ const CSP_REPORT_BODY_LIMIT = 16 * 1024;
 // Report-only; game frames inherit it, so inline stays allowed.
 export const APP_CSP_REPORT_ONLY = [
   "default-src 'self'",
-  // Google Identity Services, Sign in with Apple, MediaPipe wasm loader, X pixel.
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://appleid.cdn-apple.com https://cdn.jsdelivr.net https://static.ads-twitter.com",
+  // Google Identity Services, Sign in with Apple, MediaPipe wasm loader.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://appleid.cdn-apple.com https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   // Avatars come from whichever identity provider signed the visitor in.
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   // storage.googleapis.com: published media redirects there.
   "media-src 'self' data: blob: https://storage.googleapis.com",
-  // Realtime hosts over WebSocket; the MediaPipe model file from GCS; X pixel.
-  "connect-src 'self' wss: https://accounts.google.com/gsi/ https://cdn.jsdelivr.net https://storage.googleapis.com https://analytics.twitter.com https://ads-api.twitter.com",
+  // Realtime hosts over WebSocket; the MediaPipe model file from GCS.
+  "connect-src 'self' wss: https://accounts.google.com/gsi/ https://cdn.jsdelivr.net https://storage.googleapis.com",
   SHELL_FRAME_SRC,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
