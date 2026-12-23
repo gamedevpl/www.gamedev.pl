@@ -155,7 +155,7 @@ describe('release alert dialog', () => {
         />,
       ),
     );
-    expect(report).toHaveBeenCalledWith(true);
+    expect(report).toHaveBeenCalledWith(true, undefined);
     await click('button');
     expect(close).toHaveBeenCalledWith(true);
     expect(calls).toHaveLength(1);
@@ -168,5 +168,32 @@ describe('release alert dialog', () => {
     expect(requestPush).not.toHaveBeenCalled();
     await click('button');
     expect(close).toHaveBeenCalledWith(false);
+  });
+  it('names the upcoming stores and reports the saved ones for the common choice', async () => {
+    const report = vi.fn();
+    vi.mocked(fetch).mockImplementation(async (_url, options) => {
+      const { action, store } = JSON.parse(String(options?.body));
+      expect(store).toBe('all');
+      const stores = action === 'status' ? ['epic'] : ['steam', 'epic'];
+      return Response.json({ saved: action === 'subscribe', stores, canEmail: true, vapidKey: null });
+    });
+    await act(async () =>
+      root.render(
+        <ReleaseAlertDialog
+          slug="cozycraft"
+          title="Cozycraft"
+          market="all"
+          upcoming={['steam', 'epic']}
+          preview={false}
+          close={close}
+          onSavedChange={report}
+        />,
+      ),
+    );
+    expect(container.querySelector('.release-stores')?.textContent).toBe('Steam · Epic Games Store');
+    expect(report).toHaveBeenLastCalledWith(false, ['epic']);
+    await click('.release-confirm');
+    expect(report).toHaveBeenLastCalledWith(true, ['steam', 'epic']);
+    expect(container.textContent).toContain(i18n.t('release.all.saved'));
   });
 });

@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ALL_RELEASE_STORES,
   GAME_LANDING_SANDBOX,
   RELEASE_STORES,
   embeddedProducts,
   gameLandingVideoAllowed,
   type StoreUrls,
+  type ReleaseChoice,
   type ReleaseStore,
 } from '@gamedevpl/contract';
 import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
@@ -71,7 +73,7 @@ export function GameLanding({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<LandingState>('pending');
   const [customTrigger, setCustomTrigger] = useState(false);
-  const [alertStore, setAlertStore] = useState<ReleaseStore | null>(null);
+  const [alertStore, setAlertStore] = useState<ReleaseChoice | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   useLandingRefresh({
     slug,
@@ -152,6 +154,7 @@ export function GameLanding({
             type: 'release-init',
             stores: markets,
             live: Object.keys(storeUrls ?? {}),
+            allStores: true,
             openLabel,
             wishlist: Object.keys(wishlistUrls ?? {}),
             names: RELEASE_STORES,
@@ -172,7 +175,12 @@ export function GameLanding({
       }
       if (message.type === 'release-alert') {
         const market = message.store;
-        if (markets?.includes(market)) {
+        if (market === ALL_RELEASE_STORES) {
+          if (!markets?.some((store) => !storeUrls?.[store])) return;
+          setMenuOpen(false);
+          metrics?.mark('notify');
+          setAlertStore((current) => current ?? market);
+        } else if (markets?.includes(market)) {
           setMenuOpen(false);
           const liveUrl = message.wishlist ? wishlistUrls?.[market] : storeUrls?.[market];
           if (message.wishlist && !liveUrl) return;
@@ -345,6 +353,7 @@ export function GameLanding({
               slug={slug}
               title={title}
               market={alertStore}
+              upcoming={markets?.filter((store) => !storeUrls?.[store])}
               onSavedChange={reportSaved}
               preview={preview}
               close={(saved) => {

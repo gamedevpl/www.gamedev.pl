@@ -127,6 +127,31 @@ describe('landing release alerts across the beta wall', () => {
     await post({ store: 'appStore', action: 'cancel' }, headers.cookie);
     expect((await read()).json()).toEqual({ saved: [] });
   });
+  it('covers every upcoming store with one choice and leaves closed stores out', async () => {
+    const { post, store } = await fixture();
+    const all = (data: Record<string, unknown>) => post({ store: 'all', proof: google, ...data });
+    const count = (name: string) => store.releaseAlerts.count(slug + '.' + name);
+    await post({ proof: google, store: 'epic' });
+    expect((await all({ action: 'status' })).json()).toMatchObject({ saved: false, stores: ['epic'], canEmail: true });
+    await publishLink(store);
+    expect((await all({})).json()).toEqual({
+      saved: true,
+      stores: ['appStore', 'googlePlay', 'epic'],
+      email: true,
+      push: false,
+    });
+    expect(await Promise.all(['appStore', 'googlePlay', 'steam', 'epic'].map(count))).toEqual([1, 1, 0, 1]);
+    expect((await all({ action: 'status' })).json()).toMatchObject({ saved: true });
+    await post({ proof: google, store: 'epic', action: 'cancel' });
+    expect((await all({ action: 'status' })).json()).toMatchObject({
+      saved: false,
+      stores: ['appStore', 'googlePlay'],
+    });
+    expect((await all({ action: 'cancel' })).json()).toEqual({ saved: false, stores: [] });
+    expect(await Promise.all(['appStore', 'googlePlay', 'epic'].map(count))).toEqual([0, 0, 0]);
+    expect((await all({ slug: 'not-listed' })).statusCode).toBe(404);
+    expect((await post({ store: 'all' })).statusCode).toBe(401);
+  });
   it('accepts verified Apple relay mail and sessions, and permits owner-only counts', async () => {
     const { post, store, app } = await fixture();
     expect((await post({ proof: apple })).statusCode).toBe(200);

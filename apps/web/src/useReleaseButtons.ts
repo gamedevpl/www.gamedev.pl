@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import type { ReleaseStore } from '@gamedevpl/contract';
+import { ALL_RELEASE_STORES, type ReleaseChoice, type ReleaseStore } from '@gamedevpl/contract';
 
 interface Options {
   port: RefObject<MessagePort | null>;
@@ -7,7 +7,7 @@ interface Options {
   markets?: ReleaseStore[] | undefined;
   signedIn: boolean;
   active: boolean;
-  alertStore: ReleaseStore | null;
+  alertStore: ReleaseChoice | null;
 }
 
 const guestKey = (slug: string, store: ReleaseStore) => 'gamedev:release:' + slug + ':' + store;
@@ -57,12 +57,18 @@ export function useReleaseButtons({ port, slug, signedIn, active, alertStore, ma
   }, [port, slug, signedIn, active, markets]);
 
   return useCallback(
-    (saved: boolean) => {
+    (saved: boolean, stores: readonly string[] = []) => {
       if (!active || !alertStore) return;
-      confirmed.current[alertStore] = saved;
-      if (!signedIn) guestChoice(slug, alertStore, saved);
-      port.current?.postMessage({ type: 'release-state', saved: { [alertStore]: saved } });
+      const choices: Array<[ReleaseStore, boolean]> =
+        alertStore === ALL_RELEASE_STORES
+          ? (markets ?? []).map((market) => [market, stores.includes(market)])
+          : [[alertStore, saved]];
+      for (const [market, choice] of choices) {
+        confirmed.current[market] = choice;
+        if (!signedIn) guestChoice(slug, market, choice);
+      }
+      port.current?.postMessage({ type: 'release-state', saved: Object.fromEntries(choices) });
     },
-    [port, slug, signedIn, active, alertStore],
+    [port, slug, signedIn, active, alertStore, markets],
   );
 }

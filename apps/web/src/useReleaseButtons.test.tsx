@@ -2,24 +2,26 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { releaseMarkets, type ReleaseStore } from '@gamedevpl/contract';
+import { releaseMarkets, type ReleaseChoice, type ReleaseStore } from '@gamedevpl/contract';
 import { useReleaseButtons } from './useReleaseButtons.js';
 
 let root: Root;
 const postMessage = vi.fn();
 const port = { current: { postMessage } as unknown as MessagePort };
-let report: (saved: boolean) => void;
+let report: (saved: boolean, stores?: string[]) => void;
 
 function Controls({
   active = true,
   signedIn = true,
   markets,
+  alertStore = 'appStore',
 }: {
   active?: boolean;
   signedIn?: boolean;
   markets?: ReleaseStore[];
+  alertStore?: ReleaseChoice;
 }) {
-  report = useReleaseButtons({ port, slug: 'sample-game', markets, active, signedIn, alertStore: 'appStore' });
+  report = useReleaseButtons({ port, slug: 'sample-game', markets, active, signedIn, alertStore });
   return null;
 }
 beforeEach(() => {
@@ -90,4 +92,18 @@ it('ignores a failed read and still allows a confirmed update', async () => {
   expect(postMessage).not.toHaveBeenCalled();
   report(true);
   expect(postMessage).toHaveBeenCalledWith({ type: 'release-state', saved: { appStore: true } });
+});
+it('reports each store when one choice covers all of them', async () => {
+  const markets: ReleaseStore[] = ['steam', 'epic'];
+  const guest = (key: string) =>
+    act(async () => root.render(<Controls key={key} markets={markets} signedIn={false} alertStore="all" />));
+  await guest('a');
+  report(false, ['epic']);
+  expect(postMessage).toHaveBeenLastCalledWith({ type: 'release-state', saved: { steam: false, epic: true } });
+  report(true, ['steam', 'epic']);
+  await guest('b');
+  expect(postMessage).toHaveBeenLastCalledWith({ type: 'release-state', saved: { steam: true, epic: true } });
+  report(false, []);
+  await guest('c');
+  expect(postMessage).toHaveBeenLastCalledWith({ type: 'release-state', saved: { steam: false, epic: false } });
 });
