@@ -93,13 +93,12 @@ describe.skipIf(!prereq.ok)('error and edge routes', () => {
   it('lands legacy /status links in Creator Studio, at the address it lives at now', async () => {
     // `/status/:token` resolves as Creator Studio (same view as `/studio/:token`).
     // An unknown token no longer renders the old "invalid tracking link" panel —
-    // Studio loads the creator's shelf (empty for this bot identity) and stays usable.
+    // Studio loads the shelf (empty for this bot, so the first-game screen).
     // The old link keeps working, and the bar is put back on the current address, so a
     // URL copied out of it is the one that will still mean something next year.
     await visit(page, '/status/deadbeefdeadbeef', 3_000);
 
     expect(new URL(page.url()).pathname).toBe('/studio/deadbeefdeadbeef');
-    // The bot owns no games, so Studio opens on its first-game screen.
     expect(await bodyText()).toMatch(/make your first game|zrób swoją pierwszą grę/i);
     expect(describeProblems(watcher.drain())).toBe('');
   });
