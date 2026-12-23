@@ -391,6 +391,11 @@ jobs:
             SECRET_MAPPINGS+=("APNS_PRIVATE_KEY=apns-private-key:latest")
           fi
 
+          # X Ads Conversion API (docs/game-landings.md). Off without the secret.
+          if gcloud secrets describe x-conversions --project "$PROJECT_ID" >/dev/null 2>&1; then
+            SECRET_MAPPINGS+=("X_CONVERSIONS=x-conversions:latest")
+          fi
+
           SECRET_FLAGS=()
           if [ ${#SECRET_MAPPINGS[@]} -gt 0 ]; then
             joined=$(IFS=,; echo "${SECRET_MAPPINGS[*]}")

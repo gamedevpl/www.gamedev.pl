@@ -211,6 +211,38 @@ Each public page response carries a fresh signed measurement ticket for that gam
 
 Daily documents contain counts, bounded campaign groups and a rolling Bloom filter for duplicate suppression. The store updates the filter and counters in one transaction across server instances. A later action must match an opening and its campaign group. The filter keeps five-minute buckets for the ticket lifetime and drops expired buckets on subsequent writes. Filter collisions can reduce accuracy at high volumes. No raw landing event collection, shared visit or play ID, account identifier, IP, full URL or referrer goes into the aggregate. The API filters known bots and reviewers, checks public landing availability and limits writes. The browser skips automation, previews and fallback pages. Collection is best effort. A missed send, sampling or a blocked browser can reduce counts. Only an exact match against the game's saved source, medium and campaign can name a row. Other tagged traffic shares one bucket. The saved spelling comes from the owner's list (up to 32 entries). Removing a campaign preserves its previous totals. Game entries in the separate site-wide visit stream keep only fixed source and medium categories. UTM links are public and can be copied, so attribution is an estimate. The Studio report reads up to 30 daily documents and one configuration document on demand.
 
+## Ad conversions (X)
+
+A store click from a visit that arrived through an X ad can be reported to the X Ads Conversion
+API, so X can optimise the campaign. It is off unless the `x-conversions` secret exists
+(`X_CONVERSIONS`, docs/deployment.md) and lists the game.
+
+- X appends `twclid` to the ad's link. The host sends it with the landing's `stores` signal only
+  (`landingMetrics`), never with views, scroll or play, and never stores it.
+- The API checks the measurement ticket and the same bot, reviewer and availability filters as
+  the analytics, then posts one conversion: the time, the game's event id and `{ twclid }`.
+  No IP address, user agent, account or cookie goes to X. `conversion_id` is derived from the
+  view, so retries count once.
+- No X script loads on the page. The privacy policy (section 6) names X as a separate controller.
+
+The secret is JSON:
+
+```json
+{
+  "consumerKey": "…",
+  "consumerSecret": "…",
+  "accessToken": "…",
+  "accessSecret": "…",
+  "pixelId": "…",
+  "events": { "cozycraft": "tw-…-…" }
+}
+```
+
+The app needs Ads API access (the "Conversion Only" tier is enough), and the token's user needs
+`AD_MANAGER` or `ACCOUNT_ADMIN` on the ads account. Create the event in Ads Manager → Events
+Manager with "Install with Conversion API". After creating the secret, rerun
+`infra/setup-runtime-sa.sh` so the app's service account can read it, then deploy.
+
 ## Local preview
 
 `DEV_LANDINGS=cozycraft=/abs/path/landing.html npm run dev` allows the slug in the in-memory

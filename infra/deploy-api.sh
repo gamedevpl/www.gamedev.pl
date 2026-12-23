@@ -329,6 +329,13 @@ if gcloud secrets describe apns-private-key --project "$PROJECT_ID" >/dev/null 2
   echo "==> apns-private-key found; APNs available when APNS_ENABLED=true."
 fi
 
+# X Ads Conversion API (docs/game-landings.md, Ad conversions). JSON credentials and the
+# per-game event map; ad conversions stay off without it.
+if gcloud secrets describe x-conversions --project "$PROJECT_ID" >/dev/null 2>&1; then
+  SECRET_MAPPINGS+=("X_CONVERSIONS=x-conversions:latest")
+  echo "==> x-conversions found; X ad conversions enabled for the games it lists."
+fi
+
 SECRET_FLAGS=()
 if [ ${#SECRET_MAPPINGS[@]} -gt 0 ]; then
   joined=$(IFS=,; echo "${SECRET_MAPPINGS[*]}")

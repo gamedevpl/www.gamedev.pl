@@ -4,7 +4,7 @@
     "",
     "Two supported deploy paths thread this map independently: .github/workflows/deploy.yml",
     "and infra/deploy-api.sh. gcloud's --set-env-vars replaces the WHOLE map, so a variable",
-    "present in one path and absent from the other is not a partial config \u2014 it is silently",
+    "present in one path and absent from the other is not a partial config — it is silently",
     "deleted the next time the other path runs. That is not hypothetical: on 2026-08-04 a",
     "hand-set TRANSLATE_BUILD_LOG=false stopped a Vertex spend leak, then vanished under an",
     "unrelated deploy ten minutes later and the leak resumed unnoticed (infra/deploy-api.sh).",
@@ -154,6 +154,7 @@
     "SUBMISSION_TOKEN_SECRET": "submission-token-secret",
     "UNSUBSCRIBE_SECRET": "unsubscribe-secret",
     "VAPID_PRIVATE_KEY": "vapid-private-key",
+    "X_CONVERSIONS": "x-conversions",
     "ZONE_PLAYER_SECRET": "zone-player-secret",
     "ZONE_TICKET_SECRET": "zone-ticket-secret"
   },

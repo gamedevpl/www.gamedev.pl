@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { landingTickets } from './landing-ticket.js';
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
@@ -137,6 +137,21 @@ describe('landing metrics routes', () => {
     await store.upsertUser({ uid: 'g:reviewer' });
     await store.ensureGameAccess(slug, owner, date, date);
     await store.setLandingPage(slug, true, 'g:operator');
+    vi.stubEnv(
+      'X_CONVERSIONS',
+      JSON.stringify({
+        ...{ consumerKey: 'k', consumerSecret: 's', accessToken: 't', accessSecret: 'a' },
+        pixelId: 'p1',
+        events: { [slug]: 'tw-p1-e1' },
+      }),
+    );
+    const realFetch = globalThis.fetch;
+    const xBodies: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (!String(input).startsWith('https://ads-api.x.com/')) return realFetch(input, init);
+      xBodies.push(String(init?.body));
+      return new Response('{}');
+    });
     const app = await buildApp({
       store,
       sessionSecret,
@@ -206,6 +221,15 @@ describe('landing metrics routes', () => {
       expect((await post({ signals: ['plays'], tags: { utmSource: 'other' } })).json()).toEqual({ accepted: 0 });
       expect((await post()).json()).toEqual({ accepted: 0 });
       expect((await post({ signals: ['scroll25', 'scroll25', 'plays'] })).json()).toEqual({ accepted: 2 });
+      expect((await post({ signals: ['stores'], twclid: 'bad id' })).statusCode).toBe(400);
+      await post({ signals: ['plays'], twclid: 'click_1' });
+      expect(xBodies).toHaveLength(0);
+      await post({ signals: ['stores'], twclid: 'click_1' });
+      expect(xBodies).toHaveLength(1);
+      expect(JSON.parse(xBodies[0]!).conversions[0]).toMatchObject({
+        event_id: 'tw-p1-e1',
+        identifiers: [{ twclid: 'click_1' }],
+      });
       expect((await post({ ticket: tickets.issue(slug), tags: { utmSource: '555123456' } })).json()).toEqual({
         accepted: 2,
       });
@@ -247,6 +271,8 @@ describe('landing metrics routes', () => {
       expect((await post({ ticket: tickets.issue(slug) })).statusCode).toBe(429);
     } finally {
       await app.close();
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
     }
   });
 });

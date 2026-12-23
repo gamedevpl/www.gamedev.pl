@@ -23,6 +23,12 @@ function startsVisit(slug: string) {
   }
 }
 
+// X's ad click id, sent only with store clicks.
+function adClick(): { twclid?: string } {
+  const twclid = new URLSearchParams(window.location.search).get('twclid');
+  return twclid && /^[A-Za-z0-9_-]{1,256}$/.test(twclid) ? { twclid } : {};
+}
+
 export function landingMetrics(slug: string, ticket: string) {
   let opened = false;
   let opening = false;
@@ -49,7 +55,7 @@ export function landingMetrics(slug: string, ticket: string) {
         keepalive: true,
         referrerPolicy: 'origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug, ticket, signals, tags }),
+        body: JSON.stringify({ slug, ticket, signals, tags, ...(signals.includes('stores') ? adClick() : {}) }),
       })
         .then((response) => {
           if (response.ok && signals.includes('views')) opening = false;

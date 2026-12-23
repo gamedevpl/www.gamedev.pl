@@ -290,8 +290,8 @@ export const privacyPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            'Nie sprzedajemy danych i nie udostępniamy ich w celach marketingowych. Korzystamy natomiast z ' +
-            'dostawców, którzy przetwarzają dane w naszym imieniu:',
+            'Nie sprzedajemy danych. Poza opisanym niżej pomiarem reklam nie udostępniamy ich w celach ' +
+            'marketingowych. Korzystamy natomiast z dostawców, którzy przetwarzają dane w naszym imieniu:',
         },
         {
           kind: 'table',
@@ -346,6 +346,18 @@ export const privacyPl: LegalDocument = {
             'Część dostawców znajduje się poza Europejskim Obszarem Gospodarczym. Przekazanie danych do nich odbywa ' +
             'się na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU–US Data Privacy ' +
             'Framework) albo standardowych klauzul umownych zatwierdzonych przez Komisję Europejską.',
+        },
+        {
+          kind: 'p',
+          text:
+            'Pomiar reklam w X: jeżeli wejdziesz na stronę gry z reklamy w serwisie X (dawniej Twitter) i klikniesz ' +
+            'link do sklepu z aplikacjami, przekazujemy X Corp. identyfikator kliknięcia (twclid), który X dopisał ' +
+            'do linku reklamy, oraz czas kliknięcia, żeby X mógł policzyć wyniki reklamy. Nie przekazujemy nic ' +
+            'więcej: żadnych plików cookie, danych konta, adresu IP ani innych identyfikatorów, a na stronie nie ' +
+            'działa żaden skrypt X. Podstawą jest nasz prawnie uzasadniony interes w mierzeniu skuteczności ' +
+            'płatnych reklam (art. 6 ust. 1 lit. f RODO). X jest odrębnym administratorem tych danych i ' +
+            'przetwarza je według własnej polityki prywatności. Możesz się sprzeciwić, otwierając stronę bez ' +
+            'parametru twclid w adresie.',
         },
         {
           kind: 'p',

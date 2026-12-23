@@ -760,6 +760,7 @@ const FILE_BUCKET = {
   'visit-telemetry': 'telemetry',
   'landing-telemetry': 'telemetry',
   'landing-ticket': 'telemetry',
+  'x-conversions': 'telemetry',
   'visit-cli-event': 'telemetry',
   'visit-studio-ui-event': 'telemetry',
   'visit-cli-funnel': 'telemetry',

@@ -287,8 +287,8 @@ export const privacyEn: LegalDocument = {
         {
           kind: 'p',
           text:
-            'We do not sell data and do not share it for marketing. We do rely on providers that process data on ' +
-            'our behalf:',
+            'We do not sell data. Apart from the ad measurement described below, we do not share it for marketing. ' +
+            'We do rely on providers that process data on our behalf:',
         },
         {
           kind: 'table',
@@ -340,6 +340,17 @@ export const privacyEn: LegalDocument = {
             'Some providers are outside the European Economic Area. Transfers to them rely on a European Commission ' +
             'adequacy decision (the EU–US Data Privacy Framework) or on Standard Contractual Clauses approved by ' +
             'the European Commission.',
+        },
+        {
+          kind: 'p',
+          text:
+            'Ad measurement on X: if you reach a game page from an ad on X (formerly Twitter) and click an app ' +
+            'store link, we send X Corp. the click identifier (twclid) that X added to the ad link, together with ' +
+            'the time of the click, so X can count the results of the ad. Nothing else is sent: no cookies, account ' +
+            'data, IP address or other identifiers, and no X script runs on the page. The legal basis is our ' +
+            'legitimate interest in measuring paid advertising (Art. 6(1)(f) GDPR). X is a separate controller of ' +
+            'this data and processes it under its own privacy policy. You can object by opening the page without ' +
+            'the twclid parameter in its address.',
         },
         {
           kind: 'p',

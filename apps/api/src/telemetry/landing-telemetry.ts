@@ -7,6 +7,7 @@ import { isReviewer } from '../platform/reviewer-role.js';
 import type { Store } from '../platform/store.js';
 import { isBotUserAgent } from './bot-agent.js';
 import { isVisitTelemetryRateLimited } from './visit-telemetry-limit.js';
+import { parseXConversionsConfig, TWCLID, xConversions, type XConversions } from './x-conversions.js';
 
 const tag = z
   .string()
@@ -23,6 +24,7 @@ const body = z
     ticket: z.string().max(100),
     tags: z.object({ utmSource: tag, utmMedium: tag, utmCampaign: tag }).strict().nullable(),
     signals: z.array(z.enum(LANDING_SIGNALS)).min(1).max(LANDING_SIGNALS.length),
+    twclid: z.string().regex(TWCLID).optional(),
   })
   .strict();
 
@@ -48,18 +50,26 @@ interface Options {
   reviewerUids: Set<string>;
   adminUids: Set<string>;
   now?: () => number;
+  // Off without X_CONVERSIONS.
+  xConversions?: XConversions | null;
 }
 export function registerLandingStats(app: FastifyInstance, options: Options) {
   const { store, now = Date.now } = options;
   const limits = new Map<string, number[]>();
   const openings = new Map<string, number[]>();
   const tickets = landingTickets(options.secret, now);
+  const ads =
+    options.xConversions !== undefined
+      ? options.xConversions
+      : xConversions(parseXConversionsConfig(process.env.X_CONVERSIONS), fetch, (err) =>
+          app.log.warn({ err }, 'x conversion not sent'),
+        );
   app.post('/api/telemetry/landing', { bodyLimit: 1024 }, async (request, reply) => {
     const at = now();
     if (isVisitTelemetryRateLimited(limits, request.clientIp, at)) return reply.code(429).send();
     const result = body.safeParse(request.body);
     if (!result.success) return reply.code(400).send({ error: 'invalid landing metrics' });
-    const { ticket, slug, tags, signals } = result.data;
+    const { ticket, slug, tags, signals, twclid } = result.data;
     const view = tickets.verify(slug, ticket);
     if (!view) return reply.code(202).send({ accepted: 0 });
     if (signals.includes('visits') && !signals.includes('views'))
@@ -77,6 +87,8 @@ export function registerLandingStats(app: FastifyInstance, options: Options) {
     )
       return reply.code(202).send({ accepted: 0 });
     const accepted = await store.landingStats.record(slug, view, tags, signals);
+    // X gets only its own click id back.
+    if (ads && twclid && signals.includes('stores')) await ads.storeClick(slug, twclid, view.id, at);
     return reply.code(202).send({ accepted });
   });
   app.put(
