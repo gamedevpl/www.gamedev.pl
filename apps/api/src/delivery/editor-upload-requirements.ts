@@ -10,8 +10,7 @@ export function missingFreshEditorFile(files: SourceFile[]): MissingFreshEditorF
   if (!editorJson) {
     return {
       path: 'EDITOR.json',
-      message:
-        'EDITOR.json is required for a new game — deliver the compiled editor contract before preview or publish',
+      message: 'EDITOR.json is required for a new game — deliver the compiled editor contract before preview or publish',
     };
   }
 
