@@ -244,7 +244,10 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
             onNavigate('/create');
           },
           undefined,
-          () => setDrawerOpen(false),
+          () => {
+            setDrawerOpen(false);
+            if (missingGame) onNavigate('/studio');
+          },
         )}
         homeNode={
           atHome ? (
