@@ -40,3 +40,5 @@ export const SERVICE_URL = 'https://www.gamedev.pl';
 
 // Bump on substantive change; the terms promise 14 days' notice.
 export const LEGAL_EFFECTIVE_DATE = '2026-12-18';
+// Privacy policy only: X ad measurement added 2026-12-23.
+export const PRIVACY_EFFECTIVE_DATE = '2026-12-23';

@@ -1,12 +1,12 @@
 import type { LegalDocument } from './types.js';
 import { storeAppsPrivacyEn } from './store-apps.en.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
+import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // English translation; the Polish text is binding.
 export const privacyEn: LegalDocument = {
   id: 'privacy',
   title: 'Privacy Policy',
-  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  effectiveDate: PRIVACY_EFFECTIVE_DATE,
   intro:
     `This document explains what personal data ${SERVICE_DOMAIN} collects, why, on what legal basis, and how long ` +
     'we keep it. We wrote it to be read — no wall of legalese.',

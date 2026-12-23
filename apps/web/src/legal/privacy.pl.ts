@@ -1,12 +1,12 @@
 import type { LegalDocument } from './types.js';
 import { storeAppsPrivacyPl } from './store-apps.pl.js';
-import { CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
+import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // Wersja polska jest wiążąca.
 export const privacyPl: LegalDocument = {
   id: 'privacy',
   title: 'Polityka prywatności',
-  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  effectiveDate: PRIVACY_EFFECTIVE_DATE,
   intro:
     `Ten dokument wyjaśnia, jakie dane osobowe zbiera serwis ${SERVICE_DOMAIN}, po co, na jakiej podstawie prawnej ` +
     'i jak długo je przechowujemy. Napisaliśmy go tak, żeby dało się go przeczytać — bez ściany prawniczego żargonu.',
