@@ -15,7 +15,7 @@ function activityStamp(record: SubmissionRecord): string {
 }
 
 // One picture per shelf row, read once per change.
-export function createShelfGlances(store: Pick<Store, 'listBuildShots'>) {
+export function createShelfGlances(store: Pick<Store, 'listBuildShots' | 'getSubmission'>) {
   const cache = new Map<number, CachedCover>();
 
   async function coverOf(record: SubmissionRecord): Promise<BuildMediaItem | null> {
@@ -34,10 +34,17 @@ export function createShelfGlances(store: Pick<Store, 'listBuildShots'>) {
     return cover;
   }
 
+  // The mirrored shelf leaves out the live agent fields.
+  async function liveRecord(record: SubmissionRecord): Promise<SubmissionRecord> {
+    if (record.transitions || record.abandonedAt || !mayAwaitReply(record)) return record;
+    return (await store.getSubmission(record.jobId).catch(() => null)) ?? record;
+  }
+
   return async (records: readonly SubmissionRecord[]): Promise<Map<number, StudioShelfGlance>> =>
     new Map(
       await Promise.all(
-        records.map(async (record): Promise<[number, StudioShelfGlance]> => {
+        records.map(async (row): Promise<[number, StudioShelfGlance]> => {
+          const record = await liveRecord(row);
           const cover = await coverOf(record);
           return [
             record.jobId,
@@ -46,6 +53,11 @@ export function createShelfGlances(store: Pick<Store, 'listBuildShots'>) {
         }),
       ),
     );
+}
+
+function mayAwaitReply(record: SubmissionRecord): boolean {
+  const state = resolveJobState(record) ?? 'queued';
+  return state === 'needs_changes' || isActiveBuildRound({ state });
 }
 
 export function awaitsCreatorReply(record: SubmissionRecord): boolean {

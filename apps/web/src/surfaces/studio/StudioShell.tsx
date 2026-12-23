@@ -210,8 +210,12 @@ export function StudioShell({
   // A public game has news once something is ahead of it.
   const hasNews = snapshot.kind !== 'published' || (editorMode && editCanPublish);
   const playNewest = () => {
-    if (mode !== 'build') openTab('thread');
-    onOpenPlaytest();
+    // Unsaved edits get their dialog before Edit goes away.
+    void guardAndRun(() => {
+      if (activePreviewVersion) onSelectPreviewVersion(null);
+      if (mode !== 'build') openTab('thread');
+      onOpenPlaytest();
+    });
   };
 
   const isPlatformAgentActive = Boolean(
@@ -387,10 +391,7 @@ export function StudioShell({
                     activeTab={manageTab}
                     onTabChange={setManageTab}
                     onDaysChange={onDaysChange}
-                    onOpenPlaytest={() => {
-                      openTab('thread');
-                      onOpenPlaytest();
-                    }}
+                    onOpenPlaytest={playNewest}
                     onOpenBuild={() => openTab('thread')}
                     onSelectPreviewVersion={onSelectPreviewVersion}
                     activePreviewVersion={activePreviewVersion}

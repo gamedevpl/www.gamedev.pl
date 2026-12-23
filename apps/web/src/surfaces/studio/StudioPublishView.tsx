@@ -167,7 +167,13 @@ export function StudioPublishView({
                 {played ? null : (
                   <section className="studio-publish-missing">
                     <h3>{t('studioUi.publish.notPlayed')}</h3>
-                    <button type="button" className="studio-cta" disabled={busy} onClick={onPlay}>
+                    <button
+                      type="button"
+                      className="studio-cta"
+                      data-testid="studio-publish-play"
+                      disabled={busy}
+                      onClick={onPlay}
+                    >
                       <StudioIcon name="play" size={15} /> {t('studioUi.play')}
                     </button>
                   </section>

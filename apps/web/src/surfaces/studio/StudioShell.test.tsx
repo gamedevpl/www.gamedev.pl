@@ -406,6 +406,37 @@ describe('StudioShell interactions, flush guards & agent recovery', () => {
     expect(openTab2).toHaveBeenCalledWith('thread');
   });
 
+  it('plays the newest version from the publish page, not the older one on stage', async () => {
+    const onSelectPreviewVersion = vi.fn();
+    const onOpenPlaytest = vi.fn();
+    await renderShell({ activePreviewVersion: '20261201-000001', onSelectPreviewVersion, onOpenPlaytest });
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-submit-btn"]')?.click());
+    await act(async () =>
+      document.body.querySelector<HTMLButtonElement>('[data-testid="studio-publish-play"]')?.click(),
+    );
+    expect(onSelectPreviewVersion).toHaveBeenCalledWith(null);
+    expect(onOpenPlaytest).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks about unsaved edits before the palette leaves Edit to play', async () => {
+    mockEditHandle.flushBeforeLeave.mockResolvedValue('error');
+    const onOpenPlaytest = vi.fn();
+    const { openTab } = await renderShell({ tab: 'edit', game: gameFixture({ editable: true }), onOpenPlaytest });
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+    });
+    const play = [...document.body.querySelectorAll<HTMLButtonElement>('.studio-cmd-item')].find((item) =>
+      item.textContent?.includes(i18n.t('studioPanel.overview.playtest')),
+    );
+    await act(async () => {
+      play!.click();
+      await Promise.resolve();
+    });
+    expect(document.body.querySelector('[data-testid="studio-save-guard-error"]')).not.toBeNull();
+    expect(openTab).not.toHaveBeenCalled();
+    expect(onOpenPlaytest).not.toHaveBeenCalled();
+  });
+
   it('renders self-agent red gate CTA, one way back on phones, and CodeSurfaceAgentRecovery diff', async () => {
     const onSwitchToPlatform = vi.fn(async () => {});
     const { onPrefillChat } = await renderShell({
