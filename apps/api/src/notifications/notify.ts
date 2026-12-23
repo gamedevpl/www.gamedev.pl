@@ -5,6 +5,7 @@
 // here alongside the unsubscribe path, which is why the store already carries the
 // emailedAt column.
 
+import { studioGameLink } from './studio-game-link.js';
 import {
   digestNotificationMessage,
   digestPushContent,
@@ -601,7 +602,7 @@ export async function emitSubmissionNotification(
     event.type === 'submission.published' && event.slug
       ? `/play/${event.slug}`
       : event.type === 'submission.game_health'
-        ? '/studio'
+        ? studioGameLink(event.slug)
         : `/status/${event.statusToken}`;
 
   const { created, notification } = await createNotification(deps, event.uid, {
@@ -631,6 +632,7 @@ export interface ProposalNotificationEvent {
   proposalId: string;
   /** The game's title, or its slug when no title is to hand. Rendered in the copy. */
   gameTitle: string;
+  slug?: string;
 }
 
 /**
@@ -640,7 +642,6 @@ export interface ProposalNotificationEvent {
  * — deliberately, since one owned by the proposer against the target's slug is what the
  * ownership rule reads as a transfer. Idempotent on that id, so a retried sweep or a
  * double-decided race re-emits nothing.
- *
  * Links differ by audience: the reviewer goes to the game they own, the proposer to their
  * own tracker. Sending both to one place is how somebody lands on a page that has no row
  * for the thing they were just told about.
@@ -651,7 +652,7 @@ export async function emitProposalNotification(
 ): Promise<{ created: boolean }> {
   const now = deps.now ? new Date(deps.now()).toISOString() : new Date().toISOString();
   const shortType = event.type.slice('proposal.'.length);
-  const link = event.type === 'proposal.awaiting_review' ? '/studio' : '/proposals';
+  const link = event.type === 'proposal.awaiting_review' ? studioGameLink(event.slug, 'overview') : '/proposals';
 
   const { created, notification } = await createNotification(deps, event.uid, {
     id: `prop-${event.proposalId}-${shortType}`,

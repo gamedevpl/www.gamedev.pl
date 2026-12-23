@@ -111,6 +111,7 @@ export interface ProposalDeps {
     type: 'proposal.awaiting_review' | 'proposal.decided' | 'proposal.merged';
     proposalId: string;
     gameTitle: string;
+    slug: string;
   }) => Promise<unknown>;
   // Tells the admins a catalog proposal is waiting. Best effort.
   notifyOperators?: (event: { proposalId: string; gameTitle: string }) => Promise<unknown>;
@@ -120,13 +121,15 @@ export interface ProposalDeps {
 /** Best-effort notification. Never lets a delivery failure change a proposal's outcome. */
 async function tell(
   deps: Pick<ProposalDeps, 'notify' | 'log'>,
-  event: Parameters<NonNullable<ProposalDeps['notify']>>[0],
+  record: ProposalRecord,
+  uid: string,
+  type: Parameters<NonNullable<ProposalDeps['notify']>>[0]['type'],
 ): Promise<void> {
   if (!deps.notify) return;
   try {
-    await deps.notify(event);
+    await deps.notify({ uid, type, proposalId: record.id, gameTitle: record.targetSlug, slug: record.targetSlug });
   } catch (error) {
-    deps.log?.error?.({ err: error, proposalId: event.proposalId }, 'proposal notification failed');
+    deps.log?.error?.({ err: error, proposalId: record.id }, 'proposal notification failed');
   }
 }
 
@@ -380,12 +383,7 @@ export async function announceAwaitingReview(
   record: ProposalRecord,
 ): Promise<void> {
   if (record.targetOwnerUid) {
-    await tell(deps, {
-      uid: record.targetOwnerUid,
-      type: 'proposal.awaiting_review',
-      proposalId: record.id,
-      gameTitle: record.targetSlug,
-    });
+    await tell(deps, record, record.targetOwnerUid, 'proposal.awaiting_review');
     return;
   }
   try {
@@ -427,12 +425,7 @@ export async function acceptProposal(
     return transitionProposal(target, 'accepted', input.reviewer === 'platform' ? 'operator' : 'reviewer', at, reason);
   };
   const told = async (target: ProposalRecord): Promise<DecisionResult> => {
-    await tell(deps, {
-      uid: target.proposerUid,
-      type: 'proposal.decided',
-      proposalId: target.id,
-      gameTitle: target.targetSlug,
-    });
+    await tell(deps, target, target.proposerUid, 'proposal.decided');
     return { ok: true, proposal: target };
   };
   // Platform/catalog targets are loose feedback: decision only, no job, no PR.
@@ -586,12 +579,7 @@ export async function requestProposalChanges(
     'changes_requested',
   );
   await deps.store.putProposal(record);
-  await tell(deps, {
-    uid: record.proposerUid,
-    type: 'proposal.decided',
-    proposalId: record.id,
-    gameTitle: record.targetSlug,
-  });
+  await tell(deps, record, record.proposerUid, 'proposal.decided');
   return { ok: true, proposal: record };
 }
 
@@ -667,12 +655,7 @@ export async function markProposalsMerged(
     await deps.store.putProposal(record);
     // The watcher relationship starts here: a merged contributor gets digest visibility,
     // never approval rights (the rule the improvement-loop plan already settled).
-    await tell(deps, {
-      uid: record.proposerUid,
-      type: 'proposal.merged',
-      proposalId: record.id,
-      gameTitle: record.targetSlug,
-    });
+    await tell(deps, record, record.proposerUid, 'proposal.merged');
     merged.push(record);
   }
   return merged;
@@ -697,12 +680,7 @@ export async function expireStaleProposals(deps: ProposalDeps, opts?: { limit?: 
     await deps.store.putProposal(record);
     // Told as a decision, because to the proposer it is one — but the copy says the game
     // went quiet, not that they were turned down.
-    await tell(deps, {
-      uid: record.proposerUid,
-      type: 'proposal.decided',
-      proposalId: record.id,
-      gameTitle: record.targetSlug,
-    });
+    await tell(deps, record, record.proposerUid, 'proposal.decided');
     expired.push(record);
   }
   return expired;

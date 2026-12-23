@@ -4,6 +4,7 @@ import { absoluteAppUrl, type EmitDeps } from './notify.js';
 import { shareNotificationMessage, sharePushContent } from './email-templates-share.js';
 import { normalizeLocale } from './email-templates.js';
 import { createPusherFromEnv, type Pusher } from './pusher.js';
+import { studioGameLink } from './studio-game-link.js';
 import { mintUnsubscribeToken, unsubscribeSecretFromEnv } from './unsubscribe-token.js';
 import type { ShareNotificationType, Store, StoredNotification } from '../platform/store.js';
 import { channelAllowed } from './notification-channels.js';
@@ -118,7 +119,9 @@ async function sendPush(
 
 export async function emitShareNotice(deps: EmitDeps, event: ShareNotice): Promise<void> {
   const createdAt = new Date(deps.now?.() ?? Date.now()).toISOString();
-  const link = '/studio';
+  // Only the owner still sees the game's team list.
+  const toOwner = event.type === 'share.accepted' || event.type === 'share.left';
+  const link = toOwner ? studioGameLink(event.slug, 'team') : '/studio';
   const { created, notification } = await createRow(deps.store, event.uid, {
     id: noticeId(event, createdAt),
     type: event.type,

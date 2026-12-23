@@ -88,15 +88,6 @@
   gap: 1.1rem;
 }
 
-/* Halves with nothing to say drop out and the other one fills the row. */
-.studio-manage-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-  align-items: start;
-  gap: 1.1rem;
-}
-
-.studio-manage-pair:empty,
 .studio-manage-card:empty {
   display: none;
 }
@@ -391,4 +382,9 @@
 
 .studio-manage-settings .studio-share.is-compact {
   padding: 0;
+}
+
+/* Suggestions and proposals render nothing when there is nothing to decide. */
+.studio-manage-decisions:not(:has(> :not(.studio-manage-card-title))) {
+  display: none;
 }

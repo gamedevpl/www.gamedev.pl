@@ -5,6 +5,7 @@ import type { StudioManageTab, StudioMode } from '@gamedevpl/contract';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 import { studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
 import { useModalFocusTrap } from '../../useModalFocusTrap.js';
+import { manageTabItems } from './studioManageTabs.js';
 import { studioModeItems } from './studioModes.js';
 import './StudioCommandPalette.css';
 
@@ -13,6 +14,16 @@ const MODE_ICONS: Record<StudioMode, PixelIconName> = {
   edit: 'pencil',
   code: 'code',
   manage: 'panel',
+};
+
+const MANAGE_TAB_ICONS: Record<StudioManageTab, PixelIconName> = {
+  overview: 'panel',
+  stats: 'signal',
+  versions: 'clock',
+  landing: 'globe',
+  cli: 'code',
+  team: 'user',
+  settings: 'lock',
 };
 
 type PaletteEntry = {
@@ -82,6 +93,7 @@ export function StudioCommandPalette({
     window.setTimeout(() => inputRef.current?.focus(), 0);
   }, [isOpen]);
 
+  const activeGame = games.find((entry) => entry.token === activeGameToken);
   const entries = useMemo<PaletteEntry[]>(() => {
     const actions: PaletteEntry[] = [
       ...studioModeItems({ hasSlug, canCode })
@@ -130,27 +142,13 @@ export function StudioCommandPalette({
             },
           ]
         : []),
-      {
-        id: 'manage-versions',
-        group: 'action',
-        icon: 'clock',
-        label: `${t('studioShell.modeManage')} → ${t('studioManage.tabVersions')}`,
-        run: () => onOpenManageTab('versions'),
-      },
-      {
-        id: 'manage-stats',
-        group: 'action',
-        icon: 'signal',
-        label: `${t('studioShell.modeManage')} → ${t('studioManage.tabStats')}`,
-        run: () => onOpenManageTab('stats'),
-      },
-      {
-        id: 'manage-settings',
-        group: 'action',
-        icon: 'lock',
-        label: `${t('studioShell.modeManage')} → ${t('studioManage.tabSettings')}`,
-        run: () => onOpenManageTab('settings'),
-      },
+      ...(activeGame ? manageTabItems(activeGame) : []).map((item) => ({
+        id: `manage-${item.id}`,
+        group: 'action' as const,
+        icon: MANAGE_TAB_ICONS[item.id],
+        label: `${t('studioShell.modeManage')} → ${t(item.labelKey)}`,
+        run: () => onOpenManageTab(item.id),
+      })),
       {
         id: 'action-new-game',
         group: 'action',
@@ -187,6 +185,7 @@ export function StudioCommandPalette({
   }, [
     t,
     games,
+    activeGame,
     activeGameToken,
     hasSlug,
     canCode,

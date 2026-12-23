@@ -784,6 +784,7 @@ const FILE_BUCKET = {
   'email-templates': 'notifications',
   'email-templates-share': 'notifications',
   'notify-share': 'notifications',
+  'studio-game-link': 'notifications',
   'beta-welcome-email': 'notifications',
   mailer: 'notifications',
   'apns-push': 'notifications',

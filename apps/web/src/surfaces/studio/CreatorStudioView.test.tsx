@@ -242,7 +242,9 @@ describe('CreatorStudioView', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
-    const games = manyGames(10);
+    const games = manyGames(10).map((game) =>
+      game.lastKnownStatus === 'building' ? { ...game, lastKnownStatus: 'needs_changes' as const } : game,
+    );
     const older = { ...games[0]!, title: games[0]!.title, slug: 'older-project', token: 'older' };
     fetchStudioGames
       .mockResolvedValueOnce({ ...studioShelf(games, true, 11), nextCursor: 'page-2' })
@@ -271,7 +273,7 @@ describe('CreatorStudioView', () => {
     expect(container.querySelector('.studio-shelf-count')?.textContent).toMatch(/4 of 11/i);
     expect(container.querySelectorAll('.studio-shelf-identifier')).toHaveLength(2);
     expect(items.find((item) => item.textContent?.includes('older-project'))).toBeTruthy();
-    expect(items.every((item) => item.textContent?.includes('Writing code'))).toBe(true);
+    expect(items.every((item) => item.textContent?.includes('Needs fixes'))).toBe(true);
 
     root.unmount();
   });
@@ -295,7 +297,7 @@ describe('CreatorStudioView', () => {
           title: 'Miniature Warfare 2D',
           slug: 'miniature-warfare-2d',
           createdAt: new Date(Date.now() - 3600_000).toISOString(),
-          lastKnownStatus: 'building',
+          lastKnownStatus: 'needs_changes',
         },
         {
           token: 'live-gts',
@@ -310,7 +312,7 @@ describe('CreatorStudioView', () => {
           title: 'Global Thermonuclear Strategy',
           slug: 'global-thermonuclear-strategy',
           createdAt: new Date(Date.now() - 1800_000).toISOString(),
-          lastKnownStatus: 'building',
+          lastKnownStatus: 'needs_changes',
         },
         {
           token: 'live-tv',
@@ -594,7 +596,7 @@ describe('CreatorStudioView', () => {
     root.unmount();
   });
 
-  it('re-selecting the already-open game from the shelf keeps the current tab, Code included', async () => {
+  it('re-selecting the already-open game from the shelf keeps the current tab, and so does another game', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
@@ -645,7 +647,8 @@ describe('CreatorStudioView', () => {
     await act(async () => {
       otherItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('.code-surface')).toBeNull();
+    expect(container.querySelector('.studio-shelf-item.is-active')?.getAttribute('title')).toBe('Other Game');
+    expect(container.querySelector('[data-testid="studio-mode-code"]')?.getAttribute('aria-selected')).toBe('true');
 
     root.unmount();
   });
@@ -1702,7 +1705,7 @@ describe('CreatorStudioView abandon', () => {
     await act(async () => {
       third!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/thread');
+    expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/details/settings');
 
     await act(async () => {
       resolveRefetch(
@@ -1726,7 +1729,7 @@ describe('CreatorStudioView abandon', () => {
     });
 
     expect(onNavigate).not.toHaveBeenCalledWith('/studio');
-    expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/thread');
+    expect(onNavigate).toHaveBeenLastCalledWith('/studio/third-game/details/settings');
     expect(container.querySelector('.studio-game-title')?.textContent).toContain('Third Game');
 
     root.unmount();

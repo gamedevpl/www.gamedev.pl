@@ -288,7 +288,6 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
               publicationsCache = null;
               continue;
             }
-
             unhealthy += 1;
             // Notified-at is written after both emits, so failures retry next sweep.
             const submission = manifest ? await store.getSubmission(manifest.jobId) : null;
@@ -300,6 +299,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
                 type: 'submission.game_health',
                 jobId: submission.jobId,
                 gameTitle: submission.title,
+                slug: publication.slug,
                 statusToken: mintToken(submission.jobId, submissionTokenSecret),
               });
             }

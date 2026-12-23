@@ -557,6 +557,10 @@
         "draft": "Szkic"
       },
       "noMatches": "Żadna gra nie pasuje do tego wyszukiwania.",
+      "pendingReviews_one": "{{count}} propozycja gracza",
+      "pendingReviews_few": "{{count}} propozycje graczy",
+      "pendingReviews_many": "{{count}} propozycji graczy",
+      "pendingReviews_other": "{{count}} propozycji graczy",
       "editorRole": "Edytor · {{name}}",
       "loadMore": "Wczytaj więcej gier",
       "loadingMore": "Wczytywanie kolejnych gier…",
@@ -2880,6 +2884,7 @@
     "memberSinceLabel": "W serwisie od"
   },
   "studioManage": {
+    "decisionsTitle": "Czeka na Twoją decyzję",
     "tabOverview": "Przegląd",
     "tabStats": "Statystyki",
     "tabVersions": "Wersje i media",

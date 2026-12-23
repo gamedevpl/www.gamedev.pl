@@ -289,6 +289,13 @@
   overflow-wrap: anywhere;
 }
 
+.studio-shelf-reviews {
+  display: block;
+  font-size: var(--studio-fs-xs, 12px);
+  font-weight: 600;
+  color: var(--studio-accent, #00e4ac);
+}
+
 .studio-shelf-role {
   display: block;
   font-size: var(--studio-fs-xs, 12px);

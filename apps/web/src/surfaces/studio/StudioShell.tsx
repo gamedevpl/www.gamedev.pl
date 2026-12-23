@@ -347,6 +347,7 @@ export function StudioShell({
               ) : editorMode ? (
                 <div className="studio-edit-pane-slot" hidden={stageMaximized}>
                   <StudioEditPane
+                    key={game.slug ?? game.token}
                     game={game}
                     isCode={mode === 'code'}
                     subTab={activeEditSubTab}
@@ -378,6 +379,7 @@ export function StudioShell({
                 </div>
               ) : (
                 <StudioManagePanel
+                  key={game.slug ?? game.token}
                   game={game}
                   mediaToken={mediaToken}
                   health={health}

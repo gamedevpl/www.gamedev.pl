@@ -555,6 +555,8 @@
         "draft": "Draft"
       },
       "noMatches": "No games match that search.",
+      "pendingReviews_one": "{{count}} player proposal",
+      "pendingReviews_other": "{{count}} player proposals",
       "editorRole": "Editor · {{name}}",
       "loadMore": "Load more games",
       "loadingMore": "Loading more games…",
@@ -2864,6 +2866,7 @@
     "memberSinceLabel": "Member since"
   },
   "studioManage": {
+    "decisionsTitle": "Waiting for your decision",
     "tabOverview": "Overview",
     "tabStats": "Stats",
     "tabVersions": "Versions & media",

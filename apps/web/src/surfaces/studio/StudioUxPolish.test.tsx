@@ -304,9 +304,9 @@ describe('Studio UX polish', () => {
       publishedAt: undefined,
       createdAt: new Date(now - 3600_000).toISOString(),
     });
-    expect(needsStudioAttention(stale, now)).toBe(false);
+    expect(needsStudioAttention(stale, now)).toBe(true);
     expect(studioShelfStatusKind(stale, now)).toBe('waiting_on_you');
-    expect(needsStudioAttention(fresh, now)).toBe(true);
+    expect(needsStudioAttention(fresh, now)).toBe(false);
     expect(studioShelfStatusKind(fresh, now)).toBe('building');
 
     const onSelectFirst = vi.fn();

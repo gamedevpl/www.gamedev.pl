@@ -44,4 +44,18 @@ describe('emitShareNotice', () => {
     expect(rows[0].type).toBe('share.offered');
     expect(logError).toHaveBeenCalled();
   });
+
+  it('sends the owner to the team tab and everybody else to the studio', async () => {
+    const store = new InMemoryStore();
+    const linkFor = async (type: 'share.offered' | 'share.accepted' | 'share.removed' | 'share.left') => {
+      const uid = `g:${type}`;
+      await store.upsertUser({ uid });
+      await emitShareNotice({ store }, { type, uid, slug: 'sky', gameTitle: 'Sky', actorName: 'Ada' });
+      return (await store.listNotifications(uid))[0]?.link;
+    };
+    expect(await linkFor('share.accepted')).toBe('/studio/sky/details/team');
+    expect(await linkFor('share.left')).toBe('/studio/sky/details/team');
+    expect(await linkFor('share.offered')).toBe('/studio');
+    expect(await linkFor('share.removed')).toBe('/studio');
+  });
 });
