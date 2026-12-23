@@ -9087,3 +9087,33 @@ button.builder-mode-selector:disabled {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* X ad consent sits above the landing; it never covers it. */
+.x-ad-consent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem calc(max(12px, env(safe-area-inset-right)) + 56px) 0.5rem 1rem;
+  background: #fffaf0;
+  color: #2b1d14;
+  font-size: 0.875rem;
+  border-bottom: 2px solid #2b1d14;
+}
+
+.x-ad-consent p {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+.x-ad-consent button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}

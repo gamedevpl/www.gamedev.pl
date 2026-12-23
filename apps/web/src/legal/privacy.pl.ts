@@ -290,8 +290,8 @@ export const privacyPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            'Nie sprzedajemy danych i nie udostępniamy ich w celach marketingowych. Korzystamy natomiast z ' +
-            'dostawców, którzy przetwarzają dane w naszym imieniu:',
+            'Nie sprzedajemy danych. W celach marketingowych udostępniamy je tylko X i tylko za Twoją zgodą, jak ' +
+            'opisano w pkt 7. Korzystamy natomiast z dostawców, którzy przetwarzają dane w naszym imieniu:',
         },
         {
           kind: 'table',
@@ -360,9 +360,22 @@ export const privacyPl: LegalDocument = {
         {
           kind: 'p',
           text:
-            'Serwis nie używa plików cookie do celów analitycznych, marketingowych ani profilujących. Nie korzystamy ' +
-            'z Google Analytics ani innych zewnętrznych narzędzi śledzących. Na stronach promocyjnych gier ' +
-            'liczymy odsłony, wizyty, kliknięcia, przewinięcia i kampanie UTM. Zespół gry widzi zbiorcze wyniki.',
+            'Serwis nie używa plików cookie do celów analitycznych ani profilujących i nie korzysta z Google ' +
+            'Analytics. Jedyne narzędzie marketingowe opisujemy niżej i działa ono tylko za Twoją zgodą. Na ' +
+            'stronach promocyjnych gier liczymy odsłony, wizyty, kliknięcia, przewinięcia i kampanie UTM. Zespół ' +
+            'gry widzi zbiorcze wyniki.',
+        },
+        {
+          kind: 'p',
+          text:
+            'Pomiar reklam na X. Gdy otwierasz stronę gry z reklamy na X (link ma parametr twclid), pytamy, czy X ' +
+            'może zapisać plik cookie, żeby zmierzyć skuteczność reklamy. Piksel X (static.ads-twitter.com) ' +
+            'ładujemy tylko po Twojej zgodzie. Przekazuje on X, że wizyta przyszła z jego reklamy i czy kliknięto ' +
+            'Google Play. X przetwarza przy tym m.in. adres IP, dane przeglądarki i swoje pliki cookie jako ' +
+            'odrębny administrator, według własnej polityki prywatności (x.com/privacy), i może przekazywać je ' +
+            'poza EOG. Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO, art. 399 Prawa komunikacji ' +
+            'elektronicznej). Bez zgody nic nie trafia do X. Odpowiedź zapisujemy w pamięci lokalnej; aby ją ' +
+            'zmienić, wyczyść dane witryny i ponownie otwórz link z reklamy.',
         },
         { kind: 'p', text: 'W przeglądarce używamy następujących mechanizmów.' },
         {
@@ -396,7 +409,7 @@ export const privacyPl: LegalDocument = {
             'ograniczenia przetwarzania (art. 18 RODO);',
             'przenoszenia danych w formacie nadającym się do odczytu maszynowego (art. 20 RODO);',
             'sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie (art. 21 RODO);',
-            'wycofania zgody w dowolnym momencie — dotyczy powiadomień push; wycofanie nie wpływa na zgodność ' +
+            'wycofania zgody w dowolnym momencie — dotyczy powiadomień push i pomiaru reklam na X; wycofanie nie wpływa na zgodność ' +
               'z prawem przetwarzania sprzed wycofania.',
           ],
         },

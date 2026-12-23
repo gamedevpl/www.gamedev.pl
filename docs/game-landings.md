@@ -219,6 +219,15 @@ Each public page response carries a fresh signed measurement ticket for that gam
 
 Daily documents contain counts, bounded campaign groups and a rolling Bloom filter for duplicate suppression. The store updates the filter and counters in one transaction across server instances. A later action must match an opening and its campaign group. The filter keeps five-minute buckets for the ticket lifetime and drops expired buckets on subsequent writes. Filter collisions can reduce accuracy at high volumes. No raw landing event collection, shared visit or play ID, account identifier, IP, full URL or referrer goes into the aggregate. The API filters known bots and reviewers, checks public landing availability and limits writes. The browser skips automation, previews and fallback pages. Collection is best effort. A missed send, sampling or a blocked browser can reduce counts. Only an exact match against the game's saved source, medium and campaign can name a row. Other tagged traffic shares one bucket. The saved spelling comes from the owner's list (up to 32 entries). Removing a campaign preserves its previous totals. Game entries in the separate site-wide visit stream keep only fixed source and medium categories. UTM links are public and can be copied, so attribution is an estimate. The Studio report reads up to 30 daily documents and one configuration document on demand.
 
+### X ad conversions (opt-in pixel)
+
+Games listed in `X_AD_PIXELS` (`apps/web/src/XAdConsent.tsx`) can report Google Play clicks from X ads, for cost-per-action campaigns. The page, not the landing, owns this: the landing frame has no network access.
+
+- Only an opening whose URL carries `twclid` (X adds it to ad clicks) sees the consent bar. The tab keeps the click id in `sessionStorage`. Other visitors, previews and games without an entry see nothing.
+- The bar sits above the landing in the page flow, so it never covers the store button. The store button works without an answer.
+- Nothing loads before **Allow**. After it the page loads X's `uwt.js`, sends `config` with the pixel id, and sends the event on each Google Play click from the landing. **No thanks** loads nothing. The answer is kept in `localStorage` (`gdpl-x-ads-consent`).
+- The privacy policy (section 7) describes it. Pixel and event ids are public and created in X Ads Manager → Events Manager.
+
 ## Local preview
 
 `DEV_LANDINGS=cozycraft=/abs/path/landing.html npm run dev` allows the slug in the in-memory
