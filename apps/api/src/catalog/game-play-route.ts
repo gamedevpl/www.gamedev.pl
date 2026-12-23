@@ -20,7 +20,8 @@ export interface GamePlayRouteOptions {
   snapshotReader?: GameSnapshotReader | null;
   now: () => number;
   catalog: Pick<CatalogRoutesHandle, 'storePublishedGame' | 'isSlugPublished' | 'readSnapshotGame'>;
-  draftPreview: Pick<DraftPreviewRoutesHandle, 'canPlayDraft' | 'replyWithDraft'>;
+  draftPreview: Pick<DraftPreviewRoutesHandle, 'canPlayDraft' | 'replyWithDraft'> &
+    Partial<Pick<DraftPreviewRoutesHandle, 'playLinkGrant'>>;
   // True when the beta wall admits sessionless play of this slug.
   playableWithoutSession?: (slug: string) => Promise<boolean>;
   maxGamesPerWindow?: number;
@@ -69,6 +70,10 @@ export async function registerGamePlayRoute(
     if (isRateLimited(gamesByIp, request.clientIp, currentTime, maxGamesPerWindow, gamesRateLimitWindowMs)) {
       return reply.status(429).send({ error: 'too many game requests, please try again later' });
     }
+
+    // A sessionless play link pins its draft, even over published.
+    const linked = request.user ? null : await draftPreview.playLinkGrant?.(request, slug);
+    if (linked) return draftPreview.replyWithDraft(request, reply, linked);
 
     const cached = gameCache.get(slug, currentTime);
     if (cached) {

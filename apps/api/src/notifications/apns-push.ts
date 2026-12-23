@@ -67,6 +67,12 @@ export interface ApnsConfig {
   topic?: string;
   transport?: ApnsTransport;
   now?: () => number;
+  // Hears why Apple refused a send; never sees any token.
+  onRejected?: (status: number, reason: string) => void;
+}
+
+function logRejected(status: number, reason: string): void {
+  console.warn(`APNs rejected a push: status=${status} reason=${reason || 'unknown'}`);
 }
 
 function base64url(value: string | Buffer): string {
@@ -119,6 +125,7 @@ export class ApnsPusher implements Pusher {
       });
       if (response.status === 200) return { outcome: 'sent' };
       const reason = readReason(response.body);
+      (this.config.onRejected ?? logRejected)(response.status, reason);
       if (response.status === 410 || DEAD_TOKEN_REASONS.has(reason)) return { outcome: 'gone' };
       // A rejected provider token is re-signed on the next send.
       if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') this.jwt = null;
@@ -132,7 +139,8 @@ export class ApnsPusher implements Pusher {
 function readReason(body: string): string {
   try {
     const reason = (JSON.parse(body) as { reason?: unknown }).reason;
-    return typeof reason === 'string' ? reason : '';
+    // Apple's reasons are short identifiers; anything else is trimmed.
+    return typeof reason === 'string' ? reason.replace(/[^A-Za-z0-9_]/g, '').slice(0, 64) : '';
   } catch {
     return '';
   }

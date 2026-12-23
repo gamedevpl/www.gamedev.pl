@@ -351,6 +351,7 @@ export interface SubmissionRoutesHandle {
   getRepoPublishedCatalogEntry: (slug: string) => Promise<CatalogGameEntry | null>;
   // Published with SPEC listed: false, so reachable by link only.
   isSlugUnlistedPublished: (slug: string) => Promise<boolean>;
+  admitsDraftPlay: (request: FastifyRequest) => Promise<boolean>;
   /**
    * The notification fan-out dependencies (mailer, base URL, unsubscribe secret) as
    * this module resolved them.
@@ -1190,7 +1191,6 @@ export async function registerSubmissionRoutes(
   const feedbackRateLimitWindowMs = 60 * 60 * 1000;
   const maxFeedbackPerWindow = 10;
   const feedbackByIp = new Map<string, number[]>();
-
   const gamesRateLimitWindowMs = 60 * 1000;
   const maxGamesPerWindow = 60;
 
@@ -1928,6 +1928,7 @@ export async function registerSubmissionRoutes(
     repoPublishedForRemoval,
     getRepoPublishedCatalogEntry: catalogRoutes.getPublishedCatalogEntry,
     isSlugUnlistedPublished: catalogRoutes.isSlugUnlistedPublished,
+    admitsDraftPlay: draftPreviewRoutes.admitsDraftPlay,
     startImprovementRound,
     buildNotifyDeps,
     invalidateStatusCache,

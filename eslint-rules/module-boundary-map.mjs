@@ -582,6 +582,7 @@ const FILE_BUCKET = {
   'creator-media': 'delivery',
   'draft-preview-routes': 'delivery',
   'draft-share-gate': 'delivery',
+  'draft-play-link': 'delivery',
   'slug-takedown': 'delivery',
   'takedown-share-authorization': 'community',
   'delivered-prose': 'delivery',

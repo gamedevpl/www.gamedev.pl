@@ -1,6 +1,7 @@
 import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
+import { DraftPlayCodes } from './slices/draft-play-codes.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
 import { InMemoryShelfStore } from './slices/shelf.js';
@@ -9,7 +10,6 @@ import { GuardedGameAccess, GuardedSubmissions, MemoryShelfGuard } from './shelf
 import { createShelfMirror, type ShelfMirror } from '../creation/shelf-mirror.js';
 import { invalidateTransferInboxCache } from '../creation/transfer-inbox-cache.js';
 import type { Store } from '../platform/store.js';
-import type { TransitionGuard } from './slices/dispatch.js';
 import type { SeedFiles } from '../agent-surface/agent-backend.js';
 import type { ProposalState } from '../community/proposal-state.js';
 import type { AgentTaskState } from '../platform/agent-state.js';
@@ -72,7 +72,7 @@ import { InMemoryCreatorMemoryStore, type CreatorMemoryRecord } from './slices/c
 import { InMemoryCreatorNotesStore, type CreatorNotesRecord } from './slices/creator-notes.js';
 import { InMemoryCliChatStore, type CliChatRecord } from './slices/cli-chat.js';
 import { InMemoryContributionStore } from './slices/contribution.js';
-import { InMemoryDispatchStore } from './slices/dispatch.js';
+import { InMemoryDispatchStore, type TransitionGuard } from './slices/dispatch.js';
 import { findUserByAppleSubInMemory, setAppleSubInMemory } from './slices/identity-apple-link.js';
 import { InMemoryIdentityStore } from './slices/identity.js';
 import { InMemoryNotificationsStore } from './slices/notifications.js';
@@ -94,13 +94,13 @@ import { InMemoryDreamQuotaStore } from './slices/quota-dreams.js';
 import { InMemoryQuotaStore } from './slices/quota.js';
 import { InMemoryReviewSweepStore } from './slices/review-sweeps.js';
 import { InMemoryReviewStore } from './slices/review.js';
-import { InMemoryModerationFlagStore } from './slices/moderation-flags.js';
 import type { ModerationFlag } from './records/moderation-flag.js';
-import type {
-  RaiseModerationFlagInput,
-  RaisedModerationFlag,
-  ResolveModerationFlagInput,
-  ResolveModerationFlagResult,
+import {
+  InMemoryModerationFlagStore,
+  type RaiseModerationFlagInput,
+  type RaisedModerationFlag,
+  type ResolveModerationFlagInput,
+  type ResolveModerationFlagResult,
 } from './slices/moderation-flags.js';
 import { InMemoryRoundBudgetStore, type DreamClaimRef, type DreamClaimResult } from './slices/round-budget.js';
 import { InMemoryRoundsStore } from './slices/rounds.js';
@@ -237,6 +237,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   readonly landingStats = new LandingStatsStore();
   readonly releaseAlerts = new ReleaseAlerts();
   readonly ownShellGames = new OwnShellGames();
+  readonly draftPlayCodes = new DraftPlayCodes();
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
   private reviewStore = new InMemoryReviewStore();
@@ -283,7 +284,6 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async getHandleReservation(handle: string): Promise<HandleRecord | null> {
     return this.identityStore.getHandleReservation(handle);
   }
-
   async claimHandle(uid: string, handle: string, at: string): Promise<ClaimHandleResult> {
     return this.identityStore.claimHandle(uid, handle, at);
   }
@@ -302,7 +302,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: a writer racing this erasure is refused, not scrubbed afterwards.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await this.releaseAlerts.erase(uid);
+    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid)]);
     const user = this.identityStore.users.get(uid);
     const owned = [...this.submissions.values()].filter((submission) => submission.ownerUid === uid);
     const publishedSlugs = owned

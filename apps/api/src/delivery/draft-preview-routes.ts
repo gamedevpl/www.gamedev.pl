@@ -10,6 +10,7 @@ import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import type { GamesStore } from './games-store.js';
+import { registerDraftPlayLinkRoutes } from './draft-play-link.js';
 
 type DraftPreviewValue = { slug: string; title: string; html: string; orientation?: CatalogOrientation };
 // Carries the record it authorized, so serving it needs no second read.
@@ -33,6 +34,9 @@ export interface DraftPreviewRoutesHandle {
   canPlayDraft(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
   // Returns the reply, so a caller's `return` reads as answered.
   replyWithDraft(request: FastifyRequest, reply: FastifyReply, grant: DraftGrant): Promise<FastifyReply>;
+  // The app's play link grant, if this browser holds one.
+  playLinkGrant(request: FastifyRequest, slug: string): Promise<DraftGrant | null>;
+  admitsDraftPlay(request: FastifyRequest): Promise<boolean>;
 }
 
 // Serves a build's playable HTML to its owner or sharer.
@@ -43,6 +47,7 @@ export async function registerDraftPreviewRoutes(
   const { store, gamesStore, now, submissionTokenSecret, githubConfigured, checkUserAccess } = options;
   const shareGate = createSharedDraftGate({ gamesStore, now });
   const maxCachedDraftPreviews = options.maxCachedDraftPreviews ?? 50;
+  const playLinks = registerDraftPlayLinkRoutes(app, { store, now, submissionTokenSecret, checkUserAccess });
 
   // Cached per issue; coalesces misses and serves stale on refresh failure.
   const previewRateLimitWindowMs = 60 * 1000;
@@ -92,6 +97,10 @@ export async function registerDraftPreviewRoutes(
       record = (await listAuthorizedRoundsForSlug(store, uid, slug))[0] ?? null;
     }
     const grant = await grantForRecord(record, uid);
+    // Owner sessions see the latest build; play links pin theirs.
+    if (grant && !grant.version) return grant;
+    const linked = await playLinks.cookieGrant(request, slug);
+    if (linked) return linked;
     if (grant || !record) return grant;
     if (record.moderationBlockedAt) return null;
     const rounds = await store.listSubmissionsBySlug(slug);
@@ -277,5 +286,10 @@ export async function registerDraftPreviewRoutes(
     return reply;
   });
 
-  return { canPlayDraft, replyWithDraft };
+  return {
+    canPlayDraft,
+    replyWithDraft,
+    playLinkGrant: playLinks.cookieGrant,
+    admitsDraftPlay: playLinks.admits,
+  };
 }

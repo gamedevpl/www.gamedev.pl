@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmbeddedPlayView } from './EmbeddedPlayView.js';
 import i18n from './i18n/index.js';
 import { setVisitSessionForTesting, VisitSession } from './visitTelemetry.js';
+import { resetDraftPlayLinkForTesting } from './draftPlayLink.js';
 
 async function flush() {
   for (let i = 0; i < 4; i += 1) {
@@ -18,6 +19,7 @@ describe('EmbeddedPlayView', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('en');
     window.history.pushState(null, '', '/embed/bawidev');
+    resetDraftPlayLinkForTesting();
   });
 
   afterEach(() => {
@@ -148,6 +150,41 @@ describe('EmbeddedPlayView', () => {
     expect(link?.getAttribute('href')).toBe('/play/private-game?utm_source=embed&utm_medium=iframe');
     expect(container.querySelector('.google-sign-in')).toBeNull();
 
+    await act(async () => root.unmount());
+  });
+  it('redeems an app play code before reading the game, and strips it from the address', async () => {
+    const code = 'a'.repeat(43);
+    window.history.pushState(null, '', `/embed/bawidev#play=${code}`);
+    const calls: Array<{ url: string; hash: string; body?: unknown }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push({ url, hash: window.location.hash, body: init?.body });
+      if (url.endsWith('/api/games/bawidev')) {
+        const game = { slug: 'bawidev', title: 'Bawidev', html: '<!doctype html><html><body></body></html>' };
+        return new Response(JSON.stringify(game), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ slug: 'bawidev' }), { status: 200 });
+    });
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(EmbeddedPlayView, { slug: 'bawidev' }));
+      await flush();
+    });
+    await act(async () => {
+      await flush();
+    });
+
+    const redeem = calls.findIndex((call) => call.url.endsWith('/api/draft-play/redeem'));
+    const read = calls.findIndex((call) => call.url.endsWith('/api/games/bawidev'));
+    expect(redeem).toBeGreaterThanOrEqual(0);
+    expect(read).toBeGreaterThan(redeem);
+    expect(JSON.parse(String(calls[redeem].body))).toEqual({ code, slug: 'bawidev' });
+    expect(calls.every((call) => !call.url.includes(code) && call.hash === '')).toBe(true);
+    expect(window.location.pathname + window.location.hash).toBe('/embed/bawidev');
+    expect(container.querySelector('iframe.game-frame')).not.toBeNull();
     await act(async () => root.unmount());
   });
 });
