@@ -147,13 +147,16 @@ export async function registerGameTransferRoutes(
   const settleIfDue = async (
     invite: GameTransferInvitation,
     log: FastifyRequest['log'],
-  ): Promise<GameTransferInvitation | 'busy'> => {
+  ): Promise<GameTransferInvitation | 'busy' | 'gone'> => {
     const at = new Date(now()).toISOString();
     if (!settleDue(invite, at)) return invite;
     const result = await store.acceptGameTransferInvitation(invite.slug, invite.recipientUid, at, invite.invitationId);
     if (result === 'busy') return result;
-    if (result === null || typeof result !== 'object')
-      return (await store.getActiveGameTransfer(invite.slug, at)) ?? invite;
+    if (result === null || typeof result !== 'object') {
+      // Only this same invitation counts; a replacement is someone else's.
+      const fresh = await store.getActiveGameTransfer(invite.slug, at);
+      return fresh && fresh.invitationId === invite.invitationId ? fresh : 'gone';
+    }
     if (result.status === 'accepted') {
       invalidateTransferInboxCache(store, result.recipientUid);
       invalidatePublishedGameCaches?.(result.slug);
@@ -253,7 +256,7 @@ export async function registerGameTransferRoutes(
       // A non-participant gets the same shape a truly empty slug would.
       const visible = invite && (invite.senderUid === uid || invite.recipientUid === uid) ? invite : null;
       const settled = visible ? await settleIfDue(visible, request.log) : null;
-      const current = settled === 'busy' ? visible : settled;
+      const current = settled === 'busy' ? visible : settled === 'gone' ? null : settled;
       return reply.send({ transfer: current ? await toSummary(store, current, uid) : null });
     },
   );
@@ -272,9 +275,11 @@ export async function registerGameTransferRoutes(
           return settled === 'busy' ? invite : settled;
         }),
       );
-      const open = current.filter((invite) => invite.status === 'pending' || invite.status === 'settling');
+      if (current.includes('gone')) invalidateTransferInboxCache(store, uid);
+      const rows = current.filter((invite): invite is GameTransferInvitation => invite !== 'gone');
+      const open = rows.filter((invite) => invite.status === 'pending' || invite.status === 'settling');
       // Handovers that completed on this read, so the shelf can refetch.
-      const settled = current.filter((invite) => invite.status === 'accepted').map((invite) => invite.slug);
+      const settled = rows.filter((invite) => invite.status === 'accepted').map((invite) => invite.slug);
       const transfers = await Promise.all(open.map((invite) => toSummary(store, invite, uid)));
       return reply.send({ transfers, settled });
     },
@@ -311,6 +316,7 @@ export async function registerGameTransferRoutes(
       }
       const settled = await settleIfDue(result, request.log);
       if (settled === 'busy') return reply.status(409).send({ error: 'busy' });
+      if (settled === 'gone') return reply.status(409).send({ error: 'stale_client' });
       return reply.send({ transfer: await toSummary(store, settled, uid) });
     },
   );

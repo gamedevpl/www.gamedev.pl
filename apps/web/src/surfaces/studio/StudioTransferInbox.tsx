@@ -87,8 +87,9 @@ export function StudioTransferInbox({
   // An unseen invitation is what the notification exists to fix.
   const offered = pending.length > 0;
   useEffect(() => {
-    onPendingCountChange?.(pending.length);
-  }, [pending.length, onPendingCountChange]);
+    // Settling rows count too, so the inbox stays visible.
+    onPendingCountChange?.(listed.length);
+  }, [listed.length, onPendingCountChange]);
   // Decided once, on arrival; a later collapse is the reader's.
   const announced = useRef(false);
   useEffect(() => {

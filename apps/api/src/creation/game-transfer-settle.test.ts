@@ -71,6 +71,39 @@ describe('transfer cancel window', () => {
     expect(again.json().transfers).toEqual([expect.objectContaining({ slug: 'sky', status: 'settling' })]);
   });
 
+  it('a stale cached handover never shows its replacement to the old recipient', async () => {
+    const { store, code } = await ownedGameWithRecipientCode();
+    let clock = Date.now();
+    const app = await appWith(store, { settleMs: undefined, now: () => clock });
+    const grace = { cookie: authCookie('g:grace') };
+    await app.inject({
+      method: 'POST',
+      url: '/api/me/studio/games/sky/transfer',
+      headers: { cookie: authCookie('g:ada') },
+      payload: { recipientCode: code },
+    });
+    const id = await offerId(store, 'sky');
+    await app.inject({
+      method: 'POST',
+      url: '/api/me/transfers/sky/accept',
+      headers: grace,
+      payload: { invitationId: id },
+    });
+    const first = await app.inject({ method: 'GET', url: '/api/me/transfers/incoming', headers: grace });
+    expect(first.json().transfers).toHaveLength(1);
+    // Cancelled and re-offered elsewhere, bypassing this instance's cache.
+    const at = new Date(clock).toISOString();
+    expect(await store.cancelGameTransferInvitation('sky', 'g:ada', at, id)).not.toBeNull();
+    await store.upsertUser({ uid: 'g:bob' });
+    const revision = (await store.getGameAccess('sky'))!.accessRevision;
+    expect(await store.createGameTransferInvitation('sky', 'g:ada', 'g:bob', revision, at)).toMatchObject({
+      recipientUid: 'g:bob',
+    });
+    clock += TRANSFER_SETTLE_MS + 60_000;
+    const late = await app.inject({ method: 'GET', url: '/api/me/transfers/incoming', headers: grace });
+    expect(late.json()).toEqual({ transfers: [], settled: [] });
+  });
+
   it('trashing the game during the window ends the handover', async () => {
     const { store } = await acceptedOffer();
     await store.gameTrash.change('sky', 'g:ada', 'trash', new Date().toISOString());

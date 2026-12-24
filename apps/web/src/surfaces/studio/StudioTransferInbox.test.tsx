@@ -84,6 +84,20 @@ describe('StudioTransferInbox', () => {
     await act(async () => root.unmount());
   });
 
+  it('keeps the inbox visible while an accepted handover settles', async () => {
+    const settling = { ...OFFER, status: 'settling', effectiveAt: '2099-01-01T00:00:00.000Z' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes('/transfers/incoming') ? reply(url, { transfers: [settling] }) : reply(url, {}),
+      ),
+    );
+    const onPendingCountChange = vi.fn();
+    const { root } = await mount(undefined, { onPendingCountChange });
+    expect(onPendingCountChange).toHaveBeenLastCalledWith(1);
+    await act(async () => root.unmount());
+  });
+
   it('tells the shelf about a handover that completed while loading', async () => {
     vi.stubGlobal(
       'fetch',
