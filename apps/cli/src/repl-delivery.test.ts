@@ -135,7 +135,7 @@ it.each(['/push --publish --takeover --force', '/publish --takeover --force'])(
     expect(f.writes()).toContainEqual(
       expect.objectContaining({
         path: expect.stringContaining('/sources/deliver'),
-        body: { mode: 'publish', attestation: true, summary: 'Dodano podwójny skok' },
+        body: { mode: 'publish', attestation: true, baseVersion: 'v1', summary: 'Dodano podwójny skok' },
       }),
     );
     expect(f.ws.runAdapter).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ it.each(['/publish', '/publish --publish=false'])(
     expect(f.writes()).toContainEqual(
       expect.objectContaining({
         path: expect.stringContaining('/sources/deliver'),
-        body: { mode: 'publish', attestation: true },
+        body: { mode: 'publish', attestation: true, baseVersion: 'v1' },
       }),
     );
     expect(f.ws.runAdapter).not.toHaveBeenCalled();

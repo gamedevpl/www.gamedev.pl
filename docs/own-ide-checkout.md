@@ -91,6 +91,12 @@ platform file unwritten when it only matches an ignore rule and is not already i
 `/api/me/studio/games/:slug/sources/deliver` — the same Code-surface path Studio uses.
 Accepted sources, a started gate, a gate verdict, and publish are four different events.
 
+The CLI uploads only the files that differ from the newest build, and names that build as
+`baseVersion` when it delivers. The platform merges the upload onto exactly that build, or
+refuses with `base_changed` if a newer one has arrived since. Proposals from other creators
+are never a base, and `GET /versions` does not list them until they are accepted. Without `baseVersion`, as in
+Studio's own editor, the base is the one `GET /sources` shows for the round.
+
 Staging or delivering from the CLI opens a fresh manual round when the previous round
 has closed. `gamedevpl publish` can therefore deliver unchanged sources without a separate
 round-opening step. That delivery uses the existing source version and preserves its

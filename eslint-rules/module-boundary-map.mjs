@@ -377,6 +377,7 @@ const FILE_BUCKET = {
   'spec-stub': 'creation',
   'creator-studio': 'creation',
   'creator-versions': 'creation',
+  'delivery-base': 'creation',
   'version-history-metadata': 'creation',
   'version-history-reader': 'creation',
   'creator-profile-routes': 'creation',

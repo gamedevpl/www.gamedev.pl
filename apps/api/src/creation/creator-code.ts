@@ -38,6 +38,7 @@ import {
   MODULE_SOFT_LIMIT_LINES,
 } from './module-size.js';
 import { resolveRoundBaseVersion } from '../platform/round-base-version.js';
+import { isNewestBuild, readDeliveryBase } from './delivery-base.js';
 import { applyExactReplace, applySourcePatch, SourcePatchError } from '../platform/source-patch.js';
 import { listAuthorizedRoundsForSlug } from '../platform/slug-ownership.js';
 import type { SourceDeliveryService } from '../delivery/source-delivery.js';
@@ -989,6 +990,8 @@ export async function registerCreatorCodeRoutes(
      */
     attestation: z.literal(true),
     summary: z.string().trim().max(1024).optional(),
+    // The version the client diffed against.
+    baseVersion: z.string().trim().min(1).max(80).optional(),
   });
 
   // Unchanged sources need a fresh round too; staging normally opens it.
@@ -1035,19 +1038,19 @@ export async function registerCreatorCodeRoutes(
             'This closed round has staged changes. Open a new round and restage your edits, or discard them in Studio before retrying.',
         });
       }
-      const version = await resolveVersion(store, record, slug);
-      const baseFiles = new Map<string, string>();
-      const baseManifest = version ? await gamesStore.getManifest(slug, version) : null;
-      if (baseManifest) {
-        const reads = await Promise.all(
-          baseManifest.sourceFiles.map(async (path) => ({
-            path,
-            content: await gamesStore.getSourceFile(slug, version!, path),
-          })),
-        );
-        for (const entry of reads) {
-          if (entry.content !== null) baseFiles.set(entry.path, entry.content);
-        }
+      const { baseVersion } = parsed.data;
+      // The round pointer can trail the newest build.
+      if (baseVersion && !(await isNewestBuild(gamesStore, slug, baseVersion))) {
+        return reply.status(409).send({
+          error: 'base_changed',
+          message: `The newest build is no longer ${baseVersion}. Sync your copy, then deliver again.`,
+        });
+      }
+      const version = baseVersion ?? (await resolveVersion(store, record, slug));
+      const { manifest: baseManifest, files: baseFiles, missing } = await readDeliveryBase(gamesStore, slug, version);
+      if (baseVersion && (!baseManifest || missing.length > 0)) {
+        request.log.error({ slug, version, missing }, 'code surface deliver: base version is missing files');
+        return reply.status(502).send({ error: 'the delivered version could not be read back' });
       }
       // A held first build may have staged only edits to its seed.
       if (!baseManifest && activeGateHold(record)) {
