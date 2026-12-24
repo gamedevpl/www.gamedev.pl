@@ -98,6 +98,7 @@ export function StudioVersionTools({
   versions,
   previewVersion,
   onSelect,
+  onOpenAll,
   onReverted,
   leaveEdit,
   collapsed,
@@ -108,6 +109,7 @@ export function StudioVersionTools({
   versions: readonly StudioVersion[];
   previewVersion: string | null;
   onSelect: (version: string | null) => void;
+  onOpenAll: () => void;
   onReverted: (result: RevertedBuild) => void;
   // Restoring ends in Build, so unsaved edits are asked about first.
   leaveEdit: (action: () => void) => void;
@@ -161,6 +163,16 @@ export function StudioVersionTools({
             : t('studioUi.versions.comparePrevious')}
         </button>
       ) : null}
+      {versions.length > 1 ? (
+        <button
+          type="button"
+          className="studio-cta is-muted studio-versions-list"
+          data-testid="studio-versions-list"
+          onClick={onOpenAll}
+        >
+          {t('studioUi.versions.list')}
+        </button>
+      ) : null}
       {collapsed ? (
         <button type="button" className="studio-cta" data-testid="studio-panel-expand" onClick={onExpand}>
           <StudioIcon name="panel" size={18} /> {expandLabel}
@@ -202,7 +214,9 @@ function StudioCompare({
     >
       <img src={after.src} alt={after.label} />
       <img src={before.src} alt={before.label} style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} />
-      <span className="studio-compare-line" style={{ left: `${split}%` }} aria-hidden="true" />
+      <span className="studio-compare-line" style={{ left: `${split}%` }} aria-hidden="true">
+        <StudioIcon name="slide" size={20} />
+      </span>
       <span className="studio-compare-tag">{before.label}</span>
       <span className="studio-compare-tag is-after">{after.label}</span>
       <input

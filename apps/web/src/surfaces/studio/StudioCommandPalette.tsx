@@ -267,7 +267,17 @@ export function StudioCommandPalette({
             placeholder={t('studioShell.commandPalettePlaceholder')}
             aria-label={t('studioShell.commandPalettePlaceholder')}
           />
-          <kbd className="studio-cmd-kbd">ESC</kbd>
+          <button
+            type="button"
+            className="studio-cmd-close"
+            aria-label={t('studioUi.closeSearch')}
+            title={t('studioUi.closeSearch')}
+            data-testid="studio-cmd-close"
+            onClick={onClose}
+          >
+            <kbd className="studio-cmd-kbd">Esc</kbd>
+            <StudioIcon name="close" size={18} />
+          </button>
         </div>
 
         <ul id={listId} className="studio-cmd-list" role="listbox" aria-labelledby={titleId}>

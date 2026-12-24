@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 
-export type StudioIconName = PixelIconName | 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare';
+type LineIconName = 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare' | 'slide';
+type FileIconName = 'folderPlus' | 'folderUp' | 'archive';
+export type StudioIconName = PixelIconName | LineIconName | FileIconName;
 
 // Line glyphs on a 24px grid; other names stay pixel glyphs.
 const PATHS: Partial<Record<StudioIconName, ReactElement>> = {
@@ -92,6 +94,10 @@ const PATHS: Partial<Record<StudioIconName, ReactElement>> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
   folder: <path d="M3.5 6h6l2 2.5h9V19h-17z" />,
+  folderPlus: <path d="M3.5 6h6l2 2.5h9V19h-17zM12 11v5M9.5 13.5h5" />,
+  folderUp: <path d="M3.5 6h6l2 2.5h9V19h-17zM12 16.5v-5M9.8 13.2l2.2-2.2 2.2 2.2" />,
+  archive: <path d="M4 4h16v5H4zM5.5 9v11h13V9M10 13h4" />,
+  slide: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />,
   download: <path d="M12 4v11M8 11l4 4 4-4M5 20h14" />,
   globe: (
     <>

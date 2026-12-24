@@ -102,6 +102,32 @@
   line-height: 1.2;
 }
 
+.studio-cmd-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a3b1c2;
+  cursor: pointer;
+}
+
+.studio-cmd-close:hover {
+  color: #fff;
+}
+
+@media (hover: none) {
+  .studio-cmd-close .studio-cmd-kbd {
+    display: none;
+  }
+}
+
 .studio-cmd-empty {
   padding: 1.25rem;
   text-align: center;

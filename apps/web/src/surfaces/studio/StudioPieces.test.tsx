@@ -169,6 +169,7 @@ describe('studio dialogs', () => {
           versions: studioVersions('tok', STATUS),
           previewVersion: null,
           onSelect: vi.fn(),
+          onOpenAll: vi.fn(),
           onReverted: vi.fn(),
           leaveEdit: (action: () => void) => action(),
           collapsed: false,

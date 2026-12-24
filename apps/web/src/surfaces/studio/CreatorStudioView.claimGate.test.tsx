@@ -111,7 +111,7 @@ describe('CreatorStudioView claim-handle gate', () => {
     const { container, root } = await renderInReview();
     try {
       await openPublish(container);
-      expect(missing()?.querySelector('button')?.textContent).toContain('Claim handle');
+      expect(missing()?.querySelector('button')?.textContent).toContain('Choose a creator name');
       expect(document.body.querySelector('[data-testid="studio-submit-confirm"]:not(:disabled)')).toBeNull();
       await act(async () => missing()!.querySelector('button')!.click());
       expect(opened).toHaveBeenCalledWith('profile');
@@ -125,7 +125,7 @@ describe('CreatorStudioView claim-handle gate', () => {
     const { container, root } = await renderInReview('ada');
     await openPublish(container);
     expect(document.body.querySelector('[data-testid="studio-publish-view"]')?.textContent).not.toContain(
-      'Claim handle',
+      'Choose a creator name',
     );
     await act(async () => root.unmount());
   });

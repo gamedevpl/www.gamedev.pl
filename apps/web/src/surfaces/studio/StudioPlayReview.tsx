@@ -9,6 +9,7 @@ import type { useStageFeedback } from './useStageFeedback.js';
 import './studio-review.css';
 
 const HINTS = ['tooHard', 'broken', 'controls'] as const;
+const MIN_NOTE_LENGTH = 10;
 
 // One question after playing: does this version stay?
 export function StudioPlayReview({
@@ -85,12 +86,15 @@ export function StudioPlayReview({
               {sendError}
             </p>
           ) : null}
+          {trimmedNote.length > 0 && trimmedNote.length < MIN_NOTE_LENGTH ? (
+            <p className="studio-review-more">{t('studioUi.review.more')}</p>
+          ) : null}
           <div className="studio-review-actions">
             <button
               type="button"
               className="studio-cta is-main"
               data-testid="studio-review-send"
-              disabled={sendState === 'sending' || trimmedNote.length < 10}
+              disabled={sendState === 'sending' || trimmedNote.length < MIN_NOTE_LENGTH}
               onClick={() => void sendNote()}
             >
               {sendState === 'sending' ? t('studioPanel.improve.sending') : t('studioUi.review.send')}
@@ -119,9 +123,16 @@ export function StudioPlayReview({
           </button>
         </div>
       )}
-      <button type="button" className="studio-cta is-muted studio-review-again" onClick={onResume}>
-        <StudioIcon name="play" size={15} /> {t('studioUi.review.again')}
-      </button>
+      <div className="studio-review-ways">
+        <button type="button" className="studio-cta is-muted" onClick={onResume}>
+          <StudioIcon name="play" size={15} /> {t('studioUi.review.again')}
+        </button>
+        {askToKeep ? (
+          <button type="button" className="studio-cta is-muted" data-testid="studio-review-not-now" onClick={onClose}>
+            {t('studioUi.review.notNow')}
+          </button>
+        ) : null}
+      </div>
     </section>
   );
   // Without a panel the question sits over the game.

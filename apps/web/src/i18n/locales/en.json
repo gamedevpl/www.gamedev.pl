@@ -3115,6 +3115,8 @@
     }
   },
   "studioUi": {
+    "chooseName": "Choose a creator name",
+    "closeSearch": "Close search",
     "undo": "Undo",
     "back": "Back",
     "turn": "Your turn",
@@ -3272,6 +3274,8 @@
       "no": "Not yet",
       "again": "Keep playing",
       "send": "Send to AI",
+      "notNow": "Not now",
+      "more": "A few more words, so AI knows what to do.",
       "nothing": "Nothing, go back",
       "shot": "Screenshot of where the game stopped",
       "kept": "Version accepted",
@@ -3315,6 +3319,7 @@
       "all_other": "All {{count}}",
       "looking": "You are viewing version {{number}}, the newest is {{head}}",
       "lookingOlder": "You are viewing an older version",
+      "list": "All versions",
       "toNewest": "Back to the newest",
       "compare": "Compare with {{number}}",
       "comparePrevious": "Compare with the previous",
