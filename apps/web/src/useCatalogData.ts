@@ -23,8 +23,8 @@ export type UseCatalogDataResult = {
   handlePullToRefresh: () => Promise<void>;
 };
 
-// Game pages need it for similar games and the theater's Next.
-const CATALOG_VIEWS: ReadonlySet<AppRoute['view']> = new Set(['home', 'play', 'game', 'create', 'party']);
+// Game pages need similar games and Next; Studio needs the covers.
+const CATALOG_VIEWS: ReadonlySet<AppRoute['view']> = new Set(['home', 'play', 'game', 'create', 'party', 'studio']);
 
 // Give the catalog effect a beat before the pull indicator dismisses.
 const PULL_TO_REFRESH_SETTLE_MS = 450;

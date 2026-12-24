@@ -3,12 +3,15 @@ import { GAME_PREVIEW_CSP_HEADER } from '@gamedevpl/contract';
 import { z } from 'zod';
 import { isRateLimited } from '../platform/ip-rate-limit.js';
 import { sendMedia } from '../platform/media-response.js';
+import { registerGateFrameRoute } from './gate-frame-route.js';
+import type { GamesStore } from './games-store.js';
 import type { BuildMediaStore, Store } from '../platform/store.js';
 import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js';
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 
 export interface CreatorMediaRoutesOptions {
   store?: BuildMediaStore & Pick<Store, 'getSubmission' | 'getGameAccess' | 'listSubmissionsBySlug'>;
+  gamesStore?: Pick<GamesStore, 'getManifest' | 'getDerivedArtifact'>;
   now: () => number;
   submissionTokenSecret?: string;
   checkUserAccess: (request: FastifyRequest, reply: FastifyReply) => boolean;
@@ -24,6 +27,7 @@ export async function registerCreatorMediaRoutes(
 ): Promise<void> {
   const { store, now, submissionTokenSecret, checkUserAccess, mediaByIp, maxMediaPerWindow, mediaRateLimitWindowMs } =
     options;
+  await registerGateFrameRoute(app, options);
 
   app.get(
     '/api/submissions/:token/shot/:id',

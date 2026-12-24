@@ -87,7 +87,8 @@ export interface BuildProgress {
 // One picture of a build in progress.
 export interface BuildMediaItem {
   // 'branch' was committed by the agent, 'channel' pushed straight to us.
-  source: 'branch' | 'channel';
+  source: 'branch' | 'channel' | 'gate';
+  // For 'gate', our own captures, this is version/file.
   ref: string;
   // Capture name or agent-authored caption — render escaped.
   label?: string;

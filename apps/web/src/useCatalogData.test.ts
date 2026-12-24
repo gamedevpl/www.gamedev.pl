@@ -41,6 +41,11 @@ describe('useCatalogData', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('loads the catalog in Studio, where public games take their covers from', async () => {
+    await act(async () => root.render(createElement(Harness, { view: 'studio' })));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('skips the catalog on views that never show it', async () => {
     await act(async () => root.render(createElement(Harness, { view: 'connect' })));
     expect(fetch).not.toHaveBeenCalled();

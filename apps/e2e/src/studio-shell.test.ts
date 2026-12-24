@@ -48,6 +48,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     browser = await launchSiteBrowser();
     const context = await signedInContext(browser, api);
     page = await context.newPage();
+    await page.route('**/api/catalog', (route) => fulfillJson(route, []));
     await stubStudioThreadData(page);
     await stubCodeSurfaceData(page);
     await stubEditorData(page);

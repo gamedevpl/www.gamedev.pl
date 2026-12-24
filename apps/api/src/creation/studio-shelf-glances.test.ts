@@ -22,6 +22,27 @@ describe('createShelfGlances', () => {
     );
   });
 
+  it('falls back to a frame of our own check, past the empty opening', async () => {
+    const metadata = { captures: { opening: { file: 'opening.png' }, goal: { file: 'goal.png' } } };
+    const getDerivedArtifact = vi.fn(async () => Buffer.from(JSON.stringify(metadata)));
+    const read = createShelfGlances({ listBuildShots: vi.fn(async () => []), getSubmission }, { getDerivedArtifact });
+    const row = record({ slug: 'soccer', previewVersion: 'v1', deliveredVersion: 'v2' });
+    expect((await read([row])).get(1)?.cover).toEqual({ source: 'gate', ref: 'v2/goal.png' });
+    await read([row]);
+    expect(getDerivedArtifact).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries the check frame again after a failed read', async () => {
+    const getDerivedArtifact = vi.fn(async () => {
+      throw new Error('down');
+    });
+    const read = createShelfGlances({ listBuildShots: vi.fn(async () => []), getSubmission }, { getDerivedArtifact });
+    const row = record({ slug: 'soccer', deliveredVersion: 'v2' });
+    expect((await read([row])).get(1)).toEqual({});
+    await read([row]);
+    expect(getDerivedArtifact).toHaveBeenCalledTimes(2);
+  });
+
   it('reads again only after the row changed', async () => {
     const listBuildShots = vi.fn(async () => [shot]);
     const read = createShelfGlances({ listBuildShots, getSubmission });
