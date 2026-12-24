@@ -74,7 +74,7 @@ export function registerEmailCodeRoutes(app: FastifyInstance, store: Store, serv
       const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
       const requester = stepUpRequester(request);
       const expiresAt = nowMs + EMAIL_CODE_TTL_MS;
-      const hash = service.emailCodeHash(challenge, requester, code);
+      const hash = service.emailCodeHash(challenge, code);
       if (!(await store.stepUp.setEmailCode(challenge.id, { uid: user.uid, requester }, hash, expiresAt, nowMs))) {
         return reply.status(400).send({ error: 'challenge_invalid' });
       }
@@ -116,7 +116,7 @@ export function registerEmailCodeRoutes(app: FastifyInstance, store: Store, serv
       return reply.status(400).send({ error: 'method_unavailable' });
     }
     const requester = stepUpRequester(request);
-    const hash = service.emailCodeHash(challenge, requester, code);
+    const hash = service.emailCodeHash(challenge, code);
     const result = await store.stepUp.tryEmailCode(challengeId, { uid: user.uid, requester }, hash, nowMs);
     if (!result.ok) {
       request.log.warn(

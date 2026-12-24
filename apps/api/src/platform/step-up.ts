@@ -126,9 +126,9 @@ export class StepUpService {
     return methods;
   }
 
-  // Keyed hash of an email code, bound to its challenge and requester.
-  emailCodeHash(challenge: StepUpChallenge, requester: string, code: string): string {
-    const bound = [challenge.id, challenge.uid, challenge.action, challenge.resource, requester, code].join('\n');
+  // Keyed hash of an email code, bound to its challenge.
+  emailCodeHash(challenge: StepUpChallenge, code: string): string {
+    const bound = [challenge.id, challenge.uid, challenge.action, challenge.resource, code].join('\n');
     return createHmac('sha256', this.codeKey).update(bound).digest('hex');
   }
 
