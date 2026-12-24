@@ -59,6 +59,7 @@
 }
 
 .studio-shell .studio-prior-rounds {
+  padding-inline: 0;
   border-bottom: 0;
 }
 

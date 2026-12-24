@@ -49,24 +49,23 @@ export function StudioBuildBanner({
   const reported = status.events?.find((ev) => ev.progress)?.progress;
   const doneCount = reported?.done ?? checklist.filter((item) => item.checked).length;
   const totalCount = reported?.total ?? checklist.length;
-  const latestEvent = status.events?.[0] ?? null;
   const currentChecklistItem = checklist.find((item) => !item.checked);
-  const activeStepText =
-    latestEvent?.text?.trim() || currentChecklistItem?.text?.trim() || status.progress?.note?.trim() || null;
-  const activeStepKicker = latestEvent?.step ? t(`statusView.progress.steps.${latestEvent.step}`) : null;
   const gateBar = buildBarModel(status, t, { liveVersion: game.publishedVersion });
   const latestBuild = status.recentBuilds?.[0];
-  const isGateFailure = status.status === 'needs_changes' || latestBuild?.verdict === 'red' || Boolean(status.failure);
+  const fixingEarlier = gateBar?.state === 'starting' && !gateBar.processingVersion;
+  const isGateFailure =
+    !fixingEarlier && (status.status === 'needs_changes' || latestBuild?.verdict === 'red' || Boolean(status.failure));
   const isTimeout = status.failure?.reason === 'timed_out' || latestBuild?.status === 'timed_out';
   const isCrashed = status.failure?.reason === 'crashed' || latestBuild?.status === 'crashed';
   const platformUnavailable = status.platformBuilder?.available === false;
 
-  const showAgentProgress =
+  // An earlier round's build says nothing about this one.
+  const checking = Boolean(gateBar?.processingVersion && ['running', 'starting', 'waiting'].includes(gateBar.state));
+  const agentWorks =
     status.stall !== 'awaiting_input' &&
     (status.status === 'building' || status.status === 'queued' || (totalCount > 0 && doneCount < totalCount));
-  const showGateProgress = Boolean(
-    gateBar && (gateBar.state === 'running' || gateBar.state === 'starting' || gateBar.state === 'waiting'),
-  );
+  const showAgentProgress = agentWorks && (totalCount > 0 || !checking);
+  const showGateProgress = checking || (!agentWorks && gateBar?.state === 'waiting');
 
   const runAbandon = async () => {
     setBusy(true);
@@ -108,14 +107,12 @@ export function StudioBuildBanner({
     <section className="studio-build-banner" data-testid="studio-build-banner" aria-live="polite">
       {showAgentProgress ? (
         <div className="studio-progress-row" data-testid="studio-agent-progress">
-          <div className="studio-progress-head">
-            <span>{t('studioShell.agentWorkLabel')}</span>
-            <span>
-              {totalCount > 0
-                ? t('studioShell.agentWorkSteps', { done: doneCount, total: totalCount })
-                : t('studioShell.progressIndeterminate')}
-            </span>
-          </div>
+          {totalCount > 0 ? (
+            <div className="studio-progress-head">
+              <span>{t('studioShell.agentWorkLabel')}</span>
+              <span>{t('studioShell.agentWorkSteps', { done: doneCount, total: totalCount })}</span>
+            </div>
+          ) : null}
           <div
             className={`studio-track${totalCount === 0 ? ' is-indeterminate' : ''}`}
             role="progressbar"
@@ -141,12 +138,6 @@ export function StudioBuildBanner({
                 </li>
               ))}
             </ul>
-          ) : null}
-          {activeStepText && checklist.length === 0 ? (
-            <p className="studio-progress-step" data-testid="studio-agent-active-step">
-              {activeStepKicker ? <span className="studio-progress-kicker">{activeStepKicker}</span> : null}
-              <span>{activeStepText}</span>
-            </p>
           ) : null}
         </div>
       ) : null}

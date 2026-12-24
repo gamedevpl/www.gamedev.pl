@@ -1,6 +1,6 @@
 import type { StudioMode } from '@gamedevpl/contract';
 import { formatBuildTag } from '../../buildBarModel.js';
-import { isBuildLive } from '../../buildLive.js';
+import { isBuildLive, newestBuildIsCurrentRound } from '../../buildLive.js';
 import { isStudioGameShelfLive, type StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { canClaimPublishHandle } from './studio-header-permissions.js';
@@ -59,8 +59,12 @@ export function deriveStudioPublishSnapshot({
   // Editors see the same state; only the owner can act on it.
   const previewReady = Boolean(status?.canSeal);
   const canSubmitPreview = isOwner && previewReady && !needsHandle;
+  // Once a new round is moving, the old failure is being fixed.
+  const movedOn = live && status != null && !newestBuildIsCurrentRound(status.recentBuilds ?? [], status);
   const isGateRed =
-    status?.status === 'needs_changes' || status?.failure?.reason === 'gate_red' || latestBuild?.verdict === 'red';
+    status?.status === 'needs_changes' ||
+    status?.failure?.reason === 'gate_red' ||
+    (latestBuild?.verdict === 'red' && !movedOn);
   const isFullGateRunning = Boolean(
     status?.gateProgress &&
     (status.gateProgress.lane === 'publish' || (latestBuild?.mode === 'publish' && latestBuild.verdict === 'pending')),

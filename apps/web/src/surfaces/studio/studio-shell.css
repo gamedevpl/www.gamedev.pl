@@ -281,6 +281,7 @@ body.studio-resizing iframe {
 .studio-side-body .studio-thread-scroll {
   flex: 1 1 auto;
   min-height: 0;
+  padding-inline: 6px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
