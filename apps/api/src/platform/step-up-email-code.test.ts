@@ -194,6 +194,14 @@ describe('email confirmation codes', () => {
     expect((await send(app, c.challengeId)).statusCode).toBe(400);
   });
 
+  it('is not offered when no mailer can deliver codes', async () => {
+    const { app } = await setup();
+    app.stepUp!.codeSender = undefined;
+    const c = await challenge(app);
+    expect(c.methods).not.toContain('email_otp');
+    expect((await send(app, c.challengeId)).json()).toMatchObject({ error: 'method_unavailable' });
+  });
+
   it('masks addresses', () => {
     expect(maskEmail('grzegorz@test.pl')).toBe('g***@t***.pl');
   });

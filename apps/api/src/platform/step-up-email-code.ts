@@ -44,9 +44,11 @@ export function describeDevice(request: FastifyRequest): string | undefined {
 
 // Sends email codes; returns the checker the verify route uses.
 export function registerEmailCodeRoutes(app: FastifyInstance, store: Store, service: StepUpService) {
-  const mailer = createMailerFromEnv();
-  service.codeSender ??= (message: EmailMessage, key: string) =>
-    mailer.send(message, { idempotencyKey: key }).then(() => undefined);
+  // Without a real mailer, codes are not offered at all.
+  const mailer = process.env.RESEND_API_KEY?.trim() ? createMailerFromEnv() : undefined;
+  if (mailer)
+    service.codeSender ??= (message: EmailMessage, key: string) =>
+      mailer.send(message, { idempotencyKey: key }).then(() => undefined);
 
   app.post(
     '/api/me/step-up/email-code',

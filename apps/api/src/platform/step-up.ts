@@ -121,7 +121,8 @@ export class StepUpService {
     if (hasPasskey && action !== 'passkey.remove') methods.push('passkey');
     if (this.deps.google && user.uid.startsWith('g:')) methods.push('google');
     if (this.deps.apple && (user.uid.startsWith('a:') || user.appleSub)) methods.push('apple');
-    if (!hasPasskey && !passkeyChange && user.email && user.emailVerified !== false) methods.push('email_otp');
+    const mailable = this.codeSender && user.email && user.emailVerified !== false;
+    if (!hasPasskey && !passkeyChange && mailable) methods.push('email_otp');
     if (!this.isProd && user.uid.startsWith('dev:')) methods.push('dev');
     return methods;
   }
