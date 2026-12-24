@@ -4,12 +4,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useRef } from 'react';
-import {
-  useAgentViewportTrack,
-  useTheaterMidWidth,
-  useTheaterNarrow,
-  useTheaterVisualViewport,
-} from './useTheaterLayout.js';
+import { useAgentViewportTrack, useTheaterMidWidth, useTheaterNarrow } from './useTheaterLayout.js';
+import { useTheaterVisualViewport } from './useTheaterVisualViewport.js';
 
 let container: HTMLDivElement;
 let root: Root | null = null;

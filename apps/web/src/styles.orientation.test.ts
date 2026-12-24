@@ -21,7 +21,8 @@ const promptCss = readFileSync(fileURLToPath(new URL('./theater-rotate-prompt.cs
 
 describe('theater portrait letterbox and safe areas', () => {
   it('keeps a landscape frame upright and letterboxed in portrait', () => {
-    const rule = /\.is-portrait-letterbox \.game-frame\s*\{([^}]*)\}/.exec(promptCss)?.[1] ?? '';
+    const rule =
+      /\.is-portrait-letterbox \.game-viewport-container \.game-frame\s*\{([^}]*)\}/.exec(promptCss)?.[1] ?? '';
     expect(rule).toMatch(/aspect-ratio:\s*16 \/ 10/);
     expect(rule).toMatch(/height:\s*auto/);
     expect(rule).toMatch(/max-height:\s*100%/);

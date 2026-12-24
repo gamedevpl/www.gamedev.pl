@@ -247,22 +247,22 @@ describe('GameTheater orientation lock', () => {
     canLockSpy.mockReturnValue(false);
     await draw('landscape');
 
-    const viewport = container.querySelector('.game-viewport-container');
-    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(false);
+    const stage = container.querySelector('.stage');
+    expect(stage?.classList.contains('is-portrait-letterbox')).toBe(false);
     const dismiss = container.querySelector<HTMLButtonElement>('.theater-rotate-dismiss');
     expect(dismiss?.textContent).toContain('Play in portrait anyway');
     await act(async () => {
       dismiss?.click();
     });
     expect(container.querySelector('.theater-rotate-card')).toBeNull();
-    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(true);
+    expect(stage?.classList.contains('is-portrait-letterbox')).toBe(true);
 
     // Turning the phone drops the letterbox; the game fills the screen again.
     mediaRules = { coarse: true, landscape: true };
     await act(async () => {
       for (const cb of mediaListeners.get('(orientation: landscape)') ?? []) cb();
     });
-    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(false);
+    expect(stage?.classList.contains('is-portrait-letterbox')).toBe(false);
   });
 
   it('fits the stage to the visual viewport outside fullscreen', async () => {

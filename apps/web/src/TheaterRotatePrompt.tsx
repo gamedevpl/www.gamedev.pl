@@ -9,7 +9,7 @@ type TheaterRotatePromptProps = {
   effectiveOrientation: CatalogOrientation;
   canLock: boolean;
   onLock: () => void;
-  /** Player chose portrait; the theater letterboxes the game. */
+  // Player chose portrait; the theater letterboxes the game.
   onDismiss?: () => void;
 };
 
