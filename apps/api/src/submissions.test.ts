@@ -5351,7 +5351,7 @@ describe('GET /api/me/quota', () => {
     });
 
     const before = await app.inject({ method: 'GET', url: '/api/me/quota', headers: authHeaders });
-    expect(before.json()).toEqual({ submissions: { used: 0, limit: 5 } });
+    expect(before.json()).toMatchObject({ submissions: { used: 0, limit: 5 } });
 
     await app.inject({
       method: 'POST',
@@ -5361,7 +5361,7 @@ describe('GET /api/me/quota', () => {
     });
 
     const after = await app.inject({ method: 'GET', url: '/api/me/quota', headers: authHeaders });
-    expect(after.json()).toEqual({ submissions: { used: 1, limit: 5 } });
+    expect(after.json()).toMatchObject({ submissions: { used: 1, limit: 5 } });
 
     await app.close();
   });
@@ -5373,7 +5373,7 @@ describe('GET /api/me/quota', () => {
     const { app, authHeaders } = await createApp({ githubClient, submissionTokenSecret: secret, store });
 
     const res = await app.inject({ method: 'GET', url: '/api/me/quota', headers: authHeaders });
-    expect(res.json()).toEqual({ submissions: { used: 0, limit: null } });
+    expect(res.json()).toMatchObject({ submissions: { used: 0, limit: null } });
 
     await app.close();
   });

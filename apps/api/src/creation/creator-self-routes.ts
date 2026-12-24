@@ -1,20 +1,23 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isSubmissionInFlight } from '@gamedevpl/contract';
+import { isSubmissionInFlight, type CreatorQuota, type DailyAllowance } from '@gamedevpl/contract';
 import { collapseJobsToOwnerGames, pageOwnerGames } from './owner-games.js';
 import { observeShelf } from './shelf-shadow.js';
 import { mintToken } from '../platform/submission-token.js';
 import type { ManagedAvailabilityGate } from '../agent-surface/managed-availability.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
-import type { Store } from '../platform/store.js';
+import type { CreationLimits, Store } from '../platform/store.js';
 import { readOwnerShelfRecords } from './studio-shelf-records.js';
 import { shelfVerifySamplerFor } from './shelf-source.js';
 import { shelfReadsFromDocument } from '../platform/shelf-reads-env.js';
+import { dailyRefineQuotaFor } from './refine.js';
+import { dailyOptionImageUserCapFor } from './creation-limits.js';
 
 export interface CreatorSelfRoutesOptions {
   store?: Store;
   now: () => number;
   checkUserAccess: (request: FastifyRequest, reply: FastifyReply) => boolean;
   dailySubmissionQuota: number;
+  dailyImprovementQuota: number;
   submissionTokenSecret?: string;
   managedAvailabilityGate?: ManagedAvailabilityGate | null;
 }
@@ -24,7 +27,15 @@ export async function registerCreatorSelfRoutes(
   app: FastifyInstance,
   options: CreatorSelfRoutesOptions,
 ): Promise<void> {
-  const { store, now, checkUserAccess, dailySubmissionQuota, submissionTokenSecret, managedAvailabilityGate } = options;
+  const {
+    store,
+    now,
+    checkUserAccess,
+    dailySubmissionQuota,
+    dailyImprovementQuota,
+    submissionTokenSecret,
+    managedAvailabilityGate,
+  } = options;
   // Per process: a restart re-verifies before it trusts the document.
 
   // What's left of today's allowance — never increments, just reads.
@@ -32,29 +43,28 @@ export async function registerCreatorSelfRoutes(
     if (!checkUserAccess(request, reply)) {
       return reply;
     }
+    const uid = request.user!.uid;
     const dateStr = new Date(now()).toISOString().slice(0, 10);
-    if (!store) {
-      return reply.send({
-        submissions: { used: 0, limit: dailySubmissionQuota },
-        ...(managedAvailabilityGate
-          ? { platformBuilder: await managedAvailabilityGate.peek(request.user!.uid, dateStr) }
-          : {}),
-      });
-    }
-
-    const [usage, user, platformBuilder] = await Promise.all([
-      store.getUsage(request.user!.uid, dateStr),
-      store.getUser(request.user!.uid),
-      managedAvailabilityGate ? managedAvailabilityGate.peek(request.user!.uid, dateStr) : undefined,
+    const [usage, user, limits, platformBuilder] = await Promise.all([
+      store?.getUsage(uid, dateStr),
+      store?.getUser(uid),
+      store ? readCreationLimits(store) : null,
+      managedAvailabilityGate ? managedAvailabilityGate.peek(uid, dateStr) : undefined,
     ]);
-    return reply.send({
-      submissions: {
-        used: usage.submissions,
-        // Trusted accounts bypass the counter — report no ceiling.
-        limit: user?.tier === 'trusted' ? null : dailySubmissionQuota,
-      },
-      ...(platformBuilder ? { platformBuilder } : {}),
+    // Trusted accounts bypass every counter — report no ceiling.
+    const trusted = user?.tier === 'trusted';
+    const allowance = (used: number | undefined, limit: number): DailyAllowance => ({
+      used: used ?? 0,
+      limit: trusted ? null : limit,
     });
+    const quota: CreatorQuota = {
+      submissions: allowance(usage?.submissions, dailySubmissionQuota),
+      improvements: allowance(usage?.improvements, dailyImprovementQuota),
+      refines: allowance(usage?.refines, dailyRefineQuotaFor(uid)),
+      optionImages: allowance(usage?.optionImages, dailyOptionImageUserCapFor(uid, limits)),
+      ...(platformBuilder ? { platformBuilder } : {}),
+    };
+    return reply.send(quota);
   });
 
   app.get('/api/submissions/mine', async (request, reply) => {
@@ -117,4 +127,13 @@ export async function registerCreatorSelfRoutes(
     const active = allowed.filter(Boolean).length;
     return reply.send({ active });
   });
+}
+
+// An unreadable breaker falls back to defaults, as the gate does.
+async function readCreationLimits(store: Store): Promise<CreationLimits | null> {
+  try {
+    return await store.getCreationLimits();
+  } catch {
+    return null;
+  }
 }

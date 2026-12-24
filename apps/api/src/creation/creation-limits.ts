@@ -667,6 +667,12 @@ export function resolveDefaultDailyOptionImageUserCap(override?: number, env: No
   return DEFAULT_DAILY_OPTION_IMAGE_USER_CAP;
 }
 
+// One creator's tile cap: stored override, then env default; bots get more.
+export function dailyOptionImageUserCapFor(uid: string, limits: CreationLimits | null): number {
+  if (isAutomationAccount(uid)) return DEFAULT_DAILY_OPTION_IMAGE_USER_CAP_BOT;
+  return limits?.dailyOptionImageUserCap ?? resolveDefaultDailyOptionImageUserCap();
+}
+
 export interface OptionImageGate {
   // Spends the creator's slot and then the day's, or refuses.
   checkAndSpend(uid: string, dateStr: string): Promise<CreationGateOutcome>;
@@ -680,7 +686,6 @@ export function createOptionImageGate(options: CreationGateOptions): OptionImage
   const now = options.now ?? Date.now;
   const ttlMs = options.ttlMs ?? DEFAULT_CREATION_LIMITS_TTL_MS;
   const defaultCap = resolveDefaultGlobalDailyOptionImageCap(options.defaultGlobalDailyCap);
-  const defaultUserCap = resolveDefaultDailyOptionImageUserCap();
   const logWarn = options.logWarn ?? (() => {});
 
   const defaults: CreationLimits = {
@@ -734,7 +739,7 @@ export function createOptionImageGate(options: CreationGateOptions): OptionImage
 
       // Cheapest refusal first, so a closed day spends no budget of any kind.
       const bot = isAutomationAccount(uid);
-      const userCap = bot ? DEFAULT_DAILY_OPTION_IMAGE_USER_CAP_BOT : (value.dailyOptionImageUserCap ?? defaultUserCap);
+      const userCap = dailyOptionImageUserCapFor(uid, value);
       try {
         const mine = await store.checkAndIncrementQuota(uid, dateStr, userCap, 'optionImages');
         if (!mine.allowed) {
