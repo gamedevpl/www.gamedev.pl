@@ -37,14 +37,24 @@ export function newLandingNonce(): string {
     .replaceAll('/', '_');
 }
 
+let openedIn: string | undefined;
+
+// `?lang=ja` holds until the visitor switches the site language.
+export function landingLang(language: string, search = typeof window === 'undefined' ? '' : window.location.search) {
+  openedIn ??= language;
+  const asked = new URLSearchParams(search).get('lang')?.toLowerCase();
+  if (asked && language === openedIn && /^[a-z]{2}(?:-[a-z]{2,4})?$/.test(asked)) return asked;
+  return language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+}
+
 export function gameLandingSrc(slug: string, version: string, language: string): string {
-  const lang = language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  const lang = landingLang(language);
   return `${API_BASE}/api/games/${encodeURIComponent(slug)}/landing?v=${encodeURIComponent(version)}&lang=${lang}`;
 }
 
 // Member preview of a build's landing; `latest` picks the newest one.
 export function gameLandingPreviewSrc(slug: string, version: string, language: string): string {
-  const lang = language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  const lang = landingLang(language);
   const query = `version=${encodeURIComponent(version)}&lang=${lang}`;
   return `${API_BASE}/api/games/${encodeURIComponent(slug)}/landing/preview?${query}`;
 }
