@@ -1,6 +1,13 @@
 import type { Firestore } from '@google-cloud/firestore';
 import type { StepUpAction, StepUpMethod } from '@gamedevpl/contract';
+import { timingSafeEqual } from 'node:crypto';
 import { PasskeyStore } from './passkeys.js';
+
+function sameHash(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
 
 // A single-use challenge, keyed by its random id.
 export interface StepUpChallenge {
@@ -14,7 +21,16 @@ export interface StepUpChallenge {
   createdAt: number;
   expiresAt: number;
   usedAt?: number;
+  // Email code: keyed hash, its expiry, wrong tries, and the asking login.
+  otpHash?: string;
+  otpExpiresAt?: number;
+  otpAttempts?: number;
+  requester?: string;
 }
+
+export const EMAIL_CODE_MAX_ATTEMPTS = 5;
+export const EMAIL_CODE_SENDS_PER_HOUR = 3;
+export type EmailCodeResult = { ok: true; challenge: StepUpChallenge } | { ok: false; reason: string };
 
 // Single-use grant, keyed by the client token's hash.
 export interface StepUpGrant {
@@ -36,6 +52,8 @@ export interface StepUpBinding {
 
 const CHALLENGES = 'stepUpChallenges';
 const GRANTS = 'stepUpGrants';
+const SENDS = 'stepUpEmailSends';
+const HOUR_MS = 60 * 60 * 1000;
 
 function grantMatches(row: StepUpGrant | undefined, binding: StepUpBinding, nowMs: number): row is StepUpGrant {
   return (
@@ -52,6 +70,7 @@ export class StepUpStore {
   // Used without a database, by tests and local development.
   private challenges = new Map<string, StepUpChallenge>();
   private grants = new Map<string, StepUpGrant>();
+  private sends = new Map<string, number[]>();
 
   readonly passkeys: PasskeyStore;
 
@@ -68,6 +87,15 @@ export class StepUpStore {
       .collection(CHALLENGES)
       .doc(challenge.id)
       .create({ ...challenge });
+  }
+
+  async getChallenge(id: string): Promise<StepUpChallenge | null> {
+    if (!this.db) {
+      const row = this.challenges.get(id);
+      return row ? { ...row } : null;
+    }
+    const snap = await this.db.collection(CHALLENGES).doc(id).get();
+    return snap.exists ? (snap.data() as StepUpChallenge) : null;
   }
 
   // Burned on first read, so a failed proof cannot retry it.
@@ -88,6 +116,90 @@ export class StepUpStore {
       if (row.usedAt !== undefined || row.uid !== uid) return null;
       tx.update(ref, { usedAt: nowMs });
       return usable(row) ? row : null;
+    });
+  }
+
+  // Per-account send budget; false once this hour's sends are spent.
+  async recordEmailSend(uid: string, nowMs: number): Promise<boolean> {
+    const recent = (sent: number[] = []) => sent.filter((at) => at > nowMs - HOUR_MS);
+    if (!this.db) {
+      const sent = recent(this.sends.get(uid));
+      if (sent.length >= EMAIL_CODE_SENDS_PER_HOUR) return false;
+      this.sends.set(uid, [...sent, nowMs]);
+      return true;
+    }
+    const ref = this.db.collection(SENDS).doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const sent = recent(((await tx.get(ref)).data() as { sent?: number[] } | undefined)?.sent);
+      if (sent.length >= EMAIL_CODE_SENDS_PER_HOUR) return false;
+      tx.set(ref, { sent: [...sent, nowMs], expiresAt: nowMs + HOUR_MS });
+      return true;
+    });
+  }
+
+  // A new code replaces the old one; tries carry over.
+  async setEmailCode(
+    id: string,
+    binding: { uid: string; requester: string },
+    otpHash: string,
+    otpExpiresAt: number,
+    nowMs: number,
+  ): Promise<boolean> {
+    const open = (row: StepUpChallenge | undefined): row is StepUpChallenge =>
+      row !== undefined &&
+      row.uid === binding.uid &&
+      row.usedAt === undefined &&
+      row.expiresAt > nowMs &&
+      (row.otpAttempts ?? 0) < EMAIL_CODE_MAX_ATTEMPTS;
+    const patch = { otpHash, otpExpiresAt, requester: binding.requester };
+    if (!this.db) {
+      const row = this.challenges.get(id);
+      if (!open(row)) return false;
+      this.challenges.set(id, { ...row, ...patch });
+      return true;
+    }
+    const ref = this.db.collection(CHALLENGES).doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!open(snap.exists ? (snap.data() as StepUpChallenge) : undefined)) return false;
+      tx.update(ref, patch);
+      return true;
+    });
+  }
+
+  // Right code burns the challenge; the fifth wrong one kills it.
+  async tryEmailCode(
+    id: string,
+    binding: { uid: string; requester: string },
+    otpHash: string,
+    nowMs: number,
+  ): Promise<EmailCodeResult> {
+    const judge = (row: StepUpChallenge | undefined): { result: EmailCodeResult; patch?: Partial<StepUpChallenge> } => {
+      if (!row || row.uid !== binding.uid || row.usedAt !== undefined || row.expiresAt <= nowMs) {
+        return { result: { ok: false, reason: 'challenge_invalid' } };
+      }
+      if (!row.otpHash || row.requester !== binding.requester) return { result: { ok: false, reason: 'no_code' } };
+      if ((row.otpExpiresAt ?? 0) <= nowMs) return { result: { ok: false, reason: 'code_expired' } };
+      if (sameHash(row.otpHash, otpHash)) return { result: { ok: true, challenge: row }, patch: { usedAt: nowMs } };
+      const attempts = (row.otpAttempts ?? 0) + 1;
+      const dead = attempts >= EMAIL_CODE_MAX_ATTEMPTS;
+      return {
+        result: { ok: false, reason: dead ? 'too_many_attempts' : 'wrong_code' },
+        patch: dead ? { otpAttempts: attempts, usedAt: nowMs } : { otpAttempts: attempts },
+      };
+    };
+    if (!this.db) {
+      const row = this.challenges.get(id);
+      const { result, patch } = judge(row);
+      if (row && patch) this.challenges.set(id, { ...row, ...patch });
+      return result;
+    }
+    const ref = this.db.collection(CHALLENGES).doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const { result, patch } = judge(snap.exists ? (snap.data() as StepUpChallenge) : undefined);
+      if (patch) tx.update(ref, patch);
+      return result;
     });
   }
 
@@ -134,6 +246,7 @@ export class StepUpStore {
     if (!this.db) {
       for (const [id, row] of [...this.challenges]) if (row.uid === uid) this.challenges.delete(id);
       for (const [hash, row] of [...this.grants]) if (row.uid === uid) this.grants.delete(hash);
+      this.sends.delete(uid);
       return;
     }
     const db = this.db;
@@ -142,5 +255,6 @@ export class StepUpStore {
       db.collection(GRANTS).where('uid', '==', uid).get(),
     ]);
     await Promise.all([...challenges.docs, ...grants.docs].map((doc) => doc.ref.delete()));
+    await db.collection(SENDS).doc(uid).delete();
   }
 }

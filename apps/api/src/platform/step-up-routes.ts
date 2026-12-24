@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { STEP_UP_ACTIONS, type StepUpChallengeResponse } from '@gamedevpl/contract';
 import type { AppleAuthVerifier } from './apple-auth.js';
 import type { GoogleAuthVerifier } from './auth.js';
+import { maskEmail, registerEmailCodeRoutes } from './step-up-email-code.js';
 import { registerPasskeyRoutes } from './passkey-routes.js';
 import { StepUpService, type ProofResult, type StepUpDeps } from './step-up.js';
 import type { Store } from './store.js';
@@ -14,10 +15,14 @@ const ChallengeBody = z.object({
 
 const VerifyBody = z.object({
   challengeId: z.string().min(1).max(64),
-  method: z.enum(['passkey', 'apple', 'google', 'dev']),
+  method: z.enum(['passkey', 'apple', 'google', 'email_otp', 'dev']),
   proof: z
     .object({
       idToken: z.string().min(1).max(8192).optional(),
+      code: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
       credential: z.record(z.string(), z.unknown()).optional(),
     })
     .passthrough(),
@@ -42,7 +47,7 @@ export function registerStepUp(
       const body = ChallengeBody.safeParse(request.body);
       if (!body.success) return reply.status(400).send({ error: 'invalid request' });
       const { action, resource } = body.data;
-      const methods = service.canIssue(request) ? await service.methodsFor(request.user) : [];
+      const methods = service.canIssue(request) ? await service.methodsFor(request.user, action) : [];
       if (methods.length === 0) return reply.status(403).send(await service.required(request, action, resource));
       const { challenge, webauthn } = await service.createChallenge(request.user, action, resource);
       const response: StepUpChallengeResponse = {
@@ -51,6 +56,7 @@ export function registerStepUp(
         methods,
         providerNonce: challenge.providerNonce,
         ...(webauthn ? { webauthn } : {}),
+        ...(methods.includes('email_otp') && request.user.email ? { email: maskEmail(request.user.email) } : {}),
       };
       return reply.send(response);
     },
@@ -68,10 +74,11 @@ export function registerStepUp(
       if (!service.canIssue(request)) {
         return reply.status(403).send({ error: 'step_up_unavailable' });
       }
+      const { method, proof } = body.data;
+      if (method === 'email_otp') return verifyEmailCode(request, reply, body.data.challengeId, proof.code);
       const challenge = await store.stepUp.consumeChallenge(body.data.challengeId, user.uid, service.now());
       if (!challenge) return reply.status(400).send({ error: 'challenge_invalid' });
-      const { method, proof } = body.data;
-      if (!(await service.methodsFor(user)).includes(method)) {
+      if (!(await service.methodsFor(user, challenge.action)).includes(method)) {
         return reply.status(400).send({ error: 'method_unavailable' });
       }
 
@@ -92,6 +99,7 @@ export function registerStepUp(
     },
   );
 
+  const verifyEmailCode = registerEmailCodeRoutes(app, store, service);
   registerPasskeyRoutes(app, store, service);
   return service;
 }

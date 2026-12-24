@@ -811,6 +811,8 @@ const FILE_BUCKET = {
   'step-up': 'platform',
   'step-up-routes': 'platform',
   'passkeys': 'platform',
+  'step-up-email-code': 'platform',
+  'step-up-code-email': 'notifications',
   'passkey-routes': 'platform',
   'oauth-grant-revoke-route': 'platform',
   'notify-sweep-routes': 'notifications',

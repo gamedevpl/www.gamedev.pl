@@ -1,16 +1,24 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { STEP_UP_HEADER, type StepUpAction, type StepUpMethod, type StepUpRequiredError } from '@gamedevpl/contract';
 import type { AppleAuthVerifier } from './apple-auth.js';
 import type { GoogleAuthVerifier } from './auth.js';
 import { canonicalAppBaseUrl } from './canonical-app-url.js';
+import { readSessionCookie } from './session-cookie.js';
 import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { authenticationOptions, relyingParty, verifyAssertion, type RelyingParty } from './passkeys.js';
 import type { Store, User } from './store.js';
 import type { StepUpBinding, StepUpChallenge } from '../store/slices/step-up.js';
 import type { SecurityNoticeEvent } from '../store/records/security-events.js';
+import type { EmailMessage } from '../notifications/mailer.js';
 
 export type StepUpMode = 'off' | 'report' | 'enforce';
+
+// Stable id of the login asking: its session cookie or bearer token.
+export function stepUpRequester(request: FastifyRequest): string {
+  const credential = request.headers.authorization ?? readSessionCookie(request.cookies ?? {}) ?? '';
+  return createHash('sha256').update(credential).digest('hex');
+}
 
 // Only a browser session or the Studio app proves presence.
 export function canIssueStepUp(request: FastifyRequest): boolean {
@@ -64,6 +72,8 @@ export interface StepUpDeps {
   now?: () => number;
   isProd?: boolean;
   rp?: RelyingParty;
+  // Server secret the email-code HMAC key is derived from.
+  codeSecret?: string;
 }
 
 export interface StepUpGateOptions {
@@ -87,25 +97,40 @@ export class StepUpService {
   readonly now: () => number;
   readonly rp: RelyingParty;
   private readonly isProd: boolean;
+  private readonly codeKey: Buffer;
+  // Delivers email codes; tests swap in a recorder.
+  codeSender?: (message: EmailMessage, key: string) => Promise<void>;
 
   constructor(readonly deps: StepUpDeps) {
     this.mode = deps.mode ?? stepUpModeFromEnv();
     this.now = deps.now ?? Date.now;
     this.isProd = deps.isProd ?? process.env.NODE_ENV === 'production';
     this.rp = deps.rp ?? relyingParty(this.isProd);
+    const secret = deps.codeSecret ?? process.env.SESSION_SECRET ?? 'dev-session-secret-change-me';
+    this.codeKey = createHmac('sha256', secret).update('gamedev.pl step-up email code').digest();
   }
 
   canIssue(request: FastifyRequest): boolean {
     return canIssueStepUp(request);
   }
 
-  async methodsFor(user: User): Promise<StepUpMethod[]> {
+  // Passkey changes need a provider sign-in; email codes only without passkeys.
+  async methodsFor(user: User, action?: StepUpAction): Promise<StepUpMethod[]> {
     const methods: StepUpMethod[] = [];
-    if ((await this.deps.store.stepUp.passkeys.list(user.uid)).length > 0) methods.push('passkey');
+    const hasPasskey = (await this.deps.store.stepUp.passkeys.list(user.uid)).length > 0;
+    const passkeyChange = action?.startsWith('passkey.') ?? false;
+    if (hasPasskey && action !== 'passkey.remove') methods.push('passkey');
     if (this.deps.google && user.uid.startsWith('g:')) methods.push('google');
     if (this.deps.apple && (user.uid.startsWith('a:') || user.appleSub)) methods.push('apple');
+    if (!hasPasskey && !passkeyChange && user.email && user.emailVerified !== false) methods.push('email_otp');
     if (!this.isProd && user.uid.startsWith('dev:')) methods.push('dev');
     return methods;
+  }
+
+  // Keyed hash of an email code, bound to its challenge and requester.
+  emailCodeHash(challenge: StepUpChallenge, requester: string, code: string): string {
+    const bound = [challenge.id, challenge.uid, challenge.action, challenge.resource, requester, code].join('\n');
+    return createHmac('sha256', this.codeKey).update(bound).digest('hex');
   }
 
   async required(
@@ -114,7 +139,7 @@ export class StepUpService {
     resource: string,
     studioPath = '/studio',
   ): Promise<StepUpRequiredError> {
-    const methods = request.user && this.canIssue(request) ? await this.methodsFor(request.user) : [];
+    const methods = request.user && this.canIssue(request) ? await this.methodsFor(request.user, action) : [];
     return {
       error: 'step_up_required',
       action,

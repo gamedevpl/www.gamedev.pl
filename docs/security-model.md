@@ -273,6 +273,12 @@ verification (Face ID, Touch ID or a device PIN), are bound to the canonical ori
 their signature counters must not go backwards. Adding or removing a passkey always needs
 a grant itself.
 
+Accounts without a passkey can also confirm with a 6-digit code sent to their sign-in
+email (`POST /api/me/step-up/email-code`, then `verify` with `method: 'email_otp'`). The
+code is stored only as an HMAC bound to the challenge, account, action, resource and the
+asking login; it lasts 10 minutes, allows 5 tries and is single-use. Sends are limited per
+account and per IP. Email codes never confirm adding or removing a passkey.
+
 Other sensitive changes go through the same gate behind the `STEP_UP` flag (`off`,
 `report` or `enforce`; default `off`): deleting or unpublishing a game, inviting or
 removing editors, deleting the account, creating or revoking access tokens and the agent
