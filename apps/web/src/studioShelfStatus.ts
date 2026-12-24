@@ -23,6 +23,7 @@ export function studioShelfStatusKind(
   if (status === 'publishing') return 'publishing';
   if (status === 'building' || status === 'queued') {
     if (game.awaitsReply) return 'asks';
+    if (game.working) return 'building';
     const at = lastActivityMs(game);
     if (at > 0 && nowMs - at <= STUDIO_ATTENTION_WINDOW_MS) return 'building';
     return 'waiting_on_you';

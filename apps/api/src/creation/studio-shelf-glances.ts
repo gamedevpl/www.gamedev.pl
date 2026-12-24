@@ -3,11 +3,12 @@ import type { GamesStore } from '../delivery/games-store.js';
 import { DREAM_SHOT_LABELS } from '../platform/dream-shots.js';
 import { readGateFrameRef } from '../platform/game-media.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
-import { isActiveBuildRound, resolveJobState } from './job-state.js';
+import { DEFAULT_STALL_THRESHOLDS, detectStall, isActiveBuildRound, resolveJobState } from './job-state.js';
 
 // Uploaded by the creator, so never a picture of the game.
 const NOT_GAME_FRAMES = [...DREAM_SHOT_LABELS, 'creator-reference'];
 const MAX_CACHED_COVERS = 5_000;
+const OLDER_VERSIONS = 4;
 
 type CachedCover = { stamp: string; cover: BuildMediaItem | null };
 
@@ -19,15 +20,23 @@ function activityStamp(record: SubmissionRecord): string {
 // One picture per shelf row, read once per change.
 export function createShelfGlances(
   store: Pick<Store, 'listBuildShots' | 'getSubmission'>,
-  gamesStore?: Pick<GamesStore, 'getDerivedArtifact'>,
+  gamesStore?: Pick<GamesStore, 'getDerivedArtifact' | 'listVersions'>,
+  now: () => number = Date.now,
 ) {
   const cache = new Map<number, CachedCover>();
 
   async function gateCover(record: SubmissionRecord): Promise<BuildMediaItem | null> {
     const version = record.deliveredVersion ?? record.previewVersion;
     if (!gamesStore || !record.slug || !version) return null;
-    const ref = await readGateFrameRef(gamesStore, record.slug, version);
-    return ref ? { source: 'gate', ref } : null;
+    const newest = await readGateFrameRef(gamesStore, record.slug, version);
+    if (newest) return { source: 'gate', ref: newest };
+    // A version still being checked has no frame; show the last one.
+    for (const older of await gamesStore.listVersions(record.slug, { limit: OLDER_VERSIONS })) {
+      if (older.version === version) continue;
+      const ref = await readGateFrameRef(gamesStore, record.slug, older.version);
+      if (ref) return { source: 'gate', ref };
+    }
+    return null;
   }
 
   async function coverOf(record: SubmissionRecord): Promise<BuildMediaItem | null> {
@@ -65,7 +74,11 @@ export function createShelfGlances(
           const cover = await coverOf(record);
           return [
             record.jobId,
-            { ...(cover ? { cover } : {}), ...(awaitsCreatorReply(record) ? { awaitsReply: true as const } : {}) },
+            {
+              ...(cover ? { cover } : {}),
+              ...(awaitsCreatorReply(record) ? { awaitsReply: true as const } : {}),
+              ...(isWorkedOn(record, now()) ? { working: true as const } : {}),
+            },
           ];
         }),
       ),
@@ -80,4 +93,22 @@ function mayAwaitReply(record: SubmissionRecord): boolean {
 export function awaitsCreatorReply(record: SubmissionRecord): boolean {
   if (record.agentState !== 'waiting_for_user') return false;
   return isActiveBuildRound({ state: resolveJobState(record) ?? 'queued', transitions: record.transitions });
+}
+
+// True while an agent or our check moves this round.
+export function isWorkedOn(record: SubmissionRecord, now: number): boolean {
+  const state = resolveJobState(record) ?? 'queued';
+  if (state === 'needs_changes' || !isActiveBuildRound({ state })) return false;
+  const stall = detectStall({
+    state,
+    stateSince: record.stateSince ?? record.createdAt,
+    lastAgentSignalAt: record.lastAgentSignalAt,
+    agentState: record.agentState,
+    agentEndedAt: record.agentEndedAt,
+    builder: record.builder,
+    now,
+  });
+  if (stall !== 'ended') return stall === null;
+  // The agent left; its delivery is still being checked.
+  return now - Date.parse(record.agentEndedAt ?? '') < DEFAULT_STALL_THRESHOLDS.gateNotStartedMs;
 }

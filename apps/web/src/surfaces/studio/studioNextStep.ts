@@ -1,5 +1,5 @@
 import type { StudioManageTab, StudioTab } from '../../core/router.js';
-import { newestBuildIsCurrentRound } from '../../buildLive.js';
+import { gateOwesVerdict } from '../../buildLive.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 
@@ -40,12 +40,7 @@ export function deriveStudioNextStep(
 
   if (status?.stall === 'awaiting_input') return { id: 'agent_asks', waitingOn: 'you', action: 'reply' };
   // An agent that delivered and left is done, not quiet.
-  const checking =
-    Boolean(status?.gateProgress) ||
-    (status?.stall !== 'gate_not_started' &&
-      status?.recentBuilds?.[0]?.verdict === 'pending' &&
-      newestBuildIsCurrentRound(status.recentBuilds, status));
-  if (checking && !status?.canSeal) {
+  if (gateOwesVerdict(status) && !status?.canSeal) {
     return { id: 'preview_gate', waitingOn: 'platform', action: 'watch_build' };
   }
   if (snapshot.selfAgentState === 'unconnected') {

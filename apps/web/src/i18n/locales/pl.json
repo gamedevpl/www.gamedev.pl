@@ -3205,7 +3205,8 @@
       "all": "Wszystkie gry",
       "search": "Szukaj gry lub akcji",
       "searchShort": "Szukaj",
-      "waiting": "{{title}}, czeka na Ciebie"
+      "waiting": "{{title}}, czeka na Ciebie",
+      "working": "{{title}}, praca trwa"
     },
     "start": {
       "waiting_one": "Jedna gra czeka na Twój ruch",

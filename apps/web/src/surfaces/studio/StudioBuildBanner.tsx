@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChecklistItem } from '@gamedevpl/contract';
 import { buildBarModel } from '../../buildBarModel.js';
+import { gateOwesVerdict } from '../../buildLive.js';
 import { StudioIcon } from './StudioIcon.js';
 import { abandonSubmission, type SubmissionStatus } from '../../submissionApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
@@ -50,7 +51,12 @@ export function StudioBuildBanner({
   const doneCount = reported?.done ?? checklist.filter((item) => item.checked).length;
   const totalCount = reported?.total ?? checklist.length;
   const currentChecklistItem = checklist.find((item) => !item.checked);
-  const gateBar = buildBarModel(status, t, { liveVersion: game.publishedVersion });
+  const model = buildBarModel(status, t, { liveVersion: game.publishedVersion });
+  // Delivered, and the check has not reported its first step.
+  const gateBar =
+    model?.state === 'waiting' && gateOwesVerdict(status)
+      ? { ...model, state: 'starting' as const, fraction: null, label: t('studioPanel.buildBar.starting') }
+      : model;
   const latestBuild = status.recentBuilds?.[0];
   const fixingEarlier = gateBar?.state === 'starting' && !gateBar.processingVersion;
   const isGateFailure =

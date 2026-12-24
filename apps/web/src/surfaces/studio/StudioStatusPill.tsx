@@ -5,6 +5,9 @@ import type { StudioNextAction, StudioNextStep } from './studioNextStep.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import './studio-status-pill.css';
 
+// Steps somebody other than the creator works on right now.
+const MOVING: ReadonlySet<StudioNextStep['id']> = new Set(['building', 'preview_gate', 'full_gate', 'publishing']);
+
 export function StudioStatusPill({
   tone,
   label,
@@ -57,6 +60,7 @@ export function StudioStatusPill({
         data-testid="studio-status-pill"
         onClick={() => setOpen((value) => !value)}
       >
+        {MOVING.has(step.id) ? <i className="studio-status-live" aria-hidden="true" /> : null}
         <span>{label}</span>
         <StudioIcon name="chevronDown" size={14} />
       </button>

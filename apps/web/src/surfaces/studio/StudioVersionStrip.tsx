@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { gateOwesVerdict } from '../../buildLive.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { deliveredPreview } from '../../studioPreviewDelivery.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
@@ -17,7 +18,7 @@ function useVersionNote(status: SubmissionStatus | null, publishedVersion?: stri
   return ({ build }: StudioVersion, index: number): { text: string; turn?: boolean } => {
     if (build.version === publishedVersion) return { text: t('studioUi.versions.public') };
     if (build.verdict === 'red') return { text: t('studioUi.versions.failed') };
-    if (build.verdict === 'pending' && index === 0 && status?.gateProgress) {
+    if (build.verdict === 'pending' && index === 0 && gateOwesVerdict(status)) {
       return { text: t('studioUi.versions.checking') };
     }
     if (build.version === accepted) return { text: t('studioUi.versions.accepted') };

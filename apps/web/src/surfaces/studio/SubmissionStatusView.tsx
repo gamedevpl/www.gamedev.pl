@@ -37,6 +37,7 @@ import { FeedbackPanel } from './FeedbackPanel.js';
 import { BuildProgressPanel } from './BuildProgressPanel.js';
 import { buildActivityFeed, type PendingRevision } from './buildActivityFeed.js';
 import { BuildHeartbeat } from './BuildHeartbeat.js';
+import { gateOwesVerdict } from '../../buildLive.js';
 import { isManagedStop, presenceThought, presenceThoughtLabel } from './presenceThought.js';
 import { ThreadStream } from './ThreadStream.js';
 import { ThreadContextBar } from './ThreadContextBar.js';
@@ -104,7 +105,7 @@ function isAgentWorkActive(status: SubmissionStatus | null | undefined): boolean
   if (TERMINAL_STATUSES.has(status.status)) return false;
   if (isAwaitingOwnAgent(status)) return false;
   if (isRoundSealed(status)) return false;
-  if (status.gateProgress) return true;
+  if (gateOwesVerdict(status)) return true;
   if (isManagedStop(status.lastAgentPresence?.key)) return false;
   if (status.stall === 'ended' || status.stall === 'quiet' || Boolean(status.agentEndedAt)) return false;
   return true;
@@ -740,7 +741,13 @@ export function SubmissionStatusView({
               defaultValue: t('statusView.phases.gating'),
             }),
           }
-        : null;
+        : status?.recentBuilds?.[0] && gateOwesVerdict(status) && (status.agentEndedAt || status.stall)
+          ? {
+              key: 'starting',
+              at: Date.parse(status.recentBuilds[0].createdAt) || Date.now(),
+              label: t('studioPanel.buildBar.starting'),
+            }
+          : null;
     const workingThought = gateThought ? null : status && agentWorking ? presenceThought(status) : null;
     const workingThoughtLabel =
       gateThought?.label ||
@@ -803,7 +810,7 @@ export function SubmissionStatusView({
                         thoughtLabel: workingThoughtLabel || null,
                         thoughtKey: gateThought?.key ?? workingThought?.key ?? null,
                         thoughtAt: gateThought?.at ?? workingThought?.at ?? null,
-                        heartbeatAt: gateThought ? Date.parse(status.gateProgress!.at) || heartbeatAt : heartbeatAt,
+                        heartbeatAt: gateThought?.at ?? heartbeatAt,
                       }
                     : null
                 }
@@ -860,7 +867,9 @@ export function SubmissionStatusView({
                     <StudioIcon name="signal" size={13} />
                     <span>{t('statusView.states.needs_changes.description')}</span>
                   </ThreadStatusChip>
-                ) : isAwaitingOwnAgent(status) || status.phase === 'ready_for_review' ? null : status.stall ? (
+                ) : isAwaitingOwnAgent(status) ||
+                  status.phase === 'ready_for_review' ||
+                  (status.stall !== 'awaiting_input' && gateOwesVerdict(status)) ? null : status.stall ? (
                   <ThreadStatusChip key={`stall:${status.stall}`} chipKey={`stall:${status.stall}`}>
                     <StudioIcon name="signal" size={13} />
                     <span>{t(`statusView.stall.${status.stall}`)}</span>

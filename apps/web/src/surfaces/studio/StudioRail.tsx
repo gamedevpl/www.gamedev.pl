@@ -5,7 +5,7 @@ import { AvatarAccountMenu } from '../../AvatarAccountMenu.js';
 import { Mascot } from '../../Mascot.js';
 import { NotificationBell } from '../../NotificationBell.js';
 import { usePendingReviews } from '../../pendingReviews.js';
-import { needsStudioAttention, type StudioShelfGame } from '../../studioShelf.js';
+import { needsStudioAttention, studioShelfStatusKind, type StudioShelfGame } from '../../studioShelf.js';
 import { studioPath } from '../../core/router.js';
 import { StudioCover } from './StudioCover.js';
 import type { StudioCoverOf } from './useStudioCovers.js';
@@ -134,21 +134,30 @@ export function StudioRail({
       ) : null}
       {shown.length > 0 ? <span className="studio-rail-line" aria-hidden="true" /> : null}
       {shown.map((game) => {
-        const waits = needsStudioAttention(game, Date.now(), pendingReviews) && !isSetAside(prefs, game);
+        const working = Boolean(game.working) || studioShelfStatusKind(game) === 'publishing';
+        const waits = !working && needsStudioAttention(game, Date.now(), pendingReviews) && !isSetAside(prefs, game);
         const active = place === 'game' && game.token === activeToken;
         return (
           <a
             key={game.token}
             href={studioPath(studioAddress(game))}
             className="studio-rail-game"
-            aria-label={waits ? t('studioUi.rail.waiting', { title: game.title }) : game.title}
+            aria-label={
+              working
+                ? t('studioUi.rail.working', { title: game.title })
+                : waits
+                  ? t('studioUi.rail.waiting', { title: game.title })
+                  : game.title
+            }
             title={game.title}
             aria-current={active ? 'true' : undefined}
             data-testid="studio-rail-game"
             onClick={follow(() => onSelectGame(game.token))}
           >
             <StudioCover title={game.title} src={coverOf(game)} />
-            {waits ? <span className="studio-rail-dot" aria-hidden="true" /> : null}
+            {working || waits ? (
+              <span className={`studio-rail-dot${working ? ' is-working' : ''}`} aria-hidden="true" />
+            ) : null}
           </a>
         );
       })}
