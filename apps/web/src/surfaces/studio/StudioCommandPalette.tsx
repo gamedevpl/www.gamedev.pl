@@ -95,7 +95,8 @@ export function StudioCommandPalette({
     if (!isOpen) return;
     setQuery('');
     setActiveIndex(0);
-    window.setTimeout(() => inputRef.current?.focus(), 0);
+    // Focus now: a timer drops keys typed right after the shortcut.
+    inputRef.current?.focus();
   }, [isOpen]);
 
   const activeGame = games.find((entry) => entry.token === activeGameToken);
