@@ -356,12 +356,6 @@
   font-size: var(--studio-fs-sm, 13px);
 }
 
-.studio-landing-next {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
 .studio-manage-caution {
   padding: 0.95rem 1.15rem;
   border-radius: 14px;

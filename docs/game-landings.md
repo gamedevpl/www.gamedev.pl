@@ -72,6 +72,7 @@ Members of the game see a landing before visitors do:
   editor) that preview on the real page, with a private preview label above the frame. The page asks the
   preview API. For anyone else it returns 404 and the site falls back to the default page.
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
+- For a published game off the list, the pane offers a one-click request that mails the operator the game name (`/api/contact`). A draft sees a note that this comes after publishing.
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
 ## Address
