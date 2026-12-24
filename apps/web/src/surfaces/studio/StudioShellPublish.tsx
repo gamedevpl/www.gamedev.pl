@@ -6,7 +6,7 @@ import type { SubmissionStatus } from '../../submissionApi.js';
 import type { StudioNextStep, StudioStatusAction } from './studioNextStep.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
 import { StudioPublishView } from './StudioPublishView.js';
-import { versionNumber } from './studioVersions.js';
+import { changeHeadline, studioVersions, versionNumber } from './studioVersions.js';
 import type { useStudioSubmitConfirm } from './useStudioSubmitConfirm.js';
 
 // Turns shell state into one page: what goes, what is missing.
@@ -16,6 +16,7 @@ export function StudioShellPublish({
   snapshot,
   nextStep,
   cover,
+  mediaToken,
   editorMode,
   editorBlocker,
   played,
@@ -30,6 +31,7 @@ export function StudioShellPublish({
   snapshot: StudioPublishSnapshot;
   nextStep: StudioNextStep;
   cover?: string;
+  mediaToken: string;
   editorMode: boolean;
   editorBlocker: string | null;
   played: boolean;
@@ -42,11 +44,13 @@ export function StudioShellPublish({
   const { t } = useTranslation();
   const { submitConfirm, closeSubmitConfirm } = submit;
   const newsSincePublic = useMemo(() => {
+    // Players never saw this game, so all of it is new.
+    if (!game.publishedVersion) return [];
     const builds = status?.recentBuilds ?? [];
     const publicAt = builds.findIndex((build) => build.version === game.publishedVersion);
     return builds
       .slice(0, publicAt < 0 ? undefined : publicAt)
-      .flatMap((build) => (build.summary && build.verdict !== 'red' ? [build.summary] : []));
+      .flatMap((build) => (build.summary && build.verdict !== 'red' ? [changeHeadline(build.summary)] : []));
   }, [status?.recentBuilds, game.publishedVersion]);
   const leave = (run: () => void) => () => {
     closeSubmitConfirm();
@@ -67,16 +71,23 @@ export function StudioShellPublish({
         ? (editorBlocker ?? t('studioUi.publish.noEdits'))
         : t(`studioShell.nextStep.text.${nextStep.id}`);
 
+  // Both reasons at once, so the second is no surprise.
+  const alsoWaits =
+    blocker && snapshot.needsHandle && !editorMode && !['submit', 'empty'].includes(nextStep.id)
+      ? t(`studioShell.nextStep.text.${nextStep.id}`)
+      : null;
+
   return (
     <StudioPublishView
       isOpen={Boolean(submitConfirm)}
       gameTitle={game.title}
-      cover={cover}
+      cover={cover ?? studioVersions(mediaToken, status).find((version) => version.frame)?.frame}
       target={submitConfirm?.target ?? snapshot.submitTarget}
       tag={submitConfirm?.tag}
       number={editorMode ? null : versionNumber(status, status?.recentBuilds?.[0]?.version)}
       changes={submitConfirm?.changes.length ? submitConfirm.changes : editorMode ? [] : newsSincePublic}
       blocker={blocker}
+      alsoWaits={alsoWaits}
       needsHandle={snapshot.needsHandle}
       nextStep={nextStep}
       played={played}

@@ -8,7 +8,7 @@ import type { StudioNextStep } from './studioNextStep.js';
 import type { StudioSubmitTarget } from './studioPublishState.js';
 import './studio-publish.css';
 
-const MAX_SHOWN_CHANGES = 6;
+const MAX_SHOWN_CHANGES = 4;
 const ALREADY_SENT: ReadonlySet<StudioNextStep['id']> = new Set(['full_gate', 'final_check', 'publishing']);
 
 // Everything about sending a version, on one page.
@@ -22,6 +22,7 @@ export function StudioPublishView({
   changes = [],
   // Why it cannot go yet; null means it can.
   blocker,
+  alsoWaits = null,
   needsHandle = false,
   nextStep,
   played,
@@ -43,6 +44,7 @@ export function StudioPublishView({
   number?: number | null;
   changes?: readonly string[];
   blocker: string | null;
+  alsoWaits?: string | null;
   needsHandle?: boolean;
   nextStep: StudioNextStep;
   played: boolean;
@@ -162,6 +164,7 @@ export function StudioPublishView({
                     {fix.label}
                   </button>
                 ) : null}
+                {alsoWaits ? <p>{alsoWaits}</p> : null}
               </section>
             ) : (
               <>

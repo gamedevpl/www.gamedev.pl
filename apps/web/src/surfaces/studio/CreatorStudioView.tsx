@@ -33,6 +33,7 @@ import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
 import { useStudioShelfPages } from './useStudioShelfPages.js';
 import { useStudioStatusPoll } from './useStudioStatusPoll.js';
+import { useShelfFreshness } from './useShelfFreshness.js';
 import './studio-connect.css';
 import './studio-credentials.css';
 import './studio-head-rail.css';
@@ -230,6 +231,7 @@ export function CreatorStudioView({
   const [posture, setPosture] = useState<StagePosture>('watch');
   const playRequestedRef = useRef(selectedPosture === 'play');
   const studioStatus = useStudioStatusPoll(stageToken);
+  useShelfFreshness({ games, setGames, openToken: selected, status: studioStatus, ready: Boolean(user) && !loading });
   const [activePreviewVersion, setActivePreviewVersion] = useStudioPreviewSelection(stageToken, studioStatus);
   const stageSource = useStageSource(stageToken ?? '', studioStatus, { selectedPreviewVersion: activePreviewVersion });
   const [stageStatus, setStageStatus] = useState<StageStatus>({ kind: 'empty' });

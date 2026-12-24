@@ -20,6 +20,14 @@ export function isCurrentBuild(status: SubmissionStatus, build: RecentBuild | un
   );
 }
 
+// A delivered version still waits for our verdict, started or not.
+export function gateOwesVerdict(status: SubmissionStatus | null): boolean {
+  if (status?.gateProgress) return true;
+  const builds = status?.recentBuilds ?? [];
+  if (!status || status.failure || status.stall === 'gate_not_started') return false;
+  return builds[0]?.verdict === 'pending' && newestBuildIsCurrentRound(builds, status);
+}
+
 export function isAwaitingVerification(status: SubmissionStatus, build = status.recentBuilds?.[0]): boolean {
   return build?.verdict === 'pending' && isCurrentBuild(status, build) && !isBuildLive(status);
 }

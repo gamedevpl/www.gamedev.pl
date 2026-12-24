@@ -3181,7 +3181,8 @@
       "all": "All games",
       "search": "Search games and actions",
       "searchShort": "Search",
-      "waiting": "{{title}}, waiting for you"
+      "waiting": "{{title}}, waiting for you",
+      "working": "{{title}}, work in progress"
     },
     "start": {
       "waiting_one": "One game is waiting for you",

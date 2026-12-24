@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BuildShot, SubmissionRecord } from '../platform/store.js';
 import { fromShelfRound, toShelfRound } from '../store/records/shelf.js';
-import { awaitsCreatorReply, createShelfGlances } from './studio-shelf-glances.js';
+import type { VersionManifest } from '../delivery/games-store.js';
+import { awaitsCreatorReply, createShelfGlances, isWorkedOn } from './studio-shelf-glances.js';
 
 function record(partial: Partial<SubmissionRecord>): SubmissionRecord {
   return { jobId: 1, lastAgentSignalAt: 'a', ...partial } as SubmissionRecord;
@@ -25,7 +26,10 @@ describe('createShelfGlances', () => {
   it('falls back to a frame of our own check, past the empty opening', async () => {
     const metadata = { captures: { opening: { file: 'opening.png' }, goal: { file: 'goal.png' } } };
     const getDerivedArtifact = vi.fn(async () => Buffer.from(JSON.stringify(metadata)));
-    const read = createShelfGlances({ listBuildShots: vi.fn(async () => []), getSubmission }, { getDerivedArtifact });
+    const read = createShelfGlances(
+      { listBuildShots: vi.fn(async () => []), getSubmission },
+      { getDerivedArtifact, listVersions: async () => [] },
+    );
     const row = record({ slug: 'soccer', previewVersion: 'v1', deliveredVersion: 'v2' });
     expect((await read([row])).get(1)?.cover).toEqual({ source: 'gate', ref: 'v2/goal.png' });
     await read([row]);
@@ -36,9 +40,12 @@ describe('createShelfGlances', () => {
     const getDerivedArtifact = vi.fn(async () => {
       throw new Error('down');
     });
-    const read = createShelfGlances({ listBuildShots: vi.fn(async () => []), getSubmission }, { getDerivedArtifact });
+    const read = createShelfGlances(
+      { listBuildShots: vi.fn(async () => []), getSubmission },
+      { getDerivedArtifact, listVersions: async () => [] },
+    );
     const row = record({ slug: 'soccer', deliveredVersion: 'v2' });
-    expect((await read([row])).get(1)).toEqual({});
+    expect((await read([row])).get(1)?.cover).toBeUndefined();
     await read([row]);
     expect(getDerivedArtifact).toHaveBeenCalledTimes(2);
   });
@@ -72,7 +79,7 @@ describe('createShelfGlances', () => {
     const listBuildShots = vi.fn(async () => {
       throw new Error('down');
     });
-    expect((await createShelfGlances({ listBuildShots, getSubmission })([record({})])).get(1)).toEqual({});
+    expect((await createShelfGlances({ listBuildShots, getSubmission })([record({})])).get(1)?.cover).toBeUndefined();
   });
 });
 
@@ -81,5 +88,38 @@ describe('awaitsCreatorReply', () => {
     expect(awaitsCreatorReply(record({ agentState: 'waiting_for_user', state: 'building' }))).toBe(true);
     expect(awaitsCreatorReply(record({ agentState: 'waiting_for_user', state: 'published' }))).toBe(false);
     expect(awaitsCreatorReply(record({ state: 'building' }))).toBe(false);
+  });
+});
+
+it('keeps the last picture while the newest version is still checked', async () => {
+  const metadata = { captures: { goal: { file: 'goal.png' } } };
+  const getDerivedArtifact = vi.fn(async (_slug: string, version: string) =>
+    version === 'v6' ? Buffer.from(JSON.stringify(metadata)) : null,
+  );
+  const listVersions = vi.fn(async () => [{ version: 'v7' }, { version: 'v6' }] as VersionManifest[]);
+  const read = createShelfGlances(
+    { listBuildShots: vi.fn(async () => []), getSubmission },
+    { getDerivedArtifact, listVersions },
+  );
+  const row = record({ slug: 'soccer', deliveredVersion: 'v7' });
+  expect((await read([row])).get(1)?.cover).toEqual({ source: 'gate', ref: 'v6/goal.png' });
+});
+
+describe('isWorkedOn', () => {
+  const now = Date.parse('2026-12-24T23:00:00Z');
+  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const round = (partial: Partial<SubmissionRecord>) =>
+    record({ state: 'building', stateSince: ago(60), lastAgentSignalAt: ago(1), ...partial });
+
+  it('is true for a signalling agent and for a fresh delivery it left behind', () => {
+    expect(isWorkedOn(round({}), now)).toBe(true);
+    expect(isWorkedOn(round({ agentEndedAt: ago(2) }), now)).toBe(true);
+  });
+
+  it('is false once nobody moves the game', () => {
+    expect(isWorkedOn(round({ lastAgentSignalAt: ago(40) }), now)).toBe(false);
+    expect(isWorkedOn(round({ agentEndedAt: ago(40) }), now)).toBe(false);
+    expect(isWorkedOn(round({ agentState: 'waiting_for_user' }), now)).toBe(false);
+    expect(isWorkedOn(round({ state: 'published' }), now)).toBe(false);
   });
 });

@@ -459,6 +459,7 @@ export function StudioShell({
               status={studioStatus}
               snapshot={snapshot}
               nextStep={nextStep}
+              mediaToken={mediaToken}
               cover={coverOf(game, 'large')}
               editorMode={editorMode}
               editorBlocker={editDisabledReason}

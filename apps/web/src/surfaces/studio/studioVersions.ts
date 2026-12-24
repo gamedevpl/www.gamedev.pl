@@ -36,3 +36,8 @@ export function studioVersions(token: string, status: Builds | null): StudioVers
     };
   });
 }
+
+// Agent notes run long; the first sentence names the change.
+export function changeHeadline(summary: string): string {
+  return summary.split(/(?<=[.!?])\s+/, 1)[0]!.trim();
+}

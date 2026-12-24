@@ -8,4 +8,6 @@ export interface StudioShelfGlance {
   cover?: BuildMediaItem;
   // The agent stopped and waits for the creator's reply.
   awaitsReply?: true;
+  // An agent or our check is on this game right now.
+  working?: true;
 }

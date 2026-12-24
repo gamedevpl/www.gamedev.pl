@@ -70,6 +70,49 @@
   background: var(--studio-turn);
 }
 
+/* Work under way breathes; amber stays still and waits. */
+.studio-rail-dot.is-working,
+.studio-status-live {
+  background: var(--studio-accent);
+}
+
+.studio-rail-dot.is-working::before,
+.studio-status-live::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--studio-accent);
+  animation: studio-work-pulse 1.6s ease-out infinite;
+}
+
+.studio-status-live {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 3px;
+  border-radius: 50%;
+}
+
+@keyframes studio-work-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-rail-dot.is-working::before,
+  .studio-status-live::before {
+    animation: none;
+  }
+}
+
 .studio-rail .notif-trigger,
 .studio-topbar .notif-trigger {
   width: 44px;

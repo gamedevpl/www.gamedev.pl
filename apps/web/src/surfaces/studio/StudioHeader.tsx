@@ -15,6 +15,7 @@ import './studio-bar.css';
 function useStatusText(snapshot: StudioPublishSnapshot, step: StudioNextStep): string {
   const { t } = useTranslation();
   if (step.id === 'agent_asks') return t('studioPanel.shelf.status.asks');
+  if (step.id === 'preview_gate' && !snapshot.catalogLive) return t('studioUi.panel.title.preview_gate');
   switch (snapshot.kind) {
     case 'publishing':
       return t('studioShell.statusPublishing');
