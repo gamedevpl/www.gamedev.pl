@@ -60,6 +60,7 @@ describe('openingSteps', () => {
     expect(fresh).not.toMatch(/under \d+ words/);
     expect(fresh).toContain('the only consultation of the round');
     expect(fresh).toContain('If no advisor answers, plan it yourself and go on');
+    expect(fresh).toContain('the opening and both endings as scenes of this world');
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).not.toContain('advisor');
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).toContain('One `knowledge_query`');
     expect(fresh).not.toContain('knowledge_query');
