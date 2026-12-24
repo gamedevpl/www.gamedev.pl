@@ -20,6 +20,8 @@ import {
   SESSION_COOKIE_NAME,
 } from './session-cookie.js';
 export { readSessionCookie, SESSION_COOKIE_NAME } from './session-cookie.js';
+import { freshClaims, type FreshClaims } from './step-up.js';
+import { registerStepUp } from './step-up-routes.js';
 import { createMailerFromEnv } from '../notifications/mailer.js';
 import { registerReleaseAlerts } from '../notifications/release-alert-routes.js';
 import { emitWaitlistJoined } from '../notifications/notify.js';
@@ -105,7 +107,7 @@ export class GoogleAuthVerificationError extends Error {
   }
 }
 
-export interface GoogleAuthPayload {
+export interface GoogleAuthPayload extends FreshClaims {
   sub: string;
   email?: string;
   // Whether Google has verified the email address — must be true before using
@@ -145,6 +147,7 @@ export class DefaultGoogleAuthVerifier implements GoogleAuthVerifier {
         emailVerified: payload.email_verified === true,
         name: payload.name,
         picture: payload.picture,
+        ...freshClaims(payload),
       };
     } catch (err: unknown) {
       if (err instanceof GoogleAuthVerificationError) throw err;
@@ -366,6 +369,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
   const appleVerifier = options.appleAuthVerifier ?? createAppleAuthVerifierFromEnv();
   const isAppleConfigured =
     Boolean(options.appleAuthVerifier) || parseAppleClientIds(process.env.APPLE_CLIENT_IDS).length > 0;
+  registerStepUp(app, store, verifier, isAppleConfigured ? appleVerifier : undefined, { now });
 
   const authRateLimitWindowMs = 60 * 60 * 1000;
   const maxAuthRequestsPerWindow = 20;

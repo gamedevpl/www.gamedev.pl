@@ -1,3 +1,4 @@
+import type { SecurityEvent } from './security-events.js';
 // Transactional creator events (docs/notifications-plan.md). Deliberately minimal —
 // queued/in_review are not notified. New types must pass the "would the user thank
 // us?" test before being added.
@@ -15,12 +16,7 @@ export type NotificationType =
   | 'round.agent_reply'
   // Weekly summary across games, so its id is keyed by week.
   | 'creator.digest'
-  /**
-   * A game someone follows published a new version. The one notification the follow
-   * button exists to send, and the reason it is a follow rather than a bookmark:
-   * "the game you played got better" is worth an interruption, and nothing else about
-   * a game someone else owns is.
-   */
+  // A followed game got better: the one interruption a follow earns.
   | 'game.new_version'
   | 'game.store_release'
   /**
@@ -74,7 +70,8 @@ export type NotificationType =
   // An editor asks the owner to send the draft for review.
   | 'share.submit_requested'
   // A decision with a deadline, not news about a game.
-  | 'transfer.offered';
+  | 'transfer.offered'
+  | `security.${SecurityEvent}`;
 
 /** The proposal family, split out for the same reason the submission one is. */
 export type ProposalNotificationType = Extract<NotificationType, `proposal.${string}`>;

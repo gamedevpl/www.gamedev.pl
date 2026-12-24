@@ -10,14 +10,23 @@ import {
   parseAccessVersion,
   proposalIsOpen,
   proposalReceiptStatus,
+  transferProposalReviewPath,
 } from '../store/records/game-transfer-proposal.js';
+import type { SecurityNoticeEvent } from '../store/records/security-events.js';
+import { stepUpOf } from '../platform/step-up.js';
 import { invalidateTransferInboxCache } from './transfer-inbox-cache.js';
 
 export interface GameTransferProposalRoutesOptions {
   store: Store;
   now?: () => number;
   invalidatePublishedGameCaches?: (slug: string) => void;
-  notifyTransferOffered?: (event: { uid: string; slug: string; gameTitle: string; invitedAt: string }) => Promise<void>;
+  notifyTransferOffered?: (event: {
+    uid: string;
+    slug: string;
+    gameTitle: string;
+    invitedAt: string;
+  }) => Promise<unknown>;
+  notifyOwner?: (event: SecurityNoticeEvent) => Promise<unknown>;
 }
 
 function requireUser(
@@ -50,8 +59,24 @@ export async function registerGameTransferProposalRoutes(
   app: FastifyInstance,
   options: GameTransferProposalRoutesOptions,
 ): Promise<void> {
-  const { store, invalidatePublishedGameCaches, notifyTransferOffered } = options;
+  const { store, invalidatePublishedGameCaches, notifyTransferOffered, notifyOwner } = options;
   const now = options.now ?? Date.now;
+  // Agents propose; only a person confirming in Studio completes the handover.
+  const confirmGate = stepUpOf(app).gate(
+    'game.transfer',
+    (request) => {
+      const params = Params.safeParse(request.params);
+      return params.success ? params.data.slug : null;
+    },
+    {
+      always: true,
+      late: true,
+      studioPath: (request) => {
+        const params = Params.safeParse(request.params);
+        return params.success ? transferProposalReviewPath(params.data.slug, params.data.proposalId) : '/studio';
+      },
+    },
+  );
 
   app.get(
     '/api/me/studio/games/:slug/transfer/propose/:proposalId',
@@ -88,7 +113,7 @@ export async function registerGameTransferProposalRoutes(
 
   app.post(
     '/api/me/studio/games/:slug/transfer/propose/:proposalId',
-    { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 10, timeWindow: '1 hour' } }, preHandler: confirmGate.preHandler },
     async (request, reply) => {
       if (!requireUser(request, reply)) return reply;
       const params = Params.safeParse(request.params);
@@ -120,6 +145,7 @@ export async function registerGameTransferProposalRoutes(
         return reply.status(400).send({ error: 'recipient_ineligible' });
       }
 
+      if (!(await confirmGate.consume(request, reply))) return reply;
       const result = await store.createGameTransferInvitation(
         slug,
         uid,
@@ -152,6 +178,9 @@ export async function registerGameTransferProposalRoutes(
           request.log.error({ err: error, slug }, 'transfer proposal notification failed');
         }
       }
+      const title = (await store.getSubmissionBySlug(slug))?.title ?? slug;
+      const key = `${slug}-${result.invitationId}`;
+      await notifyOwner?.({ uid, event: 'transfer_offered', key, title, link: `/studio/${slug}` });
       return reply.send({
         transfer: {
           slug,

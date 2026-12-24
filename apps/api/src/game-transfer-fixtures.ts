@@ -6,6 +6,7 @@ import type { AgentBackend } from './agent-surface/agent-backend.js';
 import type { CatalogGameEntry, GameSources, GitHubClient, LinkedPullRequest } from './catalog/github-client.js';
 import type { GamesStore } from './delivery/games-store.js';
 import { InMemoryStore } from './platform/store.js';
+import { autoConfirmTransfers } from './platform/step-up.harness.js';
 import type { ManagedAvailabilityGate } from './agent-surface/managed-availability.js';
 
 export const SECRET = 'transfer-flow-secret';
@@ -85,6 +86,8 @@ export async function createTransferApp(
   const app = await buildApp({
     store,
     sessionSecret: SESSION_SECRET,
+    // Step-up and the cancel window have their own tests.
+    gameTransferRoutes: { settleMs: 0 },
     contentChecker: { check: async () => ({ allowed: true }), checkFields: async () => ({ allowed: true }) },
     submissionRoutes: {
       githubClient: stubGitHub(),
@@ -96,6 +99,7 @@ export async function createTransferApp(
       ...(managedAvailabilityGate ? { managedAvailabilityGate } : {}),
     },
   });
+  autoConfirmTransfers(app, store, SESSION_SECRET);
   apps.push(app);
   return app;
 }

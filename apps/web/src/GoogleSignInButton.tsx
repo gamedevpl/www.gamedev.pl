@@ -6,6 +6,7 @@ import { platform } from './platform/index.js';
 interface GoogleSignInButtonProps {
   onSuccess?: () => void;
   onCredential?: (idToken: string) => void;
+  nonce?: string;
   inviteCode?: string;
   // idToken is passed alongside a sign-in error (e.g. private-beta 403) so a
   // caller can offer a follow-up action — like joining the waitlist — that
@@ -42,7 +43,7 @@ function GoogleMark() {
   );
 }
 
-export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredential }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredential, nonce }: GoogleSignInButtonProps) {
   const { t, i18n } = useTranslation();
   const { signInWithGoogleToken } = useAuth();
   const buttonRef = useRef<HTMLDivElement>(null);
@@ -89,6 +90,7 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
     platform.auth.google.init({
       clientId,
       autoSelect: !credentialRef.current,
+      nonce,
       onCredential: async (idToken) => {
         try {
           if (credentialRef.current) return credentialRef.current(idToken);
@@ -115,7 +117,7 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
       width: 240,
     });
     if (!credentialRef.current) platform.auth.google.promptOneTap();
-  }, [scriptLoaded, i18n.language]);
+  }, [scriptLoaded, i18n.language, nonce]);
 
   return (
     <div className="google-sign-in">

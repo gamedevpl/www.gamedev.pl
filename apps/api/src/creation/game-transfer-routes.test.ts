@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import { InMemoryStore } from '../platform/store.js';
 import { registerGameTransferRoutes } from './game-transfer-routes.js';
+import { StepUpService } from '../platform/step-up.js';
+import { autoConfirmTransfers } from '../platform/step-up.harness.js';
 import {
   appFactory,
   AT,
@@ -378,13 +380,16 @@ describe('game transfer routes', () => {
   it('accepting busts the catalog/game-play caches for the transferred slug', async () => {
     const { store, code } = await ownedGameWithRecipientCode();
     const app = Fastify();
+    app.decorate('stepUp', new StepUpService({ store }));
     app.addHook('preHandler', async (req) => {
       const cookie = req.headers.cookie as string | undefined;
       const token = cookie?.split(`${SESSION_COOKIE_NAME}=`)[1];
       req.user = token ? ({ uid: readSessionToken(token, sessionSecret).uid } as typeof req.user) : null;
+      req.authMethod = token ? 'session' : null;
     });
     const invalidatePublishedGameCaches = vi.fn();
-    await registerGameTransferRoutes(app, { store, invalidatePublishedGameCaches });
+    await registerGameTransferRoutes(app, { store, invalidatePublishedGameCaches, settleMs: 0 });
+    autoConfirmTransfers(app, store, sessionSecret);
     try {
       await app.inject({
         method: 'POST',

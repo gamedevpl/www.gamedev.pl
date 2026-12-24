@@ -18,13 +18,14 @@ import { platform } from './platform/index.js';
 interface AppleSignInButtonProps {
   onSuccess?: () => void;
   onCredential?: (idToken: string) => void;
+  nonce?: string;
   inviteCode?: string;
   // Mirrors GoogleSignInButton: the token travels with the error so a caller can offer
   // the waitlist without making a rejected user authenticate a second time.
   onError?: (err: string, idToken?: string, code?: 'apple_link_required') => void;
 }
 
-export function AppleSignInButton({ onSuccess, onError, inviteCode, onCredential }: AppleSignInButtonProps) {
+export function AppleSignInButton({ onSuccess, onError, inviteCode, onCredential, nonce }: AppleSignInButtonProps) {
   const { t } = useTranslation();
   const { signInWithAppleToken, appleSignIn } = useAuth();
   const [ready, setReady] = useState(false);
@@ -60,8 +61,9 @@ export function AppleSignInButton({ onSuccess, onError, inviteCode, onCredential
       // cannot be exercised from localhost. `usePopup` still requires it to be present.
       redirectURI: `${window.location.origin}/`,
       usePopup: true,
+      ...(nonce ? { nonce } : {}),
     });
-  }, [ready, servicesId]);
+  }, [ready, servicesId, nonce]);
 
   const handleClick = useCallback(async () => {
     if (!platform.auth.apple.isSdkLoaded() || busy) return;

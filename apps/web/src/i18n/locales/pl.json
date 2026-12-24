@@ -170,6 +170,20 @@
         "title": "Ktoś przekazuje ci grę",
         "body": "{{title}} będzie twoja, jeśli przyjmiesz. Zaproszenie wygasa po siedmiu dniach."
       }
+    },
+    "security": {
+      "transfer_offered": {
+        "title": "Zaproponowano przekazanie twojej gry",
+        "body": "{{title}} czeka na przyjęcie. To nie ty? Anuluj w Studio."
+      },
+      "transfer_accepted": {
+        "title": "Przekazanie twojej gry zostało przyjęte",
+        "body": "{{title}} przejdzie do nowego właściciela {{when}}. Do tego czasu możesz anulować."
+      },
+      "transfer_completed": {
+        "title": "Twoja gra należy teraz do innego twórcy",
+        "body": "{{title}} została przekazana."
+      }
     }
   },
   "header": {
@@ -1138,7 +1152,7 @@
     },
     "transfer": {
       "title": "Oddaj grę innemu twórcy",
-      "intro": "Przekaż tę grę innemu twórcy. Nic się nie zmienia, dopóki nie przyjmie. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
+      "intro": "Przekaż tę grę innemu twórcy. Nic się nie zmienia, dopóki nie przyjmie, a potem przez 24 godziny możesz jeszcze anulować. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
       "loading": "Sprawdzam…",
       "codeLabel": "Kod odbiorcy",
       "codePlaceholder": "Jego kod",
@@ -1160,7 +1174,9 @@
         "notOwner": "Ta gra nie jest twoja, więc nie możesz jej przekazać.",
         "alreadyOut": "Zaproszenie dla tej gry już jest wysłane."
       },
-      "someone": "inny twórca"
+      "someone": "inny twórca",
+      "settling": "{{name}}: zaproszenie przyjęte. Gra przejdzie do tej osoby, jeśli nie anulujesz.",
+      "settlesAt": "Wchodzi w życie {{when}}."
     },
     "transferPropose": {
       "intro": "Potwierdź ten transfer w Studio. Nic się nie zmienia, dopóki nie wybierzesz odbiorcy i on nie przyjmie. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
@@ -2778,7 +2794,8 @@
       },
       "retry": "Spróbuj ponownie",
       "someone": "Inny twórca",
-      "codeHint": "Podaj ten kod osobie, która przekazuje ci grę."
+      "codeHint": "Podaj ten kod osobie, która przekazuje ci grę.",
+      "settling": "Przyjęto. Gra stanie się twoja {{when}}, jeśli właściciel nie anuluje."
     },
     "share": {
       "title": "Zaproszenia do edycji",
@@ -3450,6 +3467,18 @@
       "newer": "Masz nowszą wersję niż gracze.",
       "notPublic": "Ta gra nie jest jeszcze publiczna.",
       "about": "O tej grze"
+    }
+  },
+  "stepUp": {
+    "title": "Potwierdź, że to ty",
+    "subtitle": "Ta zmiana wymaga ponownego zalogowania. Zaloguj się kontem, którego tu używasz.",
+    "loading": "Przygotowuję…",
+    "close": "Zamknij",
+    "devConfirm": "Potwierdź (lokalnie)",
+    "errors": {
+      "start": "Nie udało się rozpocząć potwierdzenia. Spróbuj ponownie.",
+      "failed": "To logowanie nie potwierdziło zmiany. Spróbuj ponownie.",
+      "wrongAccount": "To inne konto. Zaloguj się kontem, którego tu używasz."
     }
   }
 }

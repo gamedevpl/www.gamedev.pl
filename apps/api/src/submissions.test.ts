@@ -10,6 +10,8 @@ import type { CatalogGameEntry, GameSources, GitHubClient, LinkedPullRequest } f
 import { createLocalSnapshotReader } from './catalog/local-snapshot-reader.js';
 import type { ContentChecker } from './platform/moderation.js';
 import { InMemoryStore, type Store } from './platform/store.js';
+import { stepUpHeader } from './platform/step-up.harness.js';
+import { expireCancelWindow } from './creation/game-transfer-routes.harness.js';
 import { mintToken, verifyToken } from './platform/submission-token.js';
 import { canTransition } from './creation/job-state.js';
 import type { AgentBackend, BuildBrief } from './agent-surface/agent-backend.js';
@@ -5902,7 +5904,10 @@ describe('games published from the store rather than the repo', () => {
     const initiate = await app.inject({
       method: 'POST',
       url: '/api/me/studio/games/comet-courier/transfer',
-      headers: getAuthHeaders('g:test-user'),
+      headers: {
+        ...getAuthHeaders('g:test-user'),
+        ...(await stepUpHeader(store, 'g:test-user', 'game.transfer', 'comet-courier')),
+      },
       payload: { recipientCode: code },
     });
     expect(initiate.statusCode).toBe(200);
@@ -5910,10 +5915,21 @@ describe('games published from the store rather than the repo', () => {
     const accept = await app.inject({
       method: 'POST',
       url: '/api/me/transfers/comet-courier/accept',
-      headers: getAuthHeaders('g:recipient'),
+      headers: {
+        ...getAuthHeaders('g:recipient'),
+        ...(await stepUpHeader(store, 'g:recipient', 'game.transfer.accept', 'comet-courier')),
+      },
       payload: { invitationId: initiate.json().transfer.invitationId },
     });
     expect(accept.statusCode).toBe(200);
+    // The handover completes on the first read after the cancel window.
+    await expireCancelWindow(store, 'comet-courier');
+    const settled = await app.inject({
+      method: 'GET',
+      url: '/api/me/studio/games/comet-courier/transfer',
+      headers: getAuthHeaders('g:recipient'),
+    });
+    expect(settled.json().transfer.status).toBe('accepted');
 
     const after = await app.inject({ method: 'GET', url: '/api/games/comet-courier/page' });
     expect(after.statusCode).toBe(200);

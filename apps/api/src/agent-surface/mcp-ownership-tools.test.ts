@@ -242,6 +242,8 @@ describe('MCP ownership tools', () => {
       /^https:\/\/www\.gamedev\.pl\/studio\/sky\/transfer\/propose\/[0-9a-f-]{36}$/,
     );
     expect(proposed.raw).not.toContain(OWNER);
+    // Confirmation needs a person in Studio; the agent is told so.
+    expect(String(proposed.structured.nextStep)).toMatch(/Studio.*fresh sign-in/);
     const replay = await callTool(
       app,
       'propose_game_transfer',

@@ -2,6 +2,7 @@ import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
 import { DraftPlayCodes } from './slices/draft-play-codes.js';
+import { StepUpStore } from './slices/step-up.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
 import { InMemoryShelfStore } from './slices/shelf.js';
@@ -238,6 +239,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   readonly releaseAlerts = new ReleaseAlerts();
   readonly ownShellGames = new OwnShellGames();
   readonly draftPlayCodes = new DraftPlayCodes();
+  readonly stepUp = new StepUpStore();
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
   private reviewStore = new InMemoryReviewStore();
@@ -287,14 +289,12 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async claimHandle(uid: string, handle: string, at: string): Promise<ClaimHandleResult> {
     return this.identityStore.claimHandle(uid, handle, at);
   }
-
   async updateCreatorProfile(
     uid: string,
     patch: { profileName?: string; bio?: string; avatarMode?: AvatarMode },
   ): Promise<User | null> {
     return this.identityStore.updateCreatorProfile(uid, patch);
   }
-
   async releaseCreatorHandles(uid: string, at: string): Promise<string[]> {
     return this.identityStore.releaseCreatorHandles(uid, at);
   }
@@ -302,7 +302,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: a writer racing this erasure is refused, not scrubbed afterwards.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid)]);
+    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid), this.stepUp.erase(uid)]);
     const user = this.identityStore.users.get(uid);
     const owned = [...this.submissions.values()].filter((submission) => submission.ownerUid === uid);
     const publishedSlugs = owned

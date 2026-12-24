@@ -1,8 +1,11 @@
 // GO-02: hand a game to another creator by code.
 
+import { withStepUp } from './stepUpApi.js';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
-export type TransferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
+// 'settling': accepted; ownership moves at effectiveAt unless the sender cancels.
+export type TransferStatus = 'pending' | 'settling' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
 
 export interface TransferSummary {
   slug: string;
@@ -14,6 +17,7 @@ export interface TransferSummary {
   counterparty: { profileName: string | null };
   createdAt: string;
   expiresAt: string;
+  effectiveAt?: string;
 }
 
 export type TransferApiError = Error & {
@@ -31,7 +35,10 @@ async function throwResponseError(response: Response): Promise<never> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...init });
+  // Handovers need a fresh sign-in; the step-up dialog asks.
+  const response = await withStepUp((headers) =>
+    fetch(`${API_BASE}${path}`, { credentials: 'include', ...init, headers: { ...init?.headers, ...headers } }),
+  );
   if (!response.ok) await throwResponseError(response);
   return (await response.json()) as T;
 }

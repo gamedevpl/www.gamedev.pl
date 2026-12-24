@@ -45,14 +45,7 @@ export type { GameMembershipStore };
 import type { GameQuotaStore } from '../store/slices/game-quota.js';
 export type { GameQuotaStore };
 
-/**
- * Uid namespace for automation accounts (docs/agent-access-tokens.md).
- *
- * Alongside `g:` (Google) and `dev:` (local sign-in). Keeping bots in their own
- * namespace is what lets product measurement tell them apart from people — the creator
- * metrics exclude them by this prefix — and it is why minting a token cannot
- * accidentally call a mistyped `g:` account into existence.
- */
+// Automation accounts' uid namespace; see docs/agent-access-tokens.md.
 export const BOT_UID_PREFIX = 'bot:';
 
 // Record types moved to store/records/*.ts (Phase 2 wave 1). Re-exported here so
@@ -305,6 +298,7 @@ export interface Store
   readonly ownShellGames: import('../store/slices/own-shell-games.js').OwnShellGames;
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
   readonly draftPlayCodes: import('../store/slices/draft-play-codes.js').DraftPlayCodes;
+  readonly stepUp: import('../store/slices/step-up.js').StepUpStore;
 }
 
 export { InMemoryStore } from '../store/in-memory.js';

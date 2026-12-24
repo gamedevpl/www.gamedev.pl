@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { InMemoryStore } from '../platform/store.js';
 import { authCookie, sessionSecret } from './game-transfer-routes.harness.js';
 import { buildApp } from '../platform/app.js';
+import { autoConfirmTransfers } from '../platform/step-up.harness.js';
 
 const AT = '2026-01-01T00:00:00.000Z';
 const SLUG = 'sky';
@@ -37,6 +38,7 @@ describe('game transfer proposal routes', () => {
       gameTransferRoutes: { now: () => Date.parse(AT) },
       submissionRoutes: { submissionTokenSecret: 'dev-token-secret' },
     });
+    autoConfirmTransfers(app, store, sessionSecret);
     apps.push(app);
     return { store, app, code, proposalId: proposed.proposal.proposalId };
   }

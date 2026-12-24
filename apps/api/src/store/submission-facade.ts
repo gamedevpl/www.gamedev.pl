@@ -212,7 +212,7 @@ export abstract class SubmissionFacade {
     invitationId?: string,
   ): Promise<GameTransferInvitation | 'busy' | 'ineligible' | 'stale_owner' | null> {
     const result = await this.gameTransferStore.acceptGameTransferInvitation(slug, recipientUid, at, invitationId);
-    if (result && result !== 'busy' && result !== 'ineligible' && result !== 'stale_owner') {
+    if (typeof result === 'object' && result?.status === 'accepted') {
       this.dropDerivedAccess(slug);
       await this.gameEditorInviteStore.cancelPendingEditorInvitesForSlug(slug, at);
       await this.gameTransferProposalStore.invalidateOpenTransferProposalsForSlug(slug, at);
@@ -222,6 +222,9 @@ export abstract class SubmissionFacade {
     return result;
   }
 
+  beginGameTransferSettlement(...args: Parameters<GameTransferStore['beginGameTransferSettlement']>) {
+    return this.gameTransferStore.beginGameTransferSettlement(...args);
+  }
   async cancelGameTransferInvitation(
     slug: string,
     senderUid: string,

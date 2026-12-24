@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatRelativeTime } from '../../relativeTime.js';
 import { StudioIcon } from './StudioIcon.js';
 import { recordTransferStep } from '../../visitTelemetry.js';
 import {
@@ -32,7 +33,7 @@ export function StudioTransferInbox({
   onOffersPresent?: () => void;
   onPendingCountChange?: (count: number) => void;
 }): JSX.Element | null {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [incoming, setIncoming] = useState<TransferSummary[]>([]);
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,11 +59,17 @@ export function StudioTransferInbox({
     setBusySlug(slug);
     setError(null);
     try {
-      await respondToTransfer(slug, decision, invite.invitationId);
+      const answered = await respondToTransfer(slug, decision, invite.invitationId);
       recordTransferStep(decision === 'accept' ? 'offer_accepted' : 'offer_declined');
-      setIncoming((current) => current.filter((invite) => invite.slug !== slug));
+      // An accepted handover waits out the sender's cancel window first.
+      const settling = answered?.status === 'settling';
+      setIncoming((current) =>
+        settling
+          ? current.map((row) => (row.slug === slug ? answered : row))
+          : current.filter((row) => row.slug !== slug),
+      );
       // Not on the shelf until the caller refetches.
-      if (decision === 'accept') onAccepted?.(slug);
+      if (decision === 'accept' && !settling) onAccepted?.(slug);
     } catch (caught) {
       const reason = (caught as TransferApiError)?.code;
       setError(
@@ -73,7 +80,8 @@ export function StudioTransferInbox({
     }
   }
 
-  const pending = incoming.filter((invite) => invite.status === 'pending');
+  const listed = incoming.filter((invite) => invite.status === 'pending' || invite.status === 'settling');
+  const pending = listed.filter((invite) => invite.status === 'pending');
   // An unseen invitation is what the notification exists to fix.
   const offered = pending.length > 0;
   useEffect(() => {
@@ -93,7 +101,7 @@ export function StudioTransferInbox({
   }, [offered, visible]);
 
   // Nothing to say without an invitation or a failure to report.
-  if (pending.length === 0 && !unreachable) return null;
+  if (listed.length === 0 && !unreachable) return null;
 
   return (
     <section
@@ -101,9 +109,9 @@ export function StudioTransferInbox({
       aria-label={t('studioShelf.transfer.title')}
       data-testid="studio-transfer-inbox"
     >
-      {pending.length > 0 ? (
+      {listed.length > 0 ? (
         <ul className="studio-transfer-invites">
-          {pending.map((invite) => (
+          {listed.map((invite) => (
             <li key={invite.slug} data-testid={`studio-transfer-invite-${invite.slug}`}>
               <p className="studio-transfer-who">
                 <StudioIcon name="handover" size={14} />
@@ -114,7 +122,14 @@ export function StudioTransferInbox({
                   })}
                 </span>
               </p>
-              <div className="studio-transfer-actions">
+              {invite.status === 'settling' ? (
+                <p className="studio-transfer-expiry" data-testid={`studio-transfer-settling-${invite.slug}`}>
+                  {t('studioShelf.transfer.settling', {
+                    when: invite.effectiveAt ? formatRelativeTime(Date.parse(invite.effectiveAt), i18n.language) : '',
+                  })}
+                </p>
+              ) : null}
+              <div className="studio-transfer-actions" hidden={invite.status === 'settling'}>
                 <button
                   type="button"
                   className="primary-btn"

@@ -21,7 +21,7 @@ export interface AccountDeletionRoutesOptions {
 
 export function registerAccountDeletionRoutes(app: FastifyInstance, options: AccountDeletionRoutesOptions): void {
   const { store, adminUids, internalAuthVerifier } = options;
-  app.delete('/api/me/account', async (request, reply) => {
+  app.delete('/api/me/account', { config: { rateLimit: { max: 5, timeWindow: '1 hour' } } }, async (request, reply) => {
     if (!request.user) return reply.status(401).send({ error: 'authentication required' });
     // Session, or the Studio app's own grant (App Store 5.1.1(v)); never one a PAT approved.
     const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
