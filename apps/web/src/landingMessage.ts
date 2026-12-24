@@ -37,10 +37,13 @@ export function newLandingNonce(): string {
     .replaceAll('/', '_');
 }
 
-// A page link may ask for another language: `?lang=ja`.
+let openedIn: string | undefined;
+
+// `?lang=ja` holds until the visitor switches the site language.
 export function landingLang(language: string, search = typeof window === 'undefined' ? '' : window.location.search) {
+  openedIn ??= language;
   const asked = new URLSearchParams(search).get('lang')?.toLowerCase();
-  if (asked && /^[a-z]{2}(?:-[a-z]{2,4})?$/.test(asked)) return asked;
+  if (asked && language === openedIn && /^[a-z]{2}(?:-[a-z]{2,4})?$/.test(asked)) return asked;
   return language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 }
 
