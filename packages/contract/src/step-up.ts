@@ -70,3 +70,27 @@ export interface StepUpVerifyResponse {
 export function isStepUpRequiredError(value: unknown): value is StepUpRequiredError {
   return typeof value === 'object' && value !== null && (value as { error?: unknown }).error === 'step_up_required';
 }
+
+// A registered passkey as account settings list it.
+export interface PasskeySummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+export interface PasskeyListResponse {
+  passkeys: PasskeySummary[];
+}
+
+export interface PasskeyRegisterOptionsResponse {
+  challengeId: string;
+  // WebAuthn creation options, passed to navigator.credentials.create.
+  options: Record<string, unknown>;
+}
+
+export interface PasskeyRegisterVerifyRequest {
+  challengeId: string;
+  credential: Record<string, unknown>;
+  name?: string;
+}

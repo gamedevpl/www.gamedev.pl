@@ -183,6 +183,30 @@
       "transfer_completed": {
         "title": "Your game now belongs to another creator",
         "body": "{{title}} was handed over."
+      },
+      "game_deleted": {
+        "title": "A game was deleted from your account",
+        "body": "{{title}} was moved to the trash. Not you? Restore it and secure your account."
+      },
+      "game_unpublished": {
+        "title": "A game was unpublished",
+        "body": "{{title}} is no longer public. Not you? Secure your account."
+      },
+      "account_deletion_scheduled": {
+        "title": "Your account is scheduled for deletion",
+        "body": "It will be deleted at {{when}}. Sign in before then to cancel."
+      },
+      "credential_created": {
+        "title": "A new access key was created",
+        "body": "{{title}} can now act for your account. Not you? Revoke it."
+      },
+      "passkey_added": {
+        "title": "A passkey was added to your account",
+        "body": "{{title}} can now confirm changes. Not you? Remove it."
+      },
+      "editor_added": {
+        "title": "Someone was invited to edit your game",
+        "body": "An invitation to edit {{title}} was sent. Not you? Cancel it."
       }
     }
   },

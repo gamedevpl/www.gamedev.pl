@@ -1026,10 +1026,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await registerDreamSettingRoutes(app, { store });
 
-  // GO-02: transfer invitation initiate/cancel/inspect/accept/reject.
+  // Security notices to the account owner; transfers, credentials, deletions.
+  app.decorate('securityNotice', (event) => emitSecurityNotice(submissionSeams.buildNotifyDeps(), event));
   await registerGameTransferRoutes(app, {
     store,
-    // Tells the recipient, and the owner on every security-relevant step.
     notifyTransferOffered: (event) => emitTransferOfferedNotification(submissionSeams.buildNotifyDeps(), event),
     notifyOwner: (event) => emitSecurityNotice(submissionSeams.buildNotifyDeps(), event),
     invalidatePublishedGameCaches: (slug) => {

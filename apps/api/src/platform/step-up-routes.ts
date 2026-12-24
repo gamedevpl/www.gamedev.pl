@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { STEP_UP_ACTIONS, type StepUpChallengeResponse } from '@gamedevpl/contract';
 import type { AppleAuthVerifier } from './apple-auth.js';
 import type { GoogleAuthVerifier } from './auth.js';
+import { registerPasskeyRoutes } from './passkey-routes.js';
 import { StepUpService, type ProofResult, type StepUpDeps } from './step-up.js';
 import type { Store } from './store.js';
 
@@ -14,7 +15,12 @@ const ChallengeBody = z.object({
 const VerifyBody = z.object({
   challengeId: z.string().min(1).max(64),
   method: z.enum(['passkey', 'apple', 'google', 'dev']),
-  proof: z.object({ idToken: z.string().min(1).max(8192).optional() }).passthrough(),
+  proof: z
+    .object({
+      idToken: z.string().min(1).max(8192).optional(),
+      credential: z.record(z.string(), z.unknown()).optional(),
+    })
+    .passthrough(),
 });
 
 export function registerStepUp(
@@ -38,12 +44,13 @@ export function registerStepUp(
       const { action, resource } = body.data;
       const methods = service.canIssue(request) ? await service.methodsFor(request.user) : [];
       if (methods.length === 0) return reply.status(403).send(await service.required(request, action, resource));
-      const challenge = await service.createChallenge(request.user, action, resource);
+      const { challenge, webauthn } = await service.createChallenge(request.user, action, resource);
       const response: StepUpChallengeResponse = {
         challengeId: challenge.id,
         expiresAt: new Date(challenge.expiresAt).toISOString(),
         methods,
         providerNonce: challenge.providerNonce,
+        ...(webauthn ? { webauthn } : {}),
       };
       return reply.send(response);
     },
@@ -74,7 +81,7 @@ export function registerStepUp(
         result = proof.idToken
           ? await service.verifyProviderToken(user, challenge, method, proof.idToken)
           : { ok: false, reason: 'invalid_token' };
-      } else result = { ok: false, reason: 'method_unavailable' };
+      } else result = await service.verifyPasskey(user, challenge, proof.credential);
 
       if (!result.ok) {
         request.log.warn({ stepUp: 'verify_failed', method, reason: result.reason, uid: user.uid }, 'step-up');
@@ -85,5 +92,6 @@ export function registerStepUp(
     },
   );
 
+  registerPasskeyRoutes(app, store, service);
   return service;
 }

@@ -1,5 +1,15 @@
 // Account-security notices: always delivered, never muted by marketing opt-outs.
-export const SECURITY_EVENTS = ['transfer_offered', 'transfer_accepted', 'transfer_completed'] as const;
+export const SECURITY_EVENTS = [
+  'transfer_offered',
+  'transfer_accepted',
+  'transfer_completed',
+  'game_deleted',
+  'game_unpublished',
+  'account_deletion_scheduled',
+  'credential_created',
+  'passkey_added',
+  'editor_added',
+] as const;
 
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 

@@ -1,5 +1,6 @@
 import type { Firestore } from '@google-cloud/firestore';
 import type { StepUpAction, StepUpMethod } from '@gamedevpl/contract';
+import { PasskeyStore } from './passkeys.js';
 
 // A single-use challenge, keyed by its random id.
 export interface StepUpChallenge {
@@ -52,7 +53,11 @@ export class StepUpStore {
   private challenges = new Map<string, StepUpChallenge>();
   private grants = new Map<string, StepUpGrant>();
 
-  constructor(private db: Firestore | null = null) {}
+  readonly passkeys: PasskeyStore;
+
+  constructor(private db: Firestore | null = null) {
+    this.passkeys = new PasskeyStore(db);
+  }
 
   async createChallenge(challenge: StepUpChallenge): Promise<void> {
     if (!this.db) {
@@ -125,6 +130,7 @@ export class StepUpStore {
 
   // Account erasure: drop every outstanding challenge and grant.
   async erase(uid: string): Promise<void> {
+    await this.passkeys.erase(uid);
     if (!this.db) {
       for (const [id, row] of [...this.challenges]) if (row.uid === uid) this.challenges.delete(id);
       for (const [hash, row] of [...this.grants]) if (row.uid === uid) this.grants.delete(hash);

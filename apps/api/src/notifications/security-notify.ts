@@ -45,6 +45,81 @@ const COPY: Record<SecurityEvent, Record<Locale, Copy>> = {
       cta: 'Otwórz Studio',
     },
   },
+  game_deleted: {
+    en: {
+      subject: 'A game was deleted from your account',
+      lead: (title) => `“${title}” was moved to the trash. If this was not you, restore it and secure your account.`,
+      cta: 'Open Studio',
+    },
+    pl: {
+      subject: 'Z twojego konta usunięto grę',
+      lead: (title) => `„${title}” trafiła do kosza. Jeśli to nie ty, przywróć ją i zabezpiecz konto.`,
+      cta: 'Otwórz Studio',
+    },
+  },
+  game_unpublished: {
+    en: {
+      subject: 'A game was unpublished',
+      lead: (title) => `“${title}” is no longer public. If this was not you, secure your account.`,
+      cta: 'Open Studio',
+    },
+    pl: {
+      subject: 'Gra została wycofana z publikacji',
+      lead: (title) => `„${title}” nie jest już publiczna. Jeśli to nie ty, zabezpiecz konto.`,
+      cta: 'Otwórz Studio',
+    },
+  },
+  account_deletion_scheduled: {
+    en: {
+      subject: 'Your account is scheduled for deletion',
+      lead: (_title, when) => `Your gamedev.pl account will be deleted at ${when}. Sign in before then to cancel.`,
+      cta: 'Open account settings',
+    },
+    pl: {
+      subject: 'Twoje konto zostanie usunięte',
+      lead: (_title, when) =>
+        `Twoje konto gamedev.pl zostanie usunięte ${when}. Zaloguj się wcześniej, aby to anulować.`,
+      cta: 'Otwórz ustawienia konta',
+    },
+  },
+  credential_created: {
+    en: {
+      subject: 'A new access key was created',
+      lead: (title) => `A new key (${title}) can now act for your account. If this was not you, revoke it now.`,
+      cta: 'Review access keys',
+    },
+    pl: {
+      subject: 'Utworzono nowy klucz dostępu',
+      lead: (title) =>
+        `Nowy klucz (${title}) może teraz działać w imieniu twojego konta. Jeśli to nie ty, unieważnij go.`,
+      cta: 'Sprawdź klucze dostępu',
+    },
+  },
+  passkey_added: {
+    en: {
+      subject: 'A passkey was added to your account',
+      lead: (title) =>
+        `The passkey “${title}” can now confirm changes on your account. If this was not you, remove it.`,
+      cta: 'Review passkeys',
+    },
+    pl: {
+      subject: 'Do twojego konta dodano klucz dostępu (passkey)',
+      lead: (title) => `Passkey „${title}” może teraz potwierdzać zmiany na twoim koncie. Jeśli to nie ty, usuń go.`,
+      cta: 'Sprawdź passkeys',
+    },
+  },
+  editor_added: {
+    en: {
+      subject: 'Someone was invited to edit your game',
+      lead: (title) => `Another creator was invited to edit “${title}”. If this was not you, cancel the invitation.`,
+      cta: 'Review editors',
+    },
+    pl: {
+      subject: 'Zaproszono kogoś do edycji twojej gry',
+      lead: (title) => `Inny twórca został zaproszony do edycji „${title}”. Jeśli to nie ty, anuluj zaproszenie.`,
+      cta: 'Sprawdź edytorów',
+    },
+  },
 };
 
 const FOOTER: Record<Locale, string> = {
