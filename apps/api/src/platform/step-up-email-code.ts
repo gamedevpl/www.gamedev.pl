@@ -7,8 +7,7 @@ import { stepUpRequester, type StepUpService } from './step-up.js';
 import type { Store } from './store.js';
 import { normalizeLocale } from '../notifications/email-templates.js';
 import { createMailerFromEnv, type EmailMessage } from '../notifications/mailer.js';
-import { describeStepUpAction, stepUpCodeEmail } from '../notifications/step-up-code-email.js';
-import { securityNoticeTime } from '../store/records/security-events.js';
+import { describeStepUpAction, stepUpCodeEmail, stepUpRequestTime } from '../notifications/step-up-code-email.js';
 
 export const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 
@@ -87,7 +86,7 @@ export function registerEmailCodeRoutes(app: FastifyInstance, store: Store, serv
         name: user.handle,
         code,
         what: describeStepUpAction(locale, challenge.action, title),
-        requestedAt: securityNoticeTime(new Date(nowMs).toISOString()),
+        requestedAt: stepUpRequestTime(locale, new Date(nowMs)),
         device: describeDevice(request),
         logoUrl: `${canonicalAppBaseUrl()}/icons/icon-192.png`,
       });

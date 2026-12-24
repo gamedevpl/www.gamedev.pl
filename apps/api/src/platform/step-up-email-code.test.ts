@@ -100,6 +100,20 @@ describe('email confirmation codes', () => {
     expect((await verify(app, c.challengeId, code)).statusCode).toBe(400);
   });
 
+  it('a right code still works at 9 minutes, also after a late resend', async () => {
+    const { app, sent, clock } = await setup();
+    const c = await challenge(app);
+    await send(app, c.challengeId);
+    clock.nowMs += 9 * 60 * 1000;
+    expect((await verify(app, c.challengeId, codeIn(sent[0]!))).statusCode).toBe(200);
+
+    const late = await challenge(app);
+    clock.nowMs += 4 * 60 * 1000 + 50 * 1000;
+    expect((await send(app, late.challengeId)).statusCode).toBe(200);
+    clock.nowMs += 9 * 60 * 1000;
+    expect((await verify(app, late.challengeId, codeIn(sent[1]!))).statusCode).toBe(200);
+  });
+
   it('refuses an expired code', async () => {
     const { app, sent, clock } = await setup();
     const c = await challenge(app);

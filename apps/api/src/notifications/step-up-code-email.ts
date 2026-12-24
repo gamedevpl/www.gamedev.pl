@@ -12,7 +12,7 @@ export interface StepUpCodeEmailParams {
   code: string;
   // Plain-words description of what is being confirmed.
   what: string;
-  // "YYYY-MM-DD HH:MM UTC" of the request.
+  // Request time with its zone, from stepUpRequestTime.
   requestedAt: string;
   // Coarse device hint such as "iPhone, Studio app", when known.
   device?: string;
@@ -62,7 +62,6 @@ const COPY: Record<
 export function stepUpCodeEmail(params: StepUpCodeEmailParams): EmailMessage {
   const copy = COPY[params.locale];
   const greeting = params.name ? `${params.name},` : `${copy.hello},`;
-  const spaced = params.code.split('').join(' ');
   const meta = [`${copy.when}: ${params.requestedAt}`, ...(params.device ? [`${copy.device}: ${params.device}`] : [])];
 
   // A code on its own line lets mail apps copy it.
@@ -89,7 +88,7 @@ export function stepUpCodeEmail(params: StepUpCodeEmailParams): EmailMessage {
 <h1 style="font-size:20px;margin:0 0 12px">${escapeHtml(greeting)}</h1>
 <p style="font-size:15px;line-height:1.5;margin:0 0 16px">${escapeHtml(copy.why(params.what))}</p>
 <p style="${muted}">${escapeHtml(copy.codeLabel)}:</p>
-<div style="background:#0f1418;border:1px solid #2a343c;border-radius:8px;padding:16px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;letter-spacing:6px;color:#00e4ac;font-weight:700">${escapeHtml(spaced)}</div>
+<div style="background:#0f1418;border:1px solid #2a343c;border-radius:8px;padding:16px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;letter-spacing:12px;padding-left:28px;color:#00e4ac;font-weight:700">${escapeHtml(params.code)}</div>
 <p style="${muted};margin-top:16px">${escapeHtml(copy.valid)}</p>
 ${meta.map((line) => `<p style="${muted}">${escapeHtml(line)}</p>`).join('\n')}
 <p style="font-size:14px;line-height:1.5;margin:16px 0 0">${escapeHtml(copy.notYou)}</p>
@@ -97,6 +96,25 @@ ${meta.map((line) => `<p style="${muted}">${escapeHtml(line)}</p>`).join('\n')}
 </div></body></html>`;
 
   return { to: params.to, subject: copy.subject, text, html };
+}
+
+// Polish accounts see Warsaw time; others UTC unless a zone is known.
+export function stepUpRequestTime(locale: Locale, at: Date, timeZone?: string): string {
+  const zone = locale === 'pl' ? 'Europe/Warsaw' : (timeZone ?? 'UTC');
+  try {
+    return new Intl.DateTimeFormat(locale === 'pl' ? 'pl-PL' : 'en-GB', {
+      timeZone: zone,
+      day: locale === 'pl' ? '2-digit' : 'numeric',
+      month: locale === 'pl' ? '2-digit' : 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'short',
+    }).format(at);
+  } catch {
+    return stepUpRequestTime(locale, at);
+  }
 }
 
 const ACTIONS: Record<Locale, Record<string, (game: string) => string>> = {

@@ -137,7 +137,7 @@ export class StepUpStore {
     });
   }
 
-  // A new code replaces the old one; tries carry over.
+  // New code replaces the old; challenge lives as long as it.
   async setEmailCode(
     id: string,
     binding: { uid: string; requester: string },
@@ -151,18 +151,24 @@ export class StepUpStore {
       row.usedAt === undefined &&
       row.expiresAt > nowMs &&
       (row.otpAttempts ?? 0) < EMAIL_CODE_MAX_ATTEMPTS;
-    const patch = { otpHash, otpExpiresAt, requester: binding.requester };
+    const patch = (row: StepUpChallenge) => ({
+      otpHash,
+      otpExpiresAt,
+      requester: binding.requester,
+      expiresAt: Math.max(row.expiresAt, otpExpiresAt),
+    });
     if (!this.db) {
       const row = this.challenges.get(id);
       if (!open(row)) return false;
-      this.challenges.set(id, { ...row, ...patch });
+      this.challenges.set(id, { ...row, ...patch(row) });
       return true;
     }
     const ref = this.db.collection(CHALLENGES).doc(id);
     return this.db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!open(snap.exists ? (snap.data() as StepUpChallenge) : undefined)) return false;
-      tx.update(ref, patch);
+      const row = snap.exists ? (snap.data() as StepUpChallenge) : undefined;
+      if (!open(row)) return false;
+      tx.update(ref, patch(row));
       return true;
     });
   }
