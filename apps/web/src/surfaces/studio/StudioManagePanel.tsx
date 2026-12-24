@@ -36,7 +36,6 @@ export function StudioManagePanel({
   onClose,
   onDaysChange,
   onOpenPlaytest,
-  onOpenBuild,
   onSelectPreviewVersion,
   activePreviewVersion,
   playingVersion,
@@ -63,7 +62,6 @@ export function StudioManagePanel({
   onClose?: () => void;
   onDaysChange: (days: number) => void;
   onOpenPlaytest: () => void;
-  onOpenBuild?: () => void;
   onSelectPreviewVersion?: (version: string | null) => void;
   activePreviewVersion?: string | null;
   playingVersion?: string | null;
@@ -228,19 +226,14 @@ export function StudioManagePanel({
 
         {resolvedTab === 'landing' && game.slug ? (
           <div className="studio-manage-stack">
-            <section className="studio-manage-card">
-              <StudioLandingPanel
-                slug={game.slug}
-                live={catalogLive}
-                onNavigate={onNavigate}
-                onOpenBuild={onOpenBuild}
-              />
-            </section>
             {isOwner && hasSlug ? (
               <section className="studio-manage-card" data-testid="studio-manage-share">
                 <DraftShareControl game={game} compact live={catalogLive} onSharedChange={onDraftSharedChange} />
               </section>
             ) : null}
+            <section className="studio-manage-card">
+              <StudioLandingPanel slug={game.slug} title={game.title} live={catalogLive} onNavigate={onNavigate} />
+            </section>
           </div>
         ) : null}
 

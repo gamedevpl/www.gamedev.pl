@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX, RELEASE_STORES, releaseMarkets, type GameLandingStatus } from '@gamedevpl/contract';
 import { fetchLandingStatus, gameLandingPreviewSrc } from '../../landingMessage.js';
+import { StudioLandingRequest } from './StudioLandingRequest.js';
 import { StudioLandingStats } from './StudioLandingStats.js';
 import { StudioStores } from './StudioStores.js';
 import { StudioIcon } from './StudioIcon.js';
@@ -45,15 +46,15 @@ function ScaledLandingFrame({ src, title }: { src: string; title: string }): JSX
 // Landing pane: allowlist, what visitors see, newest build's preview.
 export function StudioLandingPanel({
   slug,
+  title,
   live,
   onNavigate,
-  onOpenBuild,
 }: {
   slug: string;
+  title: string;
   // Published: the game's address exists, so the preview can open there.
   live: boolean;
   onNavigate?: (path: string) => void;
-  onOpenBuild?: () => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<GameLandingStatus | null>(null);
@@ -75,6 +76,17 @@ export function StudioLandingPanel({
   if (failed) return <p className="studio-rail-empty">{t('studioPanel.landing.error')}</p>;
   if (!status) return <p className="studio-rail-empty" aria-busy="true" />;
 
+  // A draft has no public page to replace yet.
+  if (!status.allowed) {
+    return live ? (
+      <StudioLandingRequest key={slug} slug={slug} title={title} />
+    ) : (
+      <p className="studio-manage-muted" data-testid="studio-landing-later">
+        {t('studioPanel.landing.afterPublish')}
+      </p>
+    );
+  }
+
   const language = i18n.resolvedLanguage ?? i18n.language;
   const latest = status.latest;
   // Owner's address; an editor's handle would be wrong.
@@ -83,10 +95,10 @@ export function StudioLandingPanel({
       ? `${status.pagePath}?landing=preview&version=${encodeURIComponent(latest.version)}`
       : null;
 
-  const published = status.allowed && status.published;
+  const published = status.published;
   const created = latest ? Date.parse(latest.createdAt) : NaN;
-  const state = !status.allowed ? 'disabled' : published ? 'live' : 'notLive';
-  const setup = status.allowed && !latest && !published;
+  const state = published ? 'live' : 'notLive';
+  const setup = !latest && !published;
 
   return (
     <section className="studio-rail-section studio-landing" data-testid="studio-landing-panel">
@@ -106,27 +118,6 @@ export function StudioLandingPanel({
           <p>{t('studioPanel.landing.intro')}</p>
         </div>
       </details>
-      {!status.allowed && (
-        <div className="studio-landing-next" data-testid="studio-landing-next-steps">
-          <p className="studio-landing-warning">{t('studioPanel.landing.notAllowed')}</p>
-          <div className="studio-actions">
-            {live && status.pagePath && onNavigate ? (
-              <button type="button" className="secondary-btn" onClick={() => onNavigate(status.pagePath!)}>
-                <StudioIcon name="eye" size={12} /> {t('studioManage.landingOpenGamePage')}
-              </button>
-            ) : onOpenBuild ? (
-              <button type="button" className="secondary-btn" onClick={onOpenBuild}>
-                <StudioIcon name="wrench" size={12} /> {t('studioManage.landingGoBuild')}
-              </button>
-            ) : null}
-            {onNavigate ? (
-              <button type="button" className="secondary-btn" onClick={() => onNavigate('/contact')}>
-                {t('studioManage.landingRequestAccess')}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      )}
       {latest && (
         <div className="studio-landing-preview">
           <ScaledLandingFrame

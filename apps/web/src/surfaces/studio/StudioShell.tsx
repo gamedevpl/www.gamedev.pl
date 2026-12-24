@@ -404,7 +404,6 @@ export function StudioShell({
                     onTabChange={setManageTab}
                     onDaysChange={onDaysChange}
                     onOpenPlaytest={playNewest}
-                    onOpenBuild={() => openTab('thread')}
                     onSelectPreviewVersion={onSelectPreviewVersion}
                     activePreviewVersion={activePreviewVersion}
                     playingVersion={playingVersion}

@@ -44,6 +44,10 @@
 }
 
 .studio-version .studio-cover b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font-size: 28px;
   font-weight: 700;
   color: var(--studio-text);
