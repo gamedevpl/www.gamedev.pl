@@ -1,0 +1,12 @@
+.theater-next-btn {
+  border-color: rgba(0, 228, 172, 0.45);
+  background: rgba(0, 228, 172, 0.12);
+  color: #dcfff5;
+}
+
+.theater-next-btn:hover,
+.theater-next-btn:focus-visible {
+  border-color: var(--turquoise);
+  background: rgba(0, 228, 172, 0.22);
+  color: #fff;
+}

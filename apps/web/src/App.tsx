@@ -298,7 +298,7 @@ export function App() {
 
   const theaterNextGames = useMemo(
     () =>
-      stageContent?.type === 'catalog' ? pickNextGames(stageContent.game, playableEntries, getRecentPlays(), 4) : [],
+      stageContent?.type === 'catalog' ? pickNextGames(stageContent.game, playableEntries, getRecentPlays(), 1) : [],
     [stageContent, playableEntries],
   );
 
