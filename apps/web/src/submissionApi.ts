@@ -33,6 +33,7 @@ export type {
   PriorRoundHistory,
   RecentBuild,
 } from '@gamedevpl/contract';
+import { stepUpFetch } from './stepUpApi.js';
 
 // The whole GET /api/submissions/:token body, under the name the web has always used.
 export type SubmissionStatus = SubmissionStatusResponse;
@@ -246,7 +247,7 @@ export function unpublishGame(token: string) {
   return changeGame(token, 'unpublish', {});
 }
 async function changeGame(token: string, action: 'delete-game' | 'unpublish', body: object): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/submissions/${encodeURIComponent(token)}/${action}`, {
+  const response = await stepUpFetch(`${API_BASE}/api/submissions/${encodeURIComponent(token)}/${action}`, {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     method: 'POST',

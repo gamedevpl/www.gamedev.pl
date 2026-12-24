@@ -3515,7 +3515,31 @@
     "errors": {
       "start": "Nie udało się rozpocząć potwierdzenia. Spróbuj ponownie.",
       "failed": "To logowanie nie potwierdziło zmiany. Spróbuj ponownie.",
-      "wrongAccount": "To inne konto. Zaloguj się kontem, którego tu używasz."
+      "wrongAccount": "To inne konto. Zaloguj się kontem, którego tu używasz.",
+      "badLink": "Ten link potwierdzenia jest nieprawidłowy. Wróć do aplikacji i spróbuj ponownie.",
+      "wrongCode": "Ten kod jest nieprawidłowy. Sprawdź e-mail i spróbuj ponownie.",
+      "codeExpired": "Kod wygasł. Poproś o nowy.",
+      "tooManyAttempts": "Za dużo błędnych prób. Zacznij od nowa.",
+      "tooManyCodes": "Wysłano za dużo kodów. Spróbuj za godzinę lub wybierz inną opcję.",
+      "send": "Nie udało się wysłać kodu. Spróbuj ponownie."
+    },
+    "passkey": "Użyj passkey (Face ID, Touch ID lub kod urządzenia)",
+    "sendCode": "Wyślij kod na e-mail {{email}}",
+    "codeSent": "Wpisz 6-cyfrowy kod wysłany na {{email}}",
+    "confirmCode": "Potwierdź"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Passkey pozwala potwierdzać ważne zmiany, np. przekazanie gry, przez Face ID, Touch ID lub kod urządzenia.",
+    "add": "Dodaj passkey",
+    "remove": "Usuń",
+    "added": "Dodano {{when}}",
+    "defaultName": "Passkey",
+    "unsupported": "Ta przeglądarka nie obsługuje passkeys.",
+    "errors": {
+      "load": "Nie udało się wczytać passkeys.",
+      "add": "Nie udało się dodać passkey. Spróbuj ponownie.",
+      "remove": "Nie udało się usunąć passkey. Spróbuj ponownie."
     }
   }
 }

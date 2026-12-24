@@ -1,7 +1,11 @@
 import {
   isStepUpRequiredError,
+  type PasskeyListResponse,
+  type PasskeyRegisterOptionsResponse,
+  type PasskeySummary,
   STEP_UP_HEADER,
   type StepUpChallengeResponse,
+  type StepUpEmailCodeResponse,
   type StepUpMethod,
   type StepUpProof,
   type StepUpRequiredError,
@@ -31,6 +35,10 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 
 export function requestStepUpChallenge(action: string, resource: string): Promise<StepUpChallengeResponse> {
   return postJson('/api/me/step-up/challenge', { action, resource });
+}
+
+export function sendStepUpEmailCode(challengeId: string): Promise<StepUpEmailCodeResponse> {
+  return postJson('/api/me/step-up/email-code', { challengeId });
 }
 
 export function verifyStepUp(challengeId: string, method: StepUpMethod, proof: StepUpProof) {
@@ -82,4 +90,59 @@ export async function withStepUp(run: (headers: Record<string, string>) => Promi
   const grant = await askForStepUp(body);
   if (!grant) return response;
   return run({ [STEP_UP_HEADER]: grant });
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  const json = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (!response.ok) {
+    const error = new Error(json.error ?? `Request failed (${response.status})`) as StepUpError;
+    error.code = json.error;
+    throw error;
+  }
+  return json;
+}
+
+export async function listPasskeys(): Promise<PasskeySummary[]> {
+  const response = await fetch(`${API_BASE}/api/me/passkeys`, { credentials: 'include' });
+  return (await readJson<PasskeyListResponse>(response)).passkeys;
+}
+
+// One confirmation covers both steps, so its grant is reused for verify.
+export async function registerPasskey(name: string): Promise<PasskeySummary> {
+  let grant: Record<string, string> = {};
+  const response = await withStepUp((headers) => {
+    grant = headers;
+    return fetch(`${API_BASE}/api/me/passkeys/register/options`, { method: 'POST', credentials: 'include', headers });
+  });
+  const { challengeId, options } = await readJson<PasskeyRegisterOptionsResponse>(response);
+  const { startRegistration } = await import('@simplewebauthn/browser');
+  const optionsJSON = options as unknown as Parameters<typeof startRegistration>[0]['optionsJSON'];
+  const credential = await startRegistration({ optionsJSON });
+  const verify = await fetch(`${API_BASE}/api/me/passkeys/register/verify`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...grant },
+    body: JSON.stringify({ challengeId, credential, name }),
+  });
+  return (await readJson<{ passkey: PasskeySummary }>(verify)).passkey;
+}
+
+export async function removePasskey(id: string): Promise<void> {
+  const response = await withStepUp((headers) =>
+    fetch(`${API_BASE}/api/me/passkeys/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers,
+    }),
+  );
+  if (!response.ok) await readJson(response);
+}
+
+// fetch for routes that may ask for a fresh sign-in first.
+export function stepUpFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  return withStepUp((stepUp) => {
+    const headers = new Headers(init.headers);
+    for (const [name, value] of Object.entries(stepUp)) headers.set(name, value);
+    return fetch(input, { ...init, headers });
+  });
 }

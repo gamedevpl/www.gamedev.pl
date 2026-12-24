@@ -2,6 +2,7 @@ import type { WaitlistStatus as SharedWaitlistStatus } from '@gamedevpl/contract
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { clearCachedCatalogSortPayload } from './recommendationsApi.js';
 import { recordAppleLinkStep } from './visitTelemetry.js';
+import { stepUpFetch } from './stepUpApi.js';
 
 export interface User {
   uid: string;
@@ -260,7 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteAccount = async () => {
-    const res = await fetch('/api/me/account', {
+    const res = await stepUpFetch('/api/me/account', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

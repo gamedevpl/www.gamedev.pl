@@ -3463,7 +3463,31 @@
     "errors": {
       "start": "Could not start the confirmation. Try again.",
       "failed": "That sign-in did not confirm the change. Try again.",
-      "wrongAccount": "That is a different account. Sign in with the one you use here."
+      "wrongAccount": "That is a different account. Sign in with the one you use here.",
+      "badLink": "This confirmation link is not valid. Go back to the app and try again.",
+      "wrongCode": "That code is not right. Check the email and try again.",
+      "codeExpired": "That code has expired. Ask for a new one.",
+      "tooManyAttempts": "Too many wrong codes. Start again.",
+      "tooManyCodes": "Too many codes were sent. Try again in an hour or use another option.",
+      "send": "Could not send the code. Try again."
+    },
+    "passkey": "Use a passkey (Face ID, Touch ID or device PIN)",
+    "sendCode": "Send a code to {{email}}",
+    "codeSent": "Enter the 6-digit code we sent to {{email}}",
+    "confirmCode": "Confirm"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Passkeys let you confirm sensitive changes, like handing over a game, with Face ID, Touch ID or your device PIN.",
+    "add": "Add a passkey",
+    "remove": "Remove",
+    "added": "Added {{when}}",
+    "defaultName": "Passkey",
+    "unsupported": "This browser cannot create passkeys.",
+    "errors": {
+      "load": "Could not load your passkeys.",
+      "add": "Could not add the passkey. Try again.",
+      "remove": "Could not remove the passkey. Try again."
     }
   }
 }
