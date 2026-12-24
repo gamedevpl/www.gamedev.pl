@@ -29,6 +29,7 @@ import {
 import { hashesOf, hashContent, CheckoutSyncError, type SyncResult, type TreeFile } from './checkout-sync.js';
 import type { IgnoredHit } from './ignore.js';
 import { formatIgnoredNotice } from './working-copy.js';
+import { cliUsage } from './bin-name.js';
 import { CliError, EXIT_REFUSED, EXIT_RED } from './exit-codes.js';
 import { assertLadderGreen, runLadder, runLadderAsync } from './verify.js';
 import { verificationFilesHash, verificationSourceHash } from './verification-source.js';
@@ -133,6 +134,12 @@ function mapHttpError(error: unknown): never {
       'Delivery is blocked by an open agent session. Local files are unchanged.',
       EXIT_REFUSED,
       'Use /submit --takeover to disconnect your own agent, or finish the active platform agent in Studio.',
+    );
+  if (/base_changed|newest build is no longer/.test(message))
+    throw new CliError(
+      'Delivery refused: the platform has a newer version than the one you compared against. Local files are unchanged.',
+      EXIT_REFUSED,
+      `Run ${cliUsage('pull')}, then deliver again.`,
     );
   if (/no_active_round|no round open/.test(message)) {
     throw new CliError('no round is open to deliver into — start one from Studio or the REPL', EXIT_REFUSED);
@@ -332,6 +339,8 @@ async function submitGameUnlocked(input: {
     delivered = await input.api.request<DeliverReply>('POST', `/api/me/studio/games/${input.slug}/sources/deliver`, {
       mode,
       attestation: true,
+      // Uploads are a diff against this version.
+      ...(latest.tree.version === 'undelivered' ? {} : { baseVersion: latest.tree.version }),
       ...(summary ? { summary } : {}),
     });
   } catch (error) {

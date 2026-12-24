@@ -7,6 +7,10 @@ decides the next version — see [`.claude/skills/cli-release/SKILL.md`](../../.
 
 ## Unreleased
 
+### Fixed
+
+- `push` and `publish` now apply your changes to the version they were compared against, never to an older published one.
+
 ## 0.75.1 — 2026-12-22
 
 ### Fixed

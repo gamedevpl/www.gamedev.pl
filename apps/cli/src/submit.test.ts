@@ -75,7 +75,7 @@ describe('submitGame', () => {
         }
         if (path.endsWith('/sources/deliver')) {
           const body = JSON.parse(String(init?.body ?? '{}')) as { mode: string; attestation: boolean };
-          expect(body).toEqual({ mode: 'preview', attestation: true });
+          expect(body).toEqual({ mode: 'preview', attestation: true, baseVersion: 'v1' });
           return json({ accepted: true, version: 'v2', mode: 'preview', gateStarted: true, buildId: 'b1' });
         }
         return json({}, 404);
