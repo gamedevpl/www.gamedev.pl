@@ -22,7 +22,7 @@ export const STEP_UP_ACTIONS = [
 export type StepUpAction = (typeof STEP_UP_ACTIONS)[number];
 
 // 'dev' exists only outside production, for local sign-in accounts.
-export type StepUpMethod = 'passkey' | 'apple' | 'google' | 'dev';
+export type StepUpMethod = 'passkey' | 'apple' | 'google' | 'email_otp' | 'dev';
 
 // Account-wide actions bind to this resource instead of a game slug.
 export const STEP_UP_ACCOUNT_RESOURCE = 'account';
@@ -50,9 +50,21 @@ export interface StepUpChallengeResponse {
   providerNonce: string;
   // WebAuthn request options when the account has passkeys.
   webauthn?: Record<string, unknown>;
+  // Masked sign-in address an email code would go to.
+  email?: string;
 }
 
-export type StepUpProof = { idToken: string } | { credential: Record<string, unknown> } | Record<string, never>;
+export interface StepUpEmailCodeRequest {
+  challengeId: string;
+}
+
+export interface StepUpEmailCodeResponse {
+  sentTo: string;
+  expiresAt: string;
+}
+
+export type StepUpProof =
+  { idToken: string } | { credential: Record<string, unknown> } | { code: string } | Record<string, never>;
 
 export interface StepUpVerifyRequest {
   challengeId: string;
@@ -69,4 +81,28 @@ export interface StepUpVerifyResponse {
 
 export function isStepUpRequiredError(value: unknown): value is StepUpRequiredError {
   return typeof value === 'object' && value !== null && (value as { error?: unknown }).error === 'step_up_required';
+}
+
+// A registered passkey as account settings list it.
+export interface PasskeySummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+export interface PasskeyListResponse {
+  passkeys: PasskeySummary[];
+}
+
+export interface PasskeyRegisterOptionsResponse {
+  challengeId: string;
+  // WebAuthn creation options, passed to navigator.credentials.create.
+  options: Record<string, unknown>;
+}
+
+export interface PasskeyRegisterVerifyRequest {
+  challengeId: string;
+  credential: Record<string, unknown>;
+  name?: string;
 }

@@ -268,6 +268,23 @@ resource, methods, studioUrl }`. Only a browser session or the Studio app's own 
   can confirm. Personal access tokens, cookies derived from them, and other OAuth clients
   get `methods: []` and a Studio link instead.
 
+Passkeys (WebAuthn, `/api/me/passkeys`) are a third step-up method. They need user
+verification (Face ID, Touch ID or a device PIN), are bound to the canonical origin, and
+their signature counters must not go backwards. Adding or removing a passkey always needs
+a grant itself.
+
+Accounts without a passkey can also confirm with a 6-digit code sent to their sign-in
+email (`POST /api/me/step-up/email-code`, then `verify` with `method: 'email_otp'`). The
+code is stored only as an HMAC bound to the challenge, account, action, resource and the
+asking login; it lasts 10 minutes, allows 5 tries and is single-use. Sends are limited per
+account and per IP. Email codes never confirm adding or removing a passkey.
+
+Other sensitive changes go through the same gate behind the `STEP_UP` flag (`off`,
+`report` or `enforce`; default `off`): deleting or unpublishing a game, inviting or
+removing editors, deleting the account, creating or revoking access tokens and the agent
+key, revoking OAuth grants and changing the handle. `report` only logs what `enforce`
+would refuse.
+
 An accepted transfer takes effect 24 hours later; until then the sending owner can cancel
 it. The owner gets an in-app, push and email notice when a transfer is offered, accepted
 and completed. These notices ignore email opt-outs, because they are about account

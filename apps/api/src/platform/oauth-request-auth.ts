@@ -8,7 +8,7 @@ export type BearerIdentity = {
   user: User;
   method: 'token' | 'oauth';
   scope?: string;
-  grant?: { clientId: string; viaPat: boolean };
+  grant?: { clientId: string; viaPat: boolean; grantId: string };
 };
 
 export async function resolveBearerIdentity(
@@ -27,5 +27,10 @@ export async function resolveBearerIdentity(
   if (!access || !scopeIncludes(access.scope, CREATOR_SCOPE)) return null;
   const user = await store.getUser(access.ownerUid);
   if (!user || user.deletionScheduledFor) return null;
-  return { user, method: 'oauth', scope: access.scope, grant: { clientId: access.clientId, viaPat: access.viaPat } };
+  return {
+    user,
+    method: 'oauth',
+    scope: access.scope,
+    grant: { clientId: access.clientId, viaPat: access.viaPat, grantId: access.grantId },
+  };
 }

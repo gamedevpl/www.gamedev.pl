@@ -1,4 +1,5 @@
 import { AVATAR_MODES } from '@gamedevpl/contract';
+import { flagGate } from '../platform/step-up.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -146,9 +147,10 @@ export async function registerCreatorProfileRoutes(
     return reply.send(meProfileBody(updated));
   });
 
+  const handleGate = flagGate(app, 'profile.handle', () => 'account', { late: true });
   app.post(
     '/api/me/profile/handle',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: handleGate.preHandler },
     async (request, reply) => {
       if (!requireUser(request, reply)) return reply;
       const body = ClaimHandleSchema.safeParse(request.body);
@@ -156,6 +158,7 @@ export async function registerCreatorProfileRoutes(
         return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'invalid request' });
       }
 
+      if (!(await handleGate.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
       const result = await store.claimHandle(request.user!.uid, body.data.handle, at);
       if (!result.ok) {
@@ -291,11 +294,7 @@ async function listCreatorPublishedGames(
 ): Promise<CatalogGameEntry[]> {
   const owned = await store.listSubmissionsByOwner(ownerUid, { limit: 100 });
   const records = await reconcilePublishedOwnership(store, ownerUid, owned);
-  // An improvement is a new job on an existing slug. When it publishes, both the
-  // original and the revise tip carry `publishedAt`, so listing every published
-  // record would put the same game on the profile twice. One card per slug —
-  // same collapse the Studio shelf already does. `listSubmissionsByOwner` is
-  // newest-first, so the first hit is the tip that won.
+  // One card per slug; newest-first listing means the first hit is the tip.
   const candidates = records.filter((record) => record.publishedAt && record.slug && !record.abandonedAt);
   const games: CatalogGameEntry[] = [];
   const seenSlugs = new Set<string>();

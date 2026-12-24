@@ -183,6 +183,30 @@
       "transfer_completed": {
         "title": "Twoja gra należy teraz do innego twórcy",
         "body": "{{title}} została przekazana."
+      },
+      "game_deleted": {
+        "title": "Z twojego konta usunięto grę",
+        "body": "{{title}} trafiła do kosza. To nie ty? Przywróć ją i zabezpiecz konto."
+      },
+      "game_unpublished": {
+        "title": "Gra została wycofana z publikacji",
+        "body": "{{title}} nie jest już publiczna. To nie ty? Zabezpiecz konto."
+      },
+      "account_deletion_scheduled": {
+        "title": "Twoje konto zostanie usunięte",
+        "body": "Nastąpi to {{when}}. Zaloguj się wcześniej, aby to anulować."
+      },
+      "credential_created": {
+        "title": "Utworzono nowy klucz dostępu",
+        "body": "{{title}} może teraz działać w imieniu twojego konta. To nie ty? Unieważnij go."
+      },
+      "passkey_added": {
+        "title": "Do konta dodano passkey",
+        "body": "{{title}} może teraz potwierdzać zmiany. To nie ty? Usuń go."
+      },
+      "editor_added": {
+        "title": "Zaproszono kogoś do edycji twojej gry",
+        "body": "Wysłano zaproszenie do edycji {{title}}. To nie ty? Anuluj je."
       }
     }
   },

@@ -1,11 +1,9 @@
 /**
- * Studio routes for the creator-wide MCP opener key (BY-27a).
- *
- * Sits with OAuth grants under `/api/me/*` — both answer "what can reach my account".
- * UI copy never uses the word "token".
+ * Studio routes for the creator-wide MCP opener key (BY-27a), beside OAuth grants
+ * under `/api/me/*`: both answer "what can reach my account". UI never says "token".
  */
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   creatorAgentKeyFingerprint,
   maskCreatorAgentKeyHeader,
@@ -13,6 +11,7 @@ import {
   verifyCreatorAgentKey,
 } from './agent-creator-key.js';
 import { endOpenAgentSessions } from './agent-session-revocation.js';
+import { flagGate, notifySecurity } from '../platform/step-up.js';
 import type { CreatorAgentKeyRecord, Store } from '../platform/store.js';
 
 export interface CreatorAgentKeyRoutesOptions {
@@ -95,12 +94,17 @@ async function mintCurrentKey(
 export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: CreatorAgentKeyRoutesOptions): void {
   const { store, submissionTokenSecret } = options;
   const now = options.now ?? Date.now;
+  const noteNewKey = (request: FastifyRequest, uid: string, generation: number) => {
+    const notice = { event: 'credential_created' as const, title: 'creator agent key', link: '/account' };
+    return notifySecurity(app, request.log, { uid, key: `agent-key-${generation}`, ...notice });
+  };
+  const keyGates = {
+    create: flagGate(app, 'credential.create', () => 'agent-key', { late: true }),
+    rotate: flagGate(app, 'credential.create', () => 'agent-key', { late: true }),
+    revoke: flagGate(app, 'credential.revoke', () => 'agent-key', { late: true }),
+  };
 
-  /**
-   * GET remints at the current generation (fresh exp) without rotating.
-   * When no record exists yet, ensures generation 1. When revoked, returns status
-   * only — does not resurrect a key (call POST to mint again).
-   */
+  // Remints the current generation; the first read issues it; revoked stays revoked.
   app.get('/api/me/creator-agent-key', async (request, reply) => {
     const uid = request.authMethod === 'session' ? request.user?.uid : undefined;
     if (!uid) return reply.status(404).send({ error: 'not found' });
@@ -114,25 +118,27 @@ export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: Cre
       });
     }
 
+    // The first key is a new credential, confirmed like POST.
+    if (!existing && !(await keyGates.create.consume(request, reply))) return reply;
     const record = existing ?? (await store.ensureCreatorAgentKey(uid, at));
     const payload = await mintCurrentKey(store, submissionTokenSecret, uid, record, now());
+    if (!existing) await noteNewKey(request, uid, record.keyGeneration);
     return reply.header('Cache-Control', 'no-store').send(payload);
   });
 
-  /**
-   * POST mints (first time or after revoke). Clears `revokedAt` without resetting
-   * generation, so a leaked gen-1 key cannot come back after revoke.
-   */
+  // POST mints again after revoke, keeping the generation so old keys stay dead.
   app.post(
     '/api/me/creator-agent-key',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: keyGates.create.preHandler },
     async (request, reply) => {
       const uid = request.authMethod === 'session' ? request.user?.uid : undefined;
       if (!uid) return reply.status(404).send({ error: 'not found' });
 
+      if (!(await keyGates.create.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
       const record = await store.reactivateCreatorAgentKey(uid, at);
       const payload = await mintCurrentKey(store, submissionTokenSecret, uid, record, now());
+      await noteNewKey(request, uid, record.keyGeneration);
       return reply.header('Cache-Control', 'no-store').send(payload);
     },
   );
@@ -140,11 +146,12 @@ export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: Cre
   /** POST rotate bumps keyGeneration — any agent still holding the old key is cut off. */
   app.post(
     '/api/me/creator-agent-key/rotate',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: keyGates.rotate.preHandler },
     async (request, reply) => {
       const uid = request.authMethod === 'session' ? request.user?.uid : undefined;
       if (!uid) return reply.status(404).send({ error: 'not found' });
 
+      if (!(await keyGates.rotate.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
       await store.ensureCreatorAgentKey(uid, at);
       const rotated = await store.rotateCreatorAgentKey(uid, at);
@@ -157,32 +164,24 @@ export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: Cre
     },
   );
 
-  /**
-   * DELETE revokes by bumping generation and setting revokedAt. The doc is kept so
-   * generation never resets to 1 (a leaked gen-1 key must stay dead).
-   */
+  // DELETE bumps generation and sets revokedAt; generations never reset.
   app.delete(
     '/api/me/creator-agent-key',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: keyGates.revoke.preHandler },
     async (request, reply) => {
       const uid = request.authMethod === 'session' ? request.user?.uid : undefined;
       if (!uid) return reply.status(404).send({ error: 'not found' });
 
       const existing = await store.getCreatorAgentKey(uid);
       if (!existing) return reply.status(404).send({ error: 'not_found' });
-
+      if (!(await keyGates.revoke.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
-      // Already revoked is not "nothing to do": if a previous attempt persisted the
-      // revocation and then failed to end the sessions, returning 404 here would leave
-      // those sessions writable forever, because no retry could ever reach the cleanup.
-      // Ending sessions is idempotent — a generation bump on an already-dead round costs
-      // nothing — so the retry finishes the job the first attempt started.
+      // Already revoked still ends sessions, so a retry finishes failed cleanup.
       if (!existing.revokedAt) {
         const revoked = await store.revokeCreatorAgentKey(uid, at);
         if (!revoked) return reply.status(404).send({ error: 'not_found' });
       }
-      // Revoke is the stronger of the two controls, so it must at least do what rotate
-      // does — a revoked key that leaves live sessions writing is not a revocation.
+      // Revoke must at least do what rotate does: end live sessions.
       await endOpenAgentSessions(store, uid);
       return reply.status(204).send();
     },

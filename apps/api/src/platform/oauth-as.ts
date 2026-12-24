@@ -31,6 +31,7 @@ import { redirectUriAllowed } from './oauth-redirect.js';
 import { validCimdRedirect, validDcrRedirect } from './oauth-redirect-policy.js';
 import { verifyPkceS256 } from './oauth-pkce.js';
 import { registerStudioAppLinkRoutes } from './studio-app-links.js';
+import { registerOAuthGrantRevokeRoute } from './oauth-grant-revoke-route.js';
 import {
   AS_ACCESS_TOKEN_TTL_MS,
   AS_AUTH_CODE_TTL_MS,
@@ -778,17 +779,5 @@ export function registerOAuthAuthorizationServerRoutes(
     return reply.send(payload);
   });
 
-  app.delete('/api/me/oauth-grants/:grantId', async (request, reply) => {
-    const uid = request.user?.uid;
-    if (!uid) return reply.status(401).send({ error: 'unauthorized' });
-
-    const grantId = (request.params as { grantId: string }).grantId;
-    const existing = await store.getOAuthGrant(grantId);
-    const revoked = await store.revokeOAuthGrant(grantId, uid);
-    if (!revoked) return reply.status(404).send({ error: 'not_found' });
-    if (existing && scopeHasMcp(existing.scope)) {
-      await endOpenAgentSessions(store, uid);
-    }
-    return reply.status(204).send();
-  });
+  registerOAuthGrantRevokeRoute(app, store);
 }

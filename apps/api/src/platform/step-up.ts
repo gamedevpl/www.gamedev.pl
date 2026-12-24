@@ -1,14 +1,29 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { STEP_UP_HEADER, type StepUpAction, type StepUpMethod, type StepUpRequiredError } from '@gamedevpl/contract';
 import type { AppleAuthVerifier } from './apple-auth.js';
 import type { GoogleAuthVerifier } from './auth.js';
 import { canonicalAppBaseUrl } from './canonical-app-url.js';
 import { isGamedevStudioAppClient } from './oauth-first-party.js';
+import { authenticationOptions, relyingParty, verifyAssertion, type RelyingParty } from './passkeys.js';
 import type { Store, User } from './store.js';
 import type { StepUpBinding, StepUpChallenge } from '../store/slices/step-up.js';
+import type { SecurityNoticeEvent } from '../store/records/security-events.js';
+import type { EmailMessage } from '../notifications/mailer.js';
 
 export type StepUpMode = 'off' | 'report' | 'enforce';
+
+// Which login asks; survives cookie renewal and app token refresh.
+export function stepUpRequester(request: FastifyRequest): string {
+  return [request.authMethod, request.oauthGrant?.grantId ?? request.sessionTokenId ?? 'browser'].join(':');
+}
+
+// Only a browser session or the Studio app proves presence.
+export function canIssueStepUp(request: FastifyRequest): boolean {
+  if (request.authMethod === 'session') return true;
+  const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
+  return isGamedevStudioAppClient(grant?.clientId) && grant?.viaPat === false;
+}
 
 export const STEP_UP_TTL_MS = 5 * 60 * 1000;
 // A provider token older than this is not a fresh sign-in.
@@ -54,6 +69,9 @@ export interface StepUpDeps {
   mode?: StepUpMode;
   now?: () => number;
   isProd?: boolean;
+  rp?: RelyingParty;
+  // Server secret the email-code HMAC key is derived from.
+  codeSecret?: string;
 }
 
 export interface StepUpGateOptions {
@@ -67,7 +85,7 @@ export interface StepUpGateOptions {
 export interface StepUpGate {
   preHandler: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   // True when the request may proceed; false after a 403 was sent.
-  consume: (request: FastifyRequest, reply: FastifyReply) => Promise<boolean>;
+  consume: (request: FastifyRequest, reply: FastifyReply, resource?: string) => Promise<boolean>;
 }
 
 export type ProofResult = { ok: true; authAt: number } | { ok: false; reason: string };
@@ -75,27 +93,43 @@ export type ProofResult = { ok: true; authAt: number } | { ok: false; reason: st
 export class StepUpService {
   readonly mode: StepUpMode;
   readonly now: () => number;
+  readonly rp: RelyingParty;
   private readonly isProd: boolean;
+  private readonly codeKey: Buffer;
+  // Delivers email codes; tests swap in a recorder.
+  codeSender?: (message: EmailMessage, key: string) => Promise<void>;
 
   constructor(readonly deps: StepUpDeps) {
     this.mode = deps.mode ?? stepUpModeFromEnv();
     this.now = deps.now ?? Date.now;
     this.isProd = deps.isProd ?? process.env.NODE_ENV === 'production';
+    this.rp = deps.rp ?? relyingParty(this.isProd);
+    const secret = deps.codeSecret ?? process.env.SESSION_SECRET ?? 'dev-session-secret-change-me';
+    this.codeKey = createHmac('sha256', secret).update('gamedev.pl step-up email code').digest();
   }
 
-  // Only a browser session or the Studio app proves presence.
   canIssue(request: FastifyRequest): boolean {
-    if (request.authMethod === 'session') return true;
-    const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
-    return isGamedevStudioAppClient(grant?.clientId) && grant?.viaPat === false;
+    return canIssueStepUp(request);
   }
 
-  async methodsFor(user: User): Promise<StepUpMethod[]> {
+  // Passkey changes need a provider sign-in; email codes only without passkeys.
+  async methodsFor(user: User, action?: StepUpAction): Promise<StepUpMethod[]> {
     const methods: StepUpMethod[] = [];
+    const hasPasskey = (await this.deps.store.stepUp.passkeys.list(user.uid)).length > 0;
+    const passkeyChange = action?.startsWith('passkey.') ?? false;
+    if (hasPasskey && action !== 'passkey.remove') methods.push('passkey');
     if (this.deps.google && user.uid.startsWith('g:')) methods.push('google');
     if (this.deps.apple && (user.uid.startsWith('a:') || user.appleSub)) methods.push('apple');
+    const mailable = this.codeSender && user.email && user.emailVerified !== false;
+    if (!hasPasskey && !passkeyChange && mailable) methods.push('email_otp');
     if (!this.isProd && user.uid.startsWith('dev:')) methods.push('dev');
     return methods;
+  }
+
+  // Keyed hash of an email code, bound to its challenge.
+  emailCodeHash(challenge: StepUpChallenge, code: string): string {
+    const bound = [challenge.id, challenge.uid, challenge.action, challenge.resource, code].join('\n');
+    return createHmac('sha256', this.codeKey).update(bound).digest('hex');
   }
 
   async required(
@@ -104,7 +138,7 @@ export class StepUpService {
     resource: string,
     studioPath = '/studio',
   ): Promise<StepUpRequiredError> {
-    const methods = request.user && this.canIssue(request) ? await this.methodsFor(request.user) : [];
+    const methods = request.user && this.canIssue(request) ? await this.methodsFor(request.user, action) : [];
     return {
       error: 'step_up_required',
       action,
@@ -117,19 +151,40 @@ export class StepUpService {
     };
   }
 
-  async createChallenge(user: User, action: StepUpAction, resource: string): Promise<StepUpChallenge> {
+  async createChallenge(
+    user: User,
+    action: StepUpAction,
+    resource: string,
+  ): Promise<{ challenge: StepUpChallenge; webauthn?: Record<string, unknown> }> {
     const nowMs = this.now();
+    const passkeys = await this.deps.store.stepUp.passkeys.list(user.uid);
+    const webauthn = passkeys.length > 0 ? await authenticationOptions(this.rp, passkeys) : undefined;
     const challenge: StepUpChallenge = {
       id: randomBytes(16).toString('base64url'),
       uid: user.uid,
       action,
       resource,
       providerNonce: providerNonceFor(randomBytes(32).toString('base64url')),
+      ...(webauthn ? { webauthnChallenge: webauthn.challenge } : {}),
       createdAt: nowMs,
       expiresAt: nowMs + STEP_UP_TTL_MS,
     };
     await this.deps.store.stepUp.createChallenge(challenge);
-    return challenge;
+    return { challenge, ...(webauthn ? { webauthn: { ...webauthn } } : {}) };
+  }
+
+  // Passkey re-auth: one of this account's passkeys signed the challenge.
+  async verifyPasskey(user: User, challenge: StepUpChallenge, credential: unknown): Promise<ProofResult> {
+    const id = (credential as { id?: unknown } | null)?.id;
+    if (!challenge.webauthnChallenge || typeof id !== 'string') return { ok: false, reason: 'invalid_credential' };
+    const passkeys = this.deps.store.stepUp.passkeys;
+    const passkey = await passkeys.get(id);
+    if (!passkey || passkey.uid !== user.uid) return { ok: false, reason: 'invalid_credential' };
+    const verified = await verifyAssertion(this.rp, challenge.webauthnChallenge, passkey, credential as never);
+    if (!verified) return { ok: false, reason: 'invalid_credential' };
+    const nowMs = this.now();
+    await passkeys.markUsed(passkey.id, verified.counter, new Date(nowMs).toISOString());
+    return { ok: true, authAt: nowMs };
   }
 
   // Provider re-auth: right nonce, issued just now, same account.
@@ -206,9 +261,14 @@ export class StepUpService {
     options: StepUpGateOptions = {},
   ): StepUpGate {
     const mode = (): StepUpMode => (options.always ? 'enforce' : this.mode);
-    const check = async (request: FastifyRequest, reply: FastifyReply, consume: boolean): Promise<boolean> => {
+    const check = async (
+      request: FastifyRequest,
+      reply: FastifyReply,
+      consume: boolean,
+      known?: string,
+    ): Promise<boolean> => {
       if (mode() === 'off' || !request.user) return true;
-      const resource = resourceOf(request);
+      const resource = known ?? resourceOf(request);
       // Unparseable input is the handler's 400, not a step-up refusal.
       if (resource === null) return true;
       const binding = { uid: request.user.uid, action, resource };
@@ -225,7 +285,8 @@ export class StepUpService {
       preHandler: async (request, reply) => {
         if (!(await check(request, reply, !options.late))) return reply;
       },
-      consume: (request, reply) => (options.late ? check(request, reply, true) : Promise.resolve(true)),
+      consume: (request, reply, resource) =>
+        options.late ? check(request, reply, true, resource) : Promise.resolve(true),
     };
   }
 }
@@ -233,10 +294,36 @@ export class StepUpService {
 declare module 'fastify' {
   interface FastifyInstance {
     stepUp?: StepUpService;
+    securityNotice?: (event: SecurityNoticeEvent) => Promise<unknown>;
+  }
+}
+
+// Best-effort: a failed notice never fails the change it reports.
+export async function notifySecurity(
+  app: FastifyInstance,
+  log: FastifyBaseLogger,
+  event: SecurityNoticeEvent,
+): Promise<void> {
+  try {
+    await app.securityNotice?.(event);
+  } catch (error) {
+    log.warn({ err: error, event: event.event }, 'security notice failed');
   }
 }
 
 export function stepUpOf(app: FastifyInstance): StepUpService {
   if (!app.stepUp) throw new Error('step-up is not registered');
   return app.stepUp;
+}
+
+const OPEN_GATE: StepUpGate = { preHandler: async () => undefined, consume: async () => true };
+
+// Flag-gated routes stay open where step-up is not registered.
+export function flagGate(
+  app: FastifyInstance,
+  action: StepUpAction,
+  resourceOf: (request: FastifyRequest) => string | null,
+  options: Omit<StepUpGateOptions, 'always'> = {},
+): StepUpGate {
+  return app.stepUp?.gate(action, resourceOf, options) ?? OPEN_GATE;
 }

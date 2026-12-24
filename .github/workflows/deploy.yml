@@ -230,6 +230,7 @@ jobs:
           CLI_CHAT_MODEL: ${{ vars.CLI_CHAT_MODEL }}
           CLI_SURFACE: ${{ vars.CLI_SURFACE }}
           CREATOR_PERFORMANCE_MCP: ${{ vars.CREATOR_PERFORMANCE_MCP }}
+          STEP_UP: ${{ vars.STEP_UP }}
           DIGEST_SWEEP_AUDIENCE: ${{ vars.DIGEST_SWEEP_AUDIENCE }}
           DISPATCH_REAPER_AUDIENCE: ${{ vars.DISPATCH_REAPER_AUDIENCE }}
           EDITORKIT_V2: ${{ vars.EDITORKIT_V2 }}
@@ -558,6 +559,12 @@ jobs:
           CREATOR_PERFORMANCE_MCP_VAL="${CREATOR_PERFORMANCE_MCP}"
           if [ -n "$CREATOR_PERFORMANCE_MCP_VAL" ]; then
             ENV_VARS="${ENV_VARS}|CREATOR_PERFORMANCE_MCP=${CREATOR_PERFORMANCE_MCP_VAL}"
+          fi
+
+          # Step-up confirmation for sensitive changes: off, report or enforce.
+          STEP_UP_VAL="${STEP_UP}"
+          if [ -n "$STEP_UP_VAL" ]; then
+            ENV_VARS="${ENV_VARS}|STEP_UP=${STEP_UP_VAL}"
           fi
 
           # Studio app push straight to APNs (docs/mobile-app.md). Unset APNS_ENABLED is
