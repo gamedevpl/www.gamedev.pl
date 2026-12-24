@@ -273,12 +273,14 @@ export function StudioCommandPalette({
           <button
             type="button"
             className="studio-cmd-close"
-            aria-label={t('studioUi.closeSearch')}
             title={t('studioUi.closeSearch')}
             data-testid="studio-cmd-close"
             onClick={onClose}
           >
-            <kbd className="studio-cmd-kbd">Esc</kbd>
+            <kbd className="studio-cmd-kbd" aria-hidden="true">
+              Esc
+            </kbd>
+            <span className="studio-sr-only">{t('studioUi.closeSearch')}</span>
             <StudioIcon name="close" size={18} />
           </button>
         </div>

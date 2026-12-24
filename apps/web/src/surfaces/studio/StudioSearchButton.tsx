@@ -11,7 +11,6 @@ export function StudioSearchButton({ wide, onSearch }: { wide?: boolean; onSearc
     <button
       type="button"
       className={`studio-search${wide ? ' is-wide' : ''}`}
-      aria-label={t('studioUi.rail.search')}
       aria-keyshortcuts="Control+K Meta+K"
       title={t('studioUi.rail.search')}
       data-testid="studio-search"
