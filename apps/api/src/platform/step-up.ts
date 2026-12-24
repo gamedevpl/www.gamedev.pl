@@ -15,8 +15,7 @@ export type StepUpMode = 'off' | 'report' | 'enforce';
 
 // Which login asks; survives cookie renewal and app token refresh.
 export function stepUpRequester(request: FastifyRequest): string {
-  const login = [request.authMethod, request.oauthGrant?.grantId ?? request.sessionTokenId ?? 'browser'].join(':');
-  return createHash('sha256').update(login).digest('hex');
+  return [request.authMethod, request.oauthGrant?.grantId ?? request.sessionTokenId ?? 'browser'].join(':');
 }
 
 // Only a browser session or the Studio app proves presence.
