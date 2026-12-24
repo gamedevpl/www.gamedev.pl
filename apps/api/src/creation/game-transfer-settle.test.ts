@@ -120,7 +120,7 @@ describe('transfer cancel window', () => {
       url: '/api/me/transfers/incoming',
       headers: { cookie: authCookie('g:grace') },
     });
-    expect(read.json().transfers).toEqual([]);
+    expect(read.json()).toEqual({ transfers: [], settled: ['sky'] });
     expect((await store.getGameAccess('sky'))?.ownerUid).toBe('g:grace');
     expect(notices.at(-1)).toMatchObject({ uid: 'g:ada', event: 'transfer_completed' });
 

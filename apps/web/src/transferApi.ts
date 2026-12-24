@@ -89,8 +89,10 @@ export async function cancelGameTransfer(slug: string, invitationId?: string): P
   ).transfer;
 }
 
-export async function fetchIncomingTransfers(): Promise<TransferSummary[]> {
-  const body = await request<{ transfers?: unknown }>('/api/me/transfers/incoming');
+// onSettled hears about handovers that completed during this read.
+export async function fetchIncomingTransfers(onSettled?: (slug: string) => void): Promise<TransferSummary[]> {
+  const body = await request<{ transfers?: unknown; settled?: unknown }>('/api/me/transfers/incoming');
+  if (Array.isArray(body.settled)) for (const slug of body.settled) if (typeof slug === 'string') onSettled?.(slug);
   return Array.isArray(body.transfers) ? (body.transfers as TransferSummary[]) : [];
 }
 

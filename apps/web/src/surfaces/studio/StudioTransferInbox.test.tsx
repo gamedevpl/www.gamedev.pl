@@ -84,6 +84,21 @@ describe('StudioTransferInbox', () => {
     await act(async () => root.unmount());
   });
 
+  it('tells the shelf about a handover that completed while loading', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes('/transfers/incoming')
+          ? reply(url, { transfers: [], settled: ['comet-courier'] })
+          : reply(url, {}),
+      ),
+    );
+    const onAccepted = vi.fn();
+    const { root } = await mount(onAccepted);
+    expect(onAccepted).toHaveBeenCalledWith('comet-courier');
+    await act(async () => root.unmount());
+  });
+
   it('an accepted offer waits out the cancel window in place', async () => {
     const settling = { ...OFFER, status: 'settling', effectiveAt: '2099-09-16T10:00:00.000Z' };
     vi.stubGlobal(

@@ -38,10 +38,12 @@ export function StudioTransferInbox({
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unreachable, setUnreachable] = useState(false);
+  const acceptedRef = useRef(onAccepted);
+  acceptedRef.current = onAccepted;
 
   const load = useCallback(async () => {
     try {
-      setIncoming(await fetchIncomingTransfers());
+      setIncoming(await fetchIncomingTransfers((slug) => acceptedRef.current?.(slug)));
       // A failed read is not an empty inbox.
       setUnreachable(false);
     } catch {

@@ -273,7 +273,10 @@ export async function registerGameTransferRoutes(
         }),
       );
       const open = current.filter((invite) => invite.status === 'pending' || invite.status === 'settling');
-      return reply.send({ transfers: await Promise.all(open.map((invite) => toSummary(store, invite, uid))) });
+      // Handovers that completed on this read, so the shelf can refetch.
+      const settled = current.filter((invite) => invite.status === 'accepted').map((invite) => invite.slug);
+      const transfers = await Promise.all(open.map((invite) => toSummary(store, invite, uid)));
+      return reply.send({ transfers, settled });
     },
   );
 
