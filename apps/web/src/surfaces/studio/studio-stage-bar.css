@@ -26,9 +26,21 @@
   gap: 8px;
 }
 
+/* Over the game in full screen, so the game keeps its size. */
+.studio-fullscreen-bar {
+  position: absolute;
+  z-index: 40;
+  inset: 0 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+    max(12px, env(safe-area-inset-left));
+  background: rgba(12, 18, 24, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
 /* One row on a phone: restart, stop, exit. The game already fills it. */
 @media (max-width: 480px) {
-  .studio-stage-bar.is-playing :is(kbd, [data-testid='studio-stage-fullscreen']) {
+  .studio-stage-bar.is-playing kbd,
+  .studio-stage:not(:fullscreen) .studio-stage-bar.is-playing [data-testid='studio-stage-fullscreen'] {
     display: none;
   }
 

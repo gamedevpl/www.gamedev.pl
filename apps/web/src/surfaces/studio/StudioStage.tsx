@@ -23,6 +23,7 @@ import type { StagePosture, StageStatus, StudioStageProps } from './studioStageT
 import { StageFrameBox } from './StageFrameBox.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
 import { StudioStageLoadingCover, StudioStageVersionReadyPill } from './StudioStageOverlays.js';
+import { StudioTopBar } from './StudioFullscreenBar.js';
 import { useStageFullscreen } from './useStageFullscreen.js';
 import { useStageLifecycleOverlays } from './useStageLifecycleOverlays.js';
 import { noteStudioInteraction } from './studioStatusStore.js';
@@ -361,15 +362,19 @@ export function StudioStage({
     // A release restarts the idle countdown from now.
     if (!held) lastInputAtRef.current = Date.now();
   }, []);
+  const fullscreen = useStageFullscreen({ stageRef, frameRef, playing: active && !paused && !snapshot });
+  // In full screen, Escape only leaves full screen.
+  const escapeToWatch = useCallback(() => document.fullscreenElement ?? requestWatch(), [requestWatch]);
   const { shellMenu } = useGamePlayer(
     frameRef,
     active,
-    requestWatch,
+    escapeToWatch,
     undefined,
     onGameActivity,
     undefined,
     onPointerHeldChange,
     requestWatch,
+    fullscreen,
   );
   const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered && !stageHidden });
   const { modalOpen: studioAuthOpen, closeModal: closeStudioAuth } = studioAuth;
@@ -395,11 +400,11 @@ export function StudioStage({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (studioAuthOpen) closeStudioAuth();
-      else requestWatch();
+      else escapeToWatch();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [posture, covered, requestWatch, studioAuthOpen, closeStudioAuth]);
+  }, [posture, covered, escapeToWatch, studioAuthOpen, closeStudioAuth]);
 
   const feedback = useStageFeedback({
     token,
@@ -416,7 +421,6 @@ export function StudioStage({
   });
 
   const reviewing = feedback.promptOpen;
-  const { fullscreen, toggleFullscreen } = useStageFullscreen(stageRef, posture === 'play' && !reviewing);
   useEffect(() => onReviewingChange?.(reviewing), [reviewing, onReviewingChange]);
   const noteSent = feedback.sendState === 'sent';
   useEffect(() => {
@@ -448,7 +452,7 @@ export function StudioStage({
   const showLoadingCover = !assembling && (!shownHtml || !frameLoaded);
 
   // On top while playing, like every other game here.
-  const barOnTop = (posture === 'play' && !reviewing) || fullscreen;
+  const barOnTop = (posture === 'play' && !reviewing) || fullscreen.active;
   const bar = (
     <StudioStageStatusbar
       title={title}
@@ -463,8 +467,8 @@ export function StudioStage({
       hasGame={Boolean(shownHtml)}
       phonePreview={phonePreview}
       onTogglePhonePreview={() => setPhonePreview(!phonePreview)}
-      fullscreen={fullscreen}
-      onFullscreen={toggleFullscreen}
+      fullscreen={fullscreen.active}
+      onFullscreen={fullscreen.can ? fullscreen.toggle : undefined}
       onRestart={() => setRestarts((count) => count + 1)}
       onStop={pause}
       onExit={requestWatch}
@@ -476,7 +480,7 @@ export function StudioStage({
 
   return (
     <div ref={stageRef} className={stageClasses}>
-      {barOnTop ? bar : null}
+      {barOnTop ? <StudioTopBar fullscreen={fullscreen}>{bar}</StudioTopBar> : null}
       <div className="studio-stage-screen">
         {shownHtml ? (
           <StageFrameBox>

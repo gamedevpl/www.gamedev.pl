@@ -36,6 +36,7 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
   const { t } = useTranslation();
   const { number, posture, hasGame, reviewing, phonePreview } = props;
   const playing = posture === 'play' && hasGame && !reviewing;
+  const escapeExits = !props.gameTakesEscape && !props.fullscreen;
   const noteKey = stageNote(props);
   const failed =
     props.stageStatus.kind === 'crashed' || props.stageStatus.kind === 'drew-nothing' || props.check === 'failed';
@@ -114,12 +115,12 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
           <button
             type="button"
             className="studio-cta is-light studio-stage-exit"
-            aria-keyshortcuts={props.gameTakesEscape ? undefined : 'Escape'}
+            aria-keyshortcuts={escapeExits ? 'Escape' : undefined}
             data-testid="studio-stage-exit"
             onClick={props.onExit}
           >
             <StudioIcon name="close" size={18} /> {t('studioUi.stage.exit')}
-            {props.gameTakesEscape ? null : <kbd aria-hidden="true">Esc</kbd>}
+            {escapeExits ? <kbd aria-hidden="true">Esc</kbd> : null}
           </button>
         </>
       ) : (

@@ -10,15 +10,19 @@
   overflow: hidden;
 }
 
-/* Full screen: the bar stays, the rest steps aside. */
+/* Full screen: only the game, edge to edge. */
 .studio-stage:fullscreen {
-  padding: 8px;
-  gap: 8px;
-  background: var(--studio-bg);
+  gap: 0;
+  background: #05070a;
 }
 
 .studio-stage:fullscreen .studio-stage-screen {
   flex: 1 1 auto;
+  aspect-ratio: auto;
+}
+
+.studio-stage:fullscreen :is(.studio-stage-screen, .game-frame) {
+  border-radius: 0;
 }
 
 .studio-stage:fullscreen .studio-versions {
