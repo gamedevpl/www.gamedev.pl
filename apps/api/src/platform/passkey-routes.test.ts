@@ -163,6 +163,24 @@ describe('passkeys', () => {
     expect(await store.stepUp.passkeys.list('g:ada')).toEqual([]);
   });
 
+  it('the store caps passkeys per account and erase removes them all', async () => {
+    const { store } = await setup();
+    const row = (i: number) => ({
+      id: `key-${i}`,
+      uid: 'g:ada',
+      publicKey: 'x',
+      counter: 0,
+      transports: [],
+      name: 'Key',
+      createdAt: '2026-12-24T00:00:00.000Z',
+    });
+    for (let i = 0; i < 10; i += 1) expect(await store.stepUp.passkeys.add(row(i))).toBe('added');
+    expect(await store.stepUp.passkeys.add(row(10))).toBe('full');
+    expect(await store.stepUp.passkeys.add({ ...row(0), uid: 'g:grace' })).toBe('exists');
+    await store.stepUp.passkeys.erase('g:ada');
+    expect(await store.stepUp.passkeys.list('g:ada')).toEqual([]);
+  });
+
   it('a registration challenge works once', async () => {
     const { app, store } = await setup();
     const device = new SoftAuthenticator();

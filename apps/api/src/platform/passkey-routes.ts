@@ -88,7 +88,10 @@ export function registerPasskeyRoutes(app: FastifyInstance, store: Store, servic
       if (!(await addGate.consume(request, reply))) return reply;
       const at = new Date(service.now()).toISOString();
       const record = { ...verified, uid: user.uid, name: body.data.name ?? 'Passkey', createdAt: at };
-      if (!(await passkeys.add(record))) return reply.status(409).send({ error: 'passkey_exists' });
+      const added = await passkeys.add(record);
+      if (added !== 'added') {
+        return reply.status(409).send({ error: added === 'full' ? 'too_many_passkeys' : 'passkey_exists' });
+      }
       await notifySecurity(app, request.log, {
         uid: user.uid,
         event: 'passkey_added',
