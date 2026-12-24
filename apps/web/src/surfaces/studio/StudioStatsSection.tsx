@@ -36,12 +36,12 @@ export function StatsSection({
   const isOwner = game.viewerRole !== 'editor';
   const hasPerformance = Boolean((game.publishedAt || game.livePublishedAt) && game.live !== false && isOwner);
   const showImprovements = isOwner && !hideImprovements;
-  const [view, setView] = useState('performance');
+  const [view, setView] = useState('traffic');
   const activeView =
     (view === 'performance' && !hasPerformance) || (view === 'improvements' && !showImprovements) ? 'traffic' : view;
   const views = [
-    ...(hasPerformance ? ['performance'] : []),
     'traffic',
+    ...(hasPerformance ? ['performance'] : []),
     'feedback',
     ...(showImprovements ? ['improvements'] : []),
   ];

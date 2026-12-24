@@ -1,0 +1,88 @@
+/* Search box: on Start at full width, in a game as a short pill. */
+.studio-search {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--studio-surface);
+  color: var(--studio-muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.studio-search:hover {
+  background: var(--studio-raised);
+  color: var(--studio-text);
+}
+
+.studio-search kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  font: inherit;
+  font-size: 12px;
+}
+
+.studio-search.is-wide {
+  width: 300px;
+}
+
+.studio-search.is-wide kbd {
+  margin-left: auto;
+}
+
+/* Level with the page title, without pushing it down. */
+.studio-page-search {
+  position: absolute;
+  z-index: 1;
+  top: 36px;
+  left: 24px;
+  right: 40px;
+  max-width: 1296px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.studio-page-search .studio-search {
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .studio-search kbd {
+    display: none;
+  }
+}
+
+/* One search at a time: header pill, or rail icon when tight. */
+@media (min-width: 1240.02px) {
+  .studio-rail .studio-rail-search {
+    display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .studio-bar .studio-search {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .studio-page-search {
+    position: static;
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    padding: 12px 16px 0;
+  }
+
+  .studio-page-search .studio-search {
+    width: 100%;
+  }
+}

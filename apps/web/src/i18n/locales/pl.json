@@ -3141,6 +3141,7 @@
   "studioUi": {
     "chooseName": "Wybierz nazwę twórcy",
     "closeSearch": "Zamknij wyszukiwanie",
+    "redo": "Ponów",
     "undo": "Cofnij",
     "back": "Wróć",
     "turn": "Twoja kolej",
@@ -3151,6 +3152,7 @@
       "start": "Start",
       "all": "Wszystkie gry",
       "search": "Szukaj gry lub akcji",
+      "searchShort": "Szukaj",
       "waiting": "{{title}}, czeka na Ciebie"
     },
     "start": {

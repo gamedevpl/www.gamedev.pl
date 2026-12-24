@@ -5,6 +5,7 @@ import { StudioIcon } from './StudioIcon.js';
 import { studioModeItems } from './studioModes.js';
 import type { StudioNextStep, StudioStatusAction } from './studioNextStep.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
+import { StudioSearchButton } from './StudioSearchButton.js';
 import { StudioStatusPill } from './StudioStatusPill.js';
 import { useAskOwnerToSubmit } from './useAskOwnerToSubmit.js';
 import './studio-bar.css';
@@ -51,6 +52,7 @@ export function StudioHeader({
   onPublish,
   onOpenGamePage,
   shareSlot,
+  onSearch,
   onBack,
   isCompact,
 }: {
@@ -69,6 +71,7 @@ export function StudioHeader({
   onPublish: () => void;
   onOpenGamePage: () => void;
   shareSlot: ReactNode;
+  onSearch: () => void;
   onBack: () => void;
   isCompact: boolean;
 }) {
@@ -156,6 +159,7 @@ export function StudioHeader({
       ) : null}
 
       <div className="studio-bar-right">
+        {isCompact ? null : <StudioSearchButton onSearch={onSearch} />}
         {shareSlot}
         {nextStep.action === 'ask_owner' ? (
           <button

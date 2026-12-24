@@ -7,7 +7,18 @@ function hueOf(title: string): number {
   return hash;
 }
 
-export function StudioCover({ title, src, className = '' }: { title: string; src?: string; className?: string }) {
+export function StudioCover({
+  title,
+  src,
+  className = '',
+  number,
+}: {
+  title: string;
+  src?: string;
+  className?: string;
+  // Tells apart versions that kept no picture.
+  number?: number | null;
+}) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [src]);
   return (
@@ -18,6 +29,8 @@ export function StudioCover({ title, src, className = '' }: { title: string; src
     >
       {src && !broken ? (
         <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
+      ) : number ? (
+        <b>{number}</b>
       ) : (
         <StudioIcon name="gamepad" size={22} />
       )}

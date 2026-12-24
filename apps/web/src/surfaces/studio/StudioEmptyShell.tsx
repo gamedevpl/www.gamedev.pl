@@ -7,6 +7,7 @@ import type { StudioCoverOf } from './useStudioCovers.js';
 import { hasStudioHome, STUDIO_LIBRARY_PATH } from './studioHomeMatters.js';
 import { StudioAbandonNotice } from './StudioMobileTabs.js';
 import { StudioAccountTools, StudioLogo, StudioRail } from './StudioRail.js';
+import { StudioSearchButton } from './StudioSearchButton.js';
 import { StudioToastHost } from './StudioToast.js';
 import { useStudioShortcuts } from './useStudioShortcuts.js';
 import './studio-shell.css';
@@ -76,11 +77,16 @@ export function StudioEmptyShell({
           <header className="studio-topbar" data-testid="studio-topbar">
             <StudioLogo onNavigate={onNavigate} />
             <span className="studio-topbar-space" />
-            <StudioAccountTools onSearch={onSearch} onNavigate={onNavigate} />
+            <StudioAccountTools onNavigate={onNavigate} />
           </header>
         ) : null}
         {abandonNotice ? <StudioAbandonNotice title={abandonNotice} onDismiss={onDismissAbandonNotice} /> : null}
         <div className="studio-page" key={place}>
+          {onSearch && place === 'home' ? (
+            <div className="studio-page-search">
+              <StudioSearchButton wide onSearch={onSearch} />
+            </div>
+          ) : null}
           {shelfPending ? (
             <div className="studio-page-note">
               <div className="studio-shell-pending" hidden />

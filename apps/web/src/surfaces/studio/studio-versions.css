@@ -43,6 +43,12 @@
   border-radius: 10px;
 }
 
+.studio-version .studio-cover b {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--studio-text);
+}
+
 .studio-version[aria-pressed='true'] .studio-cover {
   box-shadow: 0 0 0 3px var(--studio-text);
 }
