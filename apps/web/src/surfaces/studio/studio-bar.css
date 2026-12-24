@@ -17,6 +17,13 @@
   padding: 0 20px 0 8px;
 }
 
+/* Narrow desktops give the buttons their full width. */
+@media (min-width: 801px) and (max-width: 1099px) {
+  .studio-bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+
 .studio-bar-left,
 .studio-bar-right {
   display: flex;
