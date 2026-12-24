@@ -10,9 +10,33 @@ export type DeliveryBase = {
   missing: string[];
 };
 
-// A named base must still be the newest stored build.
+const PAGE = 20;
+
+// Someone else's proposal shares the slug, not its history.
+function isForeignProposal(row: VersionManifest): boolean {
+  return row.deliveryMode === 'proposal' && !row.adopted;
+}
+
+// The game's own builds, newest first.
+export async function listOwnVersions(
+  gamesStore: Pick<GamesStore, 'listVersions'>,
+  slug: string,
+  options: { limit: number; before?: string },
+): Promise<VersionManifest[]> {
+  const own: VersionManifest[] = [];
+  const page = Math.max(options.limit, PAGE);
+  let before = options.before;
+  for (;;) {
+    const rows = await gamesStore.listVersions(slug, { limit: page, before });
+    own.push(...rows.filter((row) => !isForeignProposal(row)));
+    if (own.length >= options.limit || rows.length < page) return own.slice(0, options.limit);
+    before = rows.at(-1)!.version;
+  }
+}
+
+// A named base must still be the newest own build.
 export async function isNewestBuild(gamesStore: BaseStore, slug: string, baseVersion: string): Promise<boolean> {
-  return (await gamesStore.listVersions(slug, { limit: 1 }))[0]?.version === baseVersion;
+  return (await listOwnVersions(gamesStore, slug, { limit: 1 }))[0]?.version === baseVersion;
 }
 
 export async function readDeliveryBase(

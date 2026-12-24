@@ -20,7 +20,8 @@ afterEach(async () => {
 });
 
 // The preview belongs to a dropped round; no pointer leads there.
-async function setup(stored = versions, staged = [{ path: 'game.ts', content: 'game edited' }]) {
+async function setup(stored = versions, listed: object[] = [{ version: 'preview' }, { version: 'published' }]) {
+  const staged = [{ path: 'game.ts', content: 'game edited' }];
   const store = new InMemoryStore();
   await store.createSubmission(10, 'g:creator', 'Sky Dodge');
   await store.setSubmissionSlug(10, slug);
@@ -30,7 +31,7 @@ async function setup(stored = versions, staged = [{ path: 'game.ts', content: 'g
   await store.setSubmissionPreviewVersion(11, 'preview');
   await store.setSubmissionAbandoned(11, new Date().toISOString());
   const gamesStore = {
-    listVersions: vi.fn(async () => [{ version: 'preview' }, { version: 'published' }]),
+    listVersions: vi.fn(async () => listed),
     getManifest: vi.fn(async (_slug: string, version: string) =>
       stored[version] ? { sourceFiles: Object.keys(stored[version]), authorship: 'owner' } : null,
     ),
@@ -74,6 +75,19 @@ describe('delivery onto the base the client compared against', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toMatchObject({ error: 'base_changed' });
     expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it('never accepts a proposal from another creator as the base', async () => {
+    const foreign = { version: 'foreign', deliveryMode: 'proposal', proposal: { id: 'p1', proposerUid: 'g:other' } };
+    const { send, deliver, delivered } = await setup({ ...versions, foreign: { 'game.ts': 'foreign' } }, [
+      foreign,
+      { version: 'preview' },
+      { version: 'published' },
+    ]);
+    expect((await send({ baseVersion: 'foreign' })).statusCode).toBe(409);
+    expect(deliver).not.toHaveBeenCalled();
+    expect((await send({ baseVersion: 'preview' })).statusCode).toBe(200);
+    expect(delivered()).toMatchObject({ 'render.ts': 'render new' });
   });
 
   it('refuses rather than dropping a file it cannot read from baseVersion', async () => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { GamesStore } from '../delivery/games-store.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
 import type { Store } from '../platform/store.js';
+import { listOwnVersions } from './delivery-base.js';
 import { historyMetadata } from './version-history-metadata.js';
 import { createHistoryReadBudget, readHistoryFiles } from './version-history-reader.js';
 import { deliveryPathRefusal, isBinarySourcePath } from '@gamedevpl/contract';
@@ -53,7 +54,7 @@ export async function registerCreatorVersionRoutes(
     if (!gamesStore?.listVersions) return reply.status(503).send({ error: 'games store is not configured' });
     const owned = await requireOwner(store, request.user.uid, parsed.data.slug);
     if (owned !== 'ok') return reply.status(404).send({ error: 'no such game' });
-    const rows = await gamesStore.listVersions(parsed.data.slug, {
+    const rows = await listOwnVersions(gamesStore, parsed.data.slug, {
       limit: query.data.limit + 1,
       before: query.data.cursor,
     });
