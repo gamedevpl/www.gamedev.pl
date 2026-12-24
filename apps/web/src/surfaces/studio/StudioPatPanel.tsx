@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './studio-credentials.css';
 import './studio-pat.css';
+import { stepUpFetch } from '../../stepUpApi.js';
 
 type PatRow = {
   tokenId: string;
@@ -12,7 +13,7 @@ type PatRow = {
 };
 
 async function patRequest(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(path, { ...init, credentials: 'include' });
+  return stepUpFetch(path, { ...init, credentials: 'include' });
 }
 
 export function StudioPatPanel() {

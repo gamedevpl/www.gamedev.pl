@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BootGate } from './BootGate.js';
 import { AuthProvider } from './AuthContext.js';
 import { SiteAssistant } from './SiteAssistant.js';
+import { StepUpGate } from './StepUpGate.js';
 import { platform } from './platform/index.js';
 import { hasServiceWorkerSupport } from './serviceWorkerSupport.js';
 import { watchShellUpdates } from './shellUpdate.js';
@@ -33,8 +34,10 @@ void (async () => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <AuthProvider>
-        <BootGate />
-        <SiteAssistant />
+        <StepUpGate>
+          <BootGate />
+          <SiteAssistant />
+        </StepUpGate>
       </AuthProvider>
     </React.StrictMode>,
   );

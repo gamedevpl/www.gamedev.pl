@@ -4,6 +4,7 @@ import { AccountDeletionControl } from './AccountDeletionControl.js';
 import { AccountIdentityCard } from './AccountIdentityCard.js';
 import { AccountSettingsProfileSection } from './AccountSettingsProfileSection.js';
 import { NotificationSettingsPanel } from './NotificationSettingsPanel.js';
+import { PasskeysPanel } from './PasskeysPanel.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
 import { RecipientCodePanel } from './RecipientCodePanel.js';
 import { StudioCreatorProfileProvider } from './studioCreatorProfile.js';
@@ -75,6 +76,7 @@ export function AccountSettingsModalBody({
       <div className="account-settings-panel" data-section="account" hidden={section !== 'account'}>
         <AccountIdentityCard onOpenProfile={() => onSelectSection('profile')} />
         <RecipientCodePanel />
+        {section === 'account' ? <PasskeysPanel /> : null}
         <AccountDeletionControl labelledBy={`${headingId}-danger`} />
       </div>
     </div>

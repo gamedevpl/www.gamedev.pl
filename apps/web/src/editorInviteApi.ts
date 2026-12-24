@@ -1,4 +1,5 @@
 // GO-03: invite editors by recipient code. Access starts only after accept.
+import { stepUpFetch } from './stepUpApi.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
@@ -43,7 +44,7 @@ async function throwResponseError(response: Response): Promise<never> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...init });
+  const response = await stepUpFetch(`${API_BASE}${path}`, { credentials: 'include', ...init });
   if (!response.ok) await throwResponseError(response);
   return (await response.json()) as T;
 }

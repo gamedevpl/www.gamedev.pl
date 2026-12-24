@@ -24,6 +24,7 @@
     "@gamedevpl/contract": "*",
     "@lezer/highlight": "1.2.3",
     "@mediapipe/tasks-vision": "^0.10.18",
+    "@simplewebauthn/browser": "^14.2.0",
     "@typescript/vfs": "1.6.4",
     "@valtown/codemirror-ts": "3.0.0-15",
     "acorn": "8.17.0",

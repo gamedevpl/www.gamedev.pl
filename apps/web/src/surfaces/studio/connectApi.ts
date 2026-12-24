@@ -1,7 +1,5 @@
 /**
- * Client for GET /api/submissions/:id/connect and creator-key management
- * (BY-03 / BY-27a / BY-27b).
- *
+ * Client for GET /api/submissions/:id/connect and creator-key management (BY-03/27a/27b).
  * Connect returns a config block (MCP URL + Authorization header) and a keyless
  * kickoff prompt (slug only). The full Authorization value is for Copy only.
  */
@@ -9,6 +7,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 import type { InstallSnippets } from '@gamedevpl/contract';
+import { stepUpFetch } from '../../stepUpApi.js';
 export { CONNECT_CLIENTS, type ConnectClient, type InstallSnippets } from '@gamedevpl/contract';
 
 export type McpInstallLinks = {
@@ -101,7 +100,7 @@ export async function listOAuthGrants(): Promise<OAuthGrantSummary[]> {
 
 /** Revoke a connected client immediately. */
 export async function revokeOAuthGrant(grantId: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/me/oauth-grants/${encodeURIComponent(grantId)}`, {
+  const response = await stepUpFetch(`${API_BASE}/api/me/oauth-grants/${encodeURIComponent(grantId)}`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -141,7 +140,7 @@ export async function getCreatorAgentKey(): Promise<CreatorAgentKeyStatus> {
 
 /** Mint after revoke (or first time). Does not reset generation. */
 export async function mintCreatorAgentKey(): Promise<CreatorAgentKeyPayload> {
-  const response = await fetch(`${API_BASE}/api/me/creator-agent-key`, {
+  const response = await stepUpFetch(`${API_BASE}/api/me/creator-agent-key`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -153,7 +152,7 @@ export async function mintCreatorAgentKey(): Promise<CreatorAgentKeyPayload> {
 
 /** Bump keyGeneration — agents holding the old key are cut off. */
 export async function rotateCreatorAgentKey(): Promise<CreatorAgentKeyPayload> {
-  const response = await fetch(`${API_BASE}/api/me/creator-agent-key/rotate`, {
+  const response = await stepUpFetch(`${API_BASE}/api/me/creator-agent-key/rotate`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -165,7 +164,7 @@ export async function rotateCreatorAgentKey(): Promise<CreatorAgentKeyPayload> {
 
 /** Revoke the creator-wide key. Generation is preserved; remint needs an explicit mint. */
 export async function revokeCreatorAgentKey(): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/me/creator-agent-key`, {
+  const response = await stepUpFetch(`${API_BASE}/api/me/creator-agent-key`, {
     method: 'DELETE',
     credentials: 'include',
   });

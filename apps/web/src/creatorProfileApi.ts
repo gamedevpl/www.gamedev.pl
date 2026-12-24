@@ -1,8 +1,7 @@
-/**
- * Creator profile client — claim handle, edit byline, load public pages.
- */
+// Creator profile client — claim handle, edit byline, load public pages.
 
 import type { AvatarMode } from '@gamedevpl/contract';
+import { stepUpFetch } from './stepUpApi.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
@@ -67,7 +66,7 @@ export async function fetchMyProfile(): Promise<MeProfile> {
 }
 
 export async function claimHandle(handle: string): Promise<MeProfile> {
-  const response = await fetch(`${API_BASE}/api/me/profile/handle`, {
+  const response = await stepUpFetch(`${API_BASE}/api/me/profile/handle`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

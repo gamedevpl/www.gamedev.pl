@@ -96,3 +96,21 @@ not replay history. The three `round.*` events are not emailed. They belong to t
 Drafts and published games come from the same JSON endpoints as the web
 (`/api/submissions/:token/preview`, `/api/games/:slug`) or `/embed/<slug>`. The safety
 invariant holds in the app too: game HTML runs only in a sandbox without same-origin access.
+
+## Step-up confirmation in the app
+
+Sensitive changes answer `403 step_up_required` (see
+[`security-model.md`](./security-model.md), section 6). The app can confirm in two ways:
+
+- Natively, with its own OAuth token: `POST /api/me/step-up/challenge`, then a fresh
+  Apple or Google sign-in with `providerNonce` as the nonce, or an email code
+  (`POST /api/me/step-up/email-code`). Then `POST /api/me/step-up/verify`. Code fields
+  should set `textContentType="oneTimeCode"` (iOS) and `autoComplete="one-time-code"`.
+- In an `ASWebAuthenticationSession` opened at
+  `/step-up?action=<action>&resource=<resource>&redirect=https://www.gamedev.pl/oauth/app-callback`.
+  The page accepts only that redirect. It returns
+  `#step_up=<grant>&action=…&resource=…` in the fragment, which keeps the grant out of
+  server logs.
+
+Either way, the app repeats the original request with the grant in `X-Step-Up`.
+Native passkeys come later.

@@ -91,4 +91,46 @@ describe('step-up dialog', () => {
     expect((await withStepUp(run)).status).toBe(403);
     expect(document.querySelector('[data-testid="step-up-modal"]')).toBeNull();
   });
+
+  it('confirms with an emailed code', async () => {
+    await act(async () => root.render(createElement(StepUpHost)));
+    const calls: string[] = [];
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      calls.push(url);
+      if (url.endsWith('/challenge')) {
+        return json(200, {
+          challengeId: 'c1',
+          expiresAt: '',
+          methods: ['email_otp'],
+          providerNonce: 'n',
+          email: 'a***@e***.pl',
+        });
+      }
+      if (url.endsWith('/email-code')) return json(200, { sentTo: 'a***@e***.pl', expiresAt: '' });
+      expect(JSON.parse(String(init?.body))).toMatchObject({ method: 'email_otp', proof: { code: '123456' } });
+      return json(200, { grant: 'g'.repeat(43), action: 'game.transfer', resource: 'sky', expiresAt: '' });
+    });
+    const run = vi.fn(async (headers: Record<string, string>) =>
+      headers['X-Step-Up'] ? json(200, { ok: true }) : json(403, { ...required, methods: ['email_otp'] }),
+    );
+    const result = withStepUp(run);
+    await flush();
+    await act(async () => {
+      (document.querySelector('[data-testid="step-up-email"]') as HTMLButtonElement).click();
+    });
+    await flush();
+    const input = document.querySelector('[data-testid="step-up-code"]') as HTMLInputElement;
+    expect(input.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, '123456');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      (input.form as HTMLFormElement).requestSubmit();
+    });
+    expect((await result).status).toBe(200);
+    expect(calls.some((url) => url.endsWith('/email-code'))).toBe(true);
+  });
 });
