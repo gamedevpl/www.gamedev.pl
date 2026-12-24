@@ -55,6 +55,7 @@ describe('openingSteps', () => {
     expect(fresh).toMatch(/\n4\. Consult your advisor now, before you open any kit or game file/);
     expect(fresh).toContain('the decision the player keeps making and what each side costs');
     expect(fresh).toContain('its plan is a starting point');
+    expect(fresh).toContain('dressed, jointed people and animals');
     expect(fresh).toContain('where everything stands on the screen or in the world, with sizes');
     expect(fresh).not.toMatch(/under \d+ words/);
     expect(fresh).toContain('the only consultation of the round');
