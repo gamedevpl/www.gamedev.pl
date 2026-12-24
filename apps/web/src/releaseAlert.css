@@ -38,6 +38,9 @@
   color: var(--error);
   margin-top: 12px;
 }
+.release-alert .release-stores {
+  color: var(--muted);
+}
 .release-auth {
   display: grid;
   justify-items: center;

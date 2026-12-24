@@ -2568,7 +2568,15 @@
     "authError": "We couldn’t verify your identity. Please try again.",
     "pushError": "Couldn’t enable notifications on this device.",
     "unavailable": "No notification options available. Check your browser settings or use an account with a verified email.",
-    "counts": "Waiting for release"
+    "counts": "Waiting for release",
+    "all": {
+      "title": "All stores",
+      "noPending": "You have no pending reminders for this game.",
+      "manage": "You’ll get one message per store, when the game launches there. Reminders expire after 365 days. To cancel, return to this button.",
+      "choose": "How should we tell you when the game launches?",
+      "saved": "You’re on the list. We’ll notify you when the game launches in each of these stores.",
+      "active": "Your release alerts for all these stores are already on."
+    }
   },
   "gamePage": {
     "loading": "Loading the game page…",
