@@ -117,3 +117,11 @@
     animation: none;
   }
 }
+
+/* Portrait anyway: landscape-shaped frame, upright, letterboxed. Kit house box 16:10. */
+.is-playing-full-viewport .game-viewport-container.is-portrait-letterbox .game-frame {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 16 / 10;
+}

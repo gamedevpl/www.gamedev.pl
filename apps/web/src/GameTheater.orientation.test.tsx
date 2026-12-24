@@ -41,32 +41,35 @@ vi.mock('./PublishedGameFrame', () => ({
 import { GameTheater } from './GameTheater.js';
 import { messageFromFrame } from './test-utils/frameMessage.js';
 
+const mediaListeners = new Map<string, Set<() => void>>();
+let mediaRules: { coarse?: boolean; landscape?: boolean } = {};
+
 function stubMatchMedia(rules: { coarse?: boolean; landscape?: boolean }) {
-  const listeners = new Map<string, Set<() => void>>();
+  mediaRules = rules;
+  mediaListeners.clear();
   vi.stubGlobal(
     'matchMedia',
-    vi.fn((query: string) => {
-      const matches =
-        query === '(pointer: coarse)'
-          ? Boolean(rules.coarse)
+    vi.fn((query: string) => ({
+      // Live getter, so a simulated rotation reaches existing queries.
+      get matches() {
+        return query === '(pointer: coarse)'
+          ? Boolean(mediaRules.coarse)
           : query === '(orientation: landscape)'
-            ? Boolean(rules.landscape)
+            ? Boolean(mediaRules.landscape)
             : query === '(orientation: portrait)'
-              ? !rules.landscape
+              ? !mediaRules.landscape
               : false;
-      return {
-        matches,
-        media: query,
-        addEventListener: (_event: string, cb: () => void) => {
-          const set = listeners.get(query) ?? new Set();
-          set.add(cb);
-          listeners.set(query, set);
-        },
-        removeEventListener: (_event: string, cb: () => void) => {
-          listeners.get(query)?.delete(cb);
-        },
-      };
-    }),
+      },
+      media: query,
+      addEventListener: (_event: string, cb: () => void) => {
+        const set = mediaListeners.get(query) ?? new Set();
+        set.add(cb);
+        mediaListeners.set(query, set);
+      },
+      removeEventListener: (_event: string, cb: () => void) => {
+        mediaListeners.get(query)?.delete(cb);
+      },
+    })),
   );
 }
 
@@ -238,5 +241,43 @@ describe('GameTheater orientation lock', () => {
 
     expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
     expect(lockSpy).toHaveBeenCalledWith('landscape');
+  });
+
+  it('letterboxes a landscape game upright after "Play in portrait anyway"', async () => {
+    canLockSpy.mockReturnValue(false);
+    await draw('landscape');
+
+    const viewport = container.querySelector('.game-viewport-container');
+    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(false);
+    const dismiss = container.querySelector<HTMLButtonElement>('.theater-rotate-dismiss');
+    expect(dismiss?.textContent).toContain('Play in portrait anyway');
+    await act(async () => {
+      dismiss?.click();
+    });
+    expect(container.querySelector('.theater-rotate-card')).toBeNull();
+    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(true);
+
+    // Turning the phone drops the letterbox; the game fills the screen again.
+    mediaRules = { coarse: true, landscape: true };
+    await act(async () => {
+      for (const cb of mediaListeners.get('(orientation: landscape)') ?? []) cb();
+    });
+    expect(viewport?.classList.contains('is-portrait-letterbox')).toBe(false);
+  });
+
+  it('fits the stage to the visual viewport outside fullscreen', async () => {
+    canLockSpy.mockReturnValue(false);
+    Object.defineProperty(window, 'visualViewport', {
+      value: { height: 560, offsetTop: 0, addEventListener: vi.fn(), removeEventListener: vi.fn() },
+      configurable: true,
+    });
+    try {
+      await draw('landscape');
+      const stage = container.querySelector<HTMLElement>('.stage');
+      expect(stage?.classList.contains('is-visual-fit')).toBe(true);
+      expect(stage?.style.getPropertyValue('--theater-visual-height')).toBe('560px');
+    } finally {
+      Reflect.deleteProperty(window, 'visualViewport');
+    }
   });
 });

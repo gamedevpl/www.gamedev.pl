@@ -46,7 +46,12 @@ import { useVoiceMeterBridge } from './voiceMeter.js';
 import { shortMic } from './micInput.js';
 import { useWorldBridge } from './world.js';
 import { useZoneBridge } from './zone.js';
-import { useAgentViewportTrack, useTheaterMidWidth, useTheaterNarrow } from './useTheaterLayout.js';
+import {
+  useAgentViewportTrack,
+  useTheaterMidWidth,
+  useTheaterNarrow,
+  useTheaterVisualViewport,
+} from './useTheaterLayout.js';
 import { useScreenWakeLock } from './useScreenWakeLock.js';
 import { useTheaterFullscreen } from './useTheaterFullscreen.js';
 import { useOrientationMismatch } from './useOrientationMismatch.js';
@@ -160,6 +165,12 @@ export function GameTheater({
   const [loadedOrientation, setLoadedOrientation] = useState<CatalogOrientation | null>(null);
   const effectiveOrientation: CatalogOrientation = orientation !== 'any' ? orientation : (loadedOrientation ?? 'any');
   const rotateHint = useOrientationMismatch(effectiveOrientation);
+  // Landscape game kept upright in a portrait phone: letterbox it.
+  const [portraitAnyway, setPortraitAnyway] = useState(false);
+  useEffect(() => {
+    if (!rotateHint) setPortraitAnyway(false);
+  }, [rotateHint]);
+  const letterboxed = portraitAnyway && rotateHint && effectiveOrientation === 'landscape';
 
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
@@ -250,6 +261,9 @@ export function GameTheater({
     orientation: effectiveOrientation,
     agentOpen,
   });
+
+  // The agent rail tracks the viewport itself; fullscreen has no bars.
+  const fitsVisualViewport = useTheaterVisualViewport(!agentOpen && !fullscreen, stageRef);
 
   const quitGame = useCallback(() => {
     exitFullscreenAndUnlock();
@@ -554,7 +568,7 @@ export function GameTheater({
 
   return (
     <section
-      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}`}
+      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
@@ -813,7 +827,9 @@ export function GameTheater({
           </div>
         </div>
       )}
-      <div className={`game-viewport-container${sensing.backdrop.live ? ' has-camera-backdrop' : ''}`}>
+      <div
+        className={`game-viewport-container${sensing.backdrop.live ? ' has-camera-backdrop' : ''}${letterboxed ? ' is-portrait-letterbox' : ''}`}
+      >
         {/* Shell-owned camera under the sandboxed iframe. Pixels never cross the
             bridge — the game only learns a boolean. Mirrored for front camera. */}
         {sensing.backdrop.live && sensing.backdrop.stream ? (
@@ -868,6 +884,7 @@ export function GameTheater({
           effectiveOrientation={effectiveOrientation}
           canLock={canFullscreen && canOrientationLock && !fullscreen}
           onLock={enterFullscreenAndLock}
+          onDismiss={() => setPortraitAnyway(true)}
         />
       </div>
       {/* After the iframe in DOM order + high z-index so it isn't buried under the
