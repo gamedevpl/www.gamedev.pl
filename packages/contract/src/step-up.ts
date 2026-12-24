@@ -40,6 +40,8 @@ export interface StepUpRequiredError {
 export interface StepUpChallengeRequest {
   action: StepUpAction;
   resource: string;
+  // The app's `stepUpHint`; a different account answers 409 account_mismatch.
+  accountHint?: string;
 }
 
 export interface StepUpChallengeResponse {

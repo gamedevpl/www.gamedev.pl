@@ -7,7 +7,11 @@ export interface StepUpPageRequest {
   action: StepUpAction;
   resource: string;
   redirect: string;
+  // Opaque tag of the app's account; the server compares it.
+  account?: string;
 }
+
+const ACCOUNT_HINT = /^[A-Za-z0-9_-]{16,22}$/;
 
 // Null unless every parameter is valid and returns to the app.
 export function parseStepUpPage(search: string, origin: string): StepUpPageRequest | null {
@@ -15,8 +19,11 @@ export function parseStepUpPage(search: string, origin: string): StepUpPageReque
   const action = params.get('action') as StepUpAction | null;
   const resource = params.get('resource') ?? '';
   const redirect = params.get('redirect') ?? '';
+  const account = params.get('account');
   if (!action || !STEP_UP_ACTIONS.includes(action) || !resource || resource.length > 128) return null;
-  return redirect === `${origin}${STEP_UP_APP_CALLBACK}` ? { action, resource, redirect } : null;
+  if (account !== null && !ACCOUNT_HINT.test(account)) return null;
+  if (redirect !== `${origin}${STEP_UP_APP_CALLBACK}`) return null;
+  return account === null ? { action, resource, redirect } : { action, resource, redirect, account };
 }
 
 export function stepUpReturnUrl(request: StepUpPageRequest, grant: string): string {

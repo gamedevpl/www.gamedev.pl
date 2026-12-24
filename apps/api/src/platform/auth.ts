@@ -369,7 +369,7 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
   const appleVerifier = options.appleAuthVerifier ?? createAppleAuthVerifierFromEnv();
   const isAppleConfigured =
     Boolean(options.appleAuthVerifier) || parseAppleClientIds(process.env.APPLE_CLIENT_IDS).length > 0;
-  registerStepUp(app, store, verifier, isAppleConfigured ? appleVerifier : undefined, { now });
+  const stepUp = registerStepUp(app, store, verifier, isAppleConfigured ? appleVerifier : undefined, { now });
 
   const authRateLimitWindowMs = 60 * 60 * 1000;
   const maxAuthRequestsPerWindow = 20;
@@ -1036,10 +1036,11 @@ export async function registerAuthPlugin(app: FastifyInstance, options: AuthPlug
       return reply.status(403).send({ error: 'account is blocked' });
     }
     // PAT sessions never expose operator or reviewer doors.
-    return sessionPayload(request.user, {
+    const payload = sessionPayload(request.user, {
       admin: isAdminSession(request, adminUids),
       reviewer: isReviewerSession(request, reviewerUids, adminUids),
     });
+    return { ...payload, stepUpHint: stepUp.accountHint(request.user.uid) };
   });
 }
 

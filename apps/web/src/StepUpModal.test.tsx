@@ -5,9 +5,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from './i18n/index.js';
 import { withStepUp } from './stepUpApi.js';
-import { StepUpHost } from './StepUpModal.js';
+import { StepUpHost, StepUpPanel } from './StepUpModal.js';
 
-vi.mock('./AuthContext.js', () => ({ useAuth: () => ({ appleSignIn: false, signInWithAppleToken: vi.fn() }) }));
+const logout = vi.fn(async () => undefined);
+vi.mock('./AuthContext.js', () => ({
+  useAuth: () => ({ appleSignIn: false, signInWithAppleToken: vi.fn(), logout }),
+}));
 
 const required = {
   error: 'step_up_required',
@@ -161,5 +164,28 @@ describe('step-up dialog', () => {
     });
     expect((await result).status).toBe(200);
     expect(calls.some((url) => url.endsWith('/email-code'))).toBe(true);
+  });
+});
+
+describe('step-up page for the app', () => {
+  it('sends the app account hint and offers sign-out on a mismatch', async () => {
+    fetchMock.mockResolvedValue(json(409, { error: 'account_mismatch' }));
+    await act(async () =>
+      root.render(
+        createElement(StepUpPanel, {
+          action: 'game.delete',
+          resource: 'sky',
+          accountHint: 'abcdefghijklmnopqrstuv',
+          onGrant: vi.fn(),
+        }),
+      ),
+    );
+    await flush();
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
+    expect(body).toEqual({ action: 'game.delete', resource: 'sky', accountHint: 'abcdefghijklmnopqrstuv' });
+    const panel = container.querySelector('[data-testid="step-up-other-account"]');
+    expect(panel?.textContent).toContain('different account');
+    await act(async () => panel?.querySelector('button')?.click());
+    expect(logout).toHaveBeenCalled();
   });
 });

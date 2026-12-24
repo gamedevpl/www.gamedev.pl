@@ -21,6 +21,7 @@ export default function StepUpPage(): JSX.Element {
         <StepUpPanel
           action={request.action}
           resource={request.resource}
+          accountHint={request.account}
           onGrant={(grant) => window.location.replace(stepUpReturnUrl(request, grant))}
         />
       )}

@@ -33,8 +33,12 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return json;
 }
 
-export function requestStepUpChallenge(action: string, resource: string): Promise<StepUpChallengeResponse> {
-  return postJson('/api/me/step-up/challenge', { action, resource });
+export function requestStepUpChallenge(
+  action: string,
+  resource: string,
+  accountHint?: string,
+): Promise<StepUpChallengeResponse> {
+  return postJson('/api/me/step-up/challenge', { action, resource, ...(accountHint ? { accountHint } : {}) });
 }
 
 export function sendStepUpEmailCode(challengeId: string): Promise<StepUpEmailCodeResponse> {
