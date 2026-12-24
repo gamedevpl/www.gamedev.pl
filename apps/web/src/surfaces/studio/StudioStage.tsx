@@ -315,7 +315,7 @@ export function StudioStage({
 
   // A game stopped for its question stays blank until resumed.
   useEffect(() => {
-    postGameHostMessage(frameRef.current, { type: 'resume' });
+    if (!stageHiddenRef.current) postGameHostMessage(frameRef.current, { type: 'resume' });
   }, [posture]);
 
   // Watch posture stays muted; play posture is audible.

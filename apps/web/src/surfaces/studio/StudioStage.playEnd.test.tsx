@@ -70,6 +70,22 @@ describe('StudioStage while playing and after', () => {
     unmount();
   });
 
+  it('keeps the game paused when leaving play also hides the stage', async () => {
+    const props = baseProps({ posture: 'play' });
+    const { rerender, unmount } = await mount(props);
+    mockedPostGameHostMessage.mockClear();
+    const sent = () =>
+      mockedPostGameHostMessage.mock.calls
+        .map(([, message]) => message.type)
+        .filter((type) => type === 'pause' || type === 'resume');
+
+    await rerender({ ...props, posture: 'watch', stageHidden: true });
+    expect(sent().at(-1)).toBe('pause');
+    await rerender({ ...props, posture: 'watch', stageHidden: false });
+    expect(sent().at(-1)).toBe('resume');
+    unmount();
+  });
+
   it('puts the bar with the way out above the game while playing', async () => {
     const props = baseProps({ posture: 'play' });
     const { host, rerender, unmount } = await mount(props);
