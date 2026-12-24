@@ -18,6 +18,8 @@ export function useModalFocusTrap(
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (yieldSelector && document.querySelector(yieldSelector)) return;
+      // A step-up confirmation opened on top owns the keyboard.
+      if (document.querySelector('[data-step-up]') && !cardRef.current?.hasAttribute('data-step-up')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();

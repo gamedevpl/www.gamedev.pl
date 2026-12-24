@@ -39,6 +39,7 @@ function StepUpModal({ pending }: { pending: NonNullable<Pending> }): JSX.Elemen
         aria-modal="true"
         aria-labelledby="step-up-title"
         data-testid="step-up-modal"
+        data-step-up=""
         onClick={(event) => event.stopPropagation()}
       >
         <button className="modal-close-btn" onClick={close} aria-label={t('stepUp.close')}>

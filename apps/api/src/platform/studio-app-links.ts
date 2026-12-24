@@ -17,6 +17,7 @@ const STUDIO_ANDROID_PACKAGE = 'pl.gamedev.studio';
 // Android Chrome keeps same-site redirects in the tab; hop via intent.
 const FALLBACK_SCRIPT = `(function () {
   var q = location.search;
+  if (!q && /^#step_up=/.test(location.hash)) q = '?' + location.hash.slice(1);
   history.replaceState(null, '', location.pathname);
   if (!/Android/i.test(navigator.userAgent) || !q) return;
   var href = 'intent://' + location.host + location.pathname + q +
