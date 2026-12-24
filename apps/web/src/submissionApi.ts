@@ -6,12 +6,12 @@ import type {
   BuildMediaItem,
   BuildPlayableItem,
   BuildStep,
+  CreatorQuota,
   GateProgressLane,
   JobStall,
   JobState,
   MySubmission,
   MySubmissionsPage,
-  PlatformBuilderAvailability,
   SubmissionState,
   SubmissionStatusResponse,
 } from '@gamedevpl/contract';
@@ -310,20 +310,14 @@ export async function sealPreview(token: string): Promise<{ version: string }> {
 }
 
 /** Today's submission allowance, so a creator sees it before they hit a 429. */
-export async function getQuota(): Promise<{
-  submissions: { used: number; limit: number | null };
-  platformBuilder?: PlatformBuilderAvailability;
-}> {
+export async function getQuota(): Promise<CreatorQuota> {
   const response = await fetch(`${API_BASE}/api/me/quota`, { credentials: 'include' });
 
   if (!response.ok) {
     await throwResponseError(response);
   }
 
-  return (await response.json()) as {
-    submissions: { used: number; limit: number | null };
-    platformBuilder?: PlatformBuilderAvailability;
-  };
+  return (await response.json()) as CreatorQuota;
 }
 
 /**

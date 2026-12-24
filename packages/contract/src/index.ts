@@ -105,6 +105,7 @@ export {
   type ModerationFlagStatus,
 } from './moderation-vocab.js';
 export { SOCKET_STATUSES, type SocketStatus } from './socket-status.js';
+export type { CreatorQuota, DailyAllowance } from './creator-quota.js';
 export { DEFAULT_MAX_SOCKETS_PER_IP, MAX_SOCKET_FRAME_BYTES, MAX_SOCKET_FRAMES_PER_SECOND } from './socket-limits.js';
 export { createFrameLimiter, type FrameLimiter } from './frame-limiter.js';
 export type {

@@ -352,6 +352,13 @@ function refineQuotaFor(uid: string, humanQuota: number, botQuota: number): numb
   return uid.startsWith(BOT_UID_PREFIX) ? botQuota : humanQuota;
 }
 
+// The daily refine limit for a uid, as the route resolves it.
+export function dailyRefineQuotaFor(uid: string, options: Omit<RefineRouteOptions, 'contentChecker'> = {}): number {
+  const human = options.dailyRefineQuota ?? Number(process.env.DAILY_REFINE_QUOTA ?? '20');
+  const bot = options.botDailyRefineQuota ?? Number(process.env.DAILY_REFINE_QUOTA_BOT ?? '200');
+  return refineQuotaFor(uid, human, bot);
+}
+
 function isRateLimited(
   buckets: Map<string, number[]>,
   ip: string,
@@ -374,8 +381,6 @@ export async function registerRefineRoute(app: FastifyInstance, options: RefineR
   const store = options.store;
   const contentChecker = options.contentChecker;
   const specRefiner = options.specRefiner ?? new VertexSpecRefiner();
-  const dailyRefineQuota = options.dailyRefineQuota ?? Number(process.env.DAILY_REFINE_QUOTA ?? '20');
-  const botDailyRefineQuota = options.botDailyRefineQuota ?? Number(process.env.DAILY_REFINE_QUOTA_BOT ?? '200');
 
   const refinesByIp = new Map<string, number[]>();
   const rateLimitWindowMs = 60 * 60 * 1000;
@@ -464,7 +469,7 @@ export async function registerRefineRoute(app: FastifyInstance, options: RefineR
     const dateStr = new Date(currentTime).toISOString().slice(0, 10);
     if (store) {
       const uid = request.user!.uid;
-      const limit = refineQuotaFor(uid, dailyRefineQuota, botDailyRefineQuota);
+      const limit = dailyRefineQuotaFor(uid, options);
       const quota = await store.checkAndIncrementQuota(uid, dateStr, limit, 'refines');
       if (!quota.allowed) {
         if (quota.tier === 'blocked') {

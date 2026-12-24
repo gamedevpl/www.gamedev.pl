@@ -1325,6 +1325,7 @@ export async function registerSubmissionRoutes(
     now,
     checkUserAccess,
     dailySubmissionQuota,
+    dailyImprovementQuota,
     submissionTokenSecret,
     managedAvailabilityGate,
   });
