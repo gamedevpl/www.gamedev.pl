@@ -37,7 +37,7 @@ export function newLandingNonce(): string {
     .replaceAll('/', '_');
 }
 
-// The page link may ask for another language (`?lang=ja`); each landing decides what it offers.
+// A page link may ask for another language: `?lang=ja`.
 export function landingLang(language: string, search = typeof window === 'undefined' ? '' : window.location.search) {
   const asked = new URLSearchParams(search).get('lang')?.toLowerCase();
   if (asked && /^[a-z]{2}(?:-[a-z]{2,4})?$/.test(asked)) return asked;
