@@ -50,9 +50,12 @@ export async function registerGateFrameRoute(app: FastifyInstance, options: Crea
       }
 
       try {
-        // A slug can change hands, so match the job.
         const manifest = await gamesStore.getManifest(record.slug, version);
-        if (manifest?.jobId !== jobId) return notFound();
+        if (!manifest?.jobId) return notFound();
+        // A slug can change hands; the round must still hold it.
+        if (manifest.jobId !== jobId && (await store.getSubmission(manifest.jobId))?.slug !== record.slug) {
+          return notFound();
+        }
         const metadata = await gamesStore.getDerivedArtifact(record.slug, version, 'media/metadata.json');
         const media = parseGameMedia(metadata?.toString('utf8') ?? null);
         if (!media?.screenshots.some((shot) => shot.file === file)) return notFound();
