@@ -148,7 +148,7 @@ export function createNativeJobStatusAssembler(options: NativeJobStatusOptions):
       if (gamesStore?.listVersions) {
         try {
           const versions = await gamesStore.listVersions(record.slug, { limit: 8 });
-          status.recentBuilds = await withFrames(record.slug, record.jobId, toRecentBuilds(versions));
+          status.recentBuilds = await withFrames(record.slug, toRecentBuilds(versions));
           if (gamesStore.countVersions) {
             status.totalBuildsCount = await gamesStore.countVersions(record.slug);
           } else {

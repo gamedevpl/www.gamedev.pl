@@ -23,11 +23,11 @@ export function createBuildFrames(store: FrameReader | undefined, now: () => num
     return ref;
   }
 
-  return (slug: string, jobId: number, builds: readonly RecentBuild[]): Promise<RecentBuild[]> =>
+  return (slug: string, builds: readonly RecentBuild[]): Promise<RecentBuild[]> =>
     Promise.all(
       builds.map(async (build) => {
-        // The frame route serves only this job's versions.
-        if (build.jobId !== jobId || build.verdict === 'pending') return build;
+        // The frame route needs to know the version's round.
+        if (!build.jobId || build.verdict === 'pending') return build;
         const ref = await refOf(slug, build.version).catch(() => null);
         return ref ? { ...build, frame: { source: 'gate' as const, ref } } : build;
       }),

@@ -13,17 +13,17 @@ describe('createBuildFrames', () => {
   it('gives each checked version its own frame and reads it once', async () => {
     const getDerivedArtifact = vi.fn(found);
     const withFrames = createBuildFrames({ getDerivedArtifact }, () => 0);
-    const builds = [build('v2'), build('v1')];
-    const framed = await withFrames('soccer', 1, builds);
+    const builds = [build('v2'), build('v1', { jobId: 7 })];
+    const framed = await withFrames('soccer', builds);
     expect(framed.map((entry) => entry.frame?.ref)).toEqual(['v2/goal.png', 'v1/goal.png']);
-    await withFrames('soccer', 1, builds);
+    await withFrames('soccer', builds);
     expect(getDerivedArtifact).toHaveBeenCalledTimes(2);
   });
 
-  it('skips versions still in the check and those of another job', async () => {
+  it('skips versions still in the check and those of no known round', async () => {
     const getDerivedArtifact = vi.fn(found);
-    const builds = [build('v2', { verdict: 'pending' }), build('v1', { jobId: 7 })];
-    expect(await createBuildFrames({ getDerivedArtifact }, () => 0)('soccer', 1, builds)).toEqual(builds);
+    const builds = [build('v2', { verdict: 'pending' }), build('v1', { jobId: undefined })];
+    expect(await createBuildFrames({ getDerivedArtifact }, () => 0)('soccer', builds)).toEqual(builds);
     expect(getDerivedArtifact).not.toHaveBeenCalled();
   });
 
@@ -32,12 +32,12 @@ describe('createBuildFrames', () => {
     const getDerivedArtifact = vi.fn(async (): Promise<Buffer | null> => null);
     const withFrames = createBuildFrames({ getDerivedArtifact }, () => time);
     getDerivedArtifact.mockRejectedValueOnce(new Error('down'));
-    expect(await withFrames('soccer', 1, [build('v1')])).toEqual([build('v1')]);
-    await withFrames('soccer', 1, [build('v1')]);
-    await withFrames('soccer', 1, [build('v1')]);
+    expect(await withFrames('soccer', [build('v1')])).toEqual([build('v1')]);
+    await withFrames('soccer', [build('v1')]);
+    await withFrames('soccer', [build('v1')]);
     expect(getDerivedArtifact).toHaveBeenCalledTimes(2);
     time = 5 * 60_000;
     getDerivedArtifact.mockImplementation(found);
-    expect((await withFrames('soccer', 1, [build('v1')]))[0]!.frame?.ref).toBe('v1/goal.png');
+    expect((await withFrames('soccer', [build('v1')]))[0]!.frame?.ref).toBe('v1/goal.png');
   });
 });
