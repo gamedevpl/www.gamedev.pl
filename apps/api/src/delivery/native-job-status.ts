@@ -1,5 +1,6 @@
 import { detectStall, gateCrashStall, toSubmissionStatus } from '../creation/job-state.js';
 import { sealRefusal } from '../platform/seal-preview.js';
+import { createBuildFrames } from './gate-frames.js';
 import { toRecentBuilds } from './recent-builds.js';
 import { revisionOriginOf } from './build-status.js';
 import { lastMovementAt, statusPollFloorMs } from './status-poll-floor.js';
@@ -42,6 +43,7 @@ export function createNativeJobStatusAssembler(options: NativeJobStatusOptions):
     isLiveAgentRound,
     selfBuildDeliveryCap,
   } = options;
+  const withFrames = createBuildFrames(gamesStore, now);
 
   // Projects the job's own record — no issue or PR here.
   async function nativeJobStatus(
@@ -146,7 +148,7 @@ export function createNativeJobStatusAssembler(options: NativeJobStatusOptions):
       if (gamesStore?.listVersions) {
         try {
           const versions = await gamesStore.listVersions(record.slug, { limit: 8 });
-          status.recentBuilds = toRecentBuilds(versions);
+          status.recentBuilds = await withFrames(record.slug, record.jobId, toRecentBuilds(versions));
           if (gamesStore.countVersions) {
             status.totalBuildsCount = await gamesStore.countVersions(record.slug);
           } else {

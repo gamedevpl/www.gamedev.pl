@@ -33,3 +33,16 @@ export function parseGameMedia(metadataJson: string | null): CatalogMedia | null
     return null;
   }
 }
+
+// Every checked version has frames, even when the agent sent none.
+export async function readGateFrameRef(
+  store: { getDerivedArtifact(slug: string, version: string, name: string): Promise<Buffer | null> },
+  slug: string,
+  version: string,
+): Promise<string | null> {
+  const metadata = await store.getDerivedArtifact(slug, version, 'media/metadata.json');
+  const shots = parseGameMedia(metadata?.toString('utf8') ?? null)?.screenshots ?? [];
+  // The opening frame is often empty.
+  const shot = shots.find((candidate) => candidate.name !== 'opening') ?? shots[0];
+  return shot ? `${version}/${shot.file}` : null;
+}

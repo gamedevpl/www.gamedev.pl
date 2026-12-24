@@ -57,6 +57,7 @@ const FILE_BUCKET = {
   'mcp-performance-schema': 'agent-surface',
   'staged-preview-takeover': 'delivery',
   'gate-frame-route': 'delivery',
+  'gate-frames': 'delivery',
   'builder-handoff-ack': 'creation',
   'builder-handoff': 'creation',
   'builder-handoff-finalization': 'agent-surface',

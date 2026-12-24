@@ -17,17 +17,18 @@ export type StudioVersion = {
   frame?: string;
 };
 
-// A gate captures minutes after delivery, and before the next one.
+// Our check's own frame first, then a shot sent meanwhile.
 export function studioVersions(token: string, status: Builds | null): StudioVersion[] {
   const builds = status?.recentBuilds ?? [];
   const media = (status?.media ?? []).filter((item) => item.createdAt && item.label !== 'creator-reference');
   return builds.map((build, index) => {
     const from = Date.parse(build.createdAt);
     const until = index > 0 ? Date.parse(builds[index - 1]!.createdAt) : Infinity;
-    const shot = media.find((item: BuildMediaItem) => {
+    const sent = media.find((item: BuildMediaItem) => {
       const at = Date.parse(item.createdAt!);
       return at >= from && at < until;
     });
+    const shot = build.frame ?? sent;
     return {
       build,
       number: versionNumber(status, build.version),
