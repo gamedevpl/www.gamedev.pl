@@ -22,6 +22,7 @@ export type StudioStageStatusbarProps = {
   onFullscreen?: () => void;
   onRestart: () => void;
   onStop: () => void;
+  onExit: () => void;
   onPlay?: () => void;
   versionTools?: ReactNode;
 };
@@ -36,6 +37,18 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
 
   return (
     <footer className={`studio-stage-bar${playing ? ' is-playing' : ''}`} data-testid="studio-stage-bar">
+      {playing ? (
+        <button
+          type="button"
+          className="studio-cta studio-stage-exit"
+          aria-keyshortcuts="Escape"
+          data-testid="studio-stage-exit"
+          onClick={props.onExit}
+        >
+          <StudioIcon name="arrowLeft" size={18} /> {t('studioUi.stage.exit')}
+          <kbd aria-hidden="true">Esc</kbd>
+        </button>
+      ) : null}
       {playing ? (
         <button
           type="button"

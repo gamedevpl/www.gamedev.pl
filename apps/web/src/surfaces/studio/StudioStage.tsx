@@ -546,6 +546,7 @@ export function StudioStage({
         }
         onRestart={() => setRestarts((count) => count + 1)}
         onStop={pause}
+        onExit={requestWatch}
         onPlay={showPlayOverlay || reviewing ? undefined : startPlay}
         versionTools={versionTools}
       />

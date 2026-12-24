@@ -3298,6 +3298,7 @@
       "fullscreen": "Full screen",
       "playing": "Playing",
       "playingNumber": "Playing version {{number}}",
+      "exit": "Exit",
       "stop": "Stop and rate",
       "panel": "Versions and chat",
       "settings": "Show settings"
