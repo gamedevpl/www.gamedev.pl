@@ -1,17 +1,10 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { SUBMISSION_STATES } from '@gamedevpl/contract';
 import { gateOwesVerdict } from '../../buildLive.js';
 import { fetchStudioGames, type StudioGame } from '../../studioApi.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 
 const REFRESH_MS = 60_000;
-
-const FOLLOWED: ReadonlySet<SubmissionStatus['status']> = new Set([
-  'queued',
-  'building',
-  'in_review',
-  'publishing',
-  'needs_changes',
-]);
 
 export function isStatusWorking(status: SubmissionStatus): boolean {
   if (status.status === 'publishing' || (gateOwesVerdict(status) && !status.canSeal)) return true;
@@ -21,7 +14,8 @@ export function isStatusWorking(status: SubmissionStatus): boolean {
 // The open game's row follows its live status.
 export function withLiveStatus(games: StudioGame[], token: string, status: SubmissionStatus): StudioGame[] {
   const row = games.find((game) => game.token === token);
-  if (!row || !FOLLOWED.has(status.status)) return games;
+  // A status this build does not know leaves the row alone.
+  if (!row || !SUBMISSION_STATES.includes(status.status)) return games;
   const working = isStatusWorking(status) || undefined;
   const awaitsReply = status.stall === 'awaiting_input' || undefined;
   if (row.lastKnownStatus === status.status && row.working === working && row.awaitsReply === awaitsReply) return games;

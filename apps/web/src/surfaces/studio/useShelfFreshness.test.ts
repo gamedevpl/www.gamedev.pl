@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioGame } from '../../studioApi.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
+import { deriveStudioPublishSnapshot } from './studioPublishState.js';
 import { isStatusWorking, mergeShelf, withLiveStatus } from './useShelfFreshness.js';
 
 const game = (token: string, over: Partial<StudioGame> = {}): StudioGame => ({
@@ -21,6 +22,15 @@ describe('shelf freshness', () => {
     expect(next[0]).toMatchObject({ lastKnownStatus: 'building', working: true });
     expect(next[1]).toBe(games[1]);
     expect(withLiveStatus(next, 'kickoff', status({}))).toBe(next);
+  });
+
+  it.each(['published', 'abandoned'] as const)('clears the work once the open game is %s', (end) => {
+    const games = [game('kickoff', { lastKnownStatus: 'publishing', working: true })];
+    const [row] = withLiveStatus(games, 'kickoff', status({ status: end }));
+    expect(row!.lastKnownStatus).toBe(end);
+    expect(row!.working).toBeUndefined();
+    const snapshot = deriveStudioPublishSnapshot({ game: row!, status: status({ status: end }), mode: 'build' });
+    expect(snapshot.kind).toBe(end === 'published' ? 'published' : 'empty');
   });
 
   it('counts a delivery waiting for its check as work, also after the agent left', () => {
