@@ -32,7 +32,7 @@ async function setup(mode: string) {
 interface Case {
   action: StepUpAction;
   resource: string;
-  method: 'POST' | 'DELETE';
+  method: 'GET' | 'POST' | 'DELETE';
   url: string;
   payload?: Record<string, unknown>;
 }
@@ -60,6 +60,8 @@ const CASES: Case[] = [
     payload: { name: 'ci', expiresInDays: 30 },
   },
   { action: 'credential.create', resource: 'agent-key', method: 'POST', url: '/api/me/creator-agent-key' },
+  // The first key is issued on read.
+  { action: 'credential.create', resource: 'agent-key', method: 'GET', url: '/api/me/creator-agent-key' },
   {
     action: 'profile.handle',
     resource: 'account',
@@ -92,6 +94,13 @@ describe('STEP_UP flag on sensitive account and game actions', () => {
       const { app } = await setup(mode);
       expect((await call(app, c)).statusCode).toBeLessThan(300);
     }
+  });
+
+  it('reading an existing agent key needs no confirmation', async () => {
+    const { app, store } = await setup('enforce');
+    await store.ensureCreatorAgentKey('g:ada', new Date().toISOString());
+    const res = await app.inject({ method: 'GET', url: '/api/me/creator-agent-key', headers });
+    expect(res.statusCode).toBe(200);
   });
 
   it('sends the owner a security notice for a new access key and a scheduled deletion', async () => {

@@ -1,11 +1,9 @@
 /**
- * Studio routes for the creator-wide MCP opener key (BY-27a).
- *
- * Sits with OAuth grants under `/api/me/*` — both answer "what can reach my account".
- * UI copy never uses the word "token".
+ * Studio routes for the creator-wide MCP opener key (BY-27a), beside OAuth grants
+ * under `/api/me/*`: both answer "what can reach my account". UI never says "token".
  */
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   creatorAgentKeyFingerprint,
   maskCreatorAgentKeyHeader,
@@ -96,17 +94,17 @@ async function mintCurrentKey(
 export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: CreatorAgentKeyRoutesOptions): void {
   const { store, submissionTokenSecret } = options;
   const now = options.now ?? Date.now;
+  const noteNewKey = (request: FastifyRequest, uid: string, generation: number) => {
+    const notice = { event: 'credential_created' as const, title: 'creator agent key', link: '/account' };
+    return notifySecurity(app, request.log, { uid, key: `agent-key-${generation}`, ...notice });
+  };
   const keyGates = {
     create: flagGate(app, 'credential.create', () => 'agent-key', { late: true }),
     rotate: flagGate(app, 'credential.create', () => 'agent-key', { late: true }),
     revoke: flagGate(app, 'credential.revoke', () => 'agent-key', { late: true }),
   };
 
-  /**
-   * GET remints at the current generation (fresh exp) without rotating.
-   * When no record exists yet, ensures generation 1. When revoked, returns status
-   * only — does not resurrect a key (call POST to mint again).
-   */
+  // Remints the current generation; the first read issues it; revoked stays revoked.
   app.get('/api/me/creator-agent-key', async (request, reply) => {
     const uid = request.authMethod === 'session' ? request.user?.uid : undefined;
     if (!uid) return reply.status(404).send({ error: 'not found' });
@@ -120,8 +118,11 @@ export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: Cre
       });
     }
 
+    // The first key is a new credential, confirmed like POST.
+    if (!existing && !(await keyGates.create.consume(request, reply))) return reply;
     const record = existing ?? (await store.ensureCreatorAgentKey(uid, at));
     const payload = await mintCurrentKey(store, submissionTokenSecret, uid, record, now());
+    if (!existing) await noteNewKey(request, uid, record.keyGeneration);
     return reply.header('Cache-Control', 'no-store').send(payload);
   });
 
@@ -137,8 +138,7 @@ export function registerCreatorAgentKeyRoutes(app: FastifyInstance, options: Cre
       const at = new Date(now()).toISOString();
       const record = await store.reactivateCreatorAgentKey(uid, at);
       const payload = await mintCurrentKey(store, submissionTokenSecret, uid, record, now());
-      const notice = { event: 'credential_created' as const, title: 'creator agent key', link: '/account' };
-      await notifySecurity(app, request.log, { uid, key: `agent-key-${record.keyGeneration}`, ...notice });
+      await noteNewKey(request, uid, record.keyGeneration);
       return reply.header('Cache-Control', 'no-store').send(payload);
     },
   );
