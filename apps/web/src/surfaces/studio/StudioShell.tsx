@@ -18,6 +18,7 @@ import { StudioShellPublish } from './StudioShellPublish.js';
 import { StudioRail } from './StudioRail.js';
 import { StudioToastHost } from './StudioToast.js';
 import { versionNumber } from './studioVersions.js';
+import { useStudioMenuSignals } from './studioMenuSignals.js';
 import { useAcceptedVersion } from './useAcceptedVersion.js';
 import { shelfKey } from './studioShelfPrefs.js';
 import { StudioAbandonNotice, StudioMobileTabs } from './StudioMobileTabs.js';
@@ -215,6 +216,7 @@ export function StudioShell({
   const newest = studioStatus?.recentBuilds?.[0]?.version ?? null;
   const [acceptedVersion, setAccepted] = useAcceptedVersion(shelfKey(game));
   const accepted = newest !== null && acceptedVersion === newest;
+  const signals = useStudioMenuSignals({ game, nextStep, accepted, health });
   const newestNumber = versionNumber(studioStatus, newest);
   // A public game has news once something is ahead of it.
   const hasNews = snapshot.kind !== 'published' || (editorMode && editCanPublish);
@@ -286,6 +288,7 @@ export function StudioShell({
             {...modeAccess}
             isOwner={isOwner}
             mode={mode}
+            signals={signals.modes}
             onModeChange={handleModeChange}
             snapshot={snapshot}
             nextStep={nextStep}
@@ -401,6 +404,7 @@ export function StudioShell({
                     truncated={truncated}
                     scorecard={scorecard}
                     activeTab={manageTab}
+                    signals={signals.manage}
                     onTabChange={setManageTab}
                     onDaysChange={onDaysChange}
                     onOpenPlaytest={playNewest}
@@ -421,7 +425,7 @@ export function StudioShell({
             </div>
           </div>
 
-          <StudioMobileTabs mode={mode} {...modeAccess} onModeChange={handleModeChange} />
+          <StudioMobileTabs mode={mode} signals={signals.modes} {...modeAccess} onModeChange={handleModeChange} />
         </div>
 
         <StudioCommandPalette

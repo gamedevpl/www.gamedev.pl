@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { StudioIcon } from './StudioIcon.js';
+import { StudioMenuBadge } from './StudioMenuBadge.js';
+import type { StudioMenuSignals } from './studioMenuSignals.js';
 import { studioModeItems } from './studioModes.js';
 
 export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDismiss?: () => void }) {
@@ -24,11 +26,13 @@ export function StudioAbandonNotice({ title, onDismiss }: { title: string; onDis
 
 export function StudioMobileTabs({
   mode,
+  signals = {},
   hasSlug,
   canCode,
   onModeChange,
 }: {
   mode: StudioMode;
+  signals?: StudioMenuSignals['modes'];
   hasSlug: boolean;
   canCode: boolean;
   onModeChange: (next: StudioMode) => void;
@@ -48,6 +52,7 @@ export function StudioMobileTabs({
           onClick={() => onModeChange(item.mode)}
         >
           {t(item.labelKey)}
+          <StudioMenuBadge signal={signals[item.mode]} />
         </button>
       ))}
     </nav>

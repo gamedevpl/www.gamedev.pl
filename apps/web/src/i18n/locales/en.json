@@ -3422,6 +3422,12 @@
       "newer": "Your version is newer than the public one.",
       "notPublic": "This game is not public yet.",
       "about": "About this game"
+    },
+    "signals": {
+      "proposals_one": "{{count}} player proposal waits for your decision.",
+      "proposals_other": "{{count}} player proposals wait for your decision.",
+      "errors_one": "Players run into errors in the game: {{count}}.",
+      "errors_other": "Players run into errors in the game: {{count}}."
     }
   },
   "stepUp": {
