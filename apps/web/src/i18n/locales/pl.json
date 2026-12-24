@@ -1248,15 +1248,21 @@
       "title": "Landing gry",
       "intro": "Opublikuj wersję z LANDING.html obok index.html. Możesz dodać OG.png (1200 × 600) do podglądu linków i FAVICON.png (64 × 64) jako ikonę karty.",
       "details": "Szczegóły",
-      "disabled": "Landing wyłączony",
-      "notAllowed": "Operator musi włączyć landingi dla tej gry, zanim wyślesz LANDING.html.",
       "live": "Opublikowany",
       "notLive": "Nieopublikowany",
       "latest": "Najnowsza wersja",
       "version": "ID wersji",
       "open": "Podgląd",
       "frameTitle": "Podgląd landingu",
-      "error": "Nie udało się wczytać stanu landingu."
+      "error": "Nie udało się wczytać stanu landingu.",
+      "offerTitle": "Własna strona gry",
+      "offer": "Zamiast zwykłej strony gry możesz pokazać własny projekt: animowane sceny, przyciski sklepów, dowolny układ. Włączamy to ręcznie, osobno dla każdej gry.",
+      "request": "Poproś o własną stronę",
+      "requestReplyTo": "Wystarczy jedno kliknięcie. Odpiszemy na {{email}}.",
+      "requestReply": "Odpiszemy e-mailem.",
+      "requestSent": "Prośba wysłana. Odpiszemy e-mailem.",
+      "requestError": "Nie udało się wysłać prośby. Spróbuj ponownie za chwilę.",
+      "afterPublish": "Po publikacji gry poprosisz tu o własną stronę gry."
     },
     "recentVersions": {
       "button": "Wersje",
@@ -3017,9 +3023,6 @@
     "cautionTitle": "Strefa ostrożnych akcji",
     "viewingOldPreview": "Oglądasz podgląd starej wersji ({{tag}})",
     "backToLatestPreview": "Wróć do najnowszego podglądu",
-    "landingOpenGamePage": "Otwórz stronę gry",
-    "landingGoBuild": "Przejdź do Buduj",
-    "landingRequestAccess": "Poproś o dostęp",
     "cliGameTitle": "CLI i agent dla tej gry",
     "connectPublishedHint": "Napisz w czacie, co zmienić, a zacznie się nowa runda. Wtedy podłączysz tu własnego agenta.",
     "openBuildToConnect": "Przejdź do czatu",
@@ -3491,6 +3494,16 @@
       "newer": "Masz nowszą wersję niż gracze.",
       "notPublic": "Ta gra nie jest jeszcze publiczna.",
       "about": "O tej grze"
+    },
+    "signals": {
+      "proposals_one": "{{count}} propozycja gracza czeka na Twoją decyzję.",
+      "proposals_few": "{{count}} propozycje graczy czekają na Twoją decyzję.",
+      "proposals_many": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "proposals_other": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "errors_one": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_few": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_many": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_other": "Gracze trafiają na błędy w grze: {{count}}."
     }
   },
   "stepUp": {

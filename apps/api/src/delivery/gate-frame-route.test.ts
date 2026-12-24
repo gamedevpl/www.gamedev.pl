@@ -11,6 +11,10 @@ async function setup({ uid = 'owner', manifestJobId = 7 } = {}) {
   const store = new InMemoryStore();
   await store.createSubmission(7, 'owner', 'Soccer');
   await store.setSubmissionSlug(7, 'soccer');
+  await store.createSubmission(6, 'owner', 'Soccer');
+  await store.setSubmissionSlug(6, 'soccer');
+  await store.createSubmission(8, 'owner', 'Chess');
+  await store.setSubmissionSlug(8, 'chess');
   const app = Fastify();
   app.decorateRequest('user', null);
   app.decorateRequest('clientIp', '');
@@ -46,8 +50,14 @@ describe('gate frame route', () => {
     expect((await (await setup({ uid: 'stranger' }))('v2/goal.png')).statusCode).toBe(404);
   });
 
-  it('refuses a version of another job and files outside the capture list', async () => {
+  it('serves a version from an earlier round of the same game', async () => {
+    expect((await (await setup({ manifestJobId: 6 }))('v1/goal.png')).statusCode).toBe(200);
+    expect((await (await setup({ manifestJobId: 6, uid: 'stranger' }))('v1/goal.png')).statusCode).toBe(404);
+  });
+
+  it('refuses a version whose round holds another slug, and files outside the capture list', async () => {
     expect((await (await setup({ manifestJobId: 8 }))('v2/goal.png')).statusCode).toBe(404);
+    expect((await (await setup({ manifestJobId: 9 }))('v2/goal.png')).statusCode).toBe(404);
     const get = await setup();
     expect((await get('v2/other.png')).statusCode).toBe(404);
     expect((await get('v2/metadata.json')).statusCode).toBe(404);

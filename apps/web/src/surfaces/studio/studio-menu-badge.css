@@ -1,0 +1,58 @@
+/* Amber always means the creator's move. */
+.studio-menu-badge {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--studio-turn);
+  vertical-align: middle;
+}
+
+.studio-menu-badge.is-count {
+  width: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--studio-bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.studio-manage-tab .studio-menu-badge {
+  margin-left: auto;
+}
+
+/* The phone strip scrolls sideways, so the mark stays by its label. */
+@media (max-width: 800px), (max-height: 500px) {
+  .studio-menu-badge,
+  .studio-manage-tab .studio-menu-badge {
+    margin-left: 6px;
+  }
+}
+
+/* Four tabs share a phone's width: the mark sits in the corner. */
+.studio-mobile-tab {
+  position: relative;
+}
+
+.studio-mobile-tab .studio-menu-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+}
+
+.studio-mobile-tab .studio-menu-badge.is-count {
+  top: -5px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 18px;
+}
