@@ -26,6 +26,15 @@ describe('app step-up page', () => {
     expect(parseStepUpPage(`?action=game.delete&redirect=${callback}`, origin)).toBeNull();
   });
 
+  it('carries an opaque account hint and refuses a malformed one', () => {
+    const base = `?action=game.delete&resource=sky&redirect=${callback}`;
+    expect(parseStepUpPage(`${base}&account=AbC_-0123456789xyzQRS`, origin)?.account).toBe('AbC_-0123456789xyzQRS');
+    expect(parseStepUpPage(base, origin)?.account).toBeUndefined();
+    for (const account of ['short', 'ada@example.com', 'g:ada', 'x'.repeat(40)]) {
+      expect(parseStepUpPage(`${base}&account=${encodeURIComponent(account)}`, origin)).toBeNull();
+    }
+  });
+
   it('returns the grant in the fragment', () => {
     const request = parseStepUpPage(`?action=game.delete&resource=sky&redirect=${callback}`, origin)!;
     expect(stepUpReturnUrl(request, 'abc')).toBe(

@@ -52,8 +52,7 @@ describe('isKnownSpaShellPath', () => {
     '/studio/tok-abc/details',
     '/studio/global-thermonuclear-strategy/thread',
     '/studio/tok-abc/playtest',
-    // The names those absorbed. The client resolves them and rewrites the URL, so they
-    // are real pages and must not be answered as typos.
+    // Retired names the client still resolves and rewrites, so real pages.
     '/studio/tok-abc/build',
     '/studio/tok-abc/overview',
     '/studio/tok-abc/stats',
@@ -66,11 +65,11 @@ describe('isKnownSpaShellPath', () => {
     '/studio/tok-abc/connect',
     '/studio/tok-abc/transfer/propose/11111111-2222-4333-8444-555555555555',
     '/review',
+    '/step-up',
     '/join/K7M3QP',
     '/invite',
     '/nightshift/neon-courier',
-    // The platform's namespace is reserved against claiming but is a real address:
-    // it is where every game with no creator to name lives.
+    // Reserved against claiming, yet home to every creatorless game.
     '/gamedevpl/brick-storm',
     '/gamedevpl/brick-storm/releases',
     // Handle-free address of a game with a landing.
@@ -84,6 +83,7 @@ describe('isKnownSpaShellPath', () => {
   });
 
   it.each([
+    '/step-up/extra',
     '/this/does/not/exist',
     '/NotAHandle',
     '/play/',

@@ -88,6 +88,8 @@ export interface StepUpGate {
   consume: (request: FastifyRequest, reply: FastifyReply, resource?: string) => Promise<boolean>;
 }
 
+export const ACCOUNT_HINT_LENGTH = 22;
+
 export type ProofResult = { ok: true; authAt: number } | { ok: false; reason: string };
 
 export class StepUpService {
@@ -96,6 +98,7 @@ export class StepUpService {
   readonly rp: RelyingParty;
   private readonly isProd: boolean;
   private readonly codeKey: Buffer;
+  private readonly hintKey: Buffer;
   // Delivers email codes; tests swap in a recorder.
   codeSender?: (message: EmailMessage, key: string) => Promise<void>;
 
@@ -106,6 +109,12 @@ export class StepUpService {
     this.rp = deps.rp ?? relyingParty(this.isProd);
     const secret = deps.codeSecret ?? process.env.SESSION_SECRET ?? 'dev-session-secret-change-me';
     this.codeKey = createHmac('sha256', secret).update('gamedev.pl step-up email code').digest();
+    this.hintKey = createHmac('sha256', secret).update('gamedev.pl step-up account hint').digest();
+  }
+
+  // Opaque per-account tag the app passes to /step-up as `account`.
+  accountHint(uid: string): string {
+    return createHmac('sha256', this.hintKey).update(uid).digest('base64url').slice(0, ACCOUNT_HINT_LENGTH);
   }
 
   canIssue(request: FastifyRequest): boolean {

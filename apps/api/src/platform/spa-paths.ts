@@ -1,13 +1,4 @@
-/**
- * Which request paths are real SPA deep links (serve `index.html` with 200) vs
- * unknown (serve `index.html` with **404**).
- *
- * Kept as a pure pathname check so the Cloud Run static fallback and Vite's
- * dev server can share the same grammar. Must stay aligned with
- * `apps/web/src/core/router.ts` (`parsePathRoute`) — except `/join/<code>`, which is
- * treated as known here even without a fragment: the join token lives in the
- * hash and never reaches the server (see docs/path-routing-plan.md § Join).
- */
+// SPA deep links boot 200, unknown 404; mirror parsePathRoute in apps/web router.ts.
 
 import { PLATFORM_HANDLE, RESERVED_HANDLES } from './creator-profile.js';
 import { isGamePageSegment } from './game-page-segment.js';
@@ -17,6 +8,7 @@ const PLAY_PREFIX_PATTERN = /^\/(play|ay|ai)\/([^/]+)$/;
 const EMBED_PATTERN = /^\/embed\/([^/]+)$/;
 const DRAFT_PATTERN = /^\/draft\/([^/]+)$/;
 export const STATUS_PATTERN = /^\/status\/([^/]+)$/;
+// The join token rides in the hash, so the code alone is known.
 const JOIN_PATTERN = /^\/join\/([A-Z0-9]{6})$/;
 const INVITE_PATTERN = /^\/invite(?:\/[A-Za-z0-9_-]{32})?$/;
 /** Public creator profile aliases — same grammar as `creatorPath` in apps/web/src/core/router.ts. */
@@ -81,7 +73,8 @@ export function isKnownSpaShellPath(urlOrPath: string, spectatorRoutes = false):
     pathname === '/connect' ||
     pathname === '/mcp' ||
     pathname === '/create' ||
-    pathname === '/party'
+    pathname === '/party' ||
+    pathname === '/step-up'
   ) {
     return true;
   }

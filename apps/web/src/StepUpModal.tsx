@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { StepUpAction, StepUpChallengeResponse, StepUpMethod, StepUpProof } from '@gamedevpl/contract';
 import { AppleSignInButton } from './AppleSignInButton.js';
+import { useAuth } from './AuthContext.js';
 import { GoogleSignInButton } from './GoogleSignInButton.js';
 import { PixelIcon } from './PixelIcon.js';
 import {
@@ -60,13 +61,17 @@ function StepUpModal({ pending }: { pending: NonNullable<Pending> }): JSX.Elemen
 export function StepUpPanel({
   action,
   resource,
+  accountHint,
   onGrant,
 }: {
   action: StepUpAction;
   resource: string;
+  accountHint?: string;
   onGrant: (grant: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { logout } = useAuth();
+  const [otherAccount, setOtherAccount] = useState(false);
   const [challenge, setChallenge] = useState<StepUpChallengeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,11 +83,12 @@ export function StepUpPanel({
     setSentTo(null);
     setCode('');
     try {
-      setChallenge(await requestStepUpChallenge(action, resource));
-    } catch {
-      setError(t('stepUp.errors.start'));
+      setChallenge(await requestStepUpChallenge(action, resource, accountHint));
+    } catch (caught) {
+      if ((caught as StepUpError).code === 'account_mismatch') setOtherAccount(true);
+      else setError(t('stepUp.errors.start'));
     }
-  }, [action, resource, t]);
+  }, [accountHint, action, resource, t]);
 
   useEffect(() => {
     void fresh();
@@ -95,7 +101,7 @@ export function StepUpPanel({
     try {
       const sent = await sendStepUpEmailCode(challengeId).catch(async (caught: StepUpError) => {
         if (caught.code !== 'challenge_invalid') throw caught;
-        const next = await requestStepUpChallenge(action, resource);
+        const next = await requestStepUpChallenge(action, resource, accountHint);
         setChallenge(next);
         return sendStepUpEmailCode(next.challengeId);
       });
@@ -134,6 +140,17 @@ export function StepUpPanel({
     },
     [busy, challenge, fresh, onGrant, t],
   );
+
+  if (otherAccount) {
+    return (
+      <div className="auth-modal-body" data-testid="step-up-other-account">
+        <p role="alert">{t('stepUp.errors.otherAccount')}</p>
+        <button type="button" className="primary-btn" onClick={() => void logout()}>
+          {t('stepUp.signOut')}
+        </button>
+      </div>
+    );
+  }
 
   const methods = challenge?.methods ?? [];
   const passkey = async (): Promise<StepUpProof> => {

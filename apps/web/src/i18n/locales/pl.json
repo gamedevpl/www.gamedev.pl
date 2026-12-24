@@ -3521,12 +3521,14 @@
       "codeExpired": "Kod wygasł. Poproś o nowy.",
       "tooManyAttempts": "Za dużo błędnych prób. Zacznij od nowa.",
       "tooManyCodes": "Wysłano za dużo kodów. Spróbuj za godzinę lub wybierz inną opcję.",
-      "send": "Nie udało się wysłać kodu. Spróbuj ponownie."
+      "send": "Nie udało się wysłać kodu. Spróbuj ponownie.",
+      "otherAccount": "Jesteś zalogowany na inne konto niż w appce. Wyloguj się i zaloguj kontem z appki."
     },
     "passkey": "Użyj passkey (Face ID, Touch ID lub kod urządzenia)",
     "sendCode": "Wyślij kod na e-mail {{email}}",
     "codeSent": "Wpisz 6-cyfrowy kod wysłany na {{email}}",
-    "confirmCode": "Potwierdź"
+    "confirmCode": "Potwierdź",
+    "signOut": "Wyloguj się"
   },
   "passkeys": {
     "title": "Passkeys",

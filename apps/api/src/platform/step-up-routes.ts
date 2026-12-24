@@ -11,6 +11,7 @@ import type { Store } from './store.js';
 const ChallengeBody = z.object({
   action: z.enum(STEP_UP_ACTIONS),
   resource: z.string().min(1).max(128),
+  accountHint: z.string().min(1).max(64).optional(),
 });
 
 const VerifyBody = z.object({
@@ -46,7 +47,11 @@ export function registerStepUp(
       if (request.user.tier === 'blocked') return reply.status(403).send({ error: 'account is blocked' });
       const body = ChallengeBody.safeParse(request.body);
       if (!body.success) return reply.status(400).send({ error: 'invalid request' });
-      const { action, resource } = body.data;
+      const { action, resource, accountHint } = body.data;
+      // The app's account differs from this browser session's.
+      if (accountHint !== undefined && accountHint !== service.accountHint(request.user.uid)) {
+        return reply.status(409).send({ error: 'account_mismatch' });
+      }
       const methods = service.canIssue(request) ? await service.methodsFor(request.user, action) : [];
       if (methods.length === 0) return reply.status(403).send(await service.required(request, action, resource));
       const { challenge, webauthn } = await service.createChallenge(request.user, action, resource);

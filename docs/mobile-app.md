@@ -112,5 +112,13 @@ Sensitive changes answer `403 step_up_required` (see
   `#step_up=<grant>&action=…&resource=…` in the fragment, which keeps the grant out of
   server logs.
 
+  Add `&account=<stepUpHint>` so the page confirms only for the app's account.
+  `stepUpHint` comes from `GET /api/auth/me`: an opaque 22-character base64url tag,
+  stable per account and never the email or uid. The page sends it to
+  `POST /api/me/step-up/challenge` as `accountHint`. If the browser is signed in to
+  another account, that answers `409 account_mismatch`, issues no challenge, and the
+  page asks the person to sign out and sign in with the app's account. Without
+  `account`, nothing changes.
+
 Either way, the app repeats the original request with the grant in `X-Step-Up`.
 Native passkeys come later.

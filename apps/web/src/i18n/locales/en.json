@@ -3469,12 +3469,14 @@
       "codeExpired": "That code has expired. Ask for a new one.",
       "tooManyAttempts": "Too many wrong codes. Start again.",
       "tooManyCodes": "Too many codes were sent. Try again in an hour or use another option.",
-      "send": "Could not send the code. Try again."
+      "send": "Could not send the code. Try again.",
+      "otherAccount": "You’re signed in to a different account than in the app. Sign out and sign in with the app’s account."
     },
     "passkey": "Use a passkey (Face ID, Touch ID or device PIN)",
     "sendCode": "Send a code to {{email}}",
     "codeSent": "Enter the 6-digit code we sent to {{email}}",
-    "confirmCode": "Confirm"
+    "confirmCode": "Confirm",
+    "signOut": "Sign out"
   },
   "passkeys": {
     "title": "Passkeys",

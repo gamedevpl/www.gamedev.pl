@@ -243,6 +243,53 @@ describe('fresh provider sign-in', () => {
   });
 });
 
+describe('account hint from the Studio app', () => {
+  const hintFor = async (app: FastifyInstance, uid: string) =>
+    (await app.inject({ method: 'GET', url: '/api/auth/me', headers: cookie(uid) })).json().stepUpHint as string;
+
+  const challengeWithHint = (app: FastifyInstance, uid: string, accountHint?: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/me/step-up/challenge',
+      headers: cookie(uid),
+      payload: { action: 'game.transfer', resource: 'sky', ...(accountHint ? { accountHint } : {}) },
+    });
+
+  it('is opaque, stable for an account and different across accounts', async () => {
+    const { app } = await setup();
+    const ada = await hintFor(app, 'g:ada');
+    expect(ada).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(ada).not.toContain('ada');
+    expect(await hintFor(app, 'g:ada')).toBe(ada);
+    expect(await hintFor(app, 'g:grace')).not.toBe(ada);
+    const other = new StepUpService({ store: new InMemoryStore(), codeSecret: 'another-secret' });
+    expect(other.accountHint('g:ada')).not.toBe(ada);
+  });
+
+  it('issues a challenge when the hint matches the signed-in account', async () => {
+    const { app } = await setup();
+    const res = await challengeWithHint(app, 'g:ada', await hintFor(app, 'g:ada'));
+    expect(res.statusCode).toBe(200);
+    expect(res.json().challengeId).toBeTruthy();
+  });
+
+  it('answers 409 and issues nothing when the hint is for another account', async () => {
+    const { app, store } = await setup();
+    const create = vi.spyOn(store.stepUp, 'createChallenge');
+    const res = await challengeWithHint(app, 'g:ada', await hintFor(app, 'g:grace'));
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: 'account_mismatch' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('without a hint behaves as before', async () => {
+    const { app } = await setup();
+    const res = await challengeWithHint(app, 'g:ada');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().methods).toEqual(['google']);
+  });
+});
+
 describe('flag-gated routes', () => {
   async function gatedApp(mode: StepUpMode) {
     const store = new InMemoryStore();
