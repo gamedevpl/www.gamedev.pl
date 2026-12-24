@@ -169,4 +169,12 @@ export class InMemoryGameTransferStore implements GameTransferStore {
   async listPendingGameTransfersForRecipient(uid: string, at: string): Promise<GameTransferInvitation[]> {
     return [...this.transfers.values()].filter((t) => t.recipientUid === uid && isOpen(t, at)).map(clone);
   }
+
+  // Trashing a game ends any handover still open on it.
+  cancelForTrash(slug: string, at: string): void {
+    const offer = this.transfers.get(slug);
+    if (offer?.status === 'pending' || offer?.status === 'settling') {
+      this.transfers.set(slug, { ...offer, status: 'cancelled', respondedAt: at });
+    }
+  }
 }

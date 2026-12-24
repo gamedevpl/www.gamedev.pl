@@ -132,11 +132,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
     this.submissions,
     this.publicationStore.publications,
     (slug) => this.gameAccessStore.access.get(slug)?.ownerUid,
-    (slug, at) => {
-      const transfers = this.gameTransferStore.transfers;
-      const offer = transfers.get(slug);
-      if (offer?.status === 'pending') transfers.set(slug, { ...offer, status: 'cancelled', respondedAt: at });
-    },
+    (slug, at) => this.gameTransferStore.cancelForTrash(slug, at),
     (slug) => {
       this.gameAccessStore.access.delete(slug);
       this.gameAdmissionStore.gameAgentKeys.delete(slug);

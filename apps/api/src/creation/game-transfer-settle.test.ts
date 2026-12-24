@@ -62,6 +62,21 @@ describe('transfer cancel window', () => {
       headers: { cookie: authCookie('g:grace') },
     });
     expect(incoming.json().transfers).toEqual([expect.objectContaining({ slug: 'sky', status: 'settling' })]);
+    // A cached second read must keep the settling row.
+    const again = await app.inject({
+      method: 'GET',
+      url: '/api/me/transfers/incoming',
+      headers: { cookie: authCookie('g:grace') },
+    });
+    expect(again.json().transfers).toEqual([expect.objectContaining({ slug: 'sky', status: 'settling' })]);
+  });
+
+  it('trashing the game during the window ends the handover', async () => {
+    const { store } = await acceptedOffer();
+    await store.gameTrash.change('sky', 'g:ada', 'trash', new Date().toISOString());
+    expect((await store.getActiveGameTransfer('sky', new Date().toISOString()))?.status).toBe('cancelled');
+    expect(await store.acceptGameTransferInvitation('sky', 'g:grace', new Date().toISOString())).toBeNull();
+    expect((await store.getGameAccess('sky'))?.ownerUid).not.toBe('g:grace');
   });
 
   it('the old owner can cancel inside the window', async () => {

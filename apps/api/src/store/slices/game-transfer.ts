@@ -183,7 +183,7 @@ export class FirestoreGameTransferStore implements GameTransferStore {
         erasedIncarnation(recipient, fenceAt(recipientFence)) ||
         !recipientEligible(recipient)
           ? 'ineligible'
-          : !access || !ownerMatches(access, existing.senderUid, existing.accessRevision)
+          : !access || !ownerMatches(access, existing.senderUid, existing.accessRevision) || gameSnap.data()?.trash
             ? 'stale_owner'
             : null;
       if (refusal || !access) {
