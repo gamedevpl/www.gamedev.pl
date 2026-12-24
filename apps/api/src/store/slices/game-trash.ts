@@ -71,8 +71,8 @@ export class FirestoreGameTrash implements GameTrashStore {
       );
       if (action === 'trash') {
         const invitation = this.db.collection('gameTransfers').doc(slug);
-        if ((await tx.get(invitation)).data()?.status === 'pending')
-          tx.update(invitation, { status: 'cancelled', respondedAt: at });
+        const open = (await tx.get(invitation)).data()?.status;
+        if (open === 'pending' || open === 'settling') tx.update(invitation, { status: 'cancelled', respondedAt: at });
         tx.set(game, { trash: entry(slug, uid, at) }, { merge: true });
       } else {
         tx.update(game, {

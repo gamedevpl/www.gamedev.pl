@@ -3,6 +3,7 @@ import type { EmitDeps } from './notify.js';
 import { maybeSendEmail } from './notify.js';
 import { channelAllowed } from './notification-channels.js';
 import { retryShareNotificationEmail } from './notify-share.js';
+import { sendSecurityEmail } from './security-notify.js';
 import { TRANSFER_INVITE_TTL_MS } from '../store/records/game-transfer.js';
 import { unsubscribeSecretFromEnv } from './unsubscribe-token.js';
 
@@ -63,6 +64,13 @@ export async function retryPendingNotificationEmails(
     ) {
       await deps.store.markNotificationEmailed(uid, notification.id);
       skipped += 1;
+      continue;
+    }
+    // Security notices skip the opt-out checks below by design.
+    if (notification.type.startsWith('security.')) {
+      retried += 1;
+      if (await sendSecurityEmail(deps, uid, notification)) sent += 1;
+      else failed += 1;
       continue;
     }
     const user = await deps.store.getUser(uid);

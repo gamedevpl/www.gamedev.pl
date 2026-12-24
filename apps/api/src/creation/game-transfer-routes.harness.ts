@@ -3,6 +3,7 @@
 import { buildApp } from '../platform/app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from '../platform/auth.js';
 import { InMemoryStore } from '../platform/store.js';
+import { autoConfirmTransfers } from '../platform/step-up.harness.js';
 
 export const sessionSecret = 'dev-session-secret-change-me';
 export const AT = '2026-01-01T00:00:00.000Z';
@@ -37,10 +38,12 @@ export function appFactory(): {
       const app = await buildApp({
         store,
         sessionSecret,
-        gameTransferRoutes,
+        // Step-up and the cancel window have their own tests.
+        gameTransferRoutes: { settleMs: 0, ...gameTransferRoutes },
         // The shelf route mints status tokens, so it needs the secret.
         submissionRoutes: { submissionTokenSecret: 'dev-token-secret' },
       });
+      autoConfirmTransfers(app, store, sessionSecret);
       apps.push(app);
       return app;
     },
@@ -58,4 +61,12 @@ export async function stripInvitationId(store: InMemoryStore, slug: string): Pro
   const transfers = (store as unknown as { gameTransferStore: { transfers: Map<string, unknown> } }).gameTransferStore
     .transfers;
   transfers.set(slug, live);
+}
+
+// Moves a settling handover's effective time into the past.
+export async function expireCancelWindow(store: InMemoryStore, slug: string): Promise<void> {
+  const transfers = (store as unknown as { gameTransferStore: { transfers: Map<string, { effectiveAt?: string }> } })
+    .gameTransferStore.transfers;
+  const row = transfers.get(slug);
+  if (row) transfers.set(slug, { ...row, effectiveAt: '2000-01-01T00:00:00.000Z' });
 }

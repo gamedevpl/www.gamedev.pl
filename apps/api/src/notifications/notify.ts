@@ -145,7 +145,7 @@ export async function maybeSendEmail(deps: EmitDeps, uid: string, notification: 
   // Operator alerts have their own send (see `emitOperatorAlert`): they carry no
   // unsubscribe and must not be silenced by one. Guarded here rather than left to the
   // call sites so a future caller cannot accidentally route one through creator mail.
-  if (isOperatorNotification(notification.type) || /^(share|round)\./.test(notification.type)) return false;
+  if (isOperatorNotification(notification.type) || /^(share|round|security)\./.test(notification.type)) return false;
   // Injected deps win; otherwise a real mailer only when RESEND_API_KEY is set.
   const mailer = deps.mailer ?? (process.env.RESEND_API_KEY ? createMailerFromEnv() : undefined);
   const unsubscribeSecret = deps.unsubscribeSecret ?? unsubscribeSecretFromEnv();

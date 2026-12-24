@@ -175,3 +175,4 @@ export { gameTypeScriptEntry, type HotGameDeclaration } from './hot-game-entry.j
 
 export { CODING_AGENT_PLUGIN_TARGETS } from './coding-agent-plugins.js';
 export { previewMediaType, type CodeAsset } from './asset-preview.js';
+export * from './step-up.js';

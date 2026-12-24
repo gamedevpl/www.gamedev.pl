@@ -15,6 +15,7 @@ declare global {
           initialize: (config: {
             client_id?: string;
             auto_select?: boolean;
+            nonce?: string;
             callback: (res: { credential: string }) => void;
           }) => void;
           renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
@@ -31,6 +32,7 @@ declare global {
           redirectURI: string;
           state?: string;
           usePopup?: boolean;
+          nonce?: string;
         }) => void;
         signIn: () => Promise<AppleSignInResponse>;
       };
@@ -64,6 +66,7 @@ function initGoogle(config: GoogleSignInConfig): void {
   window.google?.accounts.id.initialize({
     client_id: config.clientId,
     auto_select: config.autoSelect,
+    ...(config.nonce ? { nonce: config.nonce } : {}),
     callback: (res) => config.onCredential(res.credential),
   });
 }

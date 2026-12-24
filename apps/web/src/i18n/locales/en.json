@@ -170,6 +170,20 @@
         "title": "A game is being handed to you",
         "body": "{{title}} is yours if you accept. The invitation expires in seven days."
       }
+    },
+    "security": {
+      "transfer_offered": {
+        "title": "You offered a game to another creator",
+        "body": "{{title}} is waiting to be accepted. Not you? Cancel it in Studio."
+      },
+      "transfer_accepted": {
+        "title": "Your game handover was accepted",
+        "body": "{{title}} moves to its new owner at {{when}}. You can cancel until then."
+      },
+      "transfer_completed": {
+        "title": "Your game now belongs to another creator",
+        "body": "{{title}} was handed over."
+      }
     }
   },
   "header": {
@@ -1126,7 +1140,7 @@
     },
     "transfer": {
       "title": "Give this game to another creator",
-      "intro": "Hand this game to another creator. Nothing moves until they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
+      "intro": "Hand this game to another creator. Nothing moves until they accept, and you can still cancel for 24 hours after that. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
@@ -1148,7 +1162,9 @@
         "notOwner": "This game is not yours to transfer.",
         "alreadyOut": "An invitation for this game is already out."
       },
-      "someone": "another creator"
+      "someone": "another creator",
+      "settling": "{{name}} accepted. The game moves to them unless you cancel.",
+      "settlesAt": "Takes effect {{when}}."
     },
     "transferPropose": {
       "intro": "Confirm this transfer in Studio. Nothing moves until you choose a recipient and they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
@@ -2762,7 +2778,8 @@
       },
       "retry": "Try again",
       "someone": "Another creator",
-      "codeHint": "Give this code to whoever is handing you a game."
+      "codeHint": "Give this code to whoever is handing you a game.",
+      "settling": "Accepted. The game becomes yours {{when}} unless its owner cancels."
     },
     "share": {
       "title": "Editor invitations",
@@ -3405,6 +3422,18 @@
       "newer": "Your version is newer than the public one.",
       "notPublic": "This game is not public yet.",
       "about": "About this game"
+    }
+  },
+  "stepUp": {
+    "title": "Confirm it’s you",
+    "subtitle": "This change needs a fresh sign-in. Sign in again with the account you use here.",
+    "loading": "Preparing…",
+    "close": "Close",
+    "devConfirm": "Confirm (local development)",
+    "errors": {
+      "start": "Could not start the confirmation. Try again.",
+      "failed": "That sign-in did not confirm the change. Try again.",
+      "wrongAccount": "That is a different account. Sign in with the one you use here."
     }
   }
 }

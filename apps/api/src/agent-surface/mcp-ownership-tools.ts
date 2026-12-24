@@ -14,12 +14,7 @@ import {
   transferProposalReviewPath,
 } from '../store/records/game-transfer-proposal.js';
 import type { Store } from '../platform/store.js';
-import {
-  toolOk,
-  toolErr,
-  RETIRED_GAME_KEY_REASON,
-  type ToolHandler,
-} from './mcp-tool-support.js';
+import { toolOk, toolErr, RETIRED_GAME_KEY_REASON, type ToolHandler } from './mcp-tool-support.js';
 
 const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -65,6 +60,10 @@ async function describeMember(store: Store, uid: string): Promise<string | null>
   const user = await store.getUser(uid);
   return user?.profileName?.trim() || user?.handle || null;
 }
+
+// Only a person's fresh sign-in confirms; no token can.
+export const TRANSFER_CONFIRM_STEP =
+  'Ask the owner to open reviewUrl in gamedev.pl Studio and confirm with a fresh sign-in. Agents cannot complete it.';
 
 function reviewUrl(slug: string, proposalId: string): string {
   return `${canonicalAppBaseUrl()}${transferProposalReviewPath(slug, proposalId)}`;
@@ -122,7 +121,8 @@ export function createOwnershipTools(deps: OwnershipToolsDeps): Record<string, O
     propose_game_transfer: {
       annotations: { title: 'Propose a game transfer for human review', ...WRITES },
       outputSchema: { type: 'object' },
-      description: 'Create an expiring Studio transfer proposal. Does not pick a recipient or complete the transfer.',
+      description:
+        'Create an expiring Studio transfer proposal. The owner confirms at reviewUrl with a fresh sign-in; agents cannot.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -167,6 +167,7 @@ export function createOwnershipTools(deps: OwnershipToolsDeps): Record<string, O
           reviewUrl: reviewUrl(proposal.slug, proposal.proposalId),
           expiresAt: proposal.expiresAt,
           accessVersion: expectedAccessVersion,
+          nextStep: TRANSFER_CONFIRM_STEP,
         });
       },
     },

@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { freshClaims, type FreshClaims } from './step-up.js';
 
 /**
  * Sign in with Apple — ID token verification.
@@ -22,7 +23,7 @@ export class AppleAuthVerificationError extends Error {
   }
 }
 
-export interface AppleAuthPayload {
+export interface AppleAuthPayload extends FreshClaims {
   sub: string;
   email?: string;
   /**
@@ -124,6 +125,7 @@ export class DefaultAppleAuthVerifier implements AppleAuthVerifier {
         email,
         emailVerified: appleClaimFlag(payload.email_verified),
         isPrivateEmail: appleClaimFlag(payload.is_private_email),
+        ...freshClaims(payload),
       };
     } catch (err: unknown) {
       if (err instanceof AppleAuthVerificationError) throw err;
@@ -132,12 +134,7 @@ export class DefaultAppleAuthVerifier implements AppleAuthVerifier {
   }
 }
 
-/**
- * A verifier that refuses everything, used when no audience is configured.
- *
- * Mirrors `DenyAllInternalAuthVerifier`: an unconfigured provider must be a closed door,
- * never an open one, and the route reads the same either way.
- */
+// Unconfigured Apple is a closed door, like DenyAllInternalAuthVerifier.
 export class DenyAllAppleAuthVerifier implements AppleAuthVerifier {
   async verifyIdToken(): Promise<AppleAuthPayload> {
     throw new AppleAuthVerificationError('sign in with apple is not configured');

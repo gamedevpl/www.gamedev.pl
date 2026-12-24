@@ -2,6 +2,7 @@ import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
 import { DraftPlayCodes } from './slices/draft-play-codes.js';
+import { StepUpStore } from './slices/step-up.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
 import { FirestoreShelfStore } from './slices/shelf.js';
@@ -114,6 +115,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   readonly releaseAlerts: ReleaseAlerts;
   readonly ownShellGames: OwnShellGames;
   readonly draftPlayCodes: DraftPlayCodes;
+  readonly stepUp: StepUpStore;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
   listTelemetryEventsAcross?: TelemetryStore['listTelemetryEventsAcross'];
@@ -163,6 +165,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     this.releaseAlerts = new ReleaseAlerts(this.db);
     this.ownShellGames = new OwnShellGames(this.db);
     this.draftPlayCodes = new DraftPlayCodes(this.db);
+    this.stepUp = new StepUpStore(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
     this.discoveryJournalStore = discoveryJournalStoreFor();
@@ -221,15 +224,13 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   ): Promise<User | null> {
     return this.identityStore.updateCreatorProfile(uid, patch);
   }
-
   async releaseCreatorHandles(uid: string, at: string): Promise<string[]> {
     return this.identityStore.releaseCreatorHandles(uid, at);
   }
-
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: every access writer reads it transactionally and refuses after this.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid)]);
+    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid), this.stepUp.erase(uid)]);
     // Uncached: another instance's cache can hold a pre-rotation code for 30s.
     const userSnap = await this.db.collection('users').doc(uid).get();
     const user = userSnap.exists ? (userSnap.data() as User) : null;
@@ -395,7 +396,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     this.dropDerivedAccessMany([...publishedSlugs, ...unpublishedSlugs]);
     return { publishedSlugs, unpublishedSlugs };
   }
-
   async scheduleAccountDeletion(uid: string, requestedAt: string, scheduledFor: string): Promise<User | null> {
     return this.identityStore.scheduleAccountDeletion(uid, requestedAt, scheduledFor);
   }
