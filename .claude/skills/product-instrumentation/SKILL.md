@@ -439,7 +439,8 @@ adjacent flow, close the gap in the same change or flag it explicitly in the PR.
 - **Player-first landing & post-game loop `PlayVia` values (written, ops rollup pending)**:
   `play_started` now also accepts `via: 'home_search' | 'post_game_next' | 'post_game_similar' | 'game_page_similar'`
   in `packages/contract/src/visit-vocab.ts` (no slug on the visit stream; streams remain unjoinable).
-  Answers questions 1 and 2 (first-minute play via search, and session depth from the post-game/exit next-game loop).
+  Answers questions 1 and 2 (first-minute play via search, and session depth from the player's Next button and the home strip after exit).
+  The player shows no suggestions over the game when a round ends; `post_game_similar` comes only from the home strip.
   **Open read-side gap:** the operator console in the private ops repo should add labels/buckets for these four `PlayVia` values.
 - **A game with no rounds cannot report a score** — `score` is emitted only from the
   transition into a terminal snapshot state (games-repo `shared/modules/core.ts`), so

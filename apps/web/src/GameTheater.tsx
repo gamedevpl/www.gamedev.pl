@@ -30,7 +30,7 @@ import { PlayerFeedbackWidget } from './PlayerFeedbackWidget.js';
 import { PlayerGameReport } from './PlayerGameReport.js';
 import { ProposeChangeWidget } from './ProposeChangeWidget.js';
 import { ShareGameButton } from './ShareGameButton.js';
-import { TheaterNextAction, TheaterUpNext } from './TheaterUpNext.js';
+import { TheaterNextAction } from './TheaterNextAction.js';
 import { TheaterRotatePrompt } from './TheaterRotatePrompt.js';
 import { VoteWidget } from './VoteWidget.js';
 import { postGameHostMessage, useGamePlayer } from './gamePlayer.js';
@@ -150,8 +150,6 @@ export function GameTheater({
   const [barIdle, setChromeIdle] = useState(false);
   const [chromeFocused, setChromeFocused] = useState(false);
   const [chromeManuallyHidden, setChromeManuallyHidden] = useState(false);
-  const [upNextOpen, setUpNextOpen] = useState(false);
-  const upNextOpenedAtRef = useRef(0);
   const howToOpenedOnceRef = useRef(false);
 
   // Playing is the one thing you do here without touching the screen for minutes at
@@ -185,9 +183,6 @@ export function GameTheater({
 
   const notePlayerActivity = useCallback(() => {
     setPlayerEngaged(true);
-    if (Date.now() - upNextOpenedAtRef.current > 700) {
-      setUpNextOpen(false);
-    }
   }, []);
 
   const revealChrome = useCallback(() => {
@@ -196,17 +191,10 @@ export function GameTheater({
     setChromeIdle(false);
   }, []);
 
-  const notePlayerEnd = useCallback(
-    (outcome?: 'won' | 'lost' | 'quit') => {
-      setPlayerEngaged(false);
-      if (!chromeManuallyHidden) setChromeIdle(false);
-      if (outcome !== 'quit' && nextGames.length > 0 && onPlayNext) {
-        upNextOpenedAtRef.current = Date.now();
-        setUpNextOpen(true);
-      }
-    },
-    [chromeManuallyHidden, nextGames.length, onPlayNext],
-  );
+  const notePlayerEnd = useCallback(() => {
+    setPlayerEngaged(false);
+    if (!chromeManuallyHidden) setChromeIdle(false);
+  }, [chromeManuallyHidden]);
 
   const hideChrome = useCallback(() => {
     setChromeManuallyHidden(true);
@@ -535,7 +523,6 @@ export function GameTheater({
   const handlePlayNext = useCallback(
     (game: CatalogEntry, nextVia?: PlayVia) => {
       setMoreOpen(false);
-      setUpNextOpen(false);
       onPlayNext?.(game, nextVia);
     },
     [onPlayNext],
@@ -862,9 +849,6 @@ export function GameTheater({
                 : ` · ${t('sensing.handLoading')}`
               : null}
           </div>
-        ) : null}
-        {upNextOpen && onPlayNext && nextGames.length > 0 ? (
-          <TheaterUpNext nextGames={nextGames} onPlayNext={handlePlayNext} onDismiss={() => setUpNextOpen(false)} />
         ) : null}
         <TheaterRotatePrompt
           rotateHint={rotateHint}
