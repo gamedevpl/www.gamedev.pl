@@ -70,7 +70,7 @@
     padding: 10px 4px 4px 14px;
   }
 
-  .studio-side-body .studio-thread-scroll {
+  .studio-side-body :is(.studio-thread-scroll, .status-handoff-notice) {
     padding-inline: 0;
   }
 

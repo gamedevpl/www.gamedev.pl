@@ -8,6 +8,10 @@ import i18n from '../../i18n/index.js';
 
 import { StudioLandingPanel } from './StudioLandingPanel.js';
 
+vi.mock('../../AuthContext.js', () => ({
+  useAuth: () => ({ user: { uid: 'g:1', name: 'Maker', email: 'maker@example.com' } }),
+}));
+
 let host: HTMLDivElement;
 let root: Root;
 
@@ -23,6 +27,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 async function show(status: GameLandingStatus, live = true) {
@@ -30,7 +35,7 @@ async function show(status: GameLandingStatus, live = true) {
   vi.stubGlobal('fetch', fetchMock);
   const onNavigate = vi.fn();
   await act(async () => {
-    root.render(createElement(StudioLandingPanel, { slug: 'neon-courier', live, onNavigate }));
+    root.render(createElement(StudioLandingPanel, { slug: 'neon-courier', title: 'Neon Courier', live, onNavigate }));
   });
   await act(async () => {
     await Promise.resolve();
@@ -184,11 +189,46 @@ describe('Studio landing pane', () => {
     expect(host.querySelector('.studio-landing-open')).toBeNull();
   });
 
-  it('says a game off the list cannot deliver a landing', async () => {
-    await show({ allowed: false, published: false, latest: null, pagePath: null }, false);
-    expect(host.querySelector('.studio-landing-state')?.textContent).toBe('Landing disabled');
-    expect(host.querySelector('.studio-landing-warning')?.textContent).toContain('An operator');
+  const off = { allowed: false, published: false, latest: null, pagePath: '/nightshift/neon-courier' } as const;
+
+  it('asks for a custom page in one click, naming the game, and remembers it', async () => {
+    const { fetchMock, onNavigate } = await show(off);
+    const request = host.querySelector('[data-testid="studio-landing-request"]')!;
+    expect(request.textContent).toContain('maker@example.com');
+    expect(request.querySelector('input')).toBeNull();
+    fetchMock.mockResolvedValueOnce(Response.json({ status: 'ok' }, { status: 202 }));
+    await act(async () => request.querySelector<HTMLButtonElement>('button')!.click());
+    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
+    expect(url).toBe('/api/contact');
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      name: 'Maker',
+      email: 'maker@example.com',
+      message: expect.stringContaining('neon-courier'),
+    });
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Request sent');
+    expect(host.querySelector('button')).toBeNull();
+
+    act(() => root.unmount());
+    root = createRoot(host);
+    await show(off);
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Request sent');
+  });
+
+  it('keeps the button when the request fails', async () => {
+    const { fetchMock } = await show(off);
+    fetchMock.mockResolvedValueOnce(Response.json({ error: 'failed' }, { status: 502 }));
+    await act(async () => host.querySelector<HTMLButtonElement>('button')!.click());
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('did not go through');
+    expect(host.querySelector('button')?.disabled).toBe(false);
+  });
+
+  it('offers no custom page to a draft, which has no public page yet', async () => {
+    await show({ ...off, pagePath: null }, false);
+    expect(host.querySelector('[data-testid="studio-landing-later"]')?.textContent).toContain(
+      'Once the game is published',
+    );
+    expect(host.querySelector('button')).toBeNull();
     expect(host.querySelector('iframe')).toBeNull();
-    expect(host.querySelector('a.studio-landing-open')).toBeNull();
   });
 });

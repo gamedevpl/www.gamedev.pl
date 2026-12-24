@@ -287,6 +287,10 @@ body.studio-resizing iframe {
   overscroll-behavior: contain;
 }
 
+.studio-side-body .status-handoff-notice {
+  padding-inline: 6px;
+}
+
 .studio-side-body .studio-thread-foot {
   flex: none;
 }

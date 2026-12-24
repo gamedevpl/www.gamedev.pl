@@ -1,7 +1,7 @@
 import type { BuildMediaItem, StudioShelfGlance } from '@gamedevpl/contract';
 import type { GamesStore } from '../delivery/games-store.js';
 import { DREAM_SHOT_LABELS } from '../platform/dream-shots.js';
-import { parseGameMedia } from '../platform/game-media.js';
+import { readGateFrameRef } from '../platform/game-media.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { isActiveBuildRound, resolveJobState } from './job-state.js';
 
@@ -23,15 +23,11 @@ export function createShelfGlances(
 ) {
   const cache = new Map<number, CachedCover>();
 
-  // Every checked version has frames, even when the agent sent none.
   async function gateCover(record: SubmissionRecord): Promise<BuildMediaItem | null> {
     const version = record.deliveredVersion ?? record.previewVersion;
     if (!gamesStore || !record.slug || !version) return null;
-    const metadata = await gamesStore.getDerivedArtifact(record.slug, version, 'media/metadata.json');
-    const shots = parseGameMedia(metadata?.toString('utf8') ?? null)?.screenshots ?? [];
-    // The opening frame is often empty.
-    const shot = shots.find((candidate) => candidate.name !== 'opening') ?? shots[0];
-    return shot ? { source: 'gate', ref: `${version}/${shot.file}` } : null;
+    const ref = await readGateFrameRef(gamesStore, record.slug, version);
+    return ref ? { source: 'gate', ref } : null;
   }
 
   async function coverOf(record: SubmissionRecord): Promise<BuildMediaItem | null> {
