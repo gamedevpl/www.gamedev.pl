@@ -43,7 +43,6 @@ import { getSavedSpecs, type SavedSpec } from './mySpecs.js';
 import { getRecentPlays } from './recentPlays.js';
 import { useAuth } from './AuthContext.js';
 import { AuthModal } from './AuthModal.js';
-import { StepUpHost } from './StepUpModal.js';
 import { BottomCta } from './BottomCta.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
 import { BetaInvitePage } from './BetaInvitePage.js';
@@ -409,7 +408,6 @@ export function App() {
         {partyError && <p className="error party-error">{partyError}</p>}
         {!stageContent && <SiteFooter />}
         <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
-        <StepUpHost />
       </div>
     );
   }
@@ -648,7 +646,6 @@ export function App() {
       {!stageContent && <AppUpdateBanner />}
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
-      <StepUpHost />
     </div>
   );
 }
