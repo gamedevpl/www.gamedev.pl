@@ -19,12 +19,15 @@ const VerifyBody = z.object({
 
 const limit = (max: number) => ({ config: { rateLimit: { max, timeWindow: '1 hour' } } });
 
+// Router params and step-up resources stop at 128 characters.
+export const MAX_PASSKEY_ID_LENGTH = 128;
+
 export function registerPasskeyRoutes(app: FastifyInstance, store: Store, service: StepUpService): void {
   const passkeys = store.stepUp.passkeys;
   const addGate = service.gate('passkey.add', () => STEP_UP_ACCOUNT_RESOURCE, { always: true, late: true });
   const removeGate = service.gate(
     'passkey.remove',
-    (request) => (request.params as { id?: string }).id?.slice(0, 128) || null,
+    (request) => (request.params as { id?: string }).id?.slice(0, MAX_PASSKEY_ID_LENGTH) || null,
     { always: true, late: true },
   );
 
@@ -77,6 +80,8 @@ export function registerPasskeyRoutes(app: FastifyInstance, store: Store, servic
       }
       const verified = await verifyRegistration(service.rp, challenge.webauthnChallenge, body.data.credential as never);
       if (!verified) return reply.status(400).send({ error: 'passkey_invalid' });
+      // Ids must fit the removal route and step-up resource limits.
+      if (verified.id.length > MAX_PASSKEY_ID_LENGTH) return reply.status(400).send({ error: 'passkey_unsupported' });
       if ((await passkeys.list(user.uid)).length >= MAX_PASSKEYS_PER_ACCOUNT) {
         return reply.status(409).send({ error: 'too_many_passkeys' });
       }

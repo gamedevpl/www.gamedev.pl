@@ -4,7 +4,6 @@ import { STEP_UP_HEADER, type StepUpAction, type StepUpMethod, type StepUpRequir
 import type { AppleAuthVerifier } from './apple-auth.js';
 import type { GoogleAuthVerifier } from './auth.js';
 import { canonicalAppBaseUrl } from './canonical-app-url.js';
-import { readSessionCookie } from './session-cookie.js';
 import { isGamedevStudioAppClient } from './oauth-first-party.js';
 import { authenticationOptions, relyingParty, verifyAssertion, type RelyingParty } from './passkeys.js';
 import type { Store, User } from './store.js';
@@ -14,10 +13,10 @@ import type { EmailMessage } from '../notifications/mailer.js';
 
 export type StepUpMode = 'off' | 'report' | 'enforce';
 
-// Stable id of the login asking: its session cookie or bearer token.
+// Which login asks; survives cookie renewal and app token refresh.
 export function stepUpRequester(request: FastifyRequest): string {
-  const credential = request.headers.authorization ?? readSessionCookie(request.cookies ?? {}) ?? '';
-  return createHash('sha256').update(credential).digest('hex');
+  const login = [request.authMethod, request.oauthGrant?.grantId ?? request.sessionTokenId ?? 'browser'].join(':');
+  return createHash('sha256').update(login).digest('hex');
 }
 
 // Only a browser session or the Studio app proves presence.

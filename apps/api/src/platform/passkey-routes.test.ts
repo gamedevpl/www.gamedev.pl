@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
@@ -149,6 +150,16 @@ describe('passkeys', () => {
     expect((await app.inject({ method: 'DELETE', url, headers: { ...cookie('g:ada'), ...grant } })).statusCode).toBe(
       204,
     );
+    expect(await store.stepUp.passkeys.list('g:ada')).toEqual([]);
+  });
+
+  it('refuses a credential id too long to remove later', async () => {
+    const { app, store } = await setup();
+    const device = new SoftAuthenticator();
+    // 120 bytes is 160 base64url characters, over the 128 limit.
+    (device as unknown as { id: Buffer }).id = randomBytes(120);
+    const res = await register(app, store, device);
+    expect(res.json()).toMatchObject({ error: 'passkey_unsupported' });
     expect(await store.stepUp.passkeys.list('g:ada')).toEqual([]);
   });
 

@@ -4,6 +4,7 @@ import { buildApp } from './app.js';
 import { mintSessionToken, SESSION_COOKIE_NAME } from './auth.js';
 import type { EmailMessage } from '../notifications/mailer.js';
 import { maskEmail } from './step-up-email-code.js';
+import { stepUpRequester } from './step-up.js';
 import { InMemoryStore } from './store.js';
 import { SoftAuthenticator } from './passkey.harness.js';
 
@@ -136,18 +137,27 @@ describe('email confirmation codes', () => {
     expect((await verify(app, first.challengeId, fresh)).statusCode).toBe(200);
   });
 
-  it('a code only works for the login that asked for it', async () => {
+  it('a code survives session renewal', async () => {
     const { app, sent } = await setup();
     const c = await challenge(app);
     await send(app, c.challengeId);
-    const other = { cookie: `${SESSION_COOKIE_NAME}=${mintSessionToken('g:ada', sessionSecret, 7200)}` };
+    const renewed = { cookie: `${SESSION_COOKIE_NAME}=${mintSessionToken('g:ada', sessionSecret, 7200)}` };
     const res = await app.inject({
       method: 'POST',
       url: '/api/me/step-up/verify',
-      headers: other,
+      headers: renewed,
       payload: { challengeId: c.challengeId, method: 'email_otp', proof: { code: codeIn(sent[0]!) } },
     });
-    expect(res.json()).toMatchObject({ reason: 'no_code' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('tells browser, app and token logins apart, but not cookie renewals', () => {
+    const asked = (authMethod: string, grantId?: string, sessionTokenId?: string) =>
+      stepUpRequester({ authMethod, oauthGrant: grantId ? { grantId } : null, sessionTokenId } as never);
+    expect(asked('session')).toBe(asked('session'));
+    expect(asked('session')).not.toBe(asked('oauth', 'grant-1'));
+    expect(asked('oauth', 'grant-1')).not.toBe(asked('oauth', 'grant-2'));
+    expect(asked('session')).not.toBe(asked('token', undefined, 'tid-1'));
   });
 
   it("refuses another account's challenge", async () => {

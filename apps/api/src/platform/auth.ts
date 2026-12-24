@@ -235,7 +235,7 @@ declare module 'fastify' {
      */
     authMethod: 'session' | 'token' | 'oauth' | null;
     sessionTokenId: string | null;
-    oauthGrant: { clientId: string; viaPat: boolean } | null;
+    oauthGrant: { clientId: string; viaPat: boolean; grantId?: string } | null;
   }
 }
 
