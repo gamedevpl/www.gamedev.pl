@@ -53,9 +53,11 @@ export function StudioVersionStrip({
   if (versions.length < 2) return null;
   const head = versions[0]!.build.version;
   const total = status?.totalBuildsCount ?? versions.length;
+  // Without a single picture, text alone says more than empty tiles.
+  const pictured = versions.slice(0, SHOWN).some((version) => version.frame);
 
   return (
-    <div className="studio-versions" data-testid="studio-versions">
+    <div className={`studio-versions${pictured ? '' : ' is-text'}`} data-testid="studio-versions">
       <ul aria-label={t('studioPanel.recentVersions.title')}>
         {versions.slice(0, SHOWN).map((version, index) => {
           const { build, number, frame } = version;
@@ -71,7 +73,7 @@ export function StudioVersionStrip({
                 title={build.summary ?? build.version}
                 onClick={() => onSelect(build.version === head ? null : build.version)}
               >
-                <StudioCover title={title} src={frame} number={number} />
+                {pictured ? <StudioCover title={title} src={frame} /> : null}
                 <strong>
                   {build.summary || (number ? t('studioUi.versions.name', { number }) : t('studioUi.versions.unnamed'))}
                 </strong>
