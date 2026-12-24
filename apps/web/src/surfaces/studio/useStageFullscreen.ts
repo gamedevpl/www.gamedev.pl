@@ -1,28 +1,38 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 
-// Full screen keeps the bar, so the way out stays visible.
-export function useStageFullscreen(ref: RefObject<HTMLElement | null>, playing: boolean) {
-  const [fullscreen, setFullscreen] = useState(false);
+type Options = {
+  stageRef: RefObject<HTMLElement | null>;
+  frameRef: RefObject<HTMLIFrameElement | null>;
+  // False once play ends or its question opens.
+  playing: boolean;
+};
+
+export function useStageFullscreen({ stageRef, frameRef, playing }: Options) {
+  const [active, setActive] = useState(false);
 
   useEffect(() => {
-    const sync = () => setFullscreen(Boolean(ref.current) && document.fullscreenElement === ref.current);
+    const sync = () => setActive(Boolean(stageRef.current) && document.fullscreenElement === stageRef.current);
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);
-  }, [ref]);
+  }, [stageRef]);
 
   // The question after playing sits outside the stage.
   useEffect(() => {
-    const stage = ref.current;
+    const stage = stageRef.current;
     if (!playing) return undefined;
     return () => {
       if (stage && document.fullscreenElement === stage) void document.exitFullscreen().catch(() => undefined);
     };
-  }, [ref, playing]);
+  }, [stageRef, playing]);
+
+  const focusGame = useCallback(() => frameRef.current?.contentWindow?.focus(), [frameRef]);
 
   const toggle = useCallback(() => {
-    const change = document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen();
+    const change = document.fullscreenElement ? document.exitFullscreen() : stageRef.current?.requestFullscreen();
     void change?.catch(() => undefined);
-  }, [ref]);
+    // The next key press belongs to the game.
+    window.setTimeout(focusGame, 100);
+  }, [stageRef, focusGame]);
 
-  return { fullscreen, toggleFullscreen: document.fullscreenEnabled ? toggle : undefined };
+  return { can: Boolean(document.fullscreenEnabled), active, toggle, focusGame };
 }
