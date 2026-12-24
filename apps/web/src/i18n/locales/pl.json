@@ -3470,6 +3470,16 @@
       "newer": "Masz nowszą wersję niż gracze.",
       "notPublic": "Ta gra nie jest jeszcze publiczna.",
       "about": "O tej grze"
+    },
+    "signals": {
+      "proposals_one": "{{count}} propozycja gracza czeka na Twoją decyzję.",
+      "proposals_few": "{{count}} propozycje graczy czekają na Twoją decyzję.",
+      "proposals_many": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "proposals_other": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "errors_one": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_few": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_many": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_other": "Gracze trafiają na błędy w grze: {{count}}."
     }
   },
   "stepUp": {

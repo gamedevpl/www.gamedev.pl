@@ -2,6 +2,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudioMode } from '@gamedevpl/contract';
 import { StudioIcon } from './StudioIcon.js';
+import { StudioMenuBadge } from './StudioMenuBadge.js';
+import type { StudioMenuSignals } from './studioMenuSignals.js';
 import { studioModeItems } from './studioModes.js';
 import type { StudioNextStep, StudioStatusAction } from './studioNextStep.js';
 import type { StudioPublishSnapshot } from './studioPublishState.js';
@@ -42,6 +44,7 @@ export function StudioHeader({
   canCode,
   isOwner,
   mode,
+  signals,
   onModeChange,
   snapshot,
   nextStep,
@@ -62,6 +65,7 @@ export function StudioHeader({
   canCode: boolean;
   isOwner: boolean;
   mode: StudioMode;
+  signals: StudioMenuSignals['modes'];
   onModeChange: (next: StudioMode) => void;
   snapshot: StudioPublishSnapshot;
   nextStep: StudioNextStep;
@@ -147,12 +151,13 @@ export function StudioHeader({
               aria-selected={mode === item.mode}
               tabIndex={mode === item.mode ? 0 : -1}
               disabled={!item.available}
-              title={item.available ? undefined : t('studioShell.editAvailableAfterFirstBuild')}
+              title={item.available ? signals[item.mode]?.text : t('studioShell.editAvailableAfterFirstBuild')}
               className={`studio-mode-btn${mode === item.mode ? ' is-active' : ''}`}
               data-testid={`studio-mode-${item.mode}`}
               onClick={() => onModeChange(item.mode)}
             >
               {t(item.labelKey)}
+              <StudioMenuBadge signal={signals[item.mode]} />
             </button>
           ))}
         </nav>
