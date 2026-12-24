@@ -361,7 +361,16 @@ export function StudioStage({
     // A release restarts the idle countdown from now.
     if (!held) lastInputAtRef.current = Date.now();
   }, []);
-  useGamePlayer(frameRef, active, requestWatch, undefined, onGameActivity, undefined, onPointerHeldChange);
+  const { shellMenu } = useGamePlayer(
+    frameRef,
+    active,
+    requestWatch,
+    undefined,
+    onGameActivity,
+    undefined,
+    onPointerHeldChange,
+    requestWatch,
+  );
   const studioAuth = useGameAuthBridge(frameRef, { interactive: active && !covered && !stageHidden });
   const { modalOpen: studioAuthOpen, closeModal: closeStudioAuth } = studioAuth;
   const editorBridgeActive = Boolean(shownHtml) && Boolean(editable) && (posture === 'play' || covered || editing);
@@ -459,6 +468,7 @@ export function StudioStage({
       onRestart={() => setRestarts((count) => count + 1)}
       onStop={pause}
       onExit={requestWatch}
+      gameTakesEscape={shellMenu}
       onPlay={showPlayOverlay || reviewing ? undefined : startPlay}
       versionTools={versionTools}
     />
