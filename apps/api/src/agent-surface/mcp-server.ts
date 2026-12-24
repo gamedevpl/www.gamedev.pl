@@ -36,6 +36,7 @@ import type { VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
 import { createOptionalManagedTools, type CraftCritic } from './mcp-craft-critic-tools.js';
 import { createManagedContextTools } from './mcp-managed-context-tools.js';
 import { offeredToManaged } from './managed-tool-filter.js';
+import { shellListing } from './shell-tool-list.js';
 import { createProposalTools, type ProposalDomain } from './mcp-proposal-tools.js';
 import { createSourceStageTools } from './mcp-source-stage-tools.js';
 import { createSourceReadTools } from './mcp-source-read-tools.js';
@@ -1329,7 +1330,11 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
       now,
     }),
 
-    ...createSessionBasicsTools({ resolveAuth, injectChannel }),
+    ...createSessionBasicsTools({
+      resolveAuth,
+      injectChannel,
+      hasShell: (ctx) => managedOpenerClaims(ctx.bearerToken)?.shell === true,
+    }),
 
     ...createKitTools({ resolveAuth, injectChannel }),
     ...createKitFileTools({ resolveAuth, injectChannel }),
@@ -1559,6 +1564,12 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
               : uiResourceUri
                 ? { 'openai/outputTemplate': uiResourceUri }
                 : null;
+            if (opener?.shell === true)
+              return {
+                name,
+                ...shellListing(name, tool),
+                ...(tool.annotations ? { annotations: tool.annotations } : {}),
+              };
             return {
               name,
               description: tool.description,

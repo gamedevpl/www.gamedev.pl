@@ -15,6 +15,7 @@ import {
 } from './managed-agent.js';
 import { sourceArchive } from './source-archive.js';
 import { kickoffContextLines, loadKickoffContext, type KickoffContext } from './workspace-context.js';
+import { fileMapLine, frameKickoffLines, loadLastFrames } from './workspace-frames.js';
 import { loadReferenceArchives, referenceKickoffLines, type ReferenceStore } from './workspace-references.js';
 
 export const KIT_ARCHIVE = 'kit.tgz';
@@ -41,6 +42,10 @@ export interface ManagedWorkspace {
   context?: KickoffContext;
   // Mounted creator reference images, newest first.
   references?: string[];
+  // Mounted gate frames of the delivery the creator played.
+  frames?: string[];
+  // One line on the delivered code's files and sizes.
+  fileMap?: string;
   // Runs once the vendor took the archives.
   onMounted?: () => Promise<void>;
   archives: ManagedWorkspaceArchive[];
@@ -97,10 +102,16 @@ export function createManagedWorkspaceLoader(deps: ManagedWorkspaceDeps): Manage
     if (sources.kind !== 'seed' && sources.kind !== 'delivery')
       return { engineRef, kitOutdated, context, ...mounted, archives };
     archives.push({ name: SOURCES_ARCHIVE, bytes: sourceArchive(sources.files, sources.slug) });
+    const delivered = sources.kind === 'delivery';
+    // A failed read leaves the get_gate_media path.
+    const frames = delivered ? await loadLastFrames(deps.gamesStore, record).catch(() => []) : [];
+    archives.push(...frames);
     return {
       engineRef,
       slug: sources.slug,
-      delivered: sources.kind === 'delivery',
+      delivered,
+      ...(frames.length ? { frames: frames.map((frame) => frame.name) } : {}),
+      ...(delivered ? { fileMap: fileMapLine(sources.files) } : {}),
       kitOutdated,
       context,
       ...mounted,
@@ -139,7 +150,9 @@ export function workspaceKickoff(dir: string, workspace: ManagedWorkspace): stri
     workspace.kitOutdated
       ? `This kit replaces the one the last delivery was refused for (kit_outdated): call \`get_kit\` once. If its kitEngineRef is not ${workspace.engineRef}, ${remount}. Submit with get_kit's kitEngineRef.`
       : `Submit with kitEngineRef ${workspace.engineRef}; no \`get_kit\` call is needed. Only if \`submit_sources\` refuses it with kit_outdated: call \`get_kit\`, ${remount}.`,
+    ...(workspace.fileMap ? [workspace.fileMap] : []),
     'Edit there and typecheck from the kit root before each submit, as the system prompt describes.',
+    ...frameKickoffLines(dir, workspace.frames ?? []),
     ...referenceKickoffLines(dir, workspace.references ?? []),
     ...(workspace.context ? kickoffContextLines(workspace.context) : []),
   ];

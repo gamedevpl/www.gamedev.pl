@@ -48,7 +48,12 @@ export interface SessionBasicsToolsDeps {
     channelToken: string,
     body?: Record<string, unknown>,
   ) => Promise<{ statusCode: number; json: () => unknown }>;
+  // A managed shell session: its prompt and kit already carry the rules.
+  hasShell?: (ctx: ToolContext) => boolean;
 }
+
+const SHELL_RULES =
+  'As the system prompt says. Refused at submit: the `any` type, @ts- suppressions, a SPEC.md without its frontmatter.';
 
 export interface SessionBasicsToolEntry {
   annotations: Record<string, unknown>;
@@ -146,7 +151,8 @@ export function createSessionBasicsTools(deps: SessionBasicsToolsDeps): Record<s
           const body = res.json() as { error?: string };
           return toolErr(body.error ?? `brief failed (${res.statusCode})`);
         }
-        return toolOk(res.json());
+        const brief = res.json() as Record<string, unknown>;
+        return toolOk(deps.hasShell?.(ctx) ? { ...brief, rules: SHELL_RULES } : brief);
       },
     },
 
