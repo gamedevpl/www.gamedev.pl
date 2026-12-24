@@ -15,7 +15,7 @@ beforeEach(() => {
     '</div>';
   port = { onmessage: null };
   const channel = { port1: Object.assign(port, { postMessage() {}, close() {} }), port2: {} };
-  const code = gameLandingBootstrapScript().replace(/^<script>|<\/script>$/g, '');
+  const code = gameLandingBootstrapScript().slice('<script>'.length, -'</script>'.length);
   const frame = { addEventListener() {}, innerWidth: 0, innerHeight: 0 };
   new Function('window', 'parent', 'location', 'MessageChannel', code)(
     frame,
