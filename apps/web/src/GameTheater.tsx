@@ -49,7 +49,8 @@ import { useZoneBridge } from './zone.js';
 import { useAgentViewportTrack, useTheaterMidWidth, useTheaterNarrow } from './useTheaterLayout.js';
 import { useScreenWakeLock } from './useScreenWakeLock.js';
 import { useTheaterFullscreen } from './useTheaterFullscreen.js';
-import { useOrientationMismatch } from './useOrientationMismatch.js';
+import { useOrientationMismatch, usePortraitLetterbox } from './useOrientationMismatch.js';
+import { useTheaterVisualViewport } from './useTheaterVisualViewport.js';
 import { creatorPath, gamePath } from './core/router.js';
 
 export type GameTheaterSource = { html: string } | { slug: string; reviewVersion?: string; loadedGame?: PublishedGame };
@@ -160,6 +161,7 @@ export function GameTheater({
   const [loadedOrientation, setLoadedOrientation] = useState<CatalogOrientation | null>(null);
   const effectiveOrientation: CatalogOrientation = orientation !== 'any' ? orientation : (loadedOrientation ?? 'any');
   const rotateHint = useOrientationMismatch(effectiveOrientation);
+  const portrait = usePortraitLetterbox(rotateHint, effectiveOrientation);
 
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
@@ -250,6 +252,7 @@ export function GameTheater({
     orientation: effectiveOrientation,
     agentOpen,
   });
+  const fitsVisualViewport = useTheaterVisualViewport(!agentOpen && !fullscreen, stageRef);
 
   const quitGame = useCallback(() => {
     exitFullscreenAndUnlock();
@@ -554,7 +557,7 @@ export function GameTheater({
 
   return (
     <section
-      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}`}
+      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}${portrait.letterboxed ? ' is-portrait-letterbox' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
@@ -868,6 +871,7 @@ export function GameTheater({
           effectiveOrientation={effectiveOrientation}
           canLock={canFullscreen && canOrientationLock && !fullscreen}
           onLock={enterFullscreenAndLock}
+          onDismiss={portrait.choose}
         />
       </div>
       {/* After the iframe in DOM order + high z-index so it isn't buried under the

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export type DesiredOrientation = 'any' | 'portrait' | 'landscape' | 'adaptive';
 
@@ -23,4 +23,17 @@ export function useOrientationMismatch(desired: DesiredOrientation): boolean {
   }, [desired]);
 
   return mismatched;
+}
+
+// "Play in portrait anyway": letterbox a landscape game, upright.
+export function usePortraitLetterbox(
+  rotateHint: boolean,
+  desired: DesiredOrientation,
+): { letterboxed: boolean; choose: () => void } {
+  const [chosen, setChosen] = useState(false);
+  useEffect(() => {
+    if (!rotateHint) setChosen(false);
+  }, [rotateHint]);
+  const choose = useCallback(() => setChosen(true), []);
+  return { letterboxed: chosen && rotateHint && desired === 'landscape', choose };
 }

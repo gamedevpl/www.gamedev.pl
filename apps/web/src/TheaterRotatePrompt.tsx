@@ -9,10 +9,18 @@ type TheaterRotatePromptProps = {
   effectiveOrientation: CatalogOrientation;
   canLock: boolean;
   onLock: () => void;
+  // Player chose portrait; the theater letterboxes the game.
+  onDismiss?: () => void;
 };
 
 // Tasteful frosted-glass rotation card for landscape-only games held in portrait.
-export function TheaterRotatePrompt({ rotateHint, effectiveOrientation, canLock, onLock }: TheaterRotatePromptProps) {
+export function TheaterRotatePrompt({
+  rotateHint,
+  effectiveOrientation,
+  canLock,
+  onLock,
+  onDismiss,
+}: TheaterRotatePromptProps) {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(false);
 
@@ -43,7 +51,14 @@ export function TheaterRotatePrompt({ rotateHint, effectiveOrientation, canLock,
                 <span>{t('player.rotateLandscape')}</span>
               </div>
             )}
-            <button type="button" className="theater-rotate-dismiss" onClick={() => setDismissed(true)}>
+            <button
+              type="button"
+              className="theater-rotate-dismiss"
+              onClick={() => {
+                setDismissed(true);
+                onDismiss?.();
+              }}
+            >
               {t('player.playPortraitAnyway')}
             </button>
           </div>

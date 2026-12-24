@@ -27,9 +27,18 @@ describe('TheaterRotatePrompt', () => {
 
   it('shows frosted landscape card with optional portrait dismiss', async () => {
     const onLock = vi.fn();
+    const onDismiss = vi.fn();
     root = createRoot(container);
     await act(async () => {
-      root!.render(<TheaterRotatePrompt rotateHint effectiveOrientation="landscape" canLock onLock={onLock} />);
+      root!.render(
+        <TheaterRotatePrompt
+          rotateHint
+          effectiveOrientation="landscape"
+          canLock
+          onLock={onLock}
+          onDismiss={onDismiss}
+        />,
+      );
     });
 
     expect(container.querySelector('.theater-rotate-card')).not.toBeNull();
@@ -42,5 +51,7 @@ describe('TheaterRotatePrompt', () => {
       dismiss?.click();
     });
     expect(container.querySelector('.theater-rotate-card')).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onLock).not.toHaveBeenCalled();
   });
 });

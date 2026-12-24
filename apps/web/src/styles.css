@@ -1564,6 +1564,13 @@ body.player-open {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Browser bars may overlap the layout viewport; fit the visible area. */
+.stage.is-playing-full-viewport.is-visual-fit {
+  top: var(--theater-visual-top, 0px);
+  bottom: auto;
+  height: var(--theater-visual-height, 100%);
+}
+
 /* The bar floats over the game and clears itself after gameplay starts. */
 .game-theater-bar {
   position: absolute;
@@ -2096,6 +2103,7 @@ body.player-open {
   justify-content: center;
   background: #000;
   overflow: hidden;
+  padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);

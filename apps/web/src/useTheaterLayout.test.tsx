@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useRef } from 'react';
 import { useAgentViewportTrack, useTheaterMidWidth, useTheaterNarrow } from './useTheaterLayout.js';
+import { useTheaterVisualViewport } from './useTheaterVisualViewport.js';
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -107,5 +108,51 @@ describe('agent visual viewport tracking', () => {
     expect(el.style.getPropertyValue('--agent-visual-height')).toBe('400px');
     expect(el.style.getPropertyValue('--agent-visual-offset')).toBe('12px');
     expect(el.style.getPropertyValue('--agent-visual-inset-bottom')).toBe('220px');
+  });
+});
+
+function TheaterViewportProbe({ enabled }: { enabled: boolean }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const fitted = useTheaterVisualViewport(enabled, ref);
+  return <div ref={ref} data-fitted={fitted ? '1' : '0'} />;
+}
+
+describe('theater visual viewport fit', () => {
+  it('follows the visible area as browser bars move', async () => {
+    const listeners = new Map<string, Set<() => void>>();
+    const viewport = {
+      height: 560,
+      offsetTop: 0,
+      addEventListener: (type: string, listener: () => void) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => listeners.get(type)?.delete(listener),
+    };
+    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true, writable: true });
+
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(<TheaterViewportProbe enabled />);
+    });
+    const el = container.querySelector('div') as HTMLElement;
+    expect(el.dataset.fitted).toBe('1');
+    expect(el.style.getPropertyValue('--theater-visual-height')).toBe('560px');
+    expect(el.style.getPropertyValue('--theater-visual-top')).toBe('0px');
+
+    viewport.height = 610;
+    viewport.offsetTop = 4;
+    await act(async () => {
+      for (const listener of listeners.get('resize') ?? []) listener();
+    });
+    expect(el.style.getPropertyValue('--theater-visual-height')).toBe('610px');
+    expect(el.style.getPropertyValue('--theater-visual-top')).toBe('4px');
+
+    await act(async () => {
+      root!.render(<TheaterViewportProbe enabled={false} />);
+    });
+    expect(el.dataset.fitted).toBe('0');
+    expect(el.style.getPropertyValue('--theater-visual-height')).toBe('');
+    expect(listeners.get('resize')?.size ?? 0).toBe(0);
   });
 });

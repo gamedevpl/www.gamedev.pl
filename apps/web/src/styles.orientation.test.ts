@@ -13,3 +13,28 @@ describe('theater rotate lock pill styling', () => {
     expect(css).toMatch(/\.is-native-fullscreen \.theater-rotate-hint\s*\{[^}]*left:\s*68px/);
   });
 });
+
+const promptCss = readFileSync(fileURLToPath(new URL('./theater-rotate-prompt.css', import.meta.url)), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
+
+describe('theater portrait letterbox and safe areas', () => {
+  it('keeps a landscape frame upright and letterboxed in portrait', () => {
+    const rule =
+      /\.is-portrait-letterbox \.game-viewport-container \.game-frame\s*\{([^}]*)\}/.exec(promptCss)?.[1] ?? '';
+    expect(rule).toMatch(/aspect-ratio:\s*16 \/ 10/);
+    expect(rule).toMatch(/height:\s*auto/);
+    expect(rule).toMatch(/max-height:\s*100%/);
+  });
+
+  it('fits the stage to the visual viewport and pads every safe edge', () => {
+    expect(css).toMatch(
+      /\.stage\.is-playing-full-viewport\.is-visual-fit\s*\{[^}]*height:\s*var\(--theater-visual-height/,
+    );
+    const container = /\n\.game-viewport-container\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    for (const edge of ['top', 'bottom', 'left', 'right']) {
+      expect(container).toMatch(new RegExp(`padding-${edge}:\\s*env\\(safe-area-inset-${edge}\\)`));
+    }
+  });
+});
