@@ -131,7 +131,7 @@ export type CreatorAgentKeyStatus = CreatorAgentKeyPayload | CreatorAgentKeyRevo
 
 /** Current creator-wide MCP opener (BY-27a). Remints at current gen, or reports revoked. */
 export async function getCreatorAgentKey(): Promise<CreatorAgentKeyStatus> {
-  const response = await fetch(`${API_BASE}/api/me/creator-agent-key`, { credentials: 'include' });
+  const response = await stepUpFetch(`${API_BASE}/api/me/creator-agent-key`, { credentials: 'include' });
   if (!response.ok) {
     await throwResponseError(response);
   }

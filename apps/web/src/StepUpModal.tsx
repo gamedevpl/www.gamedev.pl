@@ -88,6 +88,26 @@ export function StepUpPanel({
     void fresh();
   }, [fresh]);
 
+  // An expired challenge is replaced once, so a late send still works.
+  const sendCode = async (challengeId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const sent = await sendStepUpEmailCode(challengeId).catch(async (caught: StepUpError) => {
+        if (caught.code !== 'challenge_invalid') throw caught;
+        const next = await requestStepUpChallenge(action, resource);
+        setChallenge(next);
+        return sendStepUpEmailCode(next.challengeId);
+      });
+      setSentTo(sent.sentTo);
+    } catch (caught) {
+      const tooMany = (caught as StepUpError).code === 'too_many_codes';
+      setError(t(tooMany ? 'stepUp.errors.tooManyCodes' : 'stepUp.errors.send'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const prove = useCallback(
     async (method: StepUpMethod, proof: () => Promise<StepUpProof>) => {
       if (!challenge || busy) return;
@@ -192,16 +212,7 @@ export function StepUpPanel({
               className="link-btn"
               disabled={busy}
               data-testid="step-up-email"
-              onClick={() => {
-                setBusy(true);
-                setError(null);
-                sendStepUpEmailCode(challenge.challengeId)
-                  .then((sent) => setSentTo(sent.sentTo))
-                  .catch((caught: StepUpError) =>
-                    setError(t(caught.code === 'too_many_codes' ? 'stepUp.errors.tooManyCodes' : 'stepUp.errors.send')),
-                  )
-                  .finally(() => setBusy(false));
-              }}
+              onClick={() => void sendCode(challenge.challengeId)}
             >
               {t('stepUp.sendCode', { email: challenge.email ?? '' })}
             </button>

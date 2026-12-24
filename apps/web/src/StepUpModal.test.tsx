@@ -92,6 +92,35 @@ describe('step-up dialog', () => {
     expect(document.querySelector('[data-testid="step-up-modal"]')).toBeNull();
   });
 
+  it('replaces an expired challenge when the code is sent late', async () => {
+    await act(async () => root.render(createElement(StepUpHost)));
+    const sends: string[] = [];
+    let challenges = 0;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/challenge')) {
+        challenges += 1;
+        return json(200, { challengeId: `c${challenges}`, expiresAt: '', methods: ['email_otp'], providerNonce: 'n' });
+      }
+      const id = JSON.parse(String(init?.body)).challengeId as string;
+      sends.push(id);
+      return id === 'c1'
+        ? json(400, { error: 'challenge_invalid' })
+        : json(200, { sentTo: 'a***@e***.pl', expiresAt: '' });
+    });
+    const pending = withStepUp(async () => json(403, { ...required, methods: ['email_otp'] }));
+    await flush();
+    await act(async () => {
+      (document.querySelector('[data-testid="step-up-email"]') as HTMLButtonElement).click();
+    });
+    await flush();
+    expect(sends).toEqual(['c1', 'c2']);
+    expect(document.querySelector('[data-testid="step-up-code"]')).not.toBeNull();
+    await act(async () => {
+      (document.querySelector('.modal-close-btn') as HTMLButtonElement).click();
+    });
+    expect(await pending).toMatchObject({ status: 403 });
+  });
+
   it('confirms with an emailed code', async () => {
     await act(async () => root.render(createElement(StepUpHost)));
     const calls: string[] = [];
