@@ -222,6 +222,7 @@ describe('what happens next', () => {
               versions,
               previewVersion: preview,
               onSelect: select,
+              onOpenAll: vi.fn(),
               onReverted,
               leaveEdit: (action: () => void) => {
                 release = action;

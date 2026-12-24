@@ -55,7 +55,7 @@ export function StudioShellPublish({
 
   const { action } = nextStep;
   const fix = snapshot.needsHandle
-    ? { label: t('avatarMenu.claimHandle'), run: () => openAccountSettings('profile') }
+    ? { label: t('studioUi.chooseName'), run: () => openAccountSettings('profile') }
     : editorMode || !action || action === 'submit' || action === 'ask_owner'
       ? undefined
       : { label: t(`studioShell.nextStep.action.${action}`), run: leave(() => onStatusAction(action)) };

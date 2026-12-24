@@ -109,6 +109,19 @@
   background: var(--studio-text);
 }
 
+/* The handle says the line can be dragged. */
+.studio-compare-line svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--studio-text);
+  color: var(--studio-bg);
+  transform: translate(-50%, -50%);
+}
+
 .studio-compare-tag {
   position: absolute;
   top: 14px;
@@ -146,9 +159,17 @@
   transform: translateX(-50%);
 }
 
+.studio-versions-list.studio-versions-list {
+  display: none;
+}
+
 /* The strip needs height; a short window keeps the game instead. */
 @media (max-width: 1000px), (max-height: 720px) {
   .studio-versions {
     display: none;
+  }
+
+  .studio-versions-list.studio-versions-list {
+    display: inline-flex;
   }
 }

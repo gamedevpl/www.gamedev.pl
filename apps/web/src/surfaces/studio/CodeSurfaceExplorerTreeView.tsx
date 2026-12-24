@@ -46,7 +46,7 @@ export type CodeSurfaceExplorerTreeProps = {
 
 function ToolButton(props: {
   label: string;
-  icon: 'plus' | 'folder' | 'download' | 'code';
+  icon: 'plus' | 'folderPlus' | 'share' | 'folderUp' | 'archive';
   onClick: () => void;
   disabled: boolean;
 }) {
@@ -248,25 +248,25 @@ export function CodeSurfaceExplorerTreeView(props: CodeSurfaceExplorerTreeProps 
           />
           <ToolButton
             label={t('studioPanel.code.tree.newFolder')}
-            icon="folder"
+            icon="folderPlus"
             disabled={props.busy}
             onClick={props.onNewFolder}
           />
           <ToolButton
             label={t('studioPanel.code.tree.uploadFile')}
-            icon="download"
+            icon="share"
             disabled={props.busy}
             onClick={props.onUploadFiles}
           />
           <ToolButton
             label={t('studioPanel.code.tree.uploadFolder')}
-            icon="folder"
+            icon="folderUp"
             disabled={props.busy}
             onClick={props.onUploadFolder}
           />
           <ToolButton
             label={t('studioPanel.code.tree.uploadArchive')}
-            icon="code"
+            icon="archive"
             disabled={props.busy}
             onClick={props.onUploadArchive}
           />

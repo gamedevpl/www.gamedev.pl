@@ -226,7 +226,8 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
 
   const publishedVersion = shareIsLive ? activeGame.publishedVersion : undefined;
   const newest = versions[0]?.build.version;
-  const showVersions = tab === 'thread' && Boolean(studioStatus?.slug) && !isCompact;
+  const hasVersions = tab === 'thread' && Boolean(studioStatus?.slug);
+  const showVersions = hasVersions && !isCompact;
 
   const onReverted = (result: { version: string; token?: string }) => {
     if (selectedRef.current !== activeGame.token) return;
@@ -289,10 +290,11 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         versionTools={
           tab === 'details' ? null : (
             <StudioVersionTools
-              slug={showVersions || activePreviewVersion ? studioStatus?.slug : undefined}
-              versions={showVersions ? versions : []}
+              slug={hasVersions || activePreviewVersion ? studioStatus?.slug : undefined}
+              versions={hasVersions ? versions : []}
               previewVersion={activePreviewVersion}
               onSelect={setActivePreviewVersion}
+              onOpenAll={() => openTab('details', 'versions')}
               onReverted={onReverted}
               leaveEdit={leaveEdit}
               collapsed={stageMaximized && !isCompact && tab !== 'code'}

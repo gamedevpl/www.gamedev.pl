@@ -62,9 +62,22 @@
   line-height: 1.45;
 }
 
-.studio-review-again {
-  align-self: flex-start;
-  padding: 0 4px;
+.studio-review-ways {
+  display: flex;
+  justify-content: space-between;
+}
+
+.studio-review-ways {
+  margin: 0 -10px;
+}
+
+.studio-review-ways .studio-cta {
+  padding: 0 14px;
+}
+
+.studio-review-more {
+  margin: 0;
+  color: var(--studio-muted);
 }
 
 .studio-review-sheet {

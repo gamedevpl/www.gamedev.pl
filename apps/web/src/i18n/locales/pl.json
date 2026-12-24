@@ -3139,6 +3139,8 @@
     }
   },
   "studioUi": {
+    "chooseName": "Wybierz nazwę twórcy",
+    "closeSearch": "Zamknij wyszukiwanie",
     "undo": "Cofnij",
     "back": "Wróć",
     "turn": "Twoja kolej",
@@ -3316,6 +3318,8 @@
       "no": "Jeszcze nie",
       "again": "Graj dalej",
       "send": "Wyślij do AI",
+      "notNow": "Nie teraz",
+      "more": "Jeszcze kilka słów, żeby AI wiedziało, co zrobić.",
       "nothing": "Nic, wracam",
       "shot": "Zrzut z miejsca, w którym gra stoi",
       "kept": "Wersja przyjęta",
@@ -3361,6 +3365,7 @@
       "all_other": "Wszystkie {{count}}",
       "looking": "Oglądasz wersję {{number}}, najnowsza to {{head}}",
       "lookingOlder": "Oglądasz starszą wersję",
+      "list": "Wszystkie wersje",
       "toNewest": "Wróć do najnowszej",
       "compare": "Porównaj z {{number}}",
       "comparePrevious": "Porównaj z poprzednią",
