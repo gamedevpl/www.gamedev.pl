@@ -54,6 +54,14 @@ describe('studio versions', () => {
     expect(versions[1]!.frame).toContain('early');
     expect(versionNumber(STATUS, 'gone')).toBeNull();
   });
+
+  it('prefers the frame our check took of that very version', () => {
+    const [head, older] = STATUS.recentBuilds!;
+    const frame = { source: 'gate' as const, ref: 'v-b/goal.png' };
+    const versions = studioVersions('tok', { ...STATUS, media: [], recentBuilds: [head!, { ...older!, frame }] });
+    expect(versions[0]!.frame).toBeUndefined();
+    expect(versions[1]!.frame).toMatch(/gate-frame\/v-b\/goal\.png$/);
+  });
 });
 
 const entry = (id: string, kind: ActivityEntry['kind'], over: Partial<ActivityEntry> = {}) =>

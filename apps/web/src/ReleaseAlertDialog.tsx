@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RELEASE_STORES, type ReleaseStore } from '@gamedevpl/contract';
+import { ALL_RELEASE_STORES, RELEASE_STORES, type ReleaseChoice, type ReleaseStore } from '@gamedevpl/contract';
 import { useAuth } from './AuthContext.js';
 import { AppleSignInButton } from './AppleSignInButton.js';
 import { GoogleSignInButton } from './GoogleSignInButton.js';
@@ -10,6 +10,8 @@ import './releaseAlert.css';
 type Proof = { provider: 'google' | 'apple'; idToken: string };
 interface Status {
   saved: boolean;
+  // Saved stores, only for the choice that covers all of them.
+  stores?: string[];
   canEmail: boolean;
   verifyEmail?: boolean;
   closed?: boolean;
@@ -18,18 +20,29 @@ interface Status {
 interface Props {
   slug: string;
   title: string;
-  market: ReleaseStore;
+  market: ReleaseChoice;
+  // Stores named in the dialog when the choice covers all of them.
+  upcoming?: ReleaseStore[] | undefined;
   preview: boolean;
   close: (saved?: boolean) => void;
-  onSavedChange?: (saved: boolean) => void;
+  onSavedChange?: (saved: boolean, stores?: string[]) => void;
 }
 
-export default function ReleaseAlertDialog({ slug, title, market, preview, close, onSavedChange }: Props) {
+export default function ReleaseAlertDialog({
+  slug,
+  title,
+  market,
+  upcoming = [],
+  preview,
+  close,
+  onSavedChange,
+}: Props) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
   const [proof, setProof] = useState<Proof>();
   const [status, setStatus] = useState<Status>();
+  const [stores, setStores] = useState<string[]>();
   const [email, setEmail] = useState(false);
   const [push, setPush] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,6 +50,8 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
   const [result, setResult] = useState<'saved' | 'removed' | 'emailOnly'>();
   const locale = i18n.language.startsWith('pl') ? 'pl' : 'en';
   const guest = !user && !proof;
+  const all = market === ALL_RELEASE_STORES;
+  const copy = (key: string) => t((all ? 'release.all.' : 'release.') + key);
   const permission = pushPermission();
   const showPush = !!status?.vapidKey && permission !== 'unsupported' && permission !== 'denied';
   const authError = useCallback(() => setError(t('release.authError')), [t]);
@@ -73,6 +88,7 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
       .then((data) => {
         if (ctrl.signal.aborted) return;
         setStatus(data);
+        setStores(data.stores);
         setEmail(data.canEmail);
       })
       .catch(() => {
@@ -87,7 +103,7 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
     setError('');
     try {
       if (status.saved) {
-        await request('cancel');
+        setStores((await request('cancel')).stores);
         setResult('removed');
         return;
       }
@@ -110,6 +126,7 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
         ...(subscription ? { push: subscription } : {}),
       });
       if (!response.saved) throw Error('not subscribed');
+      setStores(response.stores);
       setResult(push && !subscription ? 'emailOnly' : 'saved');
     } catch {
       setError(t('release.error'));
@@ -119,8 +136,8 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
   };
   const saved = result ? result !== 'removed' : status?.saved;
   useEffect(() => {
-    if (saved !== undefined) onSavedChange?.(saved);
-  }, [saved, onSavedChange]);
+    if (saved !== undefined) onSavedChange?.(saved, stores);
+  }, [saved, stores, onSavedChange]);
   const finish = () => close(saved);
   const canSubmit = !!status && (status.saved || email || (showPush && push));
   return (
@@ -138,12 +155,15 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
         gamedev<span>.pl</span>
       </div>
       <h2 id="release-title">
-        {title} · {RELEASE_STORES[market]}
+        {title} · {all ? t('release.all.title') : RELEASE_STORES[market]}
       </h2>
+      {all && upcoming.length ? (
+        <p className="release-stores">{upcoming.map((store) => RELEASE_STORES[store]).join(' · ')}</p>
+      ) : null}
       {preview ? (
         <p>{t('release.preview')}</p>
       ) : result ? (
-        <p role="status">{t('release.' + result)}</p>
+        <p role="status">{result === 'saved' ? copy(result) : t('release.' + result)}</p>
       ) : guest ? (
         <>
           <p>{t('release.signIn')}</p>
@@ -159,12 +179,12 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
           </div>
         </>
       ) : status?.saved ? (
-        <p>{t('release.active')}</p>
+        <p>{copy('active')}</p>
       ) : status?.closed ? (
-        <p>{t('release.noPending')}</p>
+        <p>{copy('noPending')}</p>
       ) : status ? (
         <>
-          <p>{t('release.choose')}</p>
+          <p>{copy('choose')}</p>
           {status.verifyEmail ? <p className="release-note">{t('release.verify')}</p> : null}
           <fieldset disabled={busy}>
             {status.canEmail ? (
@@ -183,7 +203,7 @@ export default function ReleaseAlertDialog({ slug, title, market, preview, close
           {!status.canEmail && !showPush ? (
             <p>{t('release.unavailable')}</p>
           ) : (
-            <p className="release-note">{t('release.manage')}</p>
+            <p className="release-note">{copy('manage')}</p>
           )}
         </>
       ) : error ? null : (

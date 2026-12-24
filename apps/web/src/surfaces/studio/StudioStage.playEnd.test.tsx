@@ -86,6 +86,25 @@ describe('StudioStage while playing and after', () => {
     unmount();
   });
 
+  it('leaves play when the game says Quit, and drops the Esc hint the game took over', async () => {
+    const onPostureChange = vi.fn();
+    const { host, unmount } = await mount(baseProps({ posture: 'play', onPostureChange }));
+    const iframe = host.querySelector('iframe')!;
+    const send = (type: string) =>
+      act(async () => {
+        const data = { source: 'gdpl-player', type };
+        window.dispatchEvent(documentMessage('message', { source: iframe.contentWindow, origin: 'null', data }));
+      });
+    const exit = host.querySelector('[data-testid="studio-stage-exit"]')!;
+    expect(exit.querySelector('kbd')).not.toBeNull();
+    await send('shell-menu');
+    expect(exit.querySelector('kbd')).toBeNull();
+    expect(onPostureChange).not.toHaveBeenCalled();
+    await send('exit-game');
+    expect(onPostureChange).toHaveBeenCalledWith('watch');
+    unmount();
+  });
+
   it('puts the bar with the way out above the game while playing', async () => {
     const props = baseProps({ posture: 'play' });
     const { host, rerender, unmount } = await mount(props);

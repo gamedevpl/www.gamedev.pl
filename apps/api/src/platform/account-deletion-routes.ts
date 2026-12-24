@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { isGamedevStudioAppClient } from './oauth-first-party.js';
+import { canIssueStepUp, flagGate, notifySecurity } from './step-up.js';
 import { clearSessionCookies } from './session-cookie.js';
 import { runAccountDeletionSweep, scheduleAccountDeletion } from './account-deletion.js';
 import { OperatorAccountDeletionError } from './erase-account.js';
 import type { InternalAuthVerifier } from './internal-auth.js';
 import type { Store } from './store.js';
+import { securityNoticeTime } from '../store/records/security-events.js';
 
 const DeleteAccountBody = z.object({ confirmation: z.literal('DELETE') });
 
@@ -21,25 +22,18 @@ export interface AccountDeletionRoutesOptions {
 
 export function registerAccountDeletionRoutes(app: FastifyInstance, options: AccountDeletionRoutesOptions): void {
   const { store, adminUids, internalAuthVerifier } = options;
-  app.delete('/api/me/account', async (request, reply) => {
+  const gate = flagGate(app, 'account.delete', () => 'account', { late: true });
+  const config = { rateLimit: { max: 5, timeWindow: '1 hour' } };
+  app.delete('/api/me/account', { config, preHandler: gate.preHandler }, async (request, reply) => {
     if (!request.user) return reply.status(401).send({ error: 'authentication required' });
-    // Session, or the Studio app's own grant (App Store 5.1.1(v)); never one a PAT approved.
-    const grant = request.authMethod === 'oauth' ? request.oauthGrant : null;
-    const appToken = isGamedevStudioAppClient(grant?.clientId) && grant?.viaPat === false;
-    if (request.authMethod !== 'session' && !appToken) return reply.status(404).send({ error: 'not_found' });
-
+    if (!canIssueStepUp(request)) return reply.status(404).send({ error: 'not_found' });
     const body = DeleteAccountBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: 'confirmation required' });
-
+    if (!(await gate.consume(request, reply))) return reply;
     let deletion;
     try {
-      deletion = await scheduleAccountDeletion({
-        store,
-        uid: request.user.uid,
-        adminUids,
-        now: options.now,
-        graceMs: options.graceMs,
-      });
+      const { now, graceMs } = options;
+      deletion = await scheduleAccountDeletion({ store, uid: request.user.uid, adminUids, now, graceMs });
     } catch (error) {
       if (error instanceof OperatorAccountDeletionError) {
         return reply.status(409).send({ error: 'operator accounts must be demoted before deletion' });
@@ -47,7 +41,9 @@ export function registerAccountDeletionRoutes(app: FastifyInstance, options: Acc
       throw error;
     }
     if (!deletion) return reply.status(404).send({ error: 'account not found' });
-
+    const notice = { event: 'account_deletion_scheduled' as const, title: '', link: '/account' };
+    const when = securityNoticeTime(deletion.scheduledFor);
+    await notifySecurity(app, request.log, { uid: request.user.uid, key: deletion.scheduledFor, when, ...notice });
     clearSessionCookies(request, reply);
     return reply.status(202).send({ scheduled: true, deleteAfter: deletion.scheduledFor });
   });

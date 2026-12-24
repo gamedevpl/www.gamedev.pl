@@ -83,6 +83,8 @@ export interface QrPlatform {
 export interface GoogleSignInConfig {
   clientId?: string;
   autoSelect?: boolean;
+  // Echoed in the ID token, binding it to one step-up challenge.
+  nonce?: string;
   onCredential: (idToken: string) => void;
 }
 
@@ -106,6 +108,7 @@ export interface AppleSignInInitConfig {
   scope: string;
   redirectURI: string;
   usePopup?: boolean;
+  nonce?: string;
 }
 
 export interface AppleSignInPlatform {

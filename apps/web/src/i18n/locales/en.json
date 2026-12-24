@@ -170,6 +170,44 @@
         "title": "A game is being handed to you",
         "body": "{{title}} is yours if you accept. The invitation expires in seven days."
       }
+    },
+    "security": {
+      "transfer_offered": {
+        "title": "You offered a game to another creator",
+        "body": "{{title}} is waiting to be accepted. Not you? Cancel it in Studio."
+      },
+      "transfer_accepted": {
+        "title": "Your game handover was accepted",
+        "body": "{{title}} moves to its new owner at {{when}}. You can cancel until then."
+      },
+      "transfer_completed": {
+        "title": "Your game now belongs to another creator",
+        "body": "{{title}} was handed over."
+      },
+      "game_deleted": {
+        "title": "A game was deleted from your account",
+        "body": "{{title}} was moved to the trash. Not you? Restore it and secure your account."
+      },
+      "game_unpublished": {
+        "title": "A game was unpublished",
+        "body": "{{title}} is no longer public. Not you? Secure your account."
+      },
+      "account_deletion_scheduled": {
+        "title": "Your account is scheduled for deletion",
+        "body": "It will be deleted at {{when}}. Sign in before then to cancel."
+      },
+      "credential_created": {
+        "title": "A new access key was created",
+        "body": "{{title}} can now act for your account. Not you? Revoke it."
+      },
+      "passkey_added": {
+        "title": "A passkey was added to your account",
+        "body": "{{title}} can now confirm changes. Not you? Remove it."
+      },
+      "editor_added": {
+        "title": "Someone was invited to edit your game",
+        "body": "An invitation to edit {{title}} was sent. Not you? Cancel it."
+      }
     }
   },
   "header": {
@@ -1126,7 +1164,7 @@
     },
     "transfer": {
       "title": "Give this game to another creator",
-      "intro": "Hand this game to another creator. Nothing moves until they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
+      "intro": "Hand this game to another creator. Nothing moves until they accept, and you can still cancel for 24 hours after that. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
       "loading": "Checking…",
       "codeLabel": "Recipient code",
       "codePlaceholder": "Their code",
@@ -1148,7 +1186,9 @@
         "notOwner": "This game is not yours to transfer.",
         "alreadyOut": "An invitation for this game is already out."
       },
-      "someone": "another creator"
+      "someone": "another creator",
+      "settling": "{{name}} accepted. The game moves to them unless you cancel.",
+      "settlesAt": "Takes effect {{when}}."
     },
     "transferPropose": {
       "intro": "Confirm this transfer in Studio. Nothing moves until you choose a recipient and they accept. Sources, versions and earlier project prompts and conversations are shared. Private account conversations and credentials are excluded.",
@@ -1196,15 +1236,21 @@
       "title": "Game landing",
       "intro": "Publish a build with LANDING.html next to index.html. You can also add OG.png (1200 × 600) for shared links and FAVICON.png (64 × 64) for the browser tab.",
       "details": "Details",
-      "disabled": "Landing disabled",
-      "notAllowed": "An operator must enable landings for this game before you can submit LANDING.html.",
       "live": "Published",
       "notLive": "Not published",
       "latest": "Latest build",
       "version": "Build ID",
       "open": "Preview",
       "frameTitle": "Landing preview",
-      "error": "Could not load the landing status."
+      "error": "Could not load the landing status.",
+      "offerTitle": "Your own game page",
+      "offer": "Replace the standard game page with your own design: animated scenes, store buttons, any layout. We turn it on by hand, one game at a time.",
+      "request": "Ask for my own page",
+      "requestReplyTo": "One click sends it. We will reply to {{email}}.",
+      "requestReply": "We will reply by email.",
+      "requestSent": "Request sent. We will reply by email.",
+      "requestError": "The request did not go through. Try again in a moment.",
+      "afterPublish": "Once the game is published, you can ask for your own game page here."
     },
     "recentVersions": {
       "button": "Versions",
@@ -2522,7 +2568,15 @@
     "authError": "We couldn’t verify your identity. Please try again.",
     "pushError": "Couldn’t enable notifications on this device.",
     "unavailable": "No notification options available. Check your browser settings or use an account with a verified email.",
-    "counts": "Waiting for release"
+    "counts": "Waiting for release",
+    "all": {
+      "title": "All stores",
+      "noPending": "You have no pending reminders for this game.",
+      "manage": "You’ll get one message per store, when the game launches there. Reminders expire after 365 days. To cancel, return to this button.",
+      "choose": "How should we tell you when the game launches?",
+      "saved": "You’re on the list. We’ll notify you when the game launches in each of these stores.",
+      "active": "Your release alerts for all these stores are already on."
+    }
   },
   "gamePage": {
     "loading": "Loading the game page…",
@@ -2756,7 +2810,8 @@
       },
       "retry": "Try again",
       "someone": "Another creator",
-      "codeHint": "Give this code to whoever is handing you a game."
+      "codeHint": "Give this code to whoever is handing you a game.",
+      "settling": "Accepted. The game becomes yours {{when}} unless its owner cancels."
     },
     "share": {
       "title": "Editor invitations",
@@ -2952,9 +3007,6 @@
     "cautionTitle": "Careful actions",
     "viewingOldPreview": "Previewing older build ({{tag}})",
     "backToLatestPreview": "Back to latest preview",
-    "landingOpenGamePage": "Open game page",
-    "landingGoBuild": "Open Build",
-    "landingRequestAccess": "Request access",
     "cliGameTitle": "CLI & agent for this game",
     "connectPublishedHint": "Say in the chat what to change and a new round starts. Then you can connect your own agent here.",
     "openBuildToConnect": "Go to the chat",
@@ -3402,6 +3454,50 @@
       "newer": "Your version is newer than the public one.",
       "notPublic": "This game is not public yet.",
       "about": "About this game"
+    },
+    "signals": {
+      "proposals_one": "{{count}} player proposal waits for your decision.",
+      "proposals_other": "{{count}} player proposals wait for your decision.",
+      "errors_one": "Players run into errors in the game: {{count}}.",
+      "errors_other": "Players run into errors in the game: {{count}}."
+    }
+  },
+  "stepUp": {
+    "title": "Confirm it’s you",
+    "subtitle": "This change needs a fresh sign-in. Sign in again with the account you use here.",
+    "loading": "Preparing…",
+    "close": "Close",
+    "devConfirm": "Confirm (local development)",
+    "errors": {
+      "start": "Could not start the confirmation. Try again.",
+      "failed": "That sign-in did not confirm the change. Try again.",
+      "wrongAccount": "That is a different account. Sign in with the one you use here.",
+      "badLink": "This confirmation link is not valid. Go back to the app and try again.",
+      "wrongCode": "That code is not right. Check the email and try again.",
+      "codeExpired": "That code has expired. Ask for a new one.",
+      "tooManyAttempts": "Too many wrong codes. Start again.",
+      "tooManyCodes": "Too many codes were sent. Try again in an hour or use another option.",
+      "send": "Could not send the code. Try again.",
+      "otherAccount": "You’re signed in to a different account than in the app. Sign out and sign in with the app’s account."
+    },
+    "passkey": "Use a passkey (Face ID, Touch ID or device PIN)",
+    "sendCode": "Send a code to {{email}}",
+    "codeSent": "Enter the 6-digit code we sent to {{email}}",
+    "confirmCode": "Confirm",
+    "signOut": "Sign out"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Passkeys let you confirm sensitive changes, like handing over a game, with Face ID, Touch ID or your device PIN.",
+    "add": "Add a passkey",
+    "remove": "Remove",
+    "added": "Added {{when}}",
+    "defaultName": "Passkey",
+    "unsupported": "This browser cannot create passkeys.",
+    "errors": {
+      "load": "Could not load your passkeys.",
+      "add": "Could not add the passkey. Try again.",
+      "remove": "Could not remove the passkey. Try again."
     }
   }
 }

@@ -10,6 +10,7 @@ import type { ShareRefusal } from '../delivery/draft-share-gate.js';
 import { isActiveBuildRound } from './job-state.js';
 import { isPublished } from '../platform/publication-state.js';
 import { closeJob } from './close-job.js';
+import { flagGate, notifySecurity } from '../platform/step-up.js';
 
 export interface DraftLifecycleRoutesOptions {
   store?: Store;
@@ -163,6 +164,10 @@ export async function registerDraftLifecycleRoutes(
     },
   );
 
+  const removalGates = {
+    unpublish: flagGate(app, 'game.unpublish', () => null, { late: true }),
+    trash: flagGate(app, 'game.delete', () => null, { late: true }),
+  };
   for (const action of ['unpublish', 'trash'] as const)
     app.post(
       '/api/submissions/:token/' + (action === 'trash' ? 'delete-game' : 'unpublish'),
@@ -203,9 +208,17 @@ export async function registerDraftLifecycleRoutes(
           return reply.status(400).send({ error: 'slug_confirmation_required' });
         }
         if (await options.repoPublished(record.slug)) return reply.status(409).send({ error: 'unpublish_repo_first' });
+        if (!(await removalGates[action].consume(request, reply, record.slug))) return reply;
         const rounds = await store.listSubmissionsBySlug(record.slug);
         await store.gameTrash.change(record.slug, request.user!.uid, action, new Date(now()).toISOString());
         invalidatePublishedGameCaches(record.slug);
+        await notifySecurity(app, request.log, {
+          uid: request.user!.uid,
+          event: action === 'trash' ? 'game_deleted' : 'game_unpublished',
+          key: `${record.slug}-${now()}`,
+          title: record.slug,
+          link: `/studio/${record.slug}`,
+        });
         for (const round of rounds) {
           invalidateStatusCache(round.jobId);
           if (

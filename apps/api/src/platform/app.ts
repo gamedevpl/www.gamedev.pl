@@ -98,6 +98,7 @@ import { registerMultiplayerRoutes, type MultiplayerRoutesOptions } from '../rea
 import { createRelayClientFromEnv, isRelayOnly } from '../realtime/mp-relay.js';
 import { registerNotificationRoutes } from '../notifications/notifications.js';
 import { emitProposalNotification, emitReviewSweep, emitTransferOfferedNotification } from '../notifications/notify.js';
+import { emitSecurityNotice } from '../notifications/security-notify.js';
 import { registerPlayerFeedbackRoutes, type PlayerFeedbackRoutesOptions } from '../community/player-feedback.js';
 import { registerAgentPlayRoutes } from '../community/agent-play-routes.js';
 import { registerReviewRoutes, type ReviewRoutesOptions } from '../community/review.js';
@@ -1025,13 +1026,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await registerDreamSettingRoutes(app, { store });
 
-  // GO-02: transfer invitation initiate/cancel/inspect/accept/reject.
+  // Security notices to the account owner; transfers, credentials, deletions.
+  app.decorate('securityNotice', (event) => emitSecurityNotice(submissionSeams.buildNotifyDeps(), event));
   await registerGameTransferRoutes(app, {
     store,
-    // The recipient cannot act on an invitation nobody told them about.
-    notifyTransferOffered: async (event) => {
-      await emitTransferOfferedNotification(submissionSeams.buildNotifyDeps(), event);
-    },
+    notifyTransferOffered: (event) => emitTransferOfferedNotification(submissionSeams.buildNotifyDeps(), event),
+    notifyOwner: (event) => emitSecurityNotice(submissionSeams.buildNotifyDeps(), event),
     invalidatePublishedGameCaches: (slug) => {
       submissionSeams.invalidatePublishedGameCaches(slug);
       gamePageRoute.invalidateGameCache(slug);

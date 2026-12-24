@@ -1,5 +1,11 @@
 import { LANDING_DEPTHS, type LandingDepth } from './landing-stats.js';
-import { RELEASE_STORES, type ReleaseStore, type StoreListings } from './store-releases.js';
+import {
+  ALL_RELEASE_STORES,
+  RELEASE_STORES,
+  type ReleaseChoice,
+  type ReleaseStore,
+  type StoreListings,
+} from './store-releases.js';
 
 // The delivered file, next to index.html.
 export const GAME_LANDING_SOURCE_FILE = 'LANDING.html';
@@ -87,15 +93,17 @@ export function gameLandingBootstrapScript() {
     }
     b.toggleAttribute('data-saved',saved);
   }
-  var alerts=[];
+  var alerts=[],upcoming=[],choices={};
   function enableAlerts(stores,live,openLabel,data){
     var missing=stores.slice(),groups=[];
+    upcoming=stores.filter(function(x){return live.indexOf(x)<0;});
+    var offered=data.allStores&&upcoming.length?stores.concat('${ALL_RELEASE_STORES}'):stores;
     document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
       var store=b.getAttribute('data-gamedev-release');
       var card=b.closest('[data-gamedev-store-card],.where-soon,.telegram.soon')||b;
       var group=card.closest('[data-gamedev-stores],.where-upcoming,.telegrams .upcoming,#telegrams .upcoming,.markets');
       if(group&&groups.indexOf(group)<0)groups.push(group);
-      if(stores.indexOf(store)<0){card.style.setProperty('display','none','important');b.hidden=true;return;}
+      if(offered.indexOf(store)<0){card.style.setProperty('display','none','important');b.hidden=true;return;}
       missing=missing.filter(function(x){return x!==store;});
     });
     function make(tag,text){
@@ -138,7 +146,7 @@ export function gameLandingBootstrapScript() {
     }
     groups.forEach(function(group){
       var enabled=Array.from(group.querySelectorAll('[data-gamedev-release]')).filter(function(b){
-        return stores.indexOf(b.dataset.gamedevRelease)>=0;
+        return offered.indexOf(b.dataset.gamedevRelease)>=0;
       });
       if(!enabled.length){
         var block=group.matches('.markets')?group.closest('section'):null;
@@ -150,7 +158,7 @@ export function gameLandingBootstrapScript() {
     });
     document.querySelectorAll('button[data-gamedev-release]').forEach(function(b){
       var store=b.getAttribute('data-gamedev-release');
-      if(stores.indexOf(store)<0)return;
+      if(offered.indexOf(store)<0)return;
       b.hidden=false;
       if(live&&live.indexOf(store)>=0){
         var label=b.querySelector('[data-release-label]');
@@ -183,8 +191,10 @@ export function gameLandingBootstrapScript() {
     if(data.type==='release-init'){
       enableAlerts(data.stores,data.live||[],data.openLabel,data);
     }else if(data.type==='release-state'){
+      assign(choices,data.saved);
+      choices['${ALL_RELEASE_STORES}']=upcoming.every(function(x){return choices[x]===true;});
       alerts.forEach(function(a){
-        if(typeof data.saved[a.store]==='boolean')setSaved(a.button,data.saved[a.store]);
+        if(typeof choices[a.store]==='boolean')setSaved(a.button,choices[a.store]);
       });
     }else if(data.type==='release-close'&&releaseButton){
       if(typeof data.saved==='boolean')setSaved(releaseButton,data.saved);
@@ -238,7 +248,7 @@ export type GameLandingMessage =
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'ready' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu-trigger'; visible: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'menu' }
-  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'release-alert'; store: ReleaseStore; wishlist?: boolean }
+  | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'release-alert'; store: ReleaseChoice; wishlist?: boolean }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'play-together' }
   | { source: typeof GAME_LANDING_MESSAGE_SOURCE; type: 'navigate'; path: string }
@@ -249,6 +259,7 @@ export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'pl
 
 // YouTube Shorts a landing may open, pinned per game.
 export const embeddedVideos: Readonly<Record<string, readonly string[]>> = {
+  knights: ['https://www.youtube.com/shorts/yMgdR-wvRX4'],
   'trenchline-command': [
     'https://www.youtube.com/shorts/5UFV-vsfvqE',
     'https://www.youtube.com/shorts/zoMHy7OXfdY',
@@ -317,6 +328,9 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
         ? { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type, depth: raw.depth as LandingDepth }
         : null;
     case 'release-alert':
+      if (raw.store === ALL_RELEASE_STORES) {
+        return { source: GAME_LANDING_MESSAGE_SOURCE, type: raw.type, store: ALL_RELEASE_STORES };
+      }
       return typeof raw.store === 'string' && Object.hasOwn(RELEASE_STORES, raw.store)
         ? {
             source: GAME_LANDING_MESSAGE_SOURCE,

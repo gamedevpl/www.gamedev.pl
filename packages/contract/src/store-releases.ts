@@ -7,6 +7,10 @@ export const RELEASE_STORES = {
 } as const;
 
 export type ReleaseStore = keyof typeof RELEASE_STORES;
+
+// One reminder choice that covers every upcoming store of a game.
+export const ALL_RELEASE_STORES = 'all';
+export type ReleaseChoice = ReleaseStore | typeof ALL_RELEASE_STORES;
 export type StoreRelease = {
   slug: string;
   title: string;

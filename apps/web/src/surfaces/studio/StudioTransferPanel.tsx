@@ -65,7 +65,7 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
       // Creating refuses as busy only when an invitation is already out.
       if ((caught as TransferApiError)?.code === 'busy') {
         const open = await fetchGameTransfer(slug).catch(() => null);
-        if (open?.status === 'pending') {
+        if (open?.status === 'pending' || open?.status === 'settling') {
           setTransfer(open);
           setCode('');
         } else {
@@ -98,7 +98,9 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
     }
   }
 
-  const pending = transfer?.status === 'pending' ? transfer : null;
+  // The sender may cancel a settling handover until it takes effect.
+  const pending = transfer?.status === 'pending' || transfer?.status === 'settling' ? transfer : null;
+  const name = pending?.counterparty.profileName ?? t('studioPanel.transfer.someone');
 
   return (
     <div className="studio-transfer" data-testid="studio-transfer">
@@ -112,15 +114,19 @@ export function StudioTransferPanel({ slug }: { slug: string }): JSX.Element {
           <p className="studio-transfer-who">
             <StudioIcon name="handover" size={14} />
             <span>
-              {t('studioPanel.transfer.pending', {
-                name: pending.counterparty.profileName ?? t('studioPanel.transfer.someone'),
-              })}
+              {pending.status === 'settling'
+                ? t('studioPanel.transfer.settling', { name })
+                : t('studioPanel.transfer.pending', { name })}
             </span>
           </p>
           <p className="studio-transfer-expiry">
-            {t('studioPanel.transfer.expires', {
-              when: formatRelativeTime(Date.parse(pending.expiresAt), i18n.language),
-            })}
+            {pending.status === 'settling' && pending.effectiveAt
+              ? t('studioPanel.transfer.settlesAt', {
+                  when: formatRelativeTime(Date.parse(pending.effectiveAt), i18n.language),
+                })
+              : t('studioPanel.transfer.expires', {
+                  when: formatRelativeTime(Date.parse(pending.expiresAt), i18n.language),
+                })}
           </p>
           <button
             type="button"

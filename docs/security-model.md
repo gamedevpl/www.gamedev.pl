@@ -249,6 +249,47 @@ route. The properties that keep this inside the threat model:
 Do not add an unauthenticated route that mints sessions, and do not rename one to look like
 something else. If a bypass is ever genuinely required, it must be named for what it is.
 
+### 6. Step-up confirmation for sensitive changes
+
+Some changes need a fresh proof that the account holder is present, on top of the session:
+handing a game to another creator (offer, accept, cancel, and confirming an agent's
+proposal). The flow:
+
+- `POST /api/me/step-up/challenge` with `{ action, resource }` returns a single-use
+  challenge (5 minutes) and a `providerNonce`.
+- The client signs in again with Google or Apple, passing `providerNonce` as the provider
+  nonce. `POST /api/me/step-up/verify` checks the ID token's nonce, that it was issued in
+  the last 5 minutes, and that its subject is the signed-in account. It returns a grant.
+- The client repeats the original request with the grant in `X-Step-Up`. A grant is bound
+  to one account, action and resource, lasts 5 minutes, and is consumed in a transaction
+  on first use.
+- Without a valid grant the route answers `403 { error: 'step_up_required', action,
+resource, methods, studioUrl }`. Only a browser session or the Studio app's own grant
+  can confirm. Personal access tokens, cookies derived from them, and other OAuth clients
+  get `methods: []` and a Studio link instead.
+
+Passkeys (WebAuthn, `/api/me/passkeys`) are a third step-up method. They need user
+verification (Face ID, Touch ID or a device PIN), are bound to the canonical origin, and
+their signature counters must not go backwards. Adding or removing a passkey always needs
+a grant itself.
+
+Accounts without a passkey can also confirm with a 6-digit code sent to their sign-in
+email (`POST /api/me/step-up/email-code`, then `verify` with `method: 'email_otp'`). The
+code is stored only as an HMAC bound to the challenge, account, action, resource and the
+asking login; it lasts 10 minutes, allows 5 tries and is single-use. Sends are limited per
+account and per IP. Email codes never confirm adding or removing a passkey.
+
+Other sensitive changes go through the same gate behind the `STEP_UP` flag (`off`,
+`report` or `enforce`; default `off`): deleting or unpublishing a game, inviting or
+removing editors, deleting the account, creating or revoking access tokens and the agent
+key, revoking OAuth grants and changing the handle. `report` only logs what `enforce`
+would refuse.
+
+An accepted transfer takes effect 24 hours later; until then the sending owner can cancel
+it. The owner gets an in-app, push and email notice when a transfer is offered, accepted
+and completed. These notices ignore email opt-outs, because they are about account
+security.
+
 ## Mechanical games-repo gate
 
 Before publication, each game must pass the checks in

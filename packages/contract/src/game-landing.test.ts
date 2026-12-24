@@ -56,6 +56,8 @@ describe('game landing contract', () => {
     expect(gameLandingVideoAllowed('trenchline-command', short)).toBe(true);
     expect(gameLandingVideoAllowed('trenchline-command', 'https://www.youtube.com/shorts/aaaaaaaaaaa')).toBe(false);
     expect(gameLandingVideoAllowed('neon-grand-prix', short)).toBe(false);
+    expect(gameLandingVideoAllowed('knights', 'https://www.youtube.com/shorts/yMgdR-wvRX4')).toBe(true);
+    expect(gameLandingVideoAllowed('knights', short)).toBe(false);
   });
 
   it('accepts only the known messages', () => {
@@ -87,6 +89,11 @@ describe('game landing contract', () => {
     for (const store of [null, 'constructor', '__proto__', 'unknown', ['steam']]) {
       expect(parseGameLandingMessage({ ...message, store })).toBeNull();
     }
+  });
+
+  it('accepts the choice that covers every upcoming store', () => {
+    const message = { source: 'gamedev-landing', type: 'release-alert', store: 'all' };
+    expect(parseGameLandingMessage({ ...message, wishlist: true, slug: 'other' })).toEqual(message);
   });
 
   it('keeps navigation on the site', () => {

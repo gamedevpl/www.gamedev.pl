@@ -13,6 +13,8 @@ import { StudioDetailsMedia } from './StudioDetailsMedia.js';
 import { StudioLandingPanel } from './StudioLandingPanel.js';
 import { StudioManageOverview } from './StudioManageOverview.js';
 import { StudioManageSettings } from './StudioManageSettings.js';
+import { StudioMenuBadge } from './StudioMenuBadge.js';
+import type { StudioMenuSignals } from './studioMenuSignals.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
 import { StatsSection } from './StudioStatsSection.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
@@ -32,11 +34,11 @@ export function StudioManagePanel({
   truncated,
   scorecard,
   activeTab,
+  signals = {},
   onTabChange,
   onClose,
   onDaysChange,
   onOpenPlaytest,
-  onOpenBuild,
   onSelectPreviewVersion,
   activePreviewVersion,
   playingVersion,
@@ -59,11 +61,11 @@ export function StudioManagePanel({
   truncated: boolean;
   scorecard: StudioScorecard | null;
   activeTab: StudioManageTab;
+  signals?: StudioMenuSignals['manage'];
   onTabChange: (tab: StudioManageTab) => void;
   onClose?: () => void;
   onDaysChange: (days: number) => void;
   onOpenPlaytest: () => void;
-  onOpenBuild?: () => void;
   onSelectPreviewVersion?: (version: string | null) => void;
   activePreviewVersion?: string | null;
   playingVersion?: string | null;
@@ -136,10 +138,12 @@ export function StudioManagePanel({
               aria-selected={resolvedTab === entry.id}
               tabIndex={resolvedTab === entry.id ? 0 : -1}
               className={`studio-manage-tab${resolvedTab === entry.id ? ' is-active' : ''}`}
+              title={signals[entry.id]?.text}
               data-testid={`studio-manage-tab-${entry.id}`}
               onClick={() => onTabChange(entry.id)}
             >
               {t(entry.labelKey)}
+              <StudioMenuBadge signal={signals[entry.id]} />
             </button>
           ))}
         </div>
@@ -228,19 +232,14 @@ export function StudioManagePanel({
 
         {resolvedTab === 'landing' && game.slug ? (
           <div className="studio-manage-stack">
-            <section className="studio-manage-card">
-              <StudioLandingPanel
-                slug={game.slug}
-                live={catalogLive}
-                onNavigate={onNavigate}
-                onOpenBuild={onOpenBuild}
-              />
-            </section>
             {isOwner && hasSlug ? (
               <section className="studio-manage-card" data-testid="studio-manage-share">
                 <DraftShareControl game={game} compact live={catalogLive} onSharedChange={onDraftSharedChange} />
               </section>
             ) : null}
+            <section className="studio-manage-card">
+              <StudioLandingPanel slug={game.slug} title={game.title} live={catalogLive} onNavigate={onNavigate} />
+            </section>
           </div>
         ) : null}
 

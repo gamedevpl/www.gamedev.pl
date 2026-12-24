@@ -43,10 +43,14 @@
   border-radius: 10px;
 }
 
-.studio-version .studio-cover b {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--studio-text);
+.studio-versions.is-text .studio-version {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--studio-surface);
+}
+
+.studio-versions.is-text .studio-version[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--studio-text);
 }
 
 .studio-version[aria-pressed='true'] .studio-cover {

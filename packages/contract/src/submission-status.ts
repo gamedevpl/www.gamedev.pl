@@ -157,6 +157,8 @@ export interface RecentBuild {
   jobId?: number;
   // Gate log tail on red; stripped for non-members.
   report?: string;
+  // Our check's picture of this version; only members get it.
+  frame?: BuildMediaItem;
 }
 
 // Whether platform can be picked now; absent means no opinion.

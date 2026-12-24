@@ -72,6 +72,7 @@ Members of the game see a landing before visitors do:
   editor) that preview on the real page, with a private preview label above the frame. The page asks the
   preview API. For anyone else it returns 404 and the site falls back to the default page.
 - Studio has a Landing pane in the details rail (status, a preview laid out at 1280×800 and
+- For a published game off the list, the pane offers a one-click request that mails the operator the game name (`/api/contact`). A draft sees a note that this comes after publishing.
   scaled to the rail, a link to the owner's address from `pagePath`), and the build list marks builds that carry a landing.
 
 ## Address
@@ -167,6 +168,18 @@ A landing can offer one reminder per upcoming store. Add a hidden button to each
 ```
 
 Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. The host restores the label and `data-saved` for each upcoming store after a reload. Signed-in visitors get their own pending stores from a private, uncached request. For visitors verifying without a session, the host remembers only confirmed game and store choices in that tab. Opening the dialog always verifies the current subscription before a change. Previews never load personal choices or subscribe.
+
+### One button for every store
+
+A landing can place one main button that covers all upcoming stores at once:
+
+```html
+<button type="button" hidden data-gamedev-release="all">
+  <span data-release-label="Saved">Notify me when it’s out</span>
+</button>
+```
+
+The host enables it only while at least one published store is still upcoming. The dialog names those stores and saves one reminder for each. A visitor gets one message per store when the game launches there. The button shows the saved label once every upcoming store has a reminder, whichever button saved it. Opening it again then turns all of the game's reminders off. A store enabled later is not covered by an earlier sign-up, so the button returns to its original label. Per-store buttons keep working next to it. The host still adds a button for each enabled store missing from the HTML.
 
 The host owns the dialog, the account and browser permissions. Visitors can verify a Google or Apple identity without joining the beta or its waitlist. Existing sessions work directly. A second confirmation selects email, Web Push on this browser, or both. The bell opens the same dialog to cancel. The frame receives no credentials, address or push endpoint. Studio members see pending totals per store.
 

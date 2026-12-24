@@ -26,6 +26,8 @@ export type StudioStageStatusbarProps = {
   onRestart: () => void;
   onStop: () => void;
   onExit: () => void;
+  // The game opens its own pause menu on Escape.
+  gameTakesEscape?: boolean;
   onPlay?: () => void;
   versionTools?: ReactNode;
 };
@@ -112,12 +114,12 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
           <button
             type="button"
             className="studio-cta is-light studio-stage-exit"
-            aria-keyshortcuts="Escape"
+            aria-keyshortcuts={props.gameTakesEscape ? undefined : 'Escape'}
             data-testid="studio-stage-exit"
             onClick={props.onExit}
           >
             <StudioIcon name="close" size={18} /> {t('studioUi.stage.exit')}
-            <kbd aria-hidden="true">Esc</kbd>
+            {props.gameTakesEscape ? null : <kbd aria-hidden="true">Esc</kbd>}
           </button>
         </>
       ) : (

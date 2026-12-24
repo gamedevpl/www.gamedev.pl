@@ -5,6 +5,7 @@ import { recordTransferStep } from '../../visitTelemetry.js';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { studioPath } from '../../core/router.js';
 import { fetchGameTransfer, type TransferApiError, type TransferSummary } from '../../transferApi.js';
+import { withStepUp } from '../../stepUpApi.js';
 import './studio-panel.css';
 
 interface ProposalSummary {
@@ -25,11 +26,13 @@ const REFUSALS: Record<string, string> = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    credentials: 'include',
-    ...init,
-    headers: { accept: 'application/json', ...(init?.headers ?? {}) },
-  });
+  const res = await withStepUp((stepUp) =>
+    fetch(path, {
+      credentials: 'include',
+      ...init,
+      headers: { accept: 'application/json', ...(init?.headers ?? {}), ...stepUp },
+    }),
+  );
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     const error = new Error(typeof body.error === 'string' ? body.error : 'request_failed') as Error & {

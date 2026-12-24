@@ -170,6 +170,44 @@
         "title": "Ktoś przekazuje ci grę",
         "body": "{{title}} będzie twoja, jeśli przyjmiesz. Zaproszenie wygasa po siedmiu dniach."
       }
+    },
+    "security": {
+      "transfer_offered": {
+        "title": "Zaproponowano przekazanie twojej gry",
+        "body": "{{title}} czeka na przyjęcie. To nie ty? Anuluj w Studio."
+      },
+      "transfer_accepted": {
+        "title": "Przekazanie twojej gry zostało przyjęte",
+        "body": "{{title}} przejdzie do nowego właściciela {{when}}. Do tego czasu możesz anulować."
+      },
+      "transfer_completed": {
+        "title": "Twoja gra należy teraz do innego twórcy",
+        "body": "{{title}} została przekazana."
+      },
+      "game_deleted": {
+        "title": "Z twojego konta usunięto grę",
+        "body": "{{title}} trafiła do kosza. To nie ty? Przywróć ją i zabezpiecz konto."
+      },
+      "game_unpublished": {
+        "title": "Gra została wycofana z publikacji",
+        "body": "{{title}} nie jest już publiczna. To nie ty? Zabezpiecz konto."
+      },
+      "account_deletion_scheduled": {
+        "title": "Twoje konto zostanie usunięte",
+        "body": "Nastąpi to {{when}}. Zaloguj się wcześniej, aby to anulować."
+      },
+      "credential_created": {
+        "title": "Utworzono nowy klucz dostępu",
+        "body": "{{title}} może teraz działać w imieniu twojego konta. To nie ty? Unieważnij go."
+      },
+      "passkey_added": {
+        "title": "Do konta dodano passkey",
+        "body": "{{title}} może teraz potwierdzać zmiany. To nie ty? Usuń go."
+      },
+      "editor_added": {
+        "title": "Zaproszono kogoś do edycji twojej gry",
+        "body": "Wysłano zaproszenie do edycji {{title}}. To nie ty? Anuluj je."
+      }
     }
   },
   "header": {
@@ -1138,7 +1176,7 @@
     },
     "transfer": {
       "title": "Oddaj grę innemu twórcy",
-      "intro": "Przekaż tę grę innemu twórcy. Nic się nie zmienia, dopóki nie przyjmie. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
+      "intro": "Przekaż tę grę innemu twórcy. Nic się nie zmienia, dopóki nie przyjmie, a potem przez 24 godziny możesz jeszcze anulować. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
       "loading": "Sprawdzam…",
       "codeLabel": "Kod odbiorcy",
       "codePlaceholder": "Jego kod",
@@ -1160,7 +1198,9 @@
         "notOwner": "Ta gra nie jest twoja, więc nie możesz jej przekazać.",
         "alreadyOut": "Zaproszenie dla tej gry już jest wysłane."
       },
-      "someone": "inny twórca"
+      "someone": "inny twórca",
+      "settling": "{{name}}: zaproszenie przyjęte. Gra przejdzie do tej osoby, jeśli nie anulujesz.",
+      "settlesAt": "Wchodzi w życie {{when}}."
     },
     "transferPropose": {
       "intro": "Potwierdź ten transfer w Studio. Nic się nie zmienia, dopóki nie wybierzesz odbiorcy i on nie przyjmie. Udostępniane są źródła, wersje oraz wcześniejsze prompty i rozmowy projektu. Prywatne rozmowy konta i dane logowania pozostają wyłączone.",
@@ -1208,15 +1248,21 @@
       "title": "Landing gry",
       "intro": "Opublikuj wersję z LANDING.html obok index.html. Możesz dodać OG.png (1200 × 600) do podglądu linków i FAVICON.png (64 × 64) jako ikonę karty.",
       "details": "Szczegóły",
-      "disabled": "Landing wyłączony",
-      "notAllowed": "Operator musi włączyć landingi dla tej gry, zanim wyślesz LANDING.html.",
       "live": "Opublikowany",
       "notLive": "Nieopublikowany",
       "latest": "Najnowsza wersja",
       "version": "ID wersji",
       "open": "Podgląd",
       "frameTitle": "Podgląd landingu",
-      "error": "Nie udało się wczytać stanu landingu."
+      "error": "Nie udało się wczytać stanu landingu.",
+      "offerTitle": "Własna strona gry",
+      "offer": "Zamiast zwykłej strony gry możesz pokazać własny projekt: animowane sceny, przyciski sklepów, dowolny układ. Włączamy to ręcznie, osobno dla każdej gry.",
+      "request": "Poproś o własną stronę",
+      "requestReplyTo": "Wystarczy jedno kliknięcie. Odpiszemy na {{email}}.",
+      "requestReply": "Odpiszemy e-mailem.",
+      "requestSent": "Prośba wysłana. Odpiszemy e-mailem.",
+      "requestError": "Nie udało się wysłać prośby. Spróbuj ponownie za chwilę.",
+      "afterPublish": "Po publikacji gry poprosisz tu o własną stronę gry."
     },
     "recentVersions": {
       "button": "Wersje",
@@ -2544,7 +2590,15 @@
     "authError": "Nie udało się potwierdzić tożsamości. Spróbuj ponownie.",
     "pushError": "Nie udało się włączyć powiadomień na tym urządzeniu.",
     "unavailable": "Brak dostępnego sposobu powiadomienia. Sprawdź ustawienia przeglądarki lub użyj konta ze zweryfikowanym e-mailem.",
-    "counts": "Czekają na premierę"
+    "counts": "Czekają na premierę",
+    "all": {
+      "title": "Wszystkie sklepy",
+      "noPending": "Brak oczekujących powiadomień o tej grze.",
+      "manage": "Dostaniesz po jednej wiadomości na sklep, gdy gra się w nim pojawi. Zapis wygasa po 365 dniach. Aby go wyłączyć, wróć do tego przycisku.",
+      "choose": "Jak dać Ci znać o premierze?",
+      "saved": "Zapisano. Damy Ci znać, gdy gra pojawi się w każdym z tych sklepów.",
+      "active": "Masz już włączone powiadomienia o premierze we wszystkich tych sklepach."
+    }
   },
   "gamePage": {
     "loading": "Wczytywanie strony gry…",
@@ -2778,7 +2832,8 @@
       },
       "retry": "Spróbuj ponownie",
       "someone": "Inny twórca",
-      "codeHint": "Podaj ten kod osobie, która przekazuje ci grę."
+      "codeHint": "Podaj ten kod osobie, która przekazuje ci grę.",
+      "settling": "Przyjęto. Gra stanie się twoja {{when}}, jeśli właściciel nie anuluje."
     },
     "share": {
       "title": "Zaproszenia do edycji",
@@ -2976,9 +3031,6 @@
     "cautionTitle": "Strefa ostrożnych akcji",
     "viewingOldPreview": "Oglądasz podgląd starej wersji ({{tag}})",
     "backToLatestPreview": "Wróć do najnowszego podglądu",
-    "landingOpenGamePage": "Otwórz stronę gry",
-    "landingGoBuild": "Przejdź do Buduj",
-    "landingRequestAccess": "Poproś o dostęp",
     "cliGameTitle": "CLI i agent dla tej gry",
     "connectPublishedHint": "Napisz w czacie, co zmienić, a zacznie się nowa runda. Wtedy podłączysz tu własnego agenta.",
     "openBuildToConnect": "Przejdź do czatu",
@@ -3450,6 +3502,54 @@
       "newer": "Masz nowszą wersję niż gracze.",
       "notPublic": "Ta gra nie jest jeszcze publiczna.",
       "about": "O tej grze"
+    },
+    "signals": {
+      "proposals_one": "{{count}} propozycja gracza czeka na Twoją decyzję.",
+      "proposals_few": "{{count}} propozycje graczy czekają na Twoją decyzję.",
+      "proposals_many": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "proposals_other": "{{count}} propozycji graczy czeka na Twoją decyzję.",
+      "errors_one": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_few": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_many": "Gracze trafiają na błędy w grze: {{count}}.",
+      "errors_other": "Gracze trafiają na błędy w grze: {{count}}."
+    }
+  },
+  "stepUp": {
+    "title": "Potwierdź, że to ty",
+    "subtitle": "Ta zmiana wymaga ponownego zalogowania. Zaloguj się kontem, którego tu używasz.",
+    "loading": "Przygotowuję…",
+    "close": "Zamknij",
+    "devConfirm": "Potwierdź (lokalnie)",
+    "errors": {
+      "start": "Nie udało się rozpocząć potwierdzenia. Spróbuj ponownie.",
+      "failed": "To logowanie nie potwierdziło zmiany. Spróbuj ponownie.",
+      "wrongAccount": "To inne konto. Zaloguj się kontem, którego tu używasz.",
+      "badLink": "Ten link potwierdzenia jest nieprawidłowy. Wróć do aplikacji i spróbuj ponownie.",
+      "wrongCode": "Ten kod jest nieprawidłowy. Sprawdź e-mail i spróbuj ponownie.",
+      "codeExpired": "Kod wygasł. Poproś o nowy.",
+      "tooManyAttempts": "Za dużo błędnych prób. Zacznij od nowa.",
+      "tooManyCodes": "Wysłano za dużo kodów. Spróbuj za godzinę lub wybierz inną opcję.",
+      "send": "Nie udało się wysłać kodu. Spróbuj ponownie.",
+      "otherAccount": "Jesteś zalogowany na inne konto niż w appce. Wyloguj się i zaloguj kontem z appki."
+    },
+    "passkey": "Użyj passkey (Face ID, Touch ID lub kod urządzenia)",
+    "sendCode": "Wyślij kod na e-mail {{email}}",
+    "codeSent": "Wpisz 6-cyfrowy kod wysłany na {{email}}",
+    "confirmCode": "Potwierdź",
+    "signOut": "Wyloguj się"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Passkey pozwala potwierdzać ważne zmiany, np. przekazanie gry, przez Face ID, Touch ID lub kod urządzenia.",
+    "add": "Dodaj passkey",
+    "remove": "Usuń",
+    "added": "Dodano {{when}}",
+    "defaultName": "Passkey",
+    "unsupported": "Ta przeglądarka nie obsługuje passkeys.",
+    "errors": {
+      "load": "Nie udało się wczytać passkeys.",
+      "add": "Nie udało się dodać passkey. Spróbuj ponownie.",
+      "remove": "Nie udało się usunąć passkey. Spróbuj ponownie."
     }
   }
 }

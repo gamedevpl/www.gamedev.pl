@@ -1,9 +1,10 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { canActOnGame, memberKey, viewerRoleOnGame } from '../platform/game-access-permissions.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
 import { isRecipientCodeShape } from '../platform/recipient-code.js';
 import { isCanonicalSlug } from '../platform/slug-policy.js';
+import { flagGate, notifySecurity } from '../platform/step-up.js';
 import type { GameEditorInvitation, ShareNotificationType } from '../platform/store.js';
 import type { Store } from '../platform/store.js';
 import { invalidateEditorInviteInboxCache, readIncomingEditorInvitesCached } from './editor-invite-inbox-cache.js';
@@ -97,10 +98,13 @@ export async function registerGameEditorInviteRoutes(
 ): Promise<void> {
   const { store } = options;
   const now = options.now ?? Date.now;
+  const slugOf = (request: FastifyRequest) => (request.params as { slug?: string }).slug?.slice(0, 128) || null;
+  const inviteGate = flagGate(app, 'game.editor.invite', slugOf, { late: true });
+  const removeGate = flagGate(app, 'game.editor.remove', slugOf, { late: true });
 
   app.post(
     '/api/me/studio/games/:slug/editors/invites',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: inviteGate.preHandler },
     async (request, reply) => {
       if (!requireUser(request, reply)) return reply;
       const params = SlugParams.safeParse(request.params);
@@ -118,6 +122,7 @@ export async function registerGameEditorInviteRoutes(
       if (recipient.tier === 'blocked' || recipient.deletionScheduledFor) {
         return reply.status(400).send({ error: 'recipient_ineligible' });
       }
+      if (!(await inviteGate.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
       const result = await store.createEditorInvitation(slug, uid, recipient.uid, at, body.data.recipientCode);
       if (result === 'busy') return reply.status(409).send({ error: 'busy' });
@@ -126,12 +131,18 @@ export async function registerGameEditorInviteRoutes(
       if (result === 'already_member') return reply.status(409).send({ error: 'already_member' });
       if (result === 'member_cap') return reply.status(409).send({ error: 'member_cap' });
       invalidateEditorInviteInboxCache(store, recipient.uid);
+      const title = await gameTitle(store, slug);
       await safeNotify(options.notifyShare, {
         type: 'share.offered',
         uid: recipient.uid,
         slug,
-        gameTitle: await gameTitle(store, slug),
+        gameTitle: title,
         actorName: await describeParticipant(store, uid),
+      });
+      const notice = { event: 'editor_added' as const, key: `${slug}-${at}`, title, link: `/studio/${slug}` };
+      await notifySecurity(app, request.log, {
+        uid: access.owner.kind === 'creator' ? access.owner.uid : uid,
+        ...notice,
       });
       return reply.send({ invite: await toSummary(store, result, uid) });
     },
@@ -266,7 +277,7 @@ export async function registerGameEditorInviteRoutes(
 
   app.post(
     '/api/me/studio/games/:slug/editors/:memberKey/remove',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } }, preHandler: removeGate.preHandler },
     async (request, reply) => {
       if (!requireUser(request, reply)) return reply;
       const params = MemberParams.safeParse(request.params);
@@ -277,6 +288,7 @@ export async function registerGameEditorInviteRoutes(
       if (!canActOnGame(access, uid, 'manageMembers')) return reply.status(403).send({ error: 'not_owner' });
       const target = access.editorUids.find((editorUid) => memberKey(slug, editorUid) === key);
       if (!target) return reply.status(404).send({ error: 'not_found' });
+      if (!(await removeGate.consume(request, reply))) return reply;
       const at = new Date(now()).toISOString();
       const result = await store.removeEditor(slug, uid, target, at);
       if (result === 'stale_owner') return reply.status(409).send({ error: 'stale_owner' });
