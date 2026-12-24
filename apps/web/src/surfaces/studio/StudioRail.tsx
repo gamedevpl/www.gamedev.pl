@@ -60,28 +60,9 @@ function RailLink({
   );
 }
 
-export function StudioAccountTools({
-  onSearch,
-  onNavigate,
-}: {
-  onSearch?: () => void;
-  onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
+export function StudioAccountTools({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
     <>
-      {onSearch ? (
-        <button
-          type="button"
-          className="studio-icon-btn"
-          data-testid="studio-cmd-trigger"
-          aria-label={t('studioUi.rail.search')}
-          title={`${t('studioUi.rail.search')} (Ctrl K)`}
-          onClick={onSearch}
-        >
-          <StudioIcon name="search" size={20} />
-        </button>
-      ) : null}
       <NotificationBell />
       <AvatarAccountMenu
         onStudio={() => onNavigate('/studio')}
@@ -129,6 +110,18 @@ export function StudioRail({
   return (
     <nav className="studio-rail" aria-label={t('studioUi.rail.aria')} data-testid="studio-project-rail">
       <StudioLogo onNavigate={onNavigate} />
+      {onSearch && place !== 'home' ? (
+        <button
+          type="button"
+          className={`studio-icon-btn${place === 'game' ? ' studio-rail-search' : ''}`}
+          data-testid="studio-cmd-trigger"
+          aria-label={t('studioUi.rail.search')}
+          title={`${t('studioUi.rail.search')} (Ctrl K)`}
+          onClick={onSearch}
+        >
+          <StudioIcon name="search" size={20} />
+        </button>
+      ) : null}
       {hasStudioHome(games) ? (
         <RailLink
           href="/studio"
@@ -179,7 +172,7 @@ export function StudioRail({
       />
       <span className="studio-rail-space" />
       {children}
-      <StudioAccountTools onSearch={onSearch} onNavigate={onNavigate} />
+      <StudioAccountTools onNavigate={onNavigate} />
     </nav>
   );
 }

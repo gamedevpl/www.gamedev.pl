@@ -10,6 +10,32 @@
   overflow: hidden;
 }
 
+/* Full screen: the bar stays, the rest steps aside. */
+.studio-stage:fullscreen {
+  padding: 8px;
+  gap: 8px;
+  background: var(--studio-bg);
+}
+
+.studio-stage:fullscreen .studio-stage-screen {
+  flex: 1 1 auto;
+}
+
+.studio-stage:fullscreen .studio-versions {
+  display: none;
+}
+
+/* The last frame; a paused game cannot redraw itself. */
+.studio-stage-freeze {
+  position: absolute;
+  z-index: 14;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #05070a;
+}
+
 /* Wide as the column, 16:9 when there is room, shorter when there is not. */
 .studio-stage-screen {
   position: relative;
@@ -24,10 +50,6 @@
 
 .studio-shell.is-playing .studio-stage-screen {
   flex: 1 1 auto;
-}
-
-.studio-stage-screen:fullscreen {
-  border-radius: 0;
 }
 
 .studio-stage.is-dimmed .studio-stage-frame {
@@ -69,65 +91,6 @@
 .studio-play-overlay:hover .studio-cta {
   background: #2bf0c0;
   color: var(--studio-accent-ink);
-}
-
-.studio-stage-bar {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-}
-
-.studio-stage-exit {
-  margin-right: 4px;
-}
-
-.studio-stage-exit kbd {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--studio-muted);
-  font: inherit;
-  font-size: 12px;
-}
-
-@media (hover: none) {
-  .studio-stage-exit kbd {
-    display: none;
-  }
-}
-
-/* One row on a phone: exit, restart, stop. The game already fills it. */
-@media (max-width: 480px) {
-  .studio-stage-bar.is-playing :is(kbd, [data-testid='studio-stage-fullscreen']) {
-    display: none;
-  }
-
-  .studio-stage-bar.is-playing .studio-cta {
-    padding: 0 12px;
-  }
-
-  .studio-stage-bar.is-playing .studio-stage-note:not(.is-failed) {
-    height: 1px;
-    padding: 0;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-.studio-stage-note {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-left: 8px;
-  color: var(--studio-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.studio-stage-note.is-failed {
-  color: #ff9d9d;
 }
 
 .studio-stage-frame {

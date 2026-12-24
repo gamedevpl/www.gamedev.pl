@@ -295,6 +295,7 @@ export function StudioShell({
             onPublish={submit.openSubmitConfirm}
             onOpenGamePage={() => game.slug && guardedNavigate(playPath(game.slug))}
             shareSlot={shareSlot}
+            onSearch={() => setCommandPaletteOpen(true)}
             onBack={() => guardedNavigate(hasStudioHome(shelfGames) ? '/studio' : STUDIO_LIBRARY_PATH)}
             isCompact={isCompact}
           />

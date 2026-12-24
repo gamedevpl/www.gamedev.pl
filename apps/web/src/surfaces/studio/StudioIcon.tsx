@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 
-type LineIconName = 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare' | 'slide';
+type LineIconName = 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare' | 'slide' | 'redo';
 type FileIconName = 'folderPlus' | 'folderUp' | 'archive';
 export type StudioIconName = PixelIconName | LineIconName | FileIconName;
 
@@ -64,6 +64,7 @@ const PATHS: Partial<Record<StudioIconName, ReactElement>> = {
   chevronDown: <path d="M6 9l6 6 6-6" />,
   chevronUp: <path d="M6 15l6-6 6 6" />,
   undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
+  redo: <path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
   clock: (
     <>
       <circle cx="12" cy="12" r="8.5" />

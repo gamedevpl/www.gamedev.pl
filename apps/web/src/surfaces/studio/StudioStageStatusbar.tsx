@@ -5,8 +5,10 @@ import type { StageOrigin } from '../../useStageSource.js';
 import { StudioIcon } from './StudioIcon.js';
 import { stageNote } from './studioStageNote.js';
 import type { StagePosture, StageStatus } from './StudioStage.js';
+import './studio-stage-bar.css';
 
 export type StudioStageStatusbarProps = {
+  title: string;
   origin: StageOrigin;
   number: number | null;
   stageStatus: StageStatus;
@@ -19,6 +21,7 @@ export type StudioStageStatusbarProps = {
   hasGame: boolean;
   phonePreview: boolean;
   onTogglePhonePreview?: () => void;
+  fullscreen: boolean;
   onFullscreen?: () => void;
   onRestart: () => void;
   onStop: () => void;
@@ -35,74 +38,88 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
   const failed =
     props.stageStatus.kind === 'crashed' || props.stageStatus.kind === 'drew-nothing' || props.check === 'failed';
 
+  const phoneButton =
+    hasGame && props.onTogglePhonePreview ? (
+      <button
+        type="button"
+        className="studio-icon-btn"
+        aria-pressed={phonePreview}
+        aria-label={t('studioUi.stage.phone')}
+        title={t('studioUi.stage.phone')}
+        data-testid="studio-stage-phone"
+        onClick={props.onTogglePhonePreview}
+      >
+        <StudioIcon name="phone" size={20} />
+      </button>
+    ) : null;
+  const fullscreenLabel = t(props.fullscreen ? 'player.exitFullscreen' : 'studioUi.stage.fullscreen');
+  const fullscreenButton =
+    hasGame && props.onFullscreen ? (
+      <button
+        type="button"
+        className="studio-icon-btn"
+        aria-label={fullscreenLabel}
+        title={fullscreenLabel}
+        data-testid="studio-stage-fullscreen"
+        onClick={props.onFullscreen}
+      >
+        <StudioIcon name={props.fullscreen ? 'collapse' : 'expand'} size={20} />
+      </button>
+    ) : null;
+
   return (
-    <footer className={`studio-stage-bar${playing ? ' is-playing' : ''}`} data-testid="studio-stage-bar">
-      {playing ? (
-        <button
-          type="button"
-          className="studio-cta studio-stage-exit"
-          aria-keyshortcuts="Escape"
-          data-testid="studio-stage-exit"
-          onClick={props.onExit}
-        >
-          <StudioIcon name="arrowLeft" size={18} /> {t('studioUi.stage.exit')}
-          <kbd aria-hidden="true">Esc</kbd>
-        </button>
-      ) : null}
-      {playing ? (
-        <button
-          type="button"
-          className="studio-icon-btn"
-          aria-label={t('studioUi.stage.restart')}
-          title={t('studioUi.stage.restart')}
-          data-testid="studio-stage-restart"
-          onClick={props.onRestart}
-        >
-          <StudioIcon name="restart" size={20} />
-        </button>
-      ) : hasGame && props.onTogglePhonePreview ? (
-        <button
-          type="button"
-          className="studio-icon-btn"
-          aria-pressed={phonePreview}
-          aria-label={t('studioUi.stage.phone')}
-          title={t('studioUi.stage.phone')}
-          data-testid="studio-stage-phone"
-          onClick={props.onTogglePhonePreview}
-        >
-          <StudioIcon name="phone" size={20} />
-        </button>
-      ) : null}
-      {hasGame && props.onFullscreen ? (
-        <button
-          type="button"
-          className="studio-icon-btn"
-          aria-label={t('studioUi.stage.fullscreen')}
-          title={t('studioUi.stage.fullscreen')}
-          data-testid="studio-stage-fullscreen"
-          onClick={props.onFullscreen}
-        >
-          <StudioIcon name="expand" size={20} />
-        </button>
-      ) : null}
+    <div
+      role="group"
+      aria-label={props.title}
+      className={`studio-stage-bar${playing ? ' is-playing' : ''}`}
+      data-testid="studio-stage-bar"
+    >
+      {playing ? null : phoneButton}
+      {playing ? null : fullscreenButton}
       <span className={`studio-stage-note${failed ? ' is-failed' : ''}`} role="status" aria-live="polite">
-        {[
-          playing ? t(number ? 'studioUi.stage.playingNumber' : 'studioUi.stage.playing', { number }) : null,
-          noteKey ? t(noteKey) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        {playing ? <strong>{props.title}</strong> : null}
+        <span>
+          {[
+            playing ? t(number ? 'studioUi.stage.playingNumber' : 'studioUi.stage.playing', { number }) : null,
+            noteKey ? t(noteKey) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
       </span>
       {playing ? (
-        <button
-          type="button"
-          className="studio-cta is-light"
-          data-testid="studio-stage-stop"
-          title={t('studioShell.playAndNoteHint')}
-          onClick={props.onStop}
-        >
-          {t('studioUi.stage.stop')}
-        </button>
+        <>
+          <button
+            type="button"
+            className="studio-icon-btn"
+            aria-label={t('studioUi.stage.restart')}
+            title={t('studioUi.stage.restart')}
+            data-testid="studio-stage-restart"
+            onClick={props.onRestart}
+          >
+            <StudioIcon name="restart" size={20} />
+          </button>
+          {fullscreenButton}
+          <button
+            type="button"
+            className="studio-cta"
+            data-testid="studio-stage-stop"
+            title={t('studioShell.playAndNoteHint')}
+            onClick={props.onStop}
+          >
+            {t('studioUi.stage.stop')}
+          </button>
+          <button
+            type="button"
+            className="studio-cta is-light studio-stage-exit"
+            aria-keyshortcuts="Escape"
+            data-testid="studio-stage-exit"
+            onClick={props.onExit}
+          >
+            <StudioIcon name="close" size={18} /> {t('studioUi.stage.exit')}
+            <kbd aria-hidden="true">Esc</kbd>
+          </button>
+        </>
       ) : (
         <>
           {hasGame && props.onPlay ? (
@@ -119,6 +136,6 @@ export function StudioStageStatusbar(props: StudioStageStatusbarProps) {
           {props.versionTools}
         </>
       )}
-    </footer>
+    </div>
   );
 }

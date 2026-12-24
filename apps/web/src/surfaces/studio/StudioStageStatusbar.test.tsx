@@ -8,6 +8,7 @@ import { stageNote } from './studioStageNote.js';
 import { StudioStageStatusbar, type StudioStageStatusbarProps } from './StudioStageStatusbar.js';
 
 const props = (over: Partial<StudioStageStatusbarProps> = {}): StudioStageStatusbarProps => ({
+  title: 'Lantern Depths',
   origin: { kind: 'staged', at: 0, versionLabel: null },
   number: 14,
   stageStatus: { kind: 'ready' },
@@ -19,6 +20,7 @@ const props = (over: Partial<StudioStageStatusbarProps> = {}): StudioStageStatus
   hasGame: true,
   phonePreview: false,
   onTogglePhonePreview: vi.fn(),
+  fullscreen: false,
   onFullscreen: vi.fn(),
   onRestart: vi.fn(),
   onStop: vi.fn(),
@@ -61,10 +63,10 @@ describe('StudioStageStatusbar', () => {
     const { host, ids } = await mount({ posture: 'play', onStop, onRestart });
     expect(ids()).toEqual([
       'studio-stage-bar',
-      'studio-stage-exit',
       'studio-stage-restart',
       'studio-stage-fullscreen',
       'studio-stage-stop',
+      'studio-stage-exit',
     ]);
     expect(host.querySelector('[role="status"]')?.textContent).toContain('14');
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-restart"]')!.click());

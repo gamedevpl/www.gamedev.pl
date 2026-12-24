@@ -23,6 +23,7 @@ import type { StagePosture, StageStatus, StudioStageProps } from './studioStageT
 import { StageFrameBox } from './StageFrameBox.js';
 import { StudioStageStatusbar } from './StudioStageStatusbar.js';
 import { StudioStageLoadingCover, StudioStageVersionReadyPill } from './StudioStageOverlays.js';
+import { useStageFullscreen } from './useStageFullscreen.js';
 import { useStageLifecycleOverlays } from './useStageLifecycleOverlays.js';
 import { noteStudioInteraction } from './studioStatusStore.js';
 import { watchSwap } from './swapWatch.js';
@@ -78,7 +79,7 @@ export function StudioStage({
 }: StudioStageProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // Track the displayed document separately from pending stage updates.
   const [shownHtml, setShownHtml] = useState<string | null>(source.rawHtml);
@@ -312,10 +313,9 @@ export function StudioStage({
     resetIdle();
   }
 
-  // Resume from idle throttle and unmute when entering play posture.
+  // A game stopped for its question stays blank until resumed.
   useEffect(() => {
-    if (posture !== 'play') return;
-    postGameHostMessage(frameRef.current, { type: 'resume' });
+    if (!stageHiddenRef.current) postGameHostMessage(frameRef.current, { type: 'resume' });
   }, [posture]);
 
   // Watch posture stays muted; play posture is audible.
@@ -407,6 +407,7 @@ export function StudioStage({
   });
 
   const reviewing = feedback.promptOpen;
+  const { fullscreen, toggleFullscreen } = useStageFullscreen(stageRef, posture === 'play' && !reviewing);
   useEffect(() => onReviewingChange?.(reviewing), [reviewing, onReviewingChange]);
   const noteSent = feedback.sendState === 'sent';
   useEffect(() => {
@@ -437,9 +438,36 @@ export function StudioStage({
 
   const showLoadingCover = !assembling && (!shownHtml || !frameLoaded);
 
+  // On top while playing, like every other game here.
+  const barOnTop = (posture === 'play' && !reviewing) || fullscreen;
+  const bar = (
+    <StudioStageStatusbar
+      title={title}
+      origin={shownOrigin}
+      number={number}
+      stageStatus={status}
+      deliveryInGate={gateIsNews}
+      newerStageWaiting={Boolean(newerStageWaiting) || pendingHtml !== null}
+      check={shownCheck}
+      posture={posture}
+      reviewing={reviewing}
+      hasGame={Boolean(shownHtml)}
+      phonePreview={phonePreview}
+      onTogglePhonePreview={() => setPhonePreview(!phonePreview)}
+      fullscreen={fullscreen}
+      onFullscreen={toggleFullscreen}
+      onRestart={() => setRestarts((count) => count + 1)}
+      onStop={pause}
+      onExit={requestWatch}
+      onPlay={showPlayOverlay || reviewing ? undefined : startPlay}
+      versionTools={versionTools}
+    />
+  );
+
   return (
-    <div className={stageClasses}>
-      <div ref={screenRef} className="studio-stage-screen">
+    <div ref={stageRef} className={stageClasses}>
+      {barOnTop ? bar : null}
+      <div className="studio-stage-screen">
         {shownHtml ? (
           <StageFrameBox>
             <GameFrame
@@ -456,6 +484,9 @@ export function StudioStage({
         ) : (
           <div className="studio-stage-void" aria-hidden="true" />
         )}
+        {reviewing && feedback.attachedPng ? (
+          <img className="studio-stage-freeze" src={`data:image/png;base64,${feedback.attachedPng}`} alt="" />
+        ) : null}
         <StudioStageLoadingCover title={title} coverUrl={coverUrl} visible={showLoadingCover} />
         <StudioStageVersionReadyPill visible={versionReady} label={t('studioShell.newVersionReady')} />
 
@@ -527,29 +558,7 @@ export function StudioStage({
         />
       ) : null}
 
-      <StudioStageStatusbar
-        origin={shownOrigin}
-        number={number}
-        stageStatus={status}
-        deliveryInGate={gateIsNews}
-        newerStageWaiting={Boolean(newerStageWaiting) || pendingHtml !== null}
-        check={shownCheck}
-        posture={posture}
-        reviewing={reviewing}
-        hasGame={Boolean(shownHtml)}
-        phonePreview={phonePreview}
-        onTogglePhonePreview={() => setPhonePreview(!phonePreview)}
-        onFullscreen={
-          document.fullscreenEnabled
-            ? () => void screenRef.current?.requestFullscreen().catch(() => undefined)
-            : undefined
-        }
-        onRestart={() => setRestarts((count) => count + 1)}
-        onStop={pause}
-        onExit={requestWatch}
-        onPlay={showPlayOverlay || reviewing ? undefined : startPlay}
-        versionTools={versionTools}
-      />
+      {barOnTop ? null : bar}
       {posture === 'watch' || reviewing ? versionsSlot : null}
       <AuthModal
         isOpen={studioAuth.modalOpen}

@@ -148,3 +148,8 @@
     animation: none;
   }
 }
+
+/* The dialog has its own close button; one X is enough. */
+.studio-cmd-input::-webkit-search-cancel-button {
+  display: none;
+}

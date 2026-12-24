@@ -71,7 +71,7 @@ export function StudioVersionStrip({
                 title={build.summary ?? build.version}
                 onClick={() => onSelect(build.version === head ? null : build.version)}
               >
-                <StudioCover title={title} src={frame} />
+                <StudioCover title={title} src={frame} number={number} />
                 <strong>
                   {build.summary || (number ? t('studioUi.versions.name', { number }) : t('studioUi.versions.unnamed'))}
                 </strong>

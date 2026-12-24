@@ -28,6 +28,11 @@ const MANAGE_TAB_ICONS: Record<StudioManageTab, StudioIconName> = {
   settings: 'lock',
 };
 
+// "asoki" should find "Aśoki".
+function foldForSearch(text: string): string {
+  return text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 type PaletteEntry = {
   id: string;
   group: 'action' | 'game';
@@ -189,12 +194,10 @@ export function StudioCommandPalette({
         run: () => onSelectGame(entry.token),
       }));
 
-    const q = query.trim().toLowerCase();
+    const q = foldForSearch(query.trim());
     // Unasked: a few games, every action; typing finds the rest.
     if (!q) return [...gameItems.slice(0, 5), ...actions];
-    return [...gameItems, ...actions].filter(
-      (item) => item.label.toLowerCase().includes(q) || (item.hint?.toLowerCase().includes(q) ?? false),
-    );
+    return [...gameItems, ...actions].filter((item) => foldForSearch(`${item.label} ${item.hint ?? ''}`).includes(q));
   }, [
     t,
     games,
@@ -270,12 +273,14 @@ export function StudioCommandPalette({
           <button
             type="button"
             className="studio-cmd-close"
-            aria-label={t('studioUi.closeSearch')}
             title={t('studioUi.closeSearch')}
             data-testid="studio-cmd-close"
             onClick={onClose}
           >
-            <kbd className="studio-cmd-kbd">Esc</kbd>
+            <kbd className="studio-cmd-kbd" aria-hidden="true">
+              Esc
+            </kbd>
+            <span className="studio-sr-only">{t('studioUi.closeSearch')}</span>
             <StudioIcon name="close" size={18} />
           </button>
         </div>
