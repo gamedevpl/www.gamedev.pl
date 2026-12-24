@@ -70,12 +70,16 @@
     padding: 10px 4px 4px 14px;
   }
 
+  .studio-side-body .studio-thread-scroll {
+    padding-inline: 0;
+  }
+
   .studio-side-title {
     font-size: 17px;
   }
 
-  .studio-build-banner {
-    padding: 0.45rem 0.7rem;
+  .studio-side-panel .studio-build-banner {
+    padding: 4px 14px 8px;
   }
 
   /* Collapse preview and bottom bar when typing in code with keyboard. */
@@ -181,7 +185,7 @@
     padding: 0.22rem 0.6rem;
   }
 
-  .studio-build-banner {
+  .studio-side-panel .studio-build-banner {
     flex: 0 1 auto;
     max-height: 36%;
     overflow-y: auto;

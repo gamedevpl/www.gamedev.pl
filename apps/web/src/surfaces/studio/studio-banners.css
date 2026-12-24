@@ -22,25 +22,6 @@
   color: #cbd5e1;
 }
 
-.studio-progress-step {
-  margin: 0;
-  font-size: var(--studio-fs-xs, 12px);
-  color: #f0f4f8;
-  line-height: 1.4;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.studio-progress-kicker {
-  display: inline-block;
-  margin-right: 0.35rem;
-  font-weight: 700;
-  color: var(--studio-accent, #00e4ac);
-}
-
 .studio-track {
   height: 6px;
   border-radius: 999px;
@@ -61,15 +42,15 @@
 
 .studio-track.is-indeterminate .studio-fill {
   width: 38%;
-  animation: studio-pulse 1.5s infinite ease-in-out;
+  animation: studio-pulse 1.8s infinite linear;
 }
 
 @keyframes studio-pulse {
   0% {
-    transform: translateX(-80%);
+    transform: translateX(-100%);
   }
   100% {
-    transform: translateX(260%);
+    transform: translateX(264%);
   }
 }
 

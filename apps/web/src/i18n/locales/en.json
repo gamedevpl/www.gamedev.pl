@@ -1577,7 +1577,7 @@
       "managed_reading_files": "Reading project files…",
       "managed_editing_files": "Writing code…",
       "managed_running_commands": "Running a command…",
-      "managed_using_tools": "Using a tool…",
+      "managed_using_tools": "Working on the game…",
       "managed_working": "Agent is working…",
       "managed_idle": "Agent is currently idle.",
       "managed_ended": "Agent session has stopped.",
