@@ -22,6 +22,7 @@ const props = (over: Partial<StudioStageStatusbarProps> = {}): StudioStageStatus
   onFullscreen: vi.fn(),
   onRestart: vi.fn(),
   onStop: vi.fn(),
+  onExit: vi.fn(),
   onPlay: vi.fn(),
   ...over,
 });
@@ -58,12 +59,29 @@ describe('StudioStageStatusbar', () => {
     const onStop = vi.fn();
     const onRestart = vi.fn();
     const { host, ids } = await mount({ posture: 'play', onStop, onRestart });
-    expect(ids()).toEqual(['studio-stage-bar', 'studio-stage-restart', 'studio-stage-fullscreen', 'studio-stage-stop']);
+    expect(ids()).toEqual([
+      'studio-stage-bar',
+      'studio-stage-exit',
+      'studio-stage-restart',
+      'studio-stage-fullscreen',
+      'studio-stage-stop',
+    ]);
     expect(host.querySelector('[role="status"]')?.textContent).toContain('14');
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-restart"]')!.click());
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-stop"]')!.click());
     expect(onRestart).toHaveBeenCalledTimes(1);
     expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the way out of play without rating', async () => {
+    const onExit = vi.fn();
+    const onStop = vi.fn();
+    const { host } = await mount({ posture: 'play', onExit, onStop });
+    const exit = host.querySelector<HTMLButtonElement>('[data-testid="studio-stage-exit"]')!;
+    expect(exit.textContent).toContain('Esc');
+    await act(async () => exit.click());
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onStop).not.toHaveBeenCalled();
   });
 
   it('names the worst thing only, and never a cause it does not know', () => {

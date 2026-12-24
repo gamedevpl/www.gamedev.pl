@@ -430,6 +430,10 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
     expect(frame!.height, 'the game must fill a phone while playing').toBeGreaterThan(600);
     expect(await page.locator('.studio-mobile-tabs').isVisible()).toBe(false);
 
+    await page.locator('[data-testid="studio-stage-exit"]').click();
+    await page.locator('.studio-mobile-tabs').waitFor({ state: 'visible' });
+    await page.locator('[data-testid="studio-stage-play-note-btn"]').first().click();
+
     await stop.click();
     await page.locator('[data-testid="studio-play-review"]').waitFor({ state: 'visible' });
     expect(await page.locator('.studio-mobile-tabs').isVisible()).toBe(true);
