@@ -10,9 +10,9 @@ import {
   channelControlFields,
   pendingMessagesFromChannel,
   type ToolContext,
-  type ToolHandler,
   type ToolResult,
 } from './mcp-tool-support.js';
+import type { SeedToolEntry } from './mcp-seed-tools.js';
 import { UPLOAD_REQUEST_PROPS, uploadRequestFromChannel } from './upload-request.js';
 import { BUILD_PROGRESS_GUIDANCE } from './mcp-round-guide.js';
 
@@ -48,18 +48,12 @@ export interface SessionBasicsToolsDeps {
     channelToken: string,
     body?: Record<string, unknown>,
   ) => Promise<{ statusCode: number; json: () => unknown }>;
-}
-
-export interface SessionBasicsToolEntry {
-  annotations: Record<string, unknown>;
-  outputSchema: Record<string, unknown>;
-  description: string;
-  inputSchema: Record<string, unknown>;
-  handler: ToolHandler;
+  // Shorter rules for a session whose prompt already carries them.
+  rulesFor?: (ctx: ToolContext) => string | undefined;
 }
 
 // Round basics: the brief, progress reports, a screenshot URL, and ending.
-export function createSessionBasicsTools(deps: SessionBasicsToolsDeps): Record<string, SessionBasicsToolEntry> {
+export function createSessionBasicsTools(deps: SessionBasicsToolsDeps): Record<string, SeedToolEntry> {
   const { resolveAuth, injectChannel } = deps;
 
   return {
@@ -146,7 +140,8 @@ export function createSessionBasicsTools(deps: SessionBasicsToolsDeps): Record<s
           const body = res.json() as { error?: string };
           return toolErr(body.error ?? `brief failed (${res.statusCode})`);
         }
-        return toolOk(res.json());
+        const rules = deps.rulesFor?.(ctx);
+        return toolOk({ ...(res.json() as object), ...(rules ? { rules } : {}) });
       },
     },
 

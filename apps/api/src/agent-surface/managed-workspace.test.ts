@@ -133,6 +133,9 @@ describe('workspace kickoff', () => {
     );
     expect(prompt).toContain('no `get_kit` call is needed');
     expect(prompt).not.toContain('Call `get_sources` before deciding anything');
+    expect(prompt).toContain('stage only what you changed');
+    expect(prompt).not.toContain('complete editor bundle');
+    expect(buildPrompt(BRIEF, { shell: true, workspace })).toContain('complete editor bundle');
     expect(buildPrompt(brief, { shell: true, workspace })).toContain('Call `get_sources` before deciding anything');
   });
 });

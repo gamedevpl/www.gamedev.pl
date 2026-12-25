@@ -41,7 +41,7 @@ const REVISION = [
   '',
   'Deliver the whole request. Split the creator’s ask into its parts and make each one a change in the code: a mechanic they asked for is not met by a cosmetic stand-in. First find which renderer actually draws the game (a 3D view or a 2D canvas) and build in that path; when you change the camera or the renderer, update pointer aiming in the same change. A new look belongs in the rendering files, with the simulation left intact. Do not change behaviour the creator did not ask about.',
   '',
-  'When looks or movement changed, compare with the latest delivery’s frame (`get_gate_media` once) and run `look` before you submit. When you touched movement, AI, collisions, spawning or the map, run the bot again and compare two frames taken seconds apart. One round of fixes is normally enough, because the creator plays the preview and answers. `visual_target`, if you have it and they want a different look, returns one reference image to build toward in code; it is never a game asset.',
+  'When looks or movement changed, compare with the latest delivery’s frames (mounted when the kickoff names them, otherwise `get_gate_media` once) and run `look` before you submit. When you touched movement, AI, collisions, spawning or the map, run the bot again and compare two frames taken seconds apart. One round of fixes is normally enough, because the creator plays the preview and answers. `visual_target`, if you have it and they want a different look, returns one reference image to build toward in code; it is never a game asset.',
 ];
 
 const ROUND = [
