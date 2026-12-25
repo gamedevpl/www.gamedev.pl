@@ -90,4 +90,18 @@ describe('standalone release owner', () => {
     expect((await assign('demo', 'grace')).json()).toEqual({ error: 'already_owned' });
     expect((await store.getGameAccess('demo'))?.ownerUid).toBe('g:ada');
   });
+
+  it('moves the byline as soon as a transfer completes', async () => {
+    const { store, assign, get } = await setup();
+    await assign('demo', 'ada');
+    expect((await get('/api/catalog')).json()[0]).toMatchObject({ creatorHandle: 'ada' });
+
+    const at = new Date().toISOString();
+    const invite = await store.createGameTransferInvitation('demo', 'g:ada', 'g:grace', 1, at);
+    if (typeof invite === 'string') throw new Error(invite);
+    await store.beginGameTransferSettlement('demo', 'g:grace', at, invite.invitationId, 0);
+    const incoming = await get('/api/me/transfers/incoming', 'g:grace');
+    expect(incoming.json().settled).toEqual(['demo']);
+    expect((await get('/api/catalog')).json()[0]).toMatchObject({ creatorHandle: 'grace' });
+  });
 });

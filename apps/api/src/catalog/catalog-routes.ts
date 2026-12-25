@@ -371,6 +371,8 @@ export async function registerCatalogRoutes(
   }
 
   function invalidatePublishedGameCache(slug: string): void {
+    // A standalone byline follows its owner; stale entries stay as a fallback.
+    if (catalogCache?.entries.some((entry) => entry.slug === slug && entry.standalone)) catalogCache.expiresAt = 0;
     storeCatalogCache = null;
     for (const key of mediaCache.keys()) {
       if (key.startsWith(`${slug}/`)) mediaCache.delete(key);
