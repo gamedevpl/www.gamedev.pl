@@ -62,6 +62,11 @@
   position: relative;
 }
 
+/* Keeps its space, so the page does not jump once the flag arrives. */
+.connect-start.is-off {
+  visibility: hidden;
+}
+
 .connect-start-mascot {
   position: absolute;
   right: 22px;

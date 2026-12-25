@@ -72,6 +72,8 @@ describe('ConnectAgentsPage', () => {
     await draw(false);
     expect(container.textContent).not.toMatch(/install\.sh/);
     expect(container.textContent).toMatch(/not public yet/i);
+    expect(container.querySelector('.connect-start.is-off')).not.toBeNull();
+    expect(container.querySelector('#cli pre')).toBeNull();
   });
 
   it('shows the checksummed installer when the CLI surface is on', async () => {

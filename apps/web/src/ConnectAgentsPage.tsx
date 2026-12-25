@@ -63,7 +63,7 @@ export function ConnectAgentsPage({ onBack, onStudio }: { onBack: () => void; on
           </h1>
           <p className="connect-intro">{t('connectAgents.intro')}</p>
         </div>
-        <div className="connect-start">
+        <div className={`connect-start${cliOn ? '' : ' is-off'}`}>
           <span className="connect-start-mascot" aria-hidden="true">
             <Mascot emotion="excited" size={58} />
           </span>
@@ -97,20 +97,20 @@ export function ConnectAgentsPage({ onBack, onStudio }: { onBack: () => void; on
       <section id="cli" className="connect-section">
         <h2 className="connect-section-title">{t('connectAgents.cli.title')}</h2>
         <p className="connect-lead">{t('connectAgents.cli.lead')}</p>
-        <div className="connect-pair">
-          <div className="connect-card">
-            <h3>{t('connectAgents.cli.newTitle')}</h3>
-            <p>{t('connectAgents.cli.newHint')}</p>
-            <ConnectSnippet text={t('connectAgents.cli.newCommand')} />
-          </div>
-          <div className="connect-card">
-            <h3>{t('connectAgents.cli.existingTitle')}</h3>
-            <p>{t('connectAgents.cli.existingHint')}</p>
-            <ConnectSnippet text={'npx gamedevpl games\nnpx gamedevpl connect <slug>'} />
-          </div>
-        </div>
         {cliOn ? (
           <>
+            <div className="connect-pair">
+              <div className="connect-card">
+                <h3>{t('connectAgents.cli.newTitle')}</h3>
+                <p>{t('connectAgents.cli.newHint')}</p>
+                <ConnectSnippet text={t('connectAgents.cli.newCommand')} />
+              </div>
+              <div className="connect-card">
+                <h3>{t('connectAgents.cli.existingTitle')}</h3>
+                <p>{t('connectAgents.cli.existingHint')}</p>
+                <ConnectSnippet text={'npx gamedevpl games\nnpx gamedevpl connect <slug>'} />
+              </div>
+            </div>
             <div className="connect-install">
               <h3>{t('connectAgents.cli.installTitle')}</h3>
               <div className="connect-chips" role="group" aria-label={t('connectAgents.cli.installTitle')}>
