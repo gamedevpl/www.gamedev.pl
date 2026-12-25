@@ -72,11 +72,11 @@ export interface CatalogEntry {
   submittedBy: string | null;
   // Set when the catalog join resolved a creator profile.
   creatorHandle?: string | null;
+  standalone?: true; // Reviewed release: playable, but Studio cannot open it.
   // Handles whose proposals were merged into the live version.
   contributorHandles?: string[];
   links?: CatalogLinks | null;
-  // 0..1 bake-time development effort; absent when unknown.
-  effort?: number;
+  effort?: number; // 0..1 at bake time; absent when unknown.
   // Authored catalog hook; generated enrichment fills missing languages.
   tagline?: { en?: string; pl?: string } | null;
   // AI-generated concise keybindings summary.

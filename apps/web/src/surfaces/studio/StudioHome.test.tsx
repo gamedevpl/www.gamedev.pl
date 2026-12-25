@@ -8,6 +8,7 @@ import { notePendingReviews } from '../../pendingReviews.js';
 import type { Proposal } from '../../proposalsApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { StudioHome } from './StudioHome.js';
+import { releasesOf, type CatalogEntry } from '../../catalog.js';
 import { StudioLibrary } from './StudioLibrary.js';
 import { defaultStudioToken, planStudioHome } from './studioHomeMatters.js';
 import { StudioToastHost } from './StudioToast.js';
@@ -192,5 +193,29 @@ describe('StudioHome', () => {
     await click(host.querySelectorAll('.studio-library-menu > button')[2]);
     await click(button(i18n.t('studioUi.library.pin')));
     expect(titles()).toEqual(['two', 'three', 'one']);
+  });
+
+  it('lists a standalone release as a link to its page', async () => {
+    const release = { slug: 'demo', title: 'Demo', creatorHandle: 'ada', standalone: true } as CatalogEntry;
+    await act(async () =>
+      root.render(
+        createElement(StudioLibrary, {
+          games: [game('one', 'published')],
+          releases: [release],
+          totalGames: 1,
+          pages: { hasMore: false, pending: false, failed: false, loadMore: vi.fn() },
+          coverOf: () => undefined,
+          query: '',
+          onQueryChange: vi.fn(),
+          onSelectGame: vi.fn(),
+          onNewGame: vi.fn(),
+        }),
+      ),
+    );
+    const tile = host.querySelector('[data-testid="studio-library-release"]');
+    expect(tile?.getAttribute('href')).toBe('/games/demo');
+    expect(host.querySelector('[data-filter="all"]')?.textContent).toContain('2');
+    expect(releasesOf([release, { ...release, slug: 'built', standalone: undefined }], 'Ada')).toEqual([release]);
+    expect(releasesOf([release], undefined)).toEqual([]);
   });
 });

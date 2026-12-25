@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import './catalog-toolbar.css';
 import './catalog.css';
 import { useAuth } from '../../AuthContext.js';
-import { type CatalogEntry } from '../../catalog.js';
+import { releasesOf, type CatalogEntry } from '../../catalog.js';
 import { CatalogCard } from './CatalogCard.js';
 import { buildCatalogPageTokens } from './catalogPagination.js';
 import { catalogSortNeedsSignals } from './catalogSort.js';
@@ -61,13 +61,17 @@ export function ArcadeCatalog({
   const { sortMode, filters, sortMenuOpen, sortMenuRef, toggleSortMenu, handleSortChange, toggleFilter, clearFilters } =
     useCatalogSortAndFilters();
   const { signals, signalsReady } = useCatalogSortSignals(viewerUid, recommendationsRefreshKey);
-  const { mySlugs, creatorGamesReady } = useCreatorShelf({
+  const { mySlugs: builtSlugs, creatorGamesReady } = useCreatorShelf({
     authLoading,
     viewerUid,
     locale,
     creatorGamesRefreshKey,
     activeBuildCount,
   });
+  const mySlugs = useMemo(
+    () => new Set([...builtSlugs, ...releasesOf(catalogEntries, user?.handle).map((entry) => entry.slug)]),
+    [builtSlugs, catalogEntries, user?.handle],
+  );
   const { featuredPool, featuredPoolReady } = useFeaturedPool();
 
   useEffect(() => watchCatalogScrollIdle(), []);

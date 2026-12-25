@@ -1006,7 +1006,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     store,
     gamesStore,
     getRepoPublishedCatalogEntry: submissionSeams.getRepoPublishedCatalogEntry,
-    // N1: catalog owns the SPEC.md parse; the profile page is handed it.
+    releasesBy: snapshotReader?.releasesBy,
     catalogEntryFromSpec,
   });
 

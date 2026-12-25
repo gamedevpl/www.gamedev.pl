@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { catalogMediaUrl, defaultScreenshotIndex, type CatalogEntry } from '../../catalog.js';
 import { usePendingReviews } from '../../pendingReviews.js';
 import {
   isStudioGameShelfLive,
@@ -26,6 +27,7 @@ import './studio-home.css';
 import './studio-library.css';
 import './studio-tile.css';
 
+const NO_RELEASES: readonly CatalogEntry[] = [];
 const FILTERS = ['all', 'turn', 'working', 'live', 'draft', 'later'] as const;
 export type StudioLibraryFilter = (typeof FILTERS)[number];
 
@@ -57,6 +59,7 @@ function inFilter(
 
 export function StudioLibrary({
   games,
+  releases = NO_RELEASES,
   totalGames,
   pages,
   coverOf,
@@ -67,6 +70,8 @@ export function StudioLibrary({
   onNewGame,
 }: {
   games: readonly StudioShelfGame[];
+  // Playable demos built elsewhere; they open their page, not Studio.
+  releases?: readonly CatalogEntry[];
   totalGames: number;
   pages: StudioShelfPaging;
   coverOf: StudioCoverOf;
@@ -93,6 +98,15 @@ export function StudioLibrary({
     [rows],
   );
   const shown = rows.filter((row) => inFilter(filter, row.game, row.state) && matchesStudioShelfQuery(row.game, query));
+  const extra = releases.filter((entry) => !games.some((game) => game.slug === entry.slug));
+  const shownReleases = extra.filter(
+    (entry) =>
+      (filter === 'all' || filter === 'live') &&
+      `${entry.title} ${entry.slug}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const countOf = (id: StudioLibraryFilter) =>
+    (id === 'all' ? Math.max(totalGames, games.length) : (counts.get(id) ?? 0)) +
+    (id === 'all' || id === 'live' ? extra.length : 0);
   const partial = games.length < totalGames;
 
   // Counts and search should cover every game, not one page.
@@ -131,15 +145,15 @@ export function StudioLibrary({
       </header>
 
       <div className="studio-library-filters" role="group" aria-label={t('studioPanel.shelf.filterAria')}>
-        {FILTERS.filter((id) => id === 'all' || id === filter || counts.get(id)).map((id) => (
+        {FILTERS.filter((id) => id === 'all' || id === filter || countOf(id)).map((id) => (
           <button key={id} type="button" aria-pressed={filter === id} data-filter={id} onClick={() => setFilter(id)}>
-            {t(`studioUi.library.filter.${id}`)} {id === 'all' ? Math.max(totalGames, games.length) : counts.get(id)}
+            {t(`studioUi.library.filter.${id}`)} {countOf(id)}
             {partial && id !== 'all' ? '+' : ''}
           </button>
         ))}
       </div>
 
-      {shown.length > 0 ? (
+      {shown.length + shownReleases.length > 0 ? (
         <ul className="studio-library-grid">
           {shown.map(({ game, state }) => (
             <li key={game.token}>
@@ -163,6 +177,15 @@ export function StudioLibrary({
               <TileMenu game={game} prefs={prefs} />
             </li>
           ))}
+          {shownReleases.map((entry) => (
+            <li key={entry.slug}>
+              <a className="studio-tile" data-testid="studio-library-release" href={`/games/${entry.slug}`}>
+                <StudioCover title={entry.title} src={releaseCover(entry)} />
+                <strong title={entry.title}>{entry.title}</strong>
+                <small>{t('studioUi.state.live')}</small>
+              </a>
+            </li>
+          ))}
         </ul>
       ) : pending ? null : (
         <p className="studio-library-empty">{t('studioPanel.shelf.noMatches')}</p>
@@ -184,6 +207,12 @@ export function StudioLibrary({
       )}
     </div>
   );
+}
+
+function releaseCover(entry: CatalogEntry): string | undefined {
+  const shots = entry.media?.screenshots ?? [];
+  const file = shots[defaultScreenshotIndex(shots)]?.file;
+  return file ? catalogMediaUrl(entry.slug, file, 640) : undefined;
 }
 
 function TileMenu({ game, prefs }: { game: StudioShelfGame; prefs: StudioShelfPrefs }) {

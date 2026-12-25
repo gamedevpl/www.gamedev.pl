@@ -63,7 +63,10 @@ export function GameDetailPage({ game, state, onPlay, onPlayTogether, onRetry }:
       ? creatorPath(game.creatorHandle)
       : null;
   const isOwner = Boolean(
-    user?.handle && game.creatorHandle && user.handle.toLowerCase() === game.creatorHandle.toLowerCase(),
+    !game.standalone &&
+    user?.handle &&
+    game.creatorHandle &&
+    user.handle.toLowerCase() === game.creatorHandle.toLowerCase(),
   );
 
   const play = () => onPlay(game);

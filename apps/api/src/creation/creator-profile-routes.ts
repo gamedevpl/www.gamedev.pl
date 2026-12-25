@@ -55,6 +55,7 @@ export interface CreatorProfileRoutesOptions {
     specMd: string,
     readSibling: (name: string) => string | null,
   ) => CatalogGameEntry | null;
+  releasesBy?: (handle: string) => Promise<CatalogGameEntry[]>;
   now?: () => number;
 }
 
@@ -245,8 +246,11 @@ export async function registerCreatorProfileRoutes(
       user.uid,
       profile,
     );
-    const body: PublicCreatorResponse = { profile, games };
-    return reply.send(body);
+    // Releases win over a build; an outage must not blank the profile.
+    const releases = (await options.releasesBy?.(profile.handle).catch(() => [])) ?? [];
+    const own = releases.map((entry) => ({ ...entry, submittedBy: profileBylineName(profile) }));
+    const built = games.filter((game) => !own.some((entry) => entry.slug === game.slug));
+    return reply.send({ profile, games: [...built, ...own] } satisfies PublicCreatorResponse);
   });
 }
 
@@ -303,13 +307,11 @@ async function listCreatorPublishedGames(
     const slug = record.slug!;
     if (seenSlugs.has(slug)) continue;
     seenSlugs.add(slug);
-    // archived / disabled publications must not stay on the public profile with a
-    // dead Play button — same gate the play endpoint uses.
+    // Same gate as play, so no card has a dead button.
     const publication = await store.getPublication(slug);
     if (!isPublished(publication)) continue;
 
-    // Match /api/games/:slug/media/:filename: a repo-backed catalog entry wins
-    // whenever both the migrated repo copy and store delivery exist.
+    // The repo copy wins, as it does in the media route.
     let entry = getRepoPublishedCatalogEntry ? await getRepoPublishedCatalogEntry(slug) : null;
     if (!entry && gamesStore) {
       try {
@@ -317,9 +319,7 @@ async function listCreatorPublishedGames(
         if (version) {
           const spec = await gamesStore.getSourceFile(slug, version, 'SPEC.md');
           if (spec) {
-            // Gate captures are derived artifacts, not game sources. Reading only
-            // SPEC.md here left every creator-profile poster empty even though the
-            // catalog and media route could already serve the same screenshot.
+            // Posters are gate captures, never part of the sources.
             const mediaMetadata = await gamesStore.getDerivedArtifact(slug, version, 'media/metadata.json');
             entry = catalogEntryFromSpec(slug, spec, (name) =>
               name === 'media/metadata.json' && mediaMetadata ? mediaMetadata.toString('utf8') : null,

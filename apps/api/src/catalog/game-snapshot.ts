@@ -1,4 +1,4 @@
-import { releaseRegistry } from './browser-releases.js';
+import { releaseReads, releaseRegistry, type BrowserReleaseReader } from './browser-releases.js';
 import { GoogleAuth } from 'google-auth-library';
 import type { CatalogGameEntry } from './github-client.js';
 import { retrySnapshotWrite } from './snapshot-write-retry.js';
@@ -71,9 +71,7 @@ export class SnapshotIncompleteError extends Error {
  * When a reader is configured, published routes treat either outcome as a hard
  * failure — they do not fall back to GitHub.
  */
-export interface GameSnapshotReader {
-  // Undefined delegates to the repo.
-  releaseFiles?(slug: string): Promise<((path: string) => Promise<string | null>) | undefined>;
+export interface GameSnapshotReader extends BrowserReleaseReader {
   getPointer(): Promise<SnapshotPointer | null>;
   getCatalog(): Promise<CatalogGameEntry[] | null>;
 
@@ -329,9 +327,7 @@ export function createGcsSnapshotStore(options: GcsSnapshotStoreOptions): GameSn
 
   const releases = releaseRegistry(options, readObject, now, pointerTtlMs);
   return {
-    async releaseFiles(slug) {
-      return (await releases()).pageFiles(slug);
-    },
+    ...releaseReads(releases),
     async getPointer() {
       if (pointerCache && pointerCache.expiresAt > now()) {
         return pointerCache.value;

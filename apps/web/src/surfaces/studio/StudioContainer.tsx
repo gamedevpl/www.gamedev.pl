@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { releasesOf } from '../../catalog.js';
 import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import { handoffToPlatform } from '../../submissionApi.js';
 import { StudioHeadShareButton } from './StudioHeadShareButton.js';
@@ -150,6 +151,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         {place === 'library' ? (
           <StudioLibrary
             games={shelfGames}
+            releases={releasesOf(catalogEntries ?? [], userHandle)}
             totalGames={shelfSummaryCount}
             pages={shelfPages}
             coverOf={coverOf}
