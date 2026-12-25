@@ -247,7 +247,8 @@ the sweep is the backstop for closed tabs. Both paths converge on the same idemp
   stored as push subscriptions (`apns:<environment>:<token>`), so the same fan-out,
   channel preferences, pruning and erasure apply. Sent straight to APNs over HTTP/2 with a
   `.p8` provider token; off unless `APNS_ENABLED=true` and the `apns-private-key` secret
-  exists. FCM v1 for Android can join as another `RoutingPusher` transport. The `round.*`
+  exists. Android devices register at `/api/push/fcm/register` (`fcm:<token>`) and go
+  straight to FCM HTTP v1 with the runtime identity; off unless `FCM_ENABLED=true`. The `round.*`
   events above are push and in-app only. Ids, dedupe and copy: `docs/mobile-app.md`.
 
 ## Risks & open questions

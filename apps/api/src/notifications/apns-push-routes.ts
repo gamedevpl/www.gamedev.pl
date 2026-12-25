@@ -1,4 +1,4 @@
-// Studio app APNs devices; session or app OAuth token.
+// Studio app APNs and FCM devices; session or app OAuth token.
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import {
   isApnsEndpoint,
   normalizeApnsToken,
 } from './apns-push.js';
+import { registerFcmPushRoutes } from './fcm-push-routes.js';
 
 // Past this many devices per account the oldest registration is dropped.
 export const APNS_MAX_DEVICES = 10;
@@ -60,4 +61,6 @@ export async function registerApnsPushRoutes(app: FastifyInstance, options: { st
     }
     return reply.send({ ok: true });
   });
+
+  await registerFcmPushRoutes(app, options);
 }

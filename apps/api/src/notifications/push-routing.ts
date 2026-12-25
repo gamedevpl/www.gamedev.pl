@@ -1,6 +1,7 @@
-// Picks a transport by endpoint scheme; fcm: is reserved for later.
+// Picks a transport by endpoint scheme: apns:, fcm:, else Web Push.
 
 import { isApnsEndpoint } from './apns-push.js';
+import { isFcmEndpoint } from './fcm-push.js';
 import type { Pusher, PushPayload, PushSendResult, PushSubscriptionJSON } from './pusher.js';
 
 export interface PushTransports {
@@ -21,7 +22,7 @@ export class RoutingPusher implements Pusher {
     const endpoint = subscription.endpoint;
     const transport = isApnsEndpoint(endpoint)
       ? this.transports.apns
-      : endpoint.startsWith('fcm:')
+      : isFcmEndpoint(endpoint)
         ? this.transports.fcm
         : this.transports.web;
     if (!transport) return { outcome: 'error' };

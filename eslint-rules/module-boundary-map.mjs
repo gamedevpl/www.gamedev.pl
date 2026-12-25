@@ -802,6 +802,8 @@ const FILE_BUCKET = {
   'apns-http2': 'notifications',
   'push-routing': 'notifications',
   'apns-push-routes': 'notifications',
+  'fcm-push': 'notifications',
+  'fcm-push-routes': 'notifications',
   'push-endpoint': 'notifications',
   'push-routes': 'notifications',
   pusher: 'notifications',
