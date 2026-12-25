@@ -61,11 +61,6 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
         section,
         msSinceStart: 340 + idx * 10,
       })),
-      ...STUDIO_MODES.map((mode, idx) => ({
-        type: 'studio_mode_opened' as const,
-        mode,
-        msSinceStart: 380 + idx * 10,
-      })),
     ];
 
     const res = await post(app, { visitId, flushMsSinceStart: 420, events });
@@ -86,10 +81,15 @@ describe('POST /api/telemetry/visit studio UI baseline events', () => {
         expect.objectContaining({ type: 'settings_modal_opened', modal: 'edit_profile', signedIn: true }),
         expect.objectContaining({ type: 'settings_section_opened', section: 'profile', signedIn: true }),
         expect.objectContaining({ type: 'settings_section_opened', section: 'keys', signedIn: true }),
-        expect.objectContaining({ type: 'studio_mode_opened', mode: 'build', signedIn: true }),
-        expect.objectContaining({ type: 'studio_mode_opened', mode: 'manage', signedIn: true }),
       ]),
     );
+  });
+
+  it('accepts every studio mode', async () => {
+    const events = STUDIO_MODES.map((mode) => ({ type: 'studio_mode_opened', mode, msSinceStart: 10 }));
+    expect((await post(app, { visitId, flushMsSinceStart: 20, events })).statusCode).toBe(202);
+    const stored = await store.listVisitEvents(today(), { visitId });
+    expect(stored.map((row) => row.mode).sort()).toEqual([...STUDIO_MODES].sort());
   });
 
   it('accepts every studio home step', async () => {

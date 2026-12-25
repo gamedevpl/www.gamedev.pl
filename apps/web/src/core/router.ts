@@ -10,8 +10,8 @@ export function parseStudioManageTab(value: string): StudioManageTab | null {
   return STUDIO_MANAGE_TAB_SET.has(value) ? (value as StudioManageTab) : null;
 }
 
-/** Studio work surface in the URL: thread, details, edit, code. */
-export type StudioTab = 'thread' | 'details' | 'edit' | 'code';
+/** Studio work surface in the URL: thread, details, edit, code, stats. */
+export type StudioTab = 'thread' | 'details' | 'edit' | 'code' | 'stats';
 
 /** Old studio tab names still resolve and rewrite. */
 const STUDIO_TAB_ALIASES: Record<string, StudioTab> = {
@@ -20,7 +20,7 @@ const STUDIO_TAB_ALIASES: Record<string, StudioTab> = {
   improve: 'thread',
   details: 'details',
   overview: 'details',
-  stats: 'details',
+  stats: 'stats',
   // Play is a posture of the stage now, not a place — see `isPlaytestAliasSegment`.
   // Landing here still resolves to the thread; the stage's play posture engages
   // separately via `AppRoute`'s `posture` field.
@@ -334,6 +334,8 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
       if (tab !== 'details') return { view: 'notFound' };
       const manageTab = parseStudioManageTab(subSegment);
       if (!manageTab) return { view: 'notFound' };
+      // Stats left Manage; its old address still opens it.
+      if (manageTab === 'stats') return { view: 'studio', game, tab: 'stats' };
       return manageTab === 'overview' ? { view: 'studio', game, tab } : { view: 'studio', game, tab, manageTab };
     }
     return isPlaytestAliasSegment(tabSegment)

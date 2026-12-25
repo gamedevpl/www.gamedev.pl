@@ -1061,7 +1061,7 @@
         "performance": "Wydajność",
         "traffic": "Ruch",
         "feedback": "Opinie graczy",
-        "improvements": "Sugestie i ustawienia"
+        "page": "Strona gry"
       },
       "trafficScope": "Ruch graczy bez sesji reviewerów i agentów. Wydajność ma osobny filtr sesji.",
       "reactionsUnavailable": "Opinie nie zostały jeszcze podsumowane. Podsumowanie powstaje raz dziennie."
@@ -2559,7 +2559,7 @@
     "refresh": "Odśwież dane"
   },
   "landingStats": {
-    "title": "Statystyki landinga",
+    "title": "Statystyki strony gry",
     "today": "Dziś",
     "week": "7 dni",
     "month": "30 dni",
@@ -3041,7 +3041,6 @@
   "studioManage": {
     "decisionsTitle": "Czeka na Twoją decyzję",
     "tabOverview": "Przegląd",
-    "tabStats": "Gracze",
     "tabVersions": "Wersje i media",
     "tabLanding": "Strona i udostępnianie",
     "tabTeam": "Zespół i własność",
@@ -3054,12 +3053,10 @@
     "publishedWithTag": "Opublikowana · {{tag}}",
     "publishedNoTag": "Opublikowana",
     "draftStatus": "Szkic",
-    "statsTitle": "Statystyki",
     "windowGroup": "Okno statystyk",
     "windowDays": "{{count}}d",
     "finishRateLabel": "Sesje z końcem rundy",
     "finishRateNoEvents": "Brak zdarzeń końca rundy",
-    "openFullStats": "Pełne statystyki",
     "cautionTitle": "Strefa ostrożnych akcji",
     "viewingOldPreview": "Oglądasz podgląd starej wersji ({{tag}})",
     "backToLatestPreview": "Wróć do najnowszego podglądu",
@@ -3220,7 +3217,8 @@
       "title": "Własny agent i CLI",
       "open": "Własny agent",
       "back": "Wróć do czatu"
-    }
+    },
+    "modeStats": "Statystyki"
   },
   "studioUi": {
     "chooseName": "Wybierz nazwę twórcy",

@@ -1,4 +1,4 @@
-/* Studio Manage layout: one reading column, full-width Stats, unified days switch, calm surfaces */
+/* Studio Manage layout: one reading column, unified days switch, calm surfaces */
 
 .studio-manage-shell {
   display: grid;
@@ -168,13 +168,6 @@
   max-width: 900px;
 }
 
-.studio-manage-stats-full {
-  width: 100%;
-  background: var(--studio-surface);
-  border-radius: 14px;
-  padding: 1.15rem 1.25rem;
-}
-
 /* Static cards separated by layered surface & spacing (no uniform 1px border noise). */
 .studio-manage-card {
   padding: 1.05rem 1.15rem;
@@ -201,7 +194,7 @@
   color: #f0f4f8;
 }
 
-/* Shared segmented day-range switcher across Overview, Stats, and Landing analytics. */
+/* Shared segmented day-range switcher across every Stats view. */
 .studio-days-switch {
   display: inline-flex;
   align-items: center;
@@ -286,40 +279,6 @@
   font-size: var(--studio-fs-md, 14px);
   font-weight: 600;
   color: #f0f4f8;
-}
-
-.studio-manage-kpi-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 0.65rem;
-}
-
-.studio-manage-kpi-grid li {
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.24);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.studio-manage-kpi-val {
-  font-size: var(--studio-fs-xl, 20px);
-  font-weight: 800;
-  color: #f0f4f8;
-}
-
-.studio-manage-kpi-lbl {
-  font-size: var(--studio-fs-xs, 12px);
-  color: #a3b1c2;
-}
-
-.studio-manage-kpi-sub {
-  font-size: var(--studio-fs-xs, 12px);
-  color: #cbd5e1;
 }
 
 .studio-manage-muted {

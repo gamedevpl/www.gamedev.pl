@@ -16,11 +16,12 @@ const MODE_ICONS: Record<StudioMode, StudioIconName> = {
   edit: 'pencil',
   code: 'code',
   manage: 'panel',
+  stats: 'chart',
 };
 
 const MANAGE_TAB_ICONS: Record<StudioManageTab, StudioIconName> = {
   overview: 'panel',
-  stats: 'signal',
+  stats: 'chart',
   versions: 'clock',
   landing: 'globe',
   cli: 'code',
@@ -48,6 +49,7 @@ type PaletteEntry = {
 export type StudioPaletteGameActions = {
   hasSlug: boolean;
   canCode: boolean;
+  hasStats: boolean;
   canPlayPublic: boolean;
   isStageMaximized: boolean;
   onModeChange: (mode: StudioMode) => void;

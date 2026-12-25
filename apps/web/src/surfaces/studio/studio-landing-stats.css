@@ -6,21 +6,12 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
-  border-radius: 10px;
-  border: 1px solid var(--ls-line);
 }
-.landing-stats summary {
-  padding: 12px;
-  justify-content: space-between;
-}
-.ls-body,
+.landing-stats,
 .ls-group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-}
-.ls-body {
-  padding: 0 12px 12px;
 }
 .ls-group {
   gap: 7px;
@@ -33,13 +24,6 @@
   display: flex;
   justify-content: space-between;
   gap: 4px;
-}
-.ls-period {
-  width: 100%;
-  justify-content: stretch;
-}
-.ls-period .studio-days-btn {
-  flex: 1;
 }
 .ls-counts {
   display: grid;
@@ -87,7 +71,7 @@
   margin-top: 5px;
 }
 .ls-dates,
-.ls-body p,
+.landing-stats p,
 .ls-campaign-row > div {
   color: var(--ls-note);
   font-size: 0.78rem;

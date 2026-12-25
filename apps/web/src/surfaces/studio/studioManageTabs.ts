@@ -6,8 +6,6 @@ export type { StudioManageTab };
 
 export function detailsPaneForManageTab(tab: StudioManageTab): StudioDetailsPane {
   switch (tab) {
-    case 'stats':
-      return 'stats';
     case 'versions':
       return 'build';
     case 'landing':
@@ -36,7 +34,6 @@ export function manageTabItems(game: StudioShelfGame): ManageTabItem[] {
   const showSettings = isOwner && (canRemove || Boolean(game.slug && catalogLive) || hasSlug);
   return [
     { id: 'overview', labelKey: 'studioManage.tabOverview' },
-    ...(catalogLive && game.slug ? [{ id: 'stats' as const, labelKey: 'studioManage.tabStats' }] : []),
     { id: 'versions', labelKey: 'studioManage.tabVersions' },
     ...(hasSlug ? [{ id: 'landing' as const, labelKey: 'studioManage.tabLanding' }] : []),
     ...(hasSlug

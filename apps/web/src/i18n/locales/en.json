@@ -1049,7 +1049,7 @@
         "performance": "Performance",
         "traffic": "Traffic",
         "feedback": "Player feedback",
-        "improvements": "Suggestions & settings"
+        "page": "Game page"
       },
       "trafficScope": "Player traffic excludes reviewer and agent sessions. Performance has its own session filter.",
       "reactionsUnavailable": "Player feedback has not been rolled up yet. The summary is updated nightly."
@@ -2537,7 +2537,7 @@
     "refresh": "Refresh data"
   },
   "landingStats": {
-    "title": "Landing analytics",
+    "title": "Game page stats",
     "today": "Today",
     "week": "7 days",
     "month": "30 days",
@@ -3017,7 +3017,6 @@
   "studioManage": {
     "decisionsTitle": "Waiting for your decision",
     "tabOverview": "Overview",
-    "tabStats": "Players",
     "tabVersions": "Versions & media",
     "tabLanding": "Page & sharing",
     "tabTeam": "Team & ownership",
@@ -3030,12 +3029,10 @@
     "publishedWithTag": "Published · {{tag}}",
     "publishedNoTag": "Published",
     "draftStatus": "Draft",
-    "statsTitle": "Stats",
     "windowGroup": "Stats window",
     "windowDays": "{{count}}d",
     "finishRateLabel": "Sessions with round end",
     "finishRateNoEvents": "No round-end events",
-    "openFullStats": "Full stats",
     "cautionTitle": "Careful actions",
     "viewingOldPreview": "Previewing older build ({{tag}})",
     "backToLatestPreview": "Back to latest preview",
@@ -3196,7 +3193,8 @@
       "title": "Your agent & CLI",
       "open": "Your agent",
       "back": "Back to chat"
-    }
+    },
+    "modeStats": "Stats"
   },
   "studioUi": {
     "chooseName": "Choose a creator name",

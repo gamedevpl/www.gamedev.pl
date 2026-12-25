@@ -67,12 +67,12 @@ describe('studio menu signals', () => {
     expect(read({ game: { ...live, viewerRole: 'editor' } })).toEqual({ modes: {}, manage: {} });
   });
 
-  it('marks Players only when errors are common', () => {
+  it('marks Stats only when errors are common', () => {
     expect(playersHitErrors({ errors: 4, sessions: 4 })).toBe(false);
     expect(playersHitErrors({ errors: 9, sessions: 100 })).toBe(false);
     const signals = read({ health: { errors: 10, sessions: 100 } as GameHealth });
-    expect(signals.manage.stats).toBeDefined();
-    expect(signals.modes.manage?.count).toBeUndefined();
+    expect(signals.modes.stats?.text).toContain('10');
+    expect(signals.modes.manage).toBeUndefined();
   });
 
   it('shows a dot or a short count, and says why to screen readers', () => {

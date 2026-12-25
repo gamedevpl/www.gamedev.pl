@@ -8,12 +8,18 @@ import type { RoundNotificationType } from '../store/records/notifications.js';
 import type { SubmissionRecord } from '../platform/store.js';
 import type { GamesStore } from '../delivery/games-store.js';
 import type { BuildEvent, SubmissionStatusResponse } from '../platform/submission-status.js';
+import { transitionClosesRound } from '../creation/job-state.js';
 
 // Older moments are history; skipping them avoids a backfill burst on deploy.
 export const ROUND_EVENT_FRESH_MS = 2 * 60 * 60 * 1000;
 
 export type RoundSubmission = Pick<SubmissionRecord, 'jobId' | 'ownerUid' | 'title' | 'slug' | 'builder'> &
-  Partial<Pick<SubmissionRecord, 'roundStartedAt' | 'createdAt' | 'agentState' | 'lastAgentSignalAt' | 'transitions'>>;
+  Partial<
+    Pick<
+      SubmissionRecord,
+      'roundStartedAt' | 'createdAt' | 'agentState' | 'lastAgentSignalAt' | 'transitions' | 'roundClosed'
+    >
+  >;
 
 export interface RoundEvent {
   type: RoundNotificationType;
@@ -62,6 +68,19 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
+// The gate's round; a green close into review moves the start.
+function draftRoundStart(submission: RoundSubmission, status: SubmissionStatusResponse): number {
+  const start = ms(status.roundStartedAt ?? submission.roundStartedAt ?? submission.createdAt);
+  const closed = submission.roundClosed;
+  const transitions = submission.transitions ?? [];
+  const last = transitions.at(-1);
+  if (!closed || last?.to !== 'ready_for_review' || last.at !== closed.at || ms(closed.at) !== start) {
+    return start;
+  }
+  const previousClose = transitions.slice(0, -1).reverse().find(transitionClosesRound)?.at;
+  return ms(closed.startedAt ?? previousClose ?? submission.createdAt);
+}
+
 // Pure: which round events this status shows, keyed for dedupe.
 export function detectRoundEvents(
   submission: RoundSubmission,
@@ -71,13 +90,17 @@ export function detectRoundEvents(
   if (status.status === 'published' || status.status === 'abandoned' || status.phase === 'failed') return [];
   const fresh = (at: string | undefined) => nowMs - ms(at) <= ROUND_EVENT_FRESH_MS;
   const round = roundKey(submission, status);
-  const roundStart = ms(status.roundStartedAt ?? submission.roundStartedAt ?? submission.createdAt);
   const events: RoundEvent[] = [];
 
   const gate = status.previewGate;
-  const gateInRound = !Number.isFinite(roundStart) || ms(gate?.ranAt) >= roundStart;
-  if (gate?.green && fresh(gate.ranAt) && gateInRound) {
-    events.push({ type: 'round.draft_ready', key: `draft-${round || ms(gate.ranAt).toString(36)}` });
+  if (gate?.green && fresh(gate.ranAt)) {
+    const start = draftRoundStart(submission, status);
+    const ranAt = ms(gate.ranAt);
+    const known = Number.isFinite(start);
+    // Same key before and after the close.
+    if (!known || ranAt >= start) {
+      events.push({ type: 'round.draft_ready', key: `draft-${(known ? start : ranAt).toString(36)}` });
+    }
   }
 
   // Stall form only; asking build events use the channel hook.

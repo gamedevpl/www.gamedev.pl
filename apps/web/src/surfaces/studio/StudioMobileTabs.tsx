@@ -29,18 +29,20 @@ export function StudioMobileTabs({
   signals = {},
   hasSlug,
   canCode,
+  hasStats,
   onModeChange,
 }: {
   mode: StudioMode;
   signals?: StudioMenuSignals['modes'];
   hasSlug: boolean;
   canCode: boolean;
+  hasStats: boolean;
   onModeChange: (next: StudioMode) => void;
 }) {
   const { t } = useTranslation();
   return (
     <nav className="studio-mobile-tabs" role="tablist" aria-label={t('studioShell.modesAria')}>
-      {studioModeItems({ hasSlug, canCode }).map((item) => (
+      {studioModeItems({ hasSlug, canCode, hasStats }).map((item) => (
         <button
           key={item.mode}
           type="button"
