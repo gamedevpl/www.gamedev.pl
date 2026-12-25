@@ -72,7 +72,7 @@ export function createStatusActionHandler(deps: {
 }): (action: StudioStatusAction) => void {
   return (action) => {
     if (action === 'submit' && deps.submit) return deps.submit();
-    if (action === 'open_players') return deps.openTab('details', 'stats');
+    if (action === 'open_players') return deps.openTab('stats');
     if (action === 'connect_agent') return deps.openTab('details', 'cli');
     if (action === 'fix') deps.askForFix();
     deps.openTab('thread');

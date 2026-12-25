@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { PixelIcon, type PixelIconName } from '../../PixelIcon.js';
 
-type LineIconName = 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare' | 'slide' | 'redo';
+type LineIconName = 'home' | 'grid' | 'restart' | 'dots' | 'link' | 'pin' | 'compare' | 'slide' | 'redo' | 'chart';
 type FileIconName = 'folderPlus' | 'folderUp' | 'archive';
 export type StudioIconName = PixelIconName | LineIconName | FileIconName;
 
@@ -111,6 +111,7 @@ const PATHS: Partial<Record<StudioIconName, ReactElement>> = {
     <path d="M14.5 6.5a4 4 0 0 1 5-1l-3 3 .5 2 2 .5 3-3a4 4 0 0 1-5.5 5L9 19.5a2 2 0 0 1-3-3l7.5-7.5a4 4 0 0 1 1-2.5z" />
   ),
   sparkle: <path d="M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z" />,
+  chart: <path d="M5 20v-7M12 20V5M19 20v-10" />,
   signal: <path d="M12 4l9 16H3zM12 10v4.5M12 17v.5" />,
   palette: (
     <>

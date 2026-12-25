@@ -23,7 +23,9 @@ import { useAcceptedVersion } from './useAcceptedVersion.js';
 import { shelfKey } from './studioShelfPrefs.js';
 import { StudioAbandonNotice, StudioMobileTabs } from './StudioMobileTabs.js';
 import { StudioShellDialogs } from './StudioShellDialogs.js';
-import { isEditorMode, modeForStudioTab, tabForStudioMode, workspaceClassName } from './studioModes.js';
+import { isEditorMode, isPageMode, modeForStudioTab, tabForStudioMode, workspaceClassName } from './studioModes.js';
+import { StatsSection, type StudioStatsView } from './StudioStatsSection.js';
+import { studioModeAccess } from './studioTabs.js';
 import type { StudioShellProps } from './studioShellTypes.js';
 import type { StudioEditSubTab, StudioEditHandle } from './studioEditHandle.js';
 import { StudioPanelCollapse, StudioSplitter } from './StudioPanels.js';
@@ -45,7 +47,6 @@ export function StudioShell({
   openTab,
   onSelectGame,
   onNavigate,
-  onPlay,
   isCompact,
   stageOrientation,
   stageNode,
@@ -97,6 +98,7 @@ export function StudioShell({
   const [editSubTab, setEditSubTab] = useState<StudioEditSubTab>('params');
   const [editHasBoard, setEditHasBoard] = useState(false);
   const [localManageTab, setLocalManageTab] = useState<StudioManageTab>('overview');
+  const [statsView, setStatsView] = useState<StudioStatsView>('traffic');
   const [localTheaterOpen, setLocalTheaterOpen] = useState(false);
   const [localStageMaximized, setLocalStageMaximized] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -140,7 +142,7 @@ export function StudioShell({
   }, [mode]);
 
   const activeEditSubTab: StudioEditSubTab = editSubTab === 'board' && editHasBoard ? 'board' : 'params';
-  const modeAccess = { hasSlug: Boolean(game.slug), canCode: Boolean(game.codeSurface && game.slug) };
+  const modeAccess = studioModeAccess(game);
 
   const isOwner = game.viewerRole !== 'editor';
   const snapshot = useMemo(
@@ -265,7 +267,7 @@ export function StudioShell({
       ? ({ '--studio-right-width': `${split.currentWidth}px` } as CSSProperties)
       : undefined;
 
-  const showSplitter = !isCompact && !stageMaximized && mode !== 'manage';
+  const showSplitter = !isCompact && !stageMaximized && !isPageMode(mode);
 
   return (
     <StudioComposerDraftProvider>
@@ -319,7 +321,7 @@ export function StudioShell({
                 data-testid={mode === 'build' ? 'studio-build-pane' : undefined}
                 style={workspaceStyle}
               >
-                <div className="studio-stage-pane" hidden={mode === 'manage'}>
+                <div className="studio-stage-pane" hidden={isPageMode(mode)}>
                   <div className="studio-stage-box">{stageNode}</div>
                   {mode === 'code' && !isCompact ? (
                     <StudioOwnEditorTip onOpenGuide={() => void guardAndRun(() => openTab('details', 'cli'))} />
@@ -391,6 +393,18 @@ export function StudioShell({
                       hasPendingChanges={editCanPublish}
                     />
                   </div>
+                ) : mode === 'stats' ? (
+                  <StatsSection
+                    game={game}
+                    health={health}
+                    days={days}
+                    healthDays={healthDays}
+                    truncated={truncated}
+                    scorecard={scorecard}
+                    onDaysChange={onDaysChange}
+                    view={statsView}
+                    onViewChange={setStatsView}
+                  />
                 ) : (
                   <StudioManagePanel
                     key={game.slug ?? game.token}
@@ -398,22 +412,19 @@ export function StudioShell({
                     cover={coverOf(game, 'large')}
                     newerNumber={hasNews ? newestNumber : null}
                     mediaToken={mediaToken}
-                    health={health}
-                    days={days}
-                    healthDays={healthDays}
-                    truncated={truncated}
-                    scorecard={scorecard}
                     activeTab={manageTab}
                     signals={signals.manage}
                     onTabChange={setManageTab}
-                    onDaysChange={onDaysChange}
                     onOpenPlaytest={playNewest}
                     onSelectPreviewVersion={onSelectPreviewVersion}
                     activePreviewVersion={activePreviewVersion}
                     playingVersion={playingVersion}
                     onReverted={onReverted}
-                    onPlay={() => game.slug && onPlay(game.slug)}
                     onNavigate={guardedNavigate}
+                    onOpenPageStats={() => {
+                      setStatsView('page');
+                      openTab('stats');
+                    }}
                     onDraftSharedChange={onDraftSharedChange}
                     onUnpublished={onUnpublished}
                     onRemoved={onRemoved}

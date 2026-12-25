@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANDING_DEPTHS, type LandingReport, type LandingTags } from '@gamedevpl/contract';
 import { CampaignLinks } from './CampaignLinks.js';
-import { StudioDaysSwitch } from './StudioDaysSwitch.js';
 import './studio-landing-stats.css';
 
 function Summary({ data }: { data: LandingReport }) {
@@ -122,17 +121,17 @@ interface Props {
   slug: string;
   path: string;
   canManage: boolean;
+  days: number;
 }
 type Result = LandingReport & { registered?: LandingTags[] };
-function Report({ slug, path, canManage }: Props) {
+// The caller keys this by window, so a change starts afresh.
+export function StudioLandingStats({ slug, path, canManage, days }: Props) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState(7);
-  const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Result | null | 'error'>(null);
   useEffect(() => {
     const ctrl = new AbortController();
     const base = import.meta.env.VITE_API_BASE_URL ?? '';
-    void fetch(base + '/api/games/' + encodeURIComponent(slug) + '/landing/stats?days=' + period, {
+    void fetch(base + '/api/games/' + encodeURIComponent(slug) + '/landing/stats?days=' + days, {
       credentials: 'include',
       cache: 'no-store',
       signal: ctrl.signal,
@@ -148,34 +147,9 @@ function Report({ slug, path, canManage }: Props) {
         if (!ctrl.signal.aborted) setData('error');
       });
     return () => ctrl.abort();
-  }, [slug, period, refresh]);
+  }, [slug, days]);
   return (
-    <>
-      <StudioDaysSwitch
-        value={period}
-        onChange={(next) => {
-          if (period !== next) {
-            setData(null);
-            setPeriod(next);
-          }
-        }}
-        ariaLabel={t('studioManage.windowGroup')}
-        className="ls-period"
-        trailingSlot={
-          <button
-            type="button"
-            className="studio-days-reload"
-            aria-label={t('landingStats.reload')}
-            title={t('landingStats.reload')}
-            onClick={() => {
-              setData(null);
-              setRefresh((n) => n + 1);
-            }}
-          >
-            ↻
-          </button>
-        }
-      />
+    <div className="landing-stats">
       {data === 'error' ? (
         <p role="alert">{t('landingStats.error')}</p>
       ) : data ? (
@@ -186,21 +160,6 @@ function Report({ slug, path, canManage }: Props) {
       ) : (
         <p role="status">{t('landingStats.loading')}</p>
       )}
-    </>
-  );
-}
-
-export function StudioLandingStats(props: Props) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="landing-stats" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{t('landingStats.title')}</summary>
-      {open && (
-        <div className="ls-body">
-          <Report {...props} />
-        </div>
-      )}
-    </details>
+    </div>
   );
 }

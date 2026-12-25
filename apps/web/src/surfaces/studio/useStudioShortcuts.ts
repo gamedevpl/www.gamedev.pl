@@ -14,6 +14,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function useStudioShortcuts({
   hasSlug,
   canCode,
+  hasStats,
   disabled,
   stageMaximized,
   onToggleCommandPalette,
@@ -22,6 +23,7 @@ export function useStudioShortcuts({
 }: {
   hasSlug: boolean;
   canCode: boolean;
+  hasStats: boolean;
   disabled: boolean;
   stageMaximized: boolean;
   onToggleCommandPalette: () => void;
@@ -43,12 +45,12 @@ export function useStudioShortcuts({
       }
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (isTypingTarget(event.target)) return;
-      const item = studioModeItems({ hasSlug, canCode }).find((entry) => entry.shortcut === event.key);
+      const item = studioModeItems({ hasSlug, canCode, hasStats }).find((entry) => entry.shortcut === event.key);
       if (!item?.available) return;
       event.preventDefault();
       onModeChange(item.mode);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasSlug, canCode, disabled, stageMaximized, onToggleCommandPalette, onModeChange, onRestoreStage]);
+  }, [hasSlug, canCode, hasStats, disabled, stageMaximized, onToggleCommandPalette, onModeChange, onRestoreStage]);
 }

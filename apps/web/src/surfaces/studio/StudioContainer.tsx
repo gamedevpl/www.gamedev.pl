@@ -20,6 +20,7 @@ import { hasStudioHome } from './studioHomeMatters.js';
 import { StudioStage } from './StudioStage.js';
 import { StudioStageCard } from './StudioStageCard.js';
 import { StudioEmptyShell } from './StudioEmptyShell.js';
+import { isPageMode, modeForStudioTab } from './studioModes.js';
 import { StudioShell } from './StudioShell.js';
 import { pokeStudioStatus } from './studioStatusStore.js';
 import { SubmissionStatusView } from './SubmissionStatusView.js';
@@ -252,7 +253,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onPostureChange={setPosture}
         covered={theaterOpen}
         editing={tab === 'edit' || tab === 'code'}
-        stageHidden={tab === 'details'}
+        stageHidden={isPageMode(modeForStudioTab(tab))}
         coverUrl={coverOf(activeGame, 'large') ?? null}
         assembling={Boolean(showAssemblingCard)}
         playOverlay={tab === 'thread'}
@@ -288,7 +289,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         deliveryInGate={Boolean(studioStatus?.gateProgress)}
         newerStageWaiting={newerStageWaiting}
         versionTools={
-          tab === 'details' ? null : (
+          isPageMode(modeForStudioTab(tab)) ? null : (
             <StudioVersionTools
               slug={hasVersions || activePreviewVersion ? studioStatus?.slug : undefined}
               versions={hasVersions ? versions : []}

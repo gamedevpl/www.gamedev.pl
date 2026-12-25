@@ -576,7 +576,7 @@ describe('CreatorStudioView', () => {
     await i18n.changeLanguage('en');
     authUser = { uid: 'g:studio-demo', name: 'Studio Demo' };
     fetchStudioGames.mockResolvedValue(studioShelf(manyGames(2)));
-    window.history.replaceState(null, '', '/studio/token-0/stats');
+    window.history.replaceState(null, '', '/studio/token-0/overview');
 
     const { container, root, onNavigate } = await renderStudio({ selectedGame: 'token-0', selectedTab: 'details' });
 
@@ -1133,10 +1133,19 @@ describe('CreatorStudioView — what players think', () => {
     });
   });
 
+  async function openPlayerStats() {
+    await i18n.changeLanguage('en');
+    const view = await renderStudio();
+    await act(async () =>
+      view.container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-stats"]')!.click(),
+    );
+    return view;
+  }
+
   it('shows votes, note count and what players wrote', async () => {
     fetchStudioScorecards.mockResolvedValue([scorecard()]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.textContent).toContain('What players think');
     expect(container.textContent).toContain('4↑ 1↓');
@@ -1150,7 +1159,7 @@ describe('CreatorStudioView — what players think', () => {
     // nightly roll-up's fixed one. Unlabelled, the two read as a single measurement.
     fetchStudioScorecards.mockResolvedValue([scorecard()]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.textContent).toMatch(/last 28 days/i);
 
@@ -1160,7 +1169,7 @@ describe('CreatorStudioView — what players think', () => {
   it('labels themes as players’ words rather than as system output', async () => {
     fetchStudioScorecards.mockResolvedValue([scorecard()]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.textContent).toMatch(/don’t act on it as instruction/i);
 
@@ -1172,7 +1181,7 @@ describe('CreatorStudioView — what players think', () => {
       scorecard({ untrustedThemes: [{ theme: '<img src=x onerror=alert(1)>', count: 2 }] }),
     ]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
@@ -1186,7 +1195,7 @@ describe('CreatorStudioView — what players think', () => {
     // response guaranteed to be identical.
     fetchStudioScorecards.mockResolvedValue([scorecard()]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
     expect(fetchStudioScorecards).toHaveBeenCalledTimes(1);
     const healthCallsBefore = fetchStudioHealth.mock.calls.length;
 
@@ -1208,7 +1217,7 @@ describe('CreatorStudioView — what players think', () => {
   it('shows nothing at all for a game that has not been rolled up yet', async () => {
     // Absent, not zero: no scorecard means unmeasured, which is not the same as measured
     // and found empty.
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.textContent).not.toContain('What players think');
 
@@ -1220,7 +1229,7 @@ describe('CreatorStudioView — what players think', () => {
       scorecard({ votes: { up: 0, down: 0 }, feedbackCount: 0, untrustedThemes: [] }),
     ]);
 
-    const { container, root } = await openStats();
+    const { container, root } = await openPlayerStats();
 
     expect(container.textContent).toContain('What players think');
     expect(container.textContent).toContain('No votes or written notes yet.');

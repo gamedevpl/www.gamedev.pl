@@ -1,9 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
-import type { GameHealth } from '../../healthApi.js';
 import { StudioIcon } from './StudioIcon.js';
-import type { StudioScorecard } from '../../studioApi.js';
 import { playPath } from '../../core/router.js';
 import { isStudioGamePublished, isStudioGameShelfLive, type StudioShelfGame } from '../../studioShelf.js';
 import { recordStudioDetailsPaneOpened } from '../../visitTelemetry.js';
@@ -16,7 +14,6 @@ import { StudioManageSettings } from './StudioManageSettings.js';
 import { StudioMenuBadge } from './StudioMenuBadge.js';
 import type { StudioMenuSignals } from './studioMenuSignals.js';
 import { StudioMembersPanel } from './StudioMembersPanel.js';
-import { StatsSection } from './StudioStatsSection.js';
 import { StudioTransferPanel } from './StudioTransferPanel.js';
 import { detailsPaneForManageTab, manageTabItems, type StudioManageTab } from './studioManageTabs.js';
 import './studio-manage.css';
@@ -28,22 +25,17 @@ export function StudioManagePanel({
   cover,
   newerNumber = null,
   mediaToken,
-  health,
-  days,
-  healthDays,
-  truncated,
-  scorecard,
   activeTab,
   signals = {},
   onTabChange,
   onClose,
-  onDaysChange,
   onOpenPlaytest,
   onSelectPreviewVersion,
   activePreviewVersion,
   playingVersion,
   onReverted,
   onNavigate,
+  onOpenPageStats,
   onDraftSharedChange,
   onUnpublished,
   onRemoved,
@@ -55,23 +47,17 @@ export function StudioManagePanel({
   // The version ahead of the public one, when there is one.
   newerNumber?: number | null;
   mediaToken?: string;
-  health: GameHealth | null;
-  days: number;
-  healthDays: string[] | null;
-  truncated: boolean;
-  scorecard: StudioScorecard | null;
   activeTab: StudioManageTab;
   signals?: StudioMenuSignals['manage'];
   onTabChange: (tab: StudioManageTab) => void;
   onClose?: () => void;
-  onDaysChange: (days: number) => void;
   onOpenPlaytest: () => void;
   onSelectPreviewVersion?: (version: string | null) => void;
   activePreviewVersion?: string | null;
   playingVersion?: string | null;
   onReverted?: (result: { version: string; token?: string; roundOpened?: number }) => void;
-  onPlay?: () => void;
   onNavigate?: (path: string) => void;
+  onOpenPageStats?: () => void;
   onDraftSharedChange?: (shared: boolean) => void;
   onUnpublished: () => void;
   onRemoved: (token: string) => void | Promise<void>;
@@ -87,7 +73,6 @@ export function StudioManagePanel({
   const showBuild = game.lastKnownStatus !== 'abandoned';
   const hasSlug = Boolean(game.slug && showBuild);
   const canRemove = isOwner && showBuild && (!publishedJob || catalogLive);
-  const showStats = Boolean(catalogLive && game.slug);
 
   const tabs = manageTabItems(game);
 
@@ -170,30 +155,9 @@ export function StudioManagePanel({
             isOwner={isOwner}
             catalogLive={catalogLive}
             showBuild={showBuild}
-            health={health}
-            days={days}
-            healthDays={healthDays}
-            scorecard={scorecard}
-            onDaysChange={onDaysChange}
             onOpenPlaytest={onOpenPlaytest}
             onOpenVersions={() => onTabChange('versions')}
-            onOpenStats={() => onTabChange('stats')}
           />
-        ) : null}
-
-        {resolvedTab === 'stats' && showStats ? (
-          <div className="studio-manage-stats-full" data-testid="studio-manage-stats-tab">
-            <StatsSection
-              game={game}
-              health={health}
-              days={days}
-              healthDays={healthDays}
-              truncated={truncated}
-              scorecard={scorecard}
-              onDaysChange={onDaysChange}
-              hideImprovements
-            />
-          </div>
         ) : null}
 
         {resolvedTab === 'versions' ? (
@@ -238,7 +202,13 @@ export function StudioManagePanel({
               </section>
             ) : null}
             <section className="studio-manage-card">
-              <StudioLandingPanel slug={game.slug} title={game.title} live={catalogLive} onNavigate={onNavigate} />
+              <StudioLandingPanel
+                slug={game.slug}
+                title={game.title}
+                live={catalogLive}
+                onNavigate={onNavigate}
+                onOpenStats={onOpenPageStats}
+              />
             </section>
           </div>
         ) : null}

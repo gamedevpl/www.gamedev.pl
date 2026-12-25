@@ -308,7 +308,7 @@ export function CreatorStudioView({
     const lastManage = manageTab === 'cli' ? 'overview' : manageTab;
     const resolvedManage = next === 'details' ? (nextManage ?? lastManage) : undefined;
     if (resolvedManage) setManageTab(resolvedManage);
-    if ((next === 'edit' || next === 'code' || next === 'details') && posture === 'play') {
+    if (next !== 'thread' && posture === 'play') {
       setPosture('watch');
     }
     const path = studioPath(studioAddress(activeGame), next, resolvedManage);

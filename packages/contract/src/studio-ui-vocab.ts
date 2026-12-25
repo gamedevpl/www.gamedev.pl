@@ -27,7 +27,7 @@ export const SETTINGS_SECTIONS = ['profile', 'notifications', 'keys', 'account']
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 // Top-level modes in Creator Studio; never carries a slug.
-export const STUDIO_MODES = ['build', 'edit', 'code', 'manage'] as const;
+export const STUDIO_MODES = ['build', 'edit', 'code', 'manage', 'stats'] as const;
 export type StudioMode = (typeof STUDIO_MODES)[number];
 
 // Studio home: shown, then the kind of row followed; never a slug.
@@ -44,6 +44,6 @@ export const STUDIO_HOME_STEPS = [
 ] as const;
 export type StudioHomeStep = (typeof STUDIO_HOME_STEPS)[number];
 
-// Manage mode tabs persisted in URL; never carries a slug.
+// Manage tabs in the URL; `stats` only redirects to its own mode.
 export const STUDIO_MANAGE_TABS = ['overview', 'stats', 'versions', 'landing', 'cli', 'team', 'settings'] as const;
 export type StudioManageTab = (typeof STUDIO_MANAGE_TABS)[number];

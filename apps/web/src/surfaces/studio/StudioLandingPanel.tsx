@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { GAME_LANDING_SANDBOX, RELEASE_STORES, releaseMarkets, type GameLandingStatus } from '@gamedevpl/contract';
 import { fetchLandingStatus, gameLandingPreviewSrc } from '../../landingMessage.js';
 import { StudioLandingRequest } from './StudioLandingRequest.js';
-import { StudioLandingStats } from './StudioLandingStats.js';
 import { StudioStores } from './StudioStores.js';
 import { StudioIcon } from './StudioIcon.js';
 import './studio-landing.css';
@@ -49,12 +48,14 @@ export function StudioLandingPanel({
   title,
   live,
   onNavigate,
+  onOpenStats,
 }: {
   slug: string;
   title: string;
   // Published: the game's address exists, so the preview can open there.
   live: boolean;
   onNavigate?: (path: string) => void;
+  onOpenStats?: () => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<GameLandingStatus | null>(null);
@@ -158,13 +159,16 @@ export function StudioLandingPanel({
           </div>
         </div>
       )}
-      {published && (
-        <StudioLandingStats
-          key={'stats-' + slug}
-          canManage={status.canManageStores === true}
-          slug={slug}
-          path={status.pagePath ?? '/games/' + encodeURIComponent(slug)}
-        />
+      {published && live && onOpenStats && (
+        <button
+          type="button"
+          className="studio-cta is-quiet studio-landing-stats-link"
+          data-testid="studio-landing-open-stats"
+          onClick={onOpenStats}
+        >
+          <StudioIcon name="chart" size={15} />
+          {t('landingStats.title')}
+        </button>
       )}
       {status.listings ? (
         <StudioStores key={slug} slug={slug} status={status} onChange={setStatus} />

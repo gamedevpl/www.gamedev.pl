@@ -273,7 +273,7 @@ describe('path builders', () => {
     expect(canonicalPath('/creators/gamedevpl')).toBe('/');
     // An old tab name is not the current address for the surface that absorbed it.
     expect(canonicalPath('/studio/tv-tycoon/build')).toBe('/studio/tv-tycoon/thread');
-    expect(canonicalPath('/studio/tv-tycoon/stats')).toBe('/studio/tv-tycoon/details');
+    expect(canonicalPath('/studio/tv-tycoon/details/stats')).toBe('/studio/tv-tycoon/stats');
     // `/playtest` must NOT be eagerly rewritten: `readLocationRoute` in App.tsx runs
     // this before React ever mounts, and an eager rewrite here drops the `posture:
     // 'play'` deep link before CreatorStudioView gets a chance to read it (caught by
@@ -350,7 +350,7 @@ describe('path builders', () => {
       ['build', 'thread'],
       ['improve', 'thread'],
       ['overview', 'details'],
-      ['stats', 'details'],
+      ['stats', 'stats'],
       ['playtest', 'thread'],
     ] as const) {
       expect(parsePathRoute(`/studio/tv-tycoon/${old}`)).toEqual({

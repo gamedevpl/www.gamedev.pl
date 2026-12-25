@@ -110,6 +110,8 @@ describe('CreatorStudioView when the health read fails', () => {
           truncated: false,
           scorecard: null,
           onDaysChange: vi.fn(),
+          view: 'traffic',
+          onViewChange: vi.fn(),
         }),
       );
     });
