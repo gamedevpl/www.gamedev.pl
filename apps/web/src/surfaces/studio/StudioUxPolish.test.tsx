@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
 import type { User } from '../../AuthContext.js';
-import { canonicalPath, parsePathRoute, studioPath } from '../../core/router.js';
+import { canonicalPath, parsePathRoute, studioPath, type StudioTab } from '../../core/router.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import type { SubmissionStatus } from '../../submissionApi.js';
 import { computeEditorChangeSummary, editorHasBoard } from './editorChangeSummary.js';
@@ -173,7 +173,7 @@ describe('Studio UX polish', () => {
     const g1 = gameFixture();
     const g2 = gameFixture({ token: 'tok-2', title: '2D Total War', slug: 'total-war' });
     function ShellHarness() {
-      const [tab, setTab] = useState<'thread' | 'edit' | 'code' | 'details'>('thread');
+      const [tab, setTab] = useState<StudioTab>('thread');
       return createElement(
         StudioShell,
         makeShellProps({
@@ -240,7 +240,7 @@ describe('Studio UX polish', () => {
   });
 
   it('item 7: persists Manage sub-tabs in URL paths and round-trips cleanly', () => {
-    expect(studioPath('neon-grand-prix', 'details', 'stats')).toBe('/studio/neon-grand-prix/details/stats');
+    expect(studioPath('neon-grand-prix', 'stats')).toBe('/studio/neon-grand-prix/stats');
     expect(studioPath('neon-grand-prix', 'details', 'overview')).toBe('/studio/neon-grand-prix/details');
     expect(parsePathRoute('/studio/neon-grand-prix/details/versions')).toEqual({
       view: 'studio',
@@ -249,7 +249,7 @@ describe('Studio UX polish', () => {
       manageTab: 'versions',
     });
     expect(canonicalPath('/studio/neon-grand-prix/details/overview')).toBe('/studio/neon-grand-prix/details');
-    expect(canonicalPath('/studio/neon-grand-prix/details/stats')).toBeNull();
+    expect(canonicalPath('/studio/neon-grand-prix/details/stats')).toBe('/studio/neon-grand-prix/stats');
   });
 
   it('items 18 & 19: opens Cmd+K palette, switches modes with 1/2/3, and folds the side panel', async () => {
@@ -328,11 +328,11 @@ describe('Studio UX polish', () => {
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
     });
-    const statsItem = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-cmd-item')).find((b) =>
-      b.textContent?.includes('Players'),
+    const teamItem = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.studio-cmd-item')).find((b) =>
+      b.textContent?.includes('Team & ownership'),
     );
-    expect(statsItem).toBeDefined();
-    await act(async () => statsItem!.click());
+    expect(teamItem).toBeDefined();
+    await act(async () => teamItem!.click());
     expect(openTab).not.toHaveBeenCalled();
     expect(document.body.querySelector('[data-testid="studio-save-guard-error"]')).not.toBeNull();
   });

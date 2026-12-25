@@ -7,11 +7,11 @@ import type { StudioMode } from '@gamedevpl/contract';
 import i18n from '../../i18n/index.js';
 import { StudioCommandPalette } from './StudioCommandPalette.js';
 import { StudioMobileTabs } from './StudioMobileTabs.js';
-import { isEditorMode, modeForStudioTab, studioModeItems, tabForStudioMode } from './studioModes.js';
+import { isEditorMode, isPageMode, modeForStudioTab, studioModeItems, tabForStudioMode } from './studioModes.js';
 import { splitBucketFor } from './useStudioPanelSplit.js';
 import { useStudioShortcuts } from './useStudioShortcuts.js';
 
-const MODES: StudioMode[] = ['build', 'edit', 'code', 'manage'];
+const MODES: StudioMode[] = ['build', 'edit', 'code', 'manage', 'stats'];
 
 describe('Code as its own studio mode', () => {
   let host: HTMLDivElement;
@@ -33,16 +33,18 @@ describe('Code as its own studio mode', () => {
   it('maps every mode to a tab and back, with Code apart from Edit', () => {
     for (const mode of MODES) expect(modeForStudioTab(tabForStudioMode(mode))).toBe(mode);
     expect(MODES.filter(isEditorMode)).toEqual(['edit', 'code']);
+    expect(MODES.filter(isPageMode)).toEqual(['manage', 'stats']);
     expect(splitBucketFor('code', 'params')).toBe('code');
     expect(splitBucketFor('edit', 'board')).toBe('board');
   });
 
   it('keeps shortcut numbers stable when Code is unavailable', async () => {
     const onModeChange = vi.fn();
-    const Harness = ({ canCode }: { canCode: boolean }) => {
+    const Harness = ({ canCode, hasStats }: { canCode: boolean; hasStats: boolean }) => {
       useStudioShortcuts({
         hasSlug: true,
         canCode,
+        hasStats,
         disabled: false,
         stageMaximized: false,
         onToggleCommandPalette: vi.fn(),
@@ -53,13 +55,13 @@ describe('Code as its own studio mode', () => {
     };
     const press = (key: string) => act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
 
-    await act(async () => root.render(createElement(Harness, { canCode: true })));
-    for (const key of ['1', '2', '3', '4']) await press(key);
+    await act(async () => root.render(createElement(Harness, { canCode: true, hasStats: true })));
+    for (const key of ['1', '2', '3', '4', '5']) await press(key);
     expect(onModeChange.mock.calls.map(([mode]) => mode)).toEqual(MODES);
 
     onModeChange.mockClear();
-    await act(async () => root.render(createElement(Harness, { canCode: false })));
-    for (const key of ['3', '4']) await press(key);
+    await act(async () => root.render(createElement(Harness, { canCode: false, hasStats: false })));
+    for (const key of ['3', '4', '5']) await press(key);
     expect(onModeChange.mock.calls.map(([mode]) => mode)).toEqual(['manage']);
   });
 
@@ -67,7 +69,9 @@ describe('Code as its own studio mode', () => {
     const onModeChange = vi.fn();
     const render = (canCode: boolean) =>
       act(async () =>
-        root.render(createElement(StudioMobileTabs, { mode: 'build', hasSlug: true, canCode, onModeChange })),
+        root.render(
+          createElement(StudioMobileTabs, { mode: 'build', hasSlug: true, canCode, hasStats: false, onModeChange }),
+        ),
       );
     const codeTab = () => host.querySelector<HTMLButtonElement>('[data-testid="studio-mobile-tab-code"]')!;
 
@@ -101,6 +105,7 @@ describe('Code as its own studio mode', () => {
             game: {
               hasSlug: true,
               canCode,
+              hasStats: false,
               canPlayPublic: false,
               isStageMaximized: false,
               onModeChange,
@@ -121,8 +126,9 @@ describe('Code as its own studio mode', () => {
     expect(labels().some((label) => label.startsWith('Code'))).toBe(true);
     await render(false);
     expect(labels().some((label) => label.startsWith('Code'))).toBe(false);
-    expect(studioModeItems({ hasSlug: true, canCode: false }).find((item) => item.mode === 'code')?.available).toBe(
-      false,
-    );
+    expect(
+      studioModeItems({ hasSlug: true, canCode: false, hasStats: false }).find((item) => item.mode === 'code')
+        ?.available,
+    ).toBe(false);
   });
 });

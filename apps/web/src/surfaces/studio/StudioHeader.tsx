@@ -43,6 +43,7 @@ export function StudioHeader({
   slug,
   hasSlug,
   canCode,
+  hasStats,
   isOwner,
   mode,
   signals,
@@ -64,6 +65,7 @@ export function StudioHeader({
   slug?: string;
   hasSlug: boolean;
   canCode: boolean;
+  hasStats: boolean;
   isOwner: boolean;
   mode: StudioMode;
   signals: StudioMenuSignals['modes'];
@@ -81,7 +83,7 @@ export function StudioHeader({
   isCompact: boolean;
 }) {
   const { t } = useTranslation();
-  const modeItems = studioModeItems({ hasSlug, canCode });
+  const modeItems = studioModeItems({ hasSlug, canCode, hasStats });
   const statusText = useStatusText(snapshot, nextStep);
   const askOwner = useAskOwnerToSubmit(slug);
   const askBusy = askOwner.state === 'sending' || askOwner.state === 'sent';

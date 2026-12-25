@@ -16,6 +16,8 @@ import { stageFrameScale } from './stageFrameScale.js';
 import { StudioCommandPalette } from './StudioCommandPalette.js';
 import { StudioRail } from './StudioRail.js';
 import { manageTabItems, resolveManageTab } from './studioManageTabs.js';
+import { studioModeItems } from './studioModes.js';
+import { resolveTab, studioModeAccess } from './studioTabs.js';
 
 vi.mock('../../AuthContext.js', () => ({ useAuth: () => ({ user: null, logout: vi.fn() }) }));
 vi.mock('../../NotificationBell.js', () => ({ NotificationBell: () => null }));
@@ -114,9 +116,18 @@ describe('landing in the right place', () => {
   });
 
   it('keeps the Manage tab across games, falling back when the game lacks it', () => {
-    expect(resolveManageTab(LIVE, 'stats')).toBe('stats');
-    expect(resolveManageTab(DRAFT, 'stats')).toBe('overview');
+    expect(resolveManageTab(LIVE, 'versions')).toBe('versions');
+    expect(resolveManageTab(LIVE, 'stats')).toBe('overview');
     expect(resolveManageTab({ ...LIVE, viewerRole: 'editor' }, 'settings')).toBe('overview');
+  });
+
+  it('has Stats only for a public game, so a draft falls back to the chat', () => {
+    expect(resolveTab(LIVE, 'stats')).toBe('stats');
+    expect(resolveTab(DRAFT, 'stats')).toBe('thread');
+    expect(resolveTab({ ...LIVE, live: false }, 'stats')).toBe('thread');
+    const modes = (game: StudioShelfGame) => studioModeItems(studioModeAccess(game)).map((item) => item.mode);
+    expect(modes(LIVE)).toContain('stats');
+    expect(modes(DRAFT)).not.toContain('stats');
   });
 
   it('offers every Manage tab of the open game in the command palette', async () => {
@@ -133,6 +144,7 @@ describe('landing in the right place', () => {
             game: {
               hasSlug: Boolean(game.slug),
               canCode: true,
+              hasStats: true,
               canPlayPublic: false,
               isStageMaximized: false,
               onModeChange: vi.fn(),

@@ -8,8 +8,7 @@
   margin: 0;
 }
 
-.studio-landing-meta > summary,
-.studio-landing .landing-stats summary {
+.studio-landing-meta > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -23,8 +22,7 @@
   display: none;
 }
 
-.studio-landing-meta > summary::after,
-.studio-landing .landing-stats summary::after {
+.studio-landing-meta > summary::after {
   content: '';
   flex: none;
   width: 7px;
@@ -36,7 +34,6 @@
 }
 
 .studio-landing-meta[open] > summary::after,
-.studio-landing .landing-stats[open] > summary::after,
 .studio-landing .landing-campaign[open] > summary::after {
   transform: rotate(225deg);
   margin-block: 3px 0;
@@ -161,10 +158,13 @@
 }
 
 .studio-landing-meta > summary:focus-visible,
-.studio-landing-open:focus-visible,
-.studio-landing .landing-stats :is(summary, button):focus-visible {
+.studio-landing-open:focus-visible {
   outline: 2px solid var(--turquoise);
   outline-offset: 2px;
+}
+
+.studio-landing-stats-link {
+  align-self: flex-start;
 }
 
 @container (min-width: 32rem) {

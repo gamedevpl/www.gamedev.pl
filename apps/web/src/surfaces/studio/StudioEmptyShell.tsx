@@ -51,6 +51,7 @@ export function StudioEmptyShell({
   useStudioShortcuts({
     hasSlug: false,
     canCode: false,
+    hasStats: false,
     disabled: !canSearch,
     stageMaximized: false,
     onToggleCommandPalette: togglePalette,

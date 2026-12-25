@@ -1,14 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
-import type { GameHealth } from '../../healthApi.js';
 import { StudioIcon } from './StudioIcon.js';
 import { formatRelativeTime } from '../../relativeTime.js';
-import type { StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { ProposalReviewPanel } from '../review/ProposalReviewPanel.js';
-import { StudioManageStatsCard } from './StudioManageStatsCard.js';
 import { StudioCover } from './StudioCover.js';
-import { PlayerReactions } from './StudioStatsSection.js';
 import { SuggestedImprovements } from './StudioSuggestions.js';
 
 export function StudioManageOverview({
@@ -19,14 +15,8 @@ export function StudioManageOverview({
   isOwner,
   catalogLive,
   showBuild,
-  health,
-  days,
-  healthDays,
-  scorecard,
-  onDaysChange,
   onOpenPlaytest,
   onOpenVersions,
-  onOpenStats,
 }: {
   game: StudioShelfGame;
   cover?: string;
@@ -35,14 +25,8 @@ export function StudioManageOverview({
   isOwner: boolean;
   catalogLive: boolean;
   showBuild: boolean;
-  health: GameHealth | null;
-  days: number;
-  healthDays: string[] | null;
-  scorecard: StudioScorecard | null;
-  onDaysChange: (days: number) => void;
   onOpenPlaytest: () => void;
   onOpenVersions: () => void;
-  onOpenStats: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const publishedAt = game.publishedAt ?? game.livePublishedAt;
@@ -83,22 +67,6 @@ export function StudioManageOverview({
           <h3 className="studio-manage-card-title">{t('studioManage.decisionsTitle')}</h3>
           <SuggestedImprovements slug={game.slug} />
           {showBuild ? <ProposalReviewPanel scope="mine" slug={game.slug} /> : null}
-        </div>
-      ) : null}
-
-      {catalogLive && game.slug ? (
-        <StudioManageStatsCard
-          health={health}
-          days={days}
-          healthDays={healthDays}
-          onDaysChange={onDaysChange}
-          onOpenFullStats={onOpenStats}
-        />
-      ) : null}
-
-      {catalogLive && scorecard ? (
-        <div className="studio-manage-card" data-testid="studio-manage-reactions">
-          <PlayerReactions scorecard={scorecard} />
         </div>
       ) : null}
 

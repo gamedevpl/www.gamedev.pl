@@ -203,6 +203,20 @@
   opacity: 0.75;
 }
 
+.studio-stats-page {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 4px 24px;
+}
+
+.studio-stats-page > .studio-stats {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: 1.15rem 1.25rem;
+  border-radius: 20px;
+  background: var(--studio-surface);
+}
+
 .studio-stats [hidden] {
   display: none;
 }
@@ -216,7 +230,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding-block: 6px;
-  background: var(--studio-surface-2, var(--panel));
+  background: var(--studio-surface);
 }
 .studio-stats-views {
   display: flex;
@@ -269,8 +283,19 @@
   margin: 0;
 }
 .studio-stats .funnel-stats {
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
   margin-block: 12px;
+}
+.studio-stats .funnel-stats li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--studio-raised);
+}
+.studio-stats .funnel-stat-value {
+  color: var(--studio-text);
+  font-weight: 700;
 }
 .studio-stats .studio-reactions {
   margin: 0;
@@ -279,4 +304,28 @@
 }
 .studio-stats .health-section-title {
   margin-top: 12px;
+}
+
+/* One row of views on a phone; it scrolls sideways. */
+@media (max-width: 800px) {
+  .studio-stats-page {
+    padding: 0 8px 8px;
+  }
+  .studio-stats-page > .studio-stats {
+    padding: 0.5rem 1rem 1rem;
+  }
+  .studio-stats-toolbar,
+  .studio-stats-views {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .studio-stats-views {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .studio-stats-views button {
+    flex: none;
+    min-height: 44px;
+  }
 }

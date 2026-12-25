@@ -101,16 +101,9 @@ describe('Studio and Settings telemetry hooks', () => {
         root.render(
           <StudioManagePanel
             game={game}
-            health={null}
-            days={7}
-            healthDays={null}
-            truncated={false}
-            scorecard={null}
             activeTab={activeTab}
             onTabChange={vi.fn()}
-            onDaysChange={vi.fn()}
             onOpenPlaytest={vi.fn()}
-            onPlay={vi.fn()}
             onDraftSharedChange={vi.fn()}
             onUnpublished={vi.fn()}
             onRemoved={vi.fn()}

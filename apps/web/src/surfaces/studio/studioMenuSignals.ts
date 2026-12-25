@@ -46,12 +46,12 @@ export function useStudioMenuSignals({
   return useMemo(() => {
     const manage: StudioMenuSignals['manage'] = {};
     if (proposals) manage.overview = { text: t('studioUi.signals.proposals', { count: proposals }), count: proposals };
-    if (errors) manage.stats = { text: t('studioUi.signals.errors', { count: errors }) };
-    const reasons = Object.values(manage).map((signal) => signal.text);
+    const stats = errors ? { text: t('studioUi.signals.errors', { count: errors }) } : null;
     return {
       modes: {
         ...(myMove ? { build: { text: t(`studioShell.nextStep.text.${stepId}`) } } : {}),
-        ...(reasons.length > 0 ? { manage: { text: reasons.join(' '), count: proposals || undefined } } : {}),
+        ...(manage.overview ? { manage: manage.overview } : {}),
+        ...(stats ? { stats } : {}),
       },
       manage,
     };

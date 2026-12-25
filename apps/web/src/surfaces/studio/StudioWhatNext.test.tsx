@@ -150,7 +150,7 @@ describe('what happens next', () => {
     run('open_players');
     run('connect_agent');
     run('fix');
-    expect(openTab.mock.calls).toEqual([['thread'], ['details', 'stats'], ['details', 'cli'], ['thread']]);
+    expect(openTab.mock.calls).toEqual([['thread'], ['stats'], ['details', 'cli'], ['thread']]);
     expect(askForFix).toHaveBeenCalledTimes(1);
   });
 

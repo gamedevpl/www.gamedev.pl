@@ -4,8 +4,6 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
-import type { GameHealth } from '../../healthApi.js';
-import type { StudioScorecard } from '../../studioApi.js';
 import type { StudioShelfGame } from '../../studioShelf.js';
 import { StudioBuildHistory } from './StudioBuildHistory.js';
 import { StudioManagePanel, type StudioManageTab } from './StudioManagePanel.js';
@@ -51,46 +49,7 @@ function sampleGame(overrides: Partial<StudioShelfGame> = {}): StudioShelfGame {
   };
 }
 
-function sampleHealth(overrides: Partial<GameHealth> = {}): GameHealth {
-  return {
-    slug: 'biplane-skirmish',
-    sessions: 100,
-    bounces: 5,
-    closes: 95,
-    medianPlaySeconds: 125,
-    totalPlaySeconds: 12500,
-    errors: 0,
-    errorSamples: [],
-    aliveTicks: 500,
-    stalledTicks: 0,
-    stallRate: 0,
-    medianFps: 59,
-    resumeTicksIgnored: 0,
-    outcomes: { won: 40, lost: 34, quit: 10 },
-    sessionsWithEnding: 84,
-    finishRate: 0.84,
-    zoneAdmitted: 0,
-    zoneJoined: 0,
-    zoneJoinRate: null,
-    winRate: 0.54,
-    medianBestScore: 1200,
-    progressLabels: [],
-    gfxBackends: { canvas2d: 100, webgl: 0, webgl3d: 0 },
-    ...overrides,
-  };
-}
-
-const scorecard: StudioScorecard = {
-  slug: 'biplane-skirmish',
-  windowDays: 28,
-  computedAt: '2026-12-21T00:00:00.000Z',
-  votes: { up: 10, down: 2 },
-  feedbackCount: 4,
-  untrustedThemes: [],
-  truncated: false,
-};
-
-describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => {
+describe('StudioManagePanel tabs & Editor permissions', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -110,7 +69,6 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
   const renderPanel = async (
     game: StudioShelfGame,
     activeTab: StudioManageTab = 'overview',
-    health: GameHealth | null = sampleHealth(),
     extra: Partial<Parameters<typeof StudioManagePanel>[0]> = {},
   ) => {
     const onTabChange = vi.fn();
@@ -118,16 +76,9 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
       root.render(
         createElement(StudioManagePanel, {
           game,
-          health,
-          days: 7,
-          healthDays: null,
-          truncated: false,
-          scorecard,
           activeTab,
           onTabChange,
-          onDaysChange: vi.fn(),
           onOpenPlaytest: vi.fn(),
-          onPlay: vi.fn(),
           onDraftSharedChange: vi.fn(),
           onUnpublished: vi.fn(),
           onRemoved: vi.fn(),
@@ -138,23 +89,17 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     return { onTabChange };
   };
 
-  it('renders 6 labeled tabs including Stats, finishRate 84%, 28-day reactions window, and #tag', async () => {
+  it('renders its 5 tabs, without player numbers, and the #tag', async () => {
     await renderPanel(sampleGame(), 'overview');
 
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent);
     expect(tabs).toEqual([
       'Przegląd',
-      'Gracze',
       'Wersje i media',
       'Strona i udostępnianie',
       'Zespół i własność',
       'Ustawienia gry',
     ]);
-    expect(host.querySelector('[data-testid="studio-manage-finish-rate"] .studio-manage-kpi-val')?.textContent).toBe(
-      '84%',
-    );
-    expect(host.textContent).toContain('Sesje z końcem rundy');
-    expect(host.querySelector('[data-testid="studio-manage-reactions"]')?.textContent).toContain('28 dni');
     expect(host.textContent).toContain('#3fa9c1');
     expect(host.querySelector('[data-testid="mock-improvements"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).toBeNull();
@@ -164,19 +109,6 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
     expect(host.querySelector('[data-testid="studio-manage-pane-settings"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-autonomy"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="mock-removal"]')).not.toBeNull();
-  });
-
-  it('shows dash and no-round-end label instead of 0% when game emits no ending events', async () => {
-    await renderPanel(
-      sampleGame(),
-      'overview',
-      sampleHealth({ finishRate: 0, outcomes: { won: 0, lost: 0, quit: 0 } }),
-    );
-    expect(host.querySelector('[data-testid="studio-manage-finish-rate"] .studio-manage-kpi-val')?.textContent).toBe(
-      '—',
-    );
-    expect(host.textContent).toContain('Brak zdarzeń końca rundy');
-    expect(host.textContent).not.toContain('0%');
   });
 
   it('keeps draft sharing in Page and sharing, where phones can reach it', async () => {
@@ -209,7 +141,7 @@ describe('StudioManagePanel 5-tab view, finishRate & Editor permissions', () => 
 
   it('shows old-preview banner in Versions', async () => {
     const onSelectPreviewVersion = vi.fn();
-    await renderPanel(sampleGame(), 'versions', sampleHealth(), {
+    await renderPanel(sampleGame(), 'versions', {
       activePreviewVersion: '20261210-abc123',
       onSelectPreviewVersion,
     });
