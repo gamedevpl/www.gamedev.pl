@@ -12,6 +12,7 @@ import { InvalidTokenError, verifyToken } from '../platform/submission-token.js'
 import { allowsCreatorBuilderHandoff, isActiveBuildRound, type BuilderKind } from './builder.js';
 import { detectStall, type JobTransition } from './job-state.js';
 import { registerRetryGateRoute } from './retry-gate-route.js';
+import { registerStopRoundRoute, type StopRoundRouteOptions } from './stop-round-route.js';
 import type { ResumeOutcome } from './resume-build.js';
 
 export interface HandoffSealRoutesOptions {
@@ -24,6 +25,7 @@ export interface HandoffSealRoutesOptions {
   checkUserAccess: (request: FastifyRequest, reply: FastifyReply) => boolean;
   builderOf: (record: SubmissionRecord | null | undefined) => BuilderKind;
   invalidateStatusCache: (jobId: number) => void;
+  backendForRecord?: StopRoundRouteOptions['backendForRecord'];
   resumeBuild: (input: {
     jobId: number;
     feedback: string;
@@ -374,6 +376,16 @@ export function registerHandoffSealRoutes(app: FastifyInstance, options: Handoff
       return reply.send({ ok: true, version });
     },
   );
+
+  registerStopRoundRoute(app, {
+    store,
+    submissionTokenSecret,
+    now,
+    checkUserAccess,
+    builderOf,
+    backendForRecord: options.backendForRecord,
+    invalidateStatusCache,
+  });
 
   registerRetryGateRoute(app, {
     store,

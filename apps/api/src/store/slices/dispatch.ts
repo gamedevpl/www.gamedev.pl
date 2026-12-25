@@ -17,7 +17,7 @@ import {
 } from '../records/dispatch.js';
 import type { SubmissionRecord } from '../records/submission.js';
 import { erasedInTransaction } from './erasure-fence.js';
-import { closeRoundRecord, guardHolds, type TransitionGuard } from './round-close.js';
+import { closeRoundRecord, guardHolds, sameStateMayMove, type TransitionGuard } from './round-close.js';
 
 export type { TransitionGuard } from './round-close.js';
 
@@ -83,11 +83,11 @@ export class InMemoryDispatchStore implements DispatchStore {
     const sub = this.submissions.get(jobId);
     if (!sub) return false;
     if (guard && !guardHolds(sub, guard)) return false;
-    // Idempotent for identical arrivals; a new reason wins only for the operator.
+    // Idempotent for identical arrivals; see sameStateMayMove for a new reason.
     if (sub.state === transition.to) {
       const last = sub.transitions?.at(-1);
       if (last?.to === transition.to && last?.reason === transition.reason) return false;
-      if (transition.by !== 'operator') return false;
+      if (!sameStateMayMove(sub, transition)) return false;
     }
     const closes = transitionClosesRound(transition);
     const next: SubmissionRecord = {
@@ -273,11 +273,11 @@ export class FirestoreDispatchStore implements DispatchStore {
       const current = snap.data() as SubmissionRecord;
       // Compared inside the transaction: the claim is what makes a close safe.
       if (guard && !guardHolds(current, guard)) return false;
-      // Same race as InMemoryDispatchStore -- a new reason wins only for the operator.
+      // Same race as InMemoryDispatchStore; same rule for a new reason.
       if (current.state === transition.to) {
         const last = current.transitions?.at(-1);
         if (last?.to === transition.to && last?.reason === transition.reason) return false;
-        if (transition.by !== 'operator') return false;
+        if (!sameStateMayMove(current, transition)) return false;
       }
       const closes = transitionClosesRound(transition);
       if (closes) {

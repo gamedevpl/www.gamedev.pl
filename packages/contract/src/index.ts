@@ -176,3 +176,11 @@ export { gameTypeScriptEntry, type HotGameDeclaration } from './hot-game-entry.j
 export { CODING_AGENT_PLUGIN_TARGETS } from './coding-agent-plugins.js';
 export { previewMediaType, type CodeAsset } from './asset-preview.js';
 export * from './step-up.js';
+export {
+  CREATOR_STOP_REASON,
+  ROUND_STOP_REFUSALS,
+  type RoundStopBudget,
+  type RoundStopRefusal,
+  type RoundStopRefusalResponse,
+  type RoundStopResponse,
+} from './round-stop.js';

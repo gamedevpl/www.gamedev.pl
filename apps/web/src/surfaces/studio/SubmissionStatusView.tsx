@@ -179,6 +179,7 @@ const FAILURE_COPY_KEYS = new Set([
   'gate_red',
   'gate_crashed',
   'self_build_delivery_cap',
+  'creator_stopped',
 ]);
 
 function failureCopyKey(reason: string): string {

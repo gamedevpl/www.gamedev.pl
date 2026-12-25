@@ -309,6 +309,7 @@ const FILE_BUCKET = {
   'close-job': 'platform',
   'handoff-seal-routes': 'creation',
   'retry-gate-route': 'creation',
+  'stop-round-route': 'creation',
   'feedback-request': 'creation',
   'feedback-routes': 'creation',
   'improve-routes': 'creation',
