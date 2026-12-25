@@ -77,6 +77,16 @@ it.each([
   expect(container.querySelector('.status-round-stop-arm')).toBeNull();
 });
 
+it('offers stop while the AI repairs a red gate in the same round', async () => {
+  await show({
+    status: 'needs_changes',
+    builder: 'platform',
+    failure: { reason: 'gate_red' },
+    events: [],
+  } as unknown as SubmissionStatus);
+  expect(container.querySelector('.status-round-stop-arm')).not.toBeNull();
+});
+
 it('stops a running platform round only after the confirm', async () => {
   await show({ status: 'building', phase: 'building', builder: 'platform', events: [] });
   const arm = container.querySelector<HTMLButtonElement>('.status-round-stop-arm');

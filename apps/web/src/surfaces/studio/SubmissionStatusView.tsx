@@ -114,7 +114,11 @@ function isAgentWorkActive(status: SubmissionStatus | null | undefined): boolean
 
 // The platform AI is mid-round, so the creator may stop it.
 function isPlatformRoundRunning(status: SubmissionStatus | null | undefined): boolean {
-  return status?.builder === 'platform' && status.status === 'building' && !status.builderHandoff;
+  if (status?.builder !== 'platform' || status.builderHandoff) return false;
+  if (status.status === 'building') return true;
+  // Gate-red / kit_outdated repairs keep the same round open.
+  const reason = status.failure?.reason;
+  return status.status === 'needs_changes' && (reason === 'gate_red' || reason === 'kit_outdated');
 }
 
 // True even once the agent has ended.
