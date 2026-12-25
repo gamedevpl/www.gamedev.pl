@@ -77,22 +77,21 @@ describe('ConnectAgentsPage', () => {
   it('shows the checksummed installer when the CLI surface is on', async () => {
     await draw(true);
     expect(container.textContent).toMatch(/install\.sh/);
-    expect(container.textContent).toMatch(/Node 20/);
+    expect(container.textContent).toMatch(/Node 22\.5/);
     expect(container.textContent).toMatch(/login opens your browser/i);
   });
 
   it.each(['en', 'pl'])('separates a new idea from an existing game in %s', async (language) => {
     await i18n.changeLanguage(language);
     await draw(true);
-    const headings = Array.from(container.querySelectorAll('#cli h3'));
+    const headings = Array.from(container.querySelectorAll('#cli .connect-card h3'));
     expect(headings.map((node) => node.textContent)).toEqual([
       i18n.t('connectAgents.cli.newTitle'),
       i18n.t('connectAgents.cli.existingTitle'),
     ]);
     const snippets = Array.from(container.querySelectorAll('#cli pre')).map((node) => node.textContent);
-    expect(snippets[0]).toContain('gamedevpl login');
-    expect(snippets[1]).toBe('gamedevpl');
-    expect(snippets[2]).toBe('gamedevpl games\ngamedevpl connect <slug>');
+    expect(snippets[0]).toMatch(/^npx gamedevpl create "/);
+    expect(snippets[1]).toBe('npx gamedevpl games\nnpx gamedevpl connect <slug>');
     expect(container.textContent).toContain(i18n.t('connectAgents.cli.existingDraft'));
   });
 
@@ -100,23 +99,50 @@ describe('ConnectAgentsPage', () => {
     await i18n.changeLanguage(language);
     await draw(true);
     const section = container.querySelector('#plugins')!;
-    const select = section.querySelector('select')!;
-    expect(select.options).toHaveLength(9);
+    const pick = (name: string) =>
+      act(() => [...section.querySelectorAll('button')].find((button) => button.textContent === name)!.click());
+    expect(section.querySelectorAll('.connect-chips button')).toHaveLength(9);
     expect(section.textContent).toContain('gamedevpl plugins install claude');
-    act(() => {
-      select.value = 'vibe';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    pick('Mistral Vibe');
     expect(section.textContent).toContain('gamedevpl plugins install vibe');
     expect(section.textContent).toContain('gamedevpl plugins configure vibe');
     expect(section.textContent).toContain(i18n.t('connectAgents.plugins.update'));
-    act(() => {
-      select.value = 'muse';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    pick('Muse Code');
     expect(section.textContent).toContain(i18n.t('connectAgents.plugins.muse'));
     expect(section.textContent).not.toContain('gamedevpl plugins configure vibe');
     expect(section.textContent).toContain('gamedevpl plugins uninstall muse');
+  });
+
+  it('leads with the recording and jumps to a chapter on click', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    await draw(true);
+    const video = container.querySelector('video')!;
+    expect(video.muted).toBe(true);
+    expect(video.getAttribute('aria-label')).toBeTruthy();
+    const chapters = container.querySelectorAll<HTMLButtonElement>('.connect-chapter');
+    expect(chapters).toHaveLength(3);
+    act(() => chapters[2]!.click());
+    expect(video.currentTime).toBeGreaterThan(10);
+    expect(chapters[2]!.getAttribute('aria-current')).toBe('step');
+    expect(play).toHaveBeenCalled();
+    play.mockRestore();
+  });
+
+  it('copies exactly the command it shows', async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } });
+    await draw(true);
+    const button = container.querySelector<HTMLButtonElement>('.connect-start .connect-copy')!;
+    await act(async () => button.click());
+    expect(writeText).toHaveBeenCalledWith('npx gamedevpl');
+    expect(button.textContent).toBe('Copied');
+  });
+
+  it('switches the installer to the chosen system', async () => {
+    await draw(true);
+    const windows = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Windows')!;
+    act(() => windows.click());
+    expect(container.querySelector('.connect-install pre')!.textContent).toMatch(/^irm .*install\.ps1 \| iex$/);
   });
 
   it('scrolls the hashed section into view on mount', async () => {

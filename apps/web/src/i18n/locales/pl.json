@@ -1885,42 +1885,51 @@
     "reportBug": "Zgłoś błąd"
   },
   "connectAgents": {
-    "title": "Podłącz agenta",
-    "intro": "Twórz gry w rozmowie z gamedevpl CLI albo podłącz własnego agenta przez MCP. Poniżej znajdziesz instrukcje zarówno dla nowego pomysłu, jak i gry, którą masz już w Studio.",
+    "title": "Zrób grę przeglądarkową",
+    "intro": "Twój agent pisze kod gry. Ty grasz w nią w oknie obok i mówisz, co zmienić.",
     "back": "Wróć do serwisu",
-    "jump": "Na tej stronie",
+    "jump": "Sposoby połączenia",
     "beta": "Tworzenie gier jest w zamkniętej becie. Połączenie ładuje się dla każdego; wywołania wymagają zatwierdzonego konta twórcy.",
     "mcp": {
       "nav": "MCP",
-      "title": "MCP — własny agent kodujący",
+      "title": "Podłącz agenta przez MCP",
       "lead": "Serwer jest zdalny i nic nie trzeba instalować. Zaloguj się przez OAuth, gdy klient o to poprosi.",
       "oauth": "Wklej URL do Claude Code, Codex, Cursora, VS Code albo dowolnego klienta MCP.",
-      "studio": "Już w grze? Karta Connect w Studio ma instalację jednym kliknięciem dla Cursora i VS Code.",
+      "studio": "Cursor i VS Code zainstalujesz jednym kliknięciem z karty Connect przy grze.",
       "studioLink": "Otwórz Studio",
       "claude": "Kolejność instalacji wtyczki Claude",
-      "registry": "Oficjalny rejestr MCP"
+      "registry": "Oficjalny rejestr MCP",
+      "way": "Dla agenta, którego już używasz. Wklejasz jeden adres.",
+      "callsTitle": "Co potrafi Twój agent",
+      "calls": {
+        "create_game": "zaczyna nową grę",
+        "get_brief": "czyta, co ma zbudować",
+        "submit_sources": "wysyła kod do sprawdzenia",
+        "get_gate_verdict": "odczytuje wynik i co poprawić"
+      }
     },
     "cli": {
       "nav": "gamedevpl CLI",
-      "title": "gamedevpl CLI — terminal",
-      "lead": "Zacznij od pomysłu albo otwórz grę ze swojego Studio. CLI prowadzi rozmowę i pomaga wybrać agenta do budowy.",
-      "installHint": "Potrzebujesz Node 20.19 lub nowszego. Masz już CLI? Uruchom gamedevpl update. Na Windows zainstaluj przez PowerShell: irm https://www.gamedev.pl/install.ps1 | iex.",
+      "title": "Zacznij od CLI",
+      "lead": "CLI znajduje agentów na Twoim komputerze i pozwala wybrać, który zbuduje grę.",
+      "installHint": "Potrzebujesz Node 22.5 lub nowszego. Masz już CLI? Uruchom gamedevpl update.",
       "installPending": "Instalatory nie są jeszcze publiczne. Klient jest w tym repozytorium w apps/cli; zbierz go lokalnie: npm run bundle -w @gamedevpl/cli.",
       "login": "gamedevpl login otwiera przeglądarkę. Zaloguj się na to samo konto co w Studio — bez kopiowania tokenów.",
-      "repl": "gamedevpl bez czasownika otwiera REPL: najpierw rozmowa, gra dopiero gdy o nią poprosisz.",
       "checkout": "W sesji wybierz lokalny checkout albo wpisz /checkout. Gdy nie ma jeszcze builda, pobierzesz brief do rozpoczęcia pracy; po zbudowaniu /play uruchomi podgląd, a /submit odda zmiany.",
-      "ci": "CI: GAMEDEV_TOKEN z secrets. Nigdy nie przekazuj tokenu OAuth twórcy do sub-agenta.",
-      "newTitle": "Mam dopiero pomysł",
-      "newHint": "Nie potrzebujesz jeszcze gry w Studio ani jej identyfikatora. Uruchom rozmowę:",
-      "newPrompt": "Napisz na przykład: „Chcę stworzyć grę o akrobacie skaczącym między dachami”. CLI zbierze pomysł i zaproponuje, kto zbuduje grę.",
+      "newTitle": "Mam pomysł",
+      "newHint": "Wpisz go w cudzysłowie. Nie potrzebujesz jeszcze gry w Studio.",
       "existingTitle": "Mam już grę w Studio",
-      "existingHint": "Wyświetl swoje gry, a potem zastąp <slug> identyfikatorem wybranej gry:",
+      "existingHint": "Wyświetl swoje gry i wpisz nazwę wybranej zamiast <slug>.",
       "existingDraft": "Gra może dopiero czekać na pierwszy build. Wystarczy, że została już utworzona w Studio — nie musi być opublikowana ani mieć gotowych plików.",
-      "afterConnect": "Connect otwiera interaktywną sesję. Wybierz lokalny checkout, rozmowę o grze albo dostępnego agenta. Nie musisz ręcznie konfigurować MCP."
+      "afterConnect": "Connect otwiera interaktywną sesję. Wybierz lokalny checkout, rozmowę o grze albo dostępnego agenta. Nie musisz ręcznie konfigurować MCP.",
+      "way": "Najlepsze na start. Gra i czat w jednym oknie.",
+      "newCommand": "npx gamedevpl create \"akrobata skacze między dachami\"",
+      "installTitle": "Zainstaluj na stałe",
+      "details": "Logowanie, szkice i pliki lokalne"
     },
     "plugins": {
       "nav": "Pluginy",
-      "title": "Zainstaluj plugin dla swojego agenta",
+      "title": "Dodaj plugin do swojego agenta",
       "lead": "Zainstaluj integrację Gamedev.pl bez klonowania repozytorium. Instalacja pluginu nie wymaga gamedevpl login.",
       "installCli": "Najpierw zainstaluj gamedevpl CLI.",
       "client": "Twój agent kodujący",
@@ -1929,7 +1938,29 @@
       "muse": "Muse instaluje skill jako plugin i dodaje osobny, uwierzytelniony wpis MCP w ustawieniach. Pozostałe ustawienia zostają zachowane.",
       "restart": "Po instalacji uruchom ponownie agenta. Poproś go o listę swoich gier, aby sprawdzić połączenie.",
       "update": "gamedevpl update aktualizuje CLI i zarządzane przez nie, niezmienione pluginy w jednej komendzie. Cudze, zmodyfikowane, niekompletne i wyłączone instalacje są pomijane i pokazywane w wyniku. gamedevpl plugins update [client] pozwala osobno ponowić aktualizację pluginu. Niektórzy klienci mogą ponownie poprosić o potwierdzenie zaufania lub ustawień. Po pierwszym uaktualnieniu CLI 0.66.x lub starszego uruchom CLI ponownie, aby korzystać z automatycznych aktualizacji pluginów.",
-      "preserve": "Istniejące integracje zewnętrzne i zmodyfikowane pliki pluginów zostają zachowane. Uninstall usuwa tylko integracje należące do tego instalatora; zachowuje pozostałe pluginy, logowanie CLI i plik klucza Vibe."
+      "preserve": "Istniejące integracje zewnętrzne i zmodyfikowane pliki pluginów zostają zachowane. Uninstall usuwa tylko integracje należące do tego instalatora; zachowuje pozostałe pluginy, logowanie CLI i plik klucza Vibe.",
+      "way": "Dodaje gamedev.pl do Claude Code, Codex, Cursora i sześciu innych.",
+      "details": "Aktualizacja, status i odinstalowanie"
+    },
+    "titleAccent": "z własnym agentem",
+    "startNote": "Potrzebujesz Node 22.5 lub nowszego. Tworzenie gier jest w zamkniętej becie.",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "film": {
+      "alt": "Nagranie okna gamedevpl: komenda otwiera grę w przeglądarce, wiadomość na czacie prosi o lód i śnieg, a potem widać granie w nową wersję.",
+      "play": "Odtwórz nagranie",
+      "pause": "Zatrzymaj nagranie",
+      "runTitle": "Wpisz jedną komendę",
+      "runText": "W przeglądarce otworzy się gra, a obok niej czat.",
+      "askTitle": "Powiedz, co zmienić",
+      "askText": "Claude Code, Codex lub inny agent na Twoim komputerze zmienia kod.",
+      "playTitle": "Zagraj w nową wersję",
+      "playText": "Wczytaj zmianę i od razu ją sprawdź.",
+      "note": "Nagrane w oknie gamedevpl. Praca agenta jest skrócona."
+    },
+    "games": {
+      "title": "Powstało na gamedev.pl",
+      "lead": "Każdą otworzysz w przeglądarce, bez konta."
     }
   },
   "contact": {
