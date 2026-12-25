@@ -1214,6 +1214,26 @@ describe('CreatorStudioView — what players think', () => {
     root.unmount();
   });
 
+  it('keeps the open stats view while a new window loads', async () => {
+    const { container, root } = await openPlayerStats();
+    const views = () => Array.from(container.querySelectorAll<HTMLButtonElement>('.studio-stats-views button'));
+    await act(async () => views()[1].click());
+    expect(views()[1].getAttribute('aria-pressed')).toBe('true');
+    const shelfReads = fetchStudioGames.mock.calls.length;
+
+    let settle: (value: unknown) => void = () => {};
+    fetchStudioHealth.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    const other = container.querySelector<HTMLButtonElement>('.health-window:not(.is-active)')!;
+    await act(async () => other.click());
+    expect(views()[1]?.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => settle({ days: [], truncated: false, games: [] }));
+    expect(views()[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(fetchStudioGames.mock.calls.length).toBe(shelfReads);
+
+    root.unmount();
+  });
+
   it('shows nothing at all for a game that has not been rolled up yet', async () => {
     // Absent, not zero: no scorecard means unmeasured, which is not the same as measured
     // and found empty.

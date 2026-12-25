@@ -4,8 +4,7 @@ import { useAuth } from '../../AuthContext.js';
 import type { CatalogEntry } from '../../catalog.js';
 import { studioPath, type StudioManageTab, type StudioTab } from '../../core/router.js';
 import type { EditorContentPush, EditorControllerState } from '../../editorBridge.js';
-import type { GameHealth } from '../../healthApi.js';
-import { fetchStudioGames, fetchStudioHealth, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
+import { fetchStudioGames, fetchStudioScorecards, type StudioScorecard } from '../../studioApi.js';
 import {
   collapseStudioGames,
   isStudioGamePublished,
@@ -29,6 +28,7 @@ import { defaultStudioToken, STUDIO_LIBRARY } from './studioHomeMatters.js';
 import { noteOpened } from './studioShelfPrefs.js';
 import { useCompactStudio } from './useCompactStudio.js';
 import { useHandoffClickGuard } from './useHandoffClickGuard.js';
+import { useStudioHealth } from './useStudioHealth.js';
 import { useStudioPreviewSelection } from './useStudioPreviewSelection.js';
 import { useStudioShelfLookup } from './useStudioShelfLookup.js';
 import { useStudioShelfPages } from './useStudioShelfPages.js';
@@ -78,12 +78,11 @@ export function CreatorStudioView({
   const [shelfQuery, setShelfQuery] = useState('');
   const shelfPages = useStudioShelfPages(Boolean(shelfQuery.trim()), user?.uid);
   const { games, setGames, applyShelfPage, totalGames, shelfTruncated, shelfLoadedFor } = shelfPages;
-  const [healthRows, setHealthRows] = useState<GameHealth[]>([]);
   const [scorecards, setScorecards] = useState<StudioScorecard[]>([]);
-  const [healthDays, setHealthDays] = useState<string[] | null>([]);
-  const [truncated, setTruncated] = useState(false);
   const [days, setDays] = useState(7);
-  const [loading, setLoading] = useState(true);
+  const { healthRows, healthDays, truncated, pending: healthPending } = useStudioHealth(user?.uid, days);
+  const [shelfLoading, setShelfLoading] = useState(true);
+  const loading = shelfLoading || healthPending;
   const [error, setError] = useState<string | null>(null);
   const [abandonNotice, setAbandonNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -135,26 +134,22 @@ export function CreatorStudioView({
   useEffect(() => {
     if (!user) {
       setGames([]);
-      setHealthRows([]);
       setScorecards([]);
-      setLoading(false);
+      setShelfLoading(false);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
+    setShelfLoading(true);
     setError(null);
 
     const requested = requestedGameRef.current;
-    Promise.all([fetchStudioGames(requested), fetchStudioHealth(days).catch(() => null)])
-      .then(([shelfPage, health]) => {
+    fetchStudioGames(requested)
+      .then((shelfPage) => {
         if (cancelled) return;
         const shelf = shelfPage.games;
         applyShelfPage(shelfPage, requested);
-        setHealthRows(health?.games ?? []);
-        setHealthDays(health?.days ?? null);
-        setTruncated(health?.truncated ?? false);
-        setLoading(false);
+        setShelfLoading(false);
         const collapsed = collapseStudioGames(shelf);
         setSelected((current) => {
           if (current) {
@@ -178,14 +173,14 @@ export function CreatorStudioView({
       .catch(() => {
         if (!cancelled) {
           setError(t('studioPanel.loadError'));
-          setLoading(false);
+          setShelfLoading(false);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [user, days, t, applyShelfPage, setGames]);
+  }, [user, t, applyShelfPage, setGames]);
 
   useEffect(() => {
     if (!user) {
