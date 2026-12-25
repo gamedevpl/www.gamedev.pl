@@ -123,6 +123,12 @@ describe('InMemoryStore', () => {
       reason: 'gate_green',
     });
     expect((await store.getSubmission(3))?.roundGeneration).toBe(2);
+    // The close keeps when the closed round started; the record now carries the next start.
+    const created = (await store.getSubmission(3))?.createdAt;
+    expect((await store.getSubmission(3))?.roundClosed).toMatchObject({
+      at: '2026-07-30T10:00:00Z',
+      startedAt: created,
+    });
 
     await store.recordJobTransition(3, {
       to: 'needs_changes',
@@ -131,6 +137,7 @@ describe('InMemoryStore', () => {
       reason: 'rejected',
     });
     expect((await store.getSubmission(3))?.roundGeneration).toBe(3);
+    expect((await store.getSubmission(3))?.roundClosed?.startedAt).toBe('2026-07-30T10:00:00Z');
 
     await store.recordJobTransition(3, {
       to: 'canceled',

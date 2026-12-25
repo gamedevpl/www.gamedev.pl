@@ -25,6 +25,8 @@ export interface RoundClosed {
   at: string;
   // The job transition's own reason, when a transition closed it.
   detail?: string;
+  // When the closed round started; absent on rounds closed before it was kept.
+  startedAt?: string;
 }
 
 export type RoundClosedReason =

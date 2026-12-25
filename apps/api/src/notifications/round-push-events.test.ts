@@ -81,6 +81,71 @@ describe('round push events', () => {
     ).toEqual([]);
   });
 
+  // A green gate that closes the round straight into review persists the next round's start.
+  async function closedIntoReview(closeAt: string) {
+    return {
+      ...(await record()),
+      roundStartedAt: closeAt,
+      transitions: [{ to: 'ready_for_review' as const, at: closeAt, by: 'gate' as const, reason: 'gate_green' }],
+      roundClosed: { generation: 1, reason: 'gate_green' as const, at: closeAt, startedAt: ROUND_START },
+    };
+  }
+  const draftIds = async () => (await ids()).filter((id) => id.includes('draft'));
+  const roundDraftId = `sub-7-draft-${Date.parse(ROUND_START).toString(36)}`;
+
+  it('draft ready fires once for a fast round first seen after the gate closed it', async () => {
+    const closed = await closedIntoReview(at(11));
+    const status: SubmissionStatusResponse = { status: 'in_review', previewGate: { green: true, ranAt: at(10) } };
+    await notifyOnTransition(deps, closed, status, 'tok');
+    await notifyOnTransition(deps, closed, status, 'tok');
+    expect(await draftIds()).toEqual([roundDraftId]);
+    expect(sent.filter((p) => p.title === 'Your draft is ready')).toHaveLength(1);
+  });
+
+  it('draft ready keeps one id when seen both before and after the close', async () => {
+    const gate = { green: true, ranAt: at(10) };
+    await sweep({ status: 'building', phase: 'building', previewGate: gate });
+    await notifyOnTransition(deps, await closedIntoReview(at(11)), { status: 'in_review', previewGate: gate }, 'tok');
+    expect(await draftIds()).toEqual([roundDraftId]);
+    expect(sent.filter((p) => p.title === 'Your draft is ready')).toHaveLength(1);
+  });
+
+  it('draft ready after a close falls back to the previous close, then to createdAt', () => {
+    const closeAt = at(11);
+    const transitions = [
+      { to: 'needs_changes' as const, at: at(-30), by: 'operator' as const, reason: 'rejected' },
+      { to: 'ready_for_review' as const, at: closeAt, by: 'gate' as const, reason: 'gate_green' },
+    ];
+    const base = {
+      jobId: 7,
+      ownerUid: 'g:owner',
+      title: 'Sky Dodge',
+      createdAt: at(-60),
+      roundStartedAt: closeAt,
+      roundClosed: { generation: 2, reason: 'gate_green' as const, at: closeAt },
+    };
+    const status: SubmissionStatusResponse = { status: 'in_review', previewGate: { green: true, ranAt: at(10) } };
+    expect(detectRoundEvents({ ...base, transitions }, status, NOW)).toEqual([
+      { type: 'round.draft_ready', key: `draft-${Date.parse(at(-30)).toString(36)}` },
+    ]);
+    expect(detectRoundEvents({ ...base, transitions: transitions.slice(1) }, status, NOW)).toEqual([
+      { type: 'round.draft_ready', key: `draft-${Date.parse(at(-60)).toString(36)}` },
+    ]);
+  });
+
+  it('draft ready after a close still ignores a gate from an older round or a newer round start', async () => {
+    const closed = await closedIntoReview(at(11));
+    // Ran before the closed round started.
+    expect(
+      detectRoundEvents(closed, { status: 'in_review', previewGate: { green: true, ranAt: at(-5) } }, NOW),
+    ).toEqual([]);
+    // A newer round opened since the close: the old gate belongs to neither.
+    const reopened = { ...closed, roundStartedAt: at(15) };
+    expect(
+      detectRoundEvents(reopened, { status: 'building', previewGate: { green: true, ranAt: at(10) } }, NOW),
+    ).toEqual([]);
+  });
+
   it('agent asking (stall) fires once per round across repeat sweeps', async () => {
     const asking: SubmissionStatusResponse = { status: 'building', stall: 'awaiting_input', lastAgentSignalAt: at(10) };
     await sweep(asking);

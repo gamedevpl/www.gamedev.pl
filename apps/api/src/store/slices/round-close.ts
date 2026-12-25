@@ -34,16 +34,18 @@ export function guardHolds(sub: SubmissionRecord, guard: TransitionGuard): boole
 // Records why `closed`'s generation ended, for its now-stale keys.
 export function stampRoundClosed(
   next: SubmissionRecord,
-  closed: Pick<SubmissionRecord, 'roundGeneration'>,
+  closed: Pick<SubmissionRecord, 'roundGeneration' | 'roundStartedAt' | 'createdAt'>,
   reason: RoundClosedReason,
   at: string,
   detail?: string,
 ): void {
+  const startedAt = closed.roundStartedAt ?? closed.createdAt;
   next.roundClosed = {
     generation: closed.roundGeneration ?? 1,
     reason,
     at,
     ...(detail ? { detail } : {}),
+    ...(startedAt ? { startedAt } : {}),
   };
 }
 
