@@ -201,7 +201,7 @@ describe.skipIf(!prereq.ok)('the studio shell across viewports', () => {
         const tabHeights = await page.evaluate(() =>
           Array.from(document.querySelectorAll('.studio-mobile-tab')).map((el) => el.getBoundingClientRect().height),
         );
-        expect(tabHeights.length, 'mobile bottom tabs should render').toBe(4);
+        expect(tabHeights.length, 'mobile bottom tabs should render').toBe(5);
         for (const height of tabHeights) {
           expect(height, `mobile tab is only ${height}px tall at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
         }
