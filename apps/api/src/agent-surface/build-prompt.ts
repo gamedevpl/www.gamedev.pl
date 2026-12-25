@@ -93,7 +93,8 @@ const SHELL_DOWNLOAD = [
 
 // 2026-12-25: a revision paid for new-game rules it never used.
 const REVISION_FILES = [
-  'The delivered files already have the shape publishing needs: keep it, and stage only what you changed. Keep `EDITOR.ts`, `index.html` and `style.css` out of the delivery. Take a new sound or music id from the kit’s audio catalog; never invent one.',
+  'The delivered files already have the shape publishing needs: keep it, and stage only what you changed. Keep `EDITOR.ts`, `index.html` and `style.css` out of the delivery. Take a new sound or music id from the kit’s audio catalog; never invent one. Comments are single `//` lines of at most 12 words.',
+  'When you touched only looks, sound or text, the recorded win still holds: write no bot, and run `look` without `--loss`.',
   'For the kit’s API, `grep` `docs/api-card.md` and `shared/game-kit.d.ts`; `knowledge_query` returns long excerpts, so ask it only what they do not answer.',
 ];
 
