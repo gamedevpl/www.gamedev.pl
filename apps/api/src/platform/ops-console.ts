@@ -14,7 +14,7 @@ const OPS_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/api\/admin\/spectators$/ },
   { method: 'POST', path: new RegExp(`^/api/admin/jobs/${ID}/(publish|retry|cancel|regate)$`) },
   { method: 'GET', path: new RegExp(`^/api/admin/jobs/${ID}/(preview|timeline)$`) },
-  { method: 'POST', path: new RegExp(`^/api/admin/games/${ID}/(regate|unpublish|purge)$`) },
+  { method: 'POST', path: new RegExp(`^/api/admin/games/${ID}/(regate|unpublish|purge|release-owner)$`) },
   { method: 'POST', path: /^\/api\/admin\/(slug|title|game-access)-backfill$/ },
   { method: 'GET', path: /^\/api\/admin\/game-trash$/ },
   // Flag ids are `<slug>:<uid>`, sent percent-encoded.

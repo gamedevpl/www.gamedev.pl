@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { registerReleaseOwnerRoute } from './release-owner.js';
 import { registerAdminTrashRoutes } from './admin-trash-routes.js';
 import { parseSpecTitle } from './github-client.js';
 import { startHealthCheck, type HealthGateTrigger } from './game-health.js';
@@ -20,9 +21,8 @@ export interface AdminGameRoutesOptions {
   repoPublished: (slug: string) => Promise<boolean>;
   isSlugClaimed: SlugClaimProbe;
   confirmSlugClaim: (jobId: number, slug: string, title: string) => Promise<string | null>;
-
   // Repo-lane catalog, read fresh; without it coverage is unknown.
-  readCatalogFresh?: () => Promise<ReadonlyArray<{ slug: string }>>;
+  readCatalogFresh?: () => Promise<ReadonlyArray<{ slug: string; standalone?: true }>>;
 }
 
 export async function registerAdminGameRoutes(app: FastifyInstance, options: AdminGameRoutesOptions): Promise<void> {
@@ -37,8 +37,8 @@ export async function registerAdminGameRoutes(app: FastifyInstance, options: Adm
     confirmSlugClaim,
     readCatalogFresh,
   } = options;
-
   registerAdminTrashRoutes(app, options);
+  registerReleaseOwnerRoute(app, options);
 
   app.post<{ Params: { slug: string } }>('/api/admin/games/:slug/regate', async (request, reply) => {
     if (!isAdminSession(request, adminUids)) return reply.status(404).send({ error: 'not_found' });

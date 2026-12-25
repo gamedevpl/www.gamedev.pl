@@ -55,7 +55,6 @@ export interface CreatorProfileRoutesOptions {
     specMd: string,
     readSibling: (name: string) => string | null,
   ) => CatalogGameEntry | null;
-  releasesBy?: (handle: string) => Promise<CatalogGameEntry[]>;
   now?: () => number;
 }
 
@@ -219,10 +218,7 @@ export async function registerCreatorProfileRoutes(
     let user = await store.getUserByHandle(params.data.handle);
     let profile = user ? toPublicCreatorProfile(user) : null;
     if (!user || !profile) {
-      // A renamed handle remains reserved during the cooldown. Resolve it to the
-      // creator's current profile so links in catalog shares, posts, and bookmarks do
-      // not break the moment they rename. Deleted accounts have no user document and
-      // therefore fall through to the ordinary 404.
+      // Old links follow a rename until its cooldown ends.
       const reservation = await store.getHandleReservation(params.data.handle);
       if (reservation?.releasedAt && reservation.previousUid) {
         const renamedUser = await store.getUser(reservation.previousUid);
@@ -246,11 +242,7 @@ export async function registerCreatorProfileRoutes(
       user.uid,
       profile,
     );
-    // Releases win over a build; an outage must not blank the profile.
-    const releases = (await options.releasesBy?.(profile.handle).catch(() => [])) ?? [];
-    const own = releases.map((entry) => ({ ...entry, submittedBy: profileBylineName(profile) }));
-    const built = games.filter((game) => !own.some((entry) => entry.slug === game.slug));
-    return reply.send({ profile, games: [...built, ...own] } satisfies PublicCreatorResponse);
+    return reply.send({ profile, games } satisfies PublicCreatorResponse);
   });
 }
 
@@ -302,6 +294,14 @@ async function listCreatorPublishedGames(
   const candidates = records.filter((record) => record.publishedAt && record.slug && !record.abandonedAt);
   const games: CatalogGameEntry[] = [];
   const seenSlugs = new Set<string>();
+
+  // Standalone releases have an owner but no rounds to list.
+  for (const access of getRepoPublishedCatalogEntry ? await store.listGameAccessByMember(ownerUid) : []) {
+    const entry = access.ownerUid === ownerUid ? await getRepoPublishedCatalogEntry!(access.slug) : null;
+    if (!entry?.standalone || entry.listed === false) continue;
+    seenSlugs.add(entry.slug);
+    games.push({ ...entry, submittedBy: profileBylineName(profile), creatorHandle: profile.handle });
+  }
 
   for (const record of candidates) {
     const slug = record.slug!;

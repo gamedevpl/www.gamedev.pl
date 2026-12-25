@@ -1,4 +1,4 @@
-import { pageOwner, type BrowserReleaseReader } from './browser-releases.js';
+import type { GameSnapshotReader } from './game-snapshot.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -46,7 +46,7 @@ export interface GamePageResponse {
 
 export interface GamePageRoutesOptions {
   issueLandingTicket?: (slug: string) => string;
-  releaseFiles?: BrowserReleaseReader['releaseFiles'];
+  releaseFiles?: GameSnapshotReader['releaseFiles'];
   store: Store;
   gamesStore?: GamesStore | null;
   getRepoPublishedCatalogEntry?: (slug: string) => Promise<CatalogGameEntry | null>;
@@ -139,7 +139,7 @@ export async function registerGamePageRoutes(
     // Canonical access, not the publishing submission's stale ownerUid.
     const access = await resolveGameAccess(store, slug);
     const erased = access.owner.kind === 'platform' && access.owner.reason === 'owner_deleted';
-    const owner = await pageOwner(store, access.owner, repoEntry);
+    const owner = access.owner.kind === 'creator' ? await store.getUser(access.owner.uid) : null;
     const creator = owner ? toPublicCreatorProfile(owner) : null;
     // An owner with no handle must not inherit the old attribution.
     const noAttribution = erased || (access.source === 'canonical' && access.owner.kind === 'creator' && !creator);

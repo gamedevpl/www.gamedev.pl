@@ -155,10 +155,7 @@ export function GamePage({
     : creator?.profileName?.trim() || creator?.handle || t('catalog.platformAuthor');
   const shareHandle = creator?.handle ?? gamePageHandle(entry);
   const ownerHandle = creator?.handle ?? entry.creatorHandle ?? null;
-  // Owners get the Studio link, and Studio cannot open a standalone release.
-  const isOwner = Boolean(
-    !entry.standalone && user?.handle && ownerHandle && user.handle.toLowerCase() === ownerHandle.toLowerCase(),
-  );
+  const isOwner = Boolean(user?.handle && ownerHandle && user.handle.toLowerCase() === ownerHandle.toLowerCase());
   const studioHref = studioPath(slug);
   const social = gameSocialLinks(slug, entry.links, 'game_page');
   const description = pickGamePageDescription(page, i18n.resolvedLanguage ?? i18n.language);

@@ -3167,6 +3167,9 @@
     }
   },
   "studioUi": {
+    "release": {
+      "note": "This game is built outside Studio. Here you manage its landing page, stores, team and ownership."
+    },
     "chooseName": "Choose a creator name",
     "closeSearch": "Close search",
     "redo": "Redo",

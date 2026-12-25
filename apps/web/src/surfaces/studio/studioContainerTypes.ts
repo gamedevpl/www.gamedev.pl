@@ -26,6 +26,7 @@ export type StudioContainerProps = {
   shelfPending: boolean;
   shelfError: string | null;
   missingGame: boolean;
+  requestedGame?: string;
   shelfPages: StudioShelfPaging;
   games: readonly StudioGame[];
   shelfGames: StudioShelfGame[];

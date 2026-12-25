@@ -257,9 +257,3 @@ function parseCatalogSubmittedBy(value: unknown): string | null {
 export type { GameFetchError } from './fetchPublishedGame.js';
 export type { FetchProgress } from './fetchProgress.js';
 export { fetchPublishedGame } from './fetchPublishedGame.js';
-
-// Standalone releases credited to this handle.
-export function releasesOf(entries: readonly CatalogEntry[], handle: string | null | undefined): CatalogEntry[] {
-  const own = handle?.toLowerCase();
-  return own ? entries.filter((entry) => entry.standalone && entry.creatorHandle === own) : [];
-}

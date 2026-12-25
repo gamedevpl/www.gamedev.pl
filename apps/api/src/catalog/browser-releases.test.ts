@@ -97,45 +97,6 @@ describe('reviewed browser demos', () => {
     snapshots.delete('snapshots/s1/catalog.json');
     expect(await r.getCatalog()).toBeNull();
   });
-  it('credits a release to its creator on the catalog, page and profile', async () => {
-    const { snapshotReader: r, publish, expire } = reader();
-    const store = new InMemoryStore();
-    await store.upsertUser({ uid: 'g:ada' });
-    await store.claimHandle('g:ada', 'ada', '2026-08-01T00:00:00.000Z');
-    await store.updateCreatorProfile('g:ada', { profileName: 'Ada L' });
-    expect((await r.getCatalog())?.[0]).toMatchObject({ submittedBy: 'gamedev-platform', standalone: true });
-    expect((await r.getCatalog())?.[0]).not.toHaveProperty('creatorHandle');
-    publish([{ ...release, creatorHandle: 'ada' } as typeof release]);
-    expire();
-    const app = await buildApp({
-      store,
-      snapshotReader: r,
-      submissionRoutes: {
-        githubToken: 'test',
-        submissionTokenSecret: 'dev-session-secret-change-me',
-        githubClient: {} as GitHubClient,
-        snapshotReader: r,
-      },
-    });
-    const get = async (url: string) => (await app.inject({ url })).json();
-    expect(await get('/api/catalog')).toMatchObject([{ slug, creatorHandle: 'ada', standalone: true }]);
-    expect(await get(`/api/games/${slug}/page`)).toMatchObject({
-      creator: { handle: 'ada' },
-      platformAuthored: false,
-      entry: { submittedBy: 'Ada L', creatorHandle: 'ada' },
-    });
-    expect((await get('/api/creators/ada')).games).toMatchObject([
-      { slug, submittedBy: 'Ada L', creatorHandle: 'ada' },
-    ]);
-    expect(await r.releasesBy?.('grace')).toEqual([]);
-    await app.close();
-  });
-  it('rejects a reserved or malformed creator handle', () => {
-    for (const creatorHandle of ['gamedevpl', 'Ada', 'a b']) {
-      const json = JSON.stringify({ version: 1, releases: [{ ...release, creatorHandle }] });
-      expect(() => parseReleaseManifest(Buffer.from(json))).toThrow();
-    }
-  });
   it('pins the page during a refresh and switches builds without restarting', async () => {
     const { snapshotReader: r, stage, publish, expire } = reader();
     const files = await r.releaseFiles?.(slug);

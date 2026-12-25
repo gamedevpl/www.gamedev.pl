@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { CATALOG_ORIENTATIONS, CATALOG_TOUCH_VALUES, type CatalogEntry } from '@gamedevpl/contract';
 import { z } from 'zod';
-import { validateHandleShape } from '../platform/creator-profile.js';
 import type { SnapshotGame, SnapshotMedia } from './game-snapshot.js';
 
 export const RELEASE_POINTER = 'browser-releases/current.sha256';
@@ -20,11 +19,6 @@ const release = z.strictObject({
   touch: z.enum(CATALOG_TOUCH_VALUES),
   saves: z.literal('player').nullable(),
   coverName: text,
-  // Absent keeps the demo under the platform's name.
-  creatorHandle: z
-    .string()
-    .refine((handle) => handle === handle.toLowerCase() && validateHandleShape(handle) === null)
-    .optional(),
   tagline: localized,
   description: localized,
   hashes: z.strictObject({
@@ -37,13 +31,6 @@ const release = z.strictObject({
 });
 const manifest = z.strictObject({ version: z.literal(1), releases: z.array(release).max(100) });
 type BrowserRelease = z.infer<typeof release>;
-
-// What the reviewed registry adds to a snapshot reader.
-export interface BrowserReleaseReader {
-  // Undefined delegates to the repo.
-  releaseFiles?(slug: string): Promise<((path: string) => Promise<string | null>) | undefined>;
-  releasesBy?(handle: string): Promise<CatalogEntry[]>;
-}
 type ReadObject = (name: string) => Promise<Buffer | null>;
 
 export function parseReleaseManifest(bytes: Buffer) {
@@ -56,7 +43,7 @@ export function parseReleaseManifest(bytes: Buffer) {
 
 // Only catalog fields cross the public API boundary.
 function catalogEntry(game: BrowserRelease): CatalogEntry {
-  const { slug, title, controls, genre, orientation, touch, saves, tagline, creatorHandle } = game;
+  const { slug, title, controls, genre, orientation, touch, saves, tagline } = game;
   return {
     slug,
     title,
@@ -71,8 +58,7 @@ function catalogEntry(game: BrowserRelease): CatalogEntry {
     multiplayer: null,
     sensing: null,
     editor: null,
-    submittedBy: creatorHandle ?? 'gamedev-platform',
-    ...(creatorHandle ? { creatorHandle } : {}),
+    submittedBy: 'gamedev-platform',
     standalone: true,
     media: { screenshots: [{ name: game.coverName, file: 'cover.png' }], video: null },
   };
@@ -97,7 +83,6 @@ function releaseReader(releases: BrowserRelease[], read: ReadObject) {
       if (!entries || !games.size) return entries;
       return [...entries.filter((entry) => !games.has(entry.slug)), ...releases.map(catalogEntry)];
     },
-    by: (handle: string) => releases.filter((game) => game.creatorHandle === handle).map(catalogEntry),
     async game(slug: string): Promise<SnapshotGame | null> {
       const game = games.get(slug);
       if (!game) return null;
@@ -167,21 +152,4 @@ export function releaseRegistry(
     if (fresh) return pending;
     return pending.catch(() => empty);
   };
-}
-
-export function releaseReads(releases: ReturnType<typeof releaseRegistry>): Required<BrowserReleaseReader> {
-  return {
-    releaseFiles: async (slug) => (await releases()).pageFiles(slug),
-    releasesBy: async (handle) => (await releases()).by(handle),
-  };
-}
-
-// The game's owner, else the account a release is credited to.
-export async function pageOwner<User>(
-  store: Record<'getUser' | 'getUserByHandle', (id: string) => Promise<User | null>>,
-  owner: { kind: 'creator'; uid: string } | { kind: 'platform' },
-  entry: CatalogEntry | null,
-): Promise<User | null> {
-  if (owner.kind === 'creator') return store.getUser(owner.uid);
-  return entry?.standalone && entry.creatorHandle ? store.getUserByHandle(entry.creatorHandle) : null;
 }

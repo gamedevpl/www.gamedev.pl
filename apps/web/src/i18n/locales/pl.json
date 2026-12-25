@@ -3191,6 +3191,9 @@
     }
   },
   "studioUi": {
+    "release": {
+      "note": "Ta gra powstaje poza Studiem. Tutaj zarządzasz jej stroną, sklepami, zespołem i własnością."
+    },
     "chooseName": "Wybierz nazwę twórcy",
     "closeSearch": "Zamknij wyszukiwanie",
     "redo": "Ponów",

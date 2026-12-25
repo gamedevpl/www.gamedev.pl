@@ -259,10 +259,13 @@ This is a release process for reviewed first-party builds. It adds no upload end
    Check the current generation before replacing it. The API verifies the
    manifest and files, keeps each landing and its images together, and refreshes
    the selection within the snapshot cache interval. Page caches expire separately.
-   An optional `creatorHandle` credits the demo to a creator. It then appears on
-   their profile, in **Your games** and in the Studio library as a link to its page.
-   Without it the platform is the author. This grants no editing rights. Update the
-   manifest if the creator renames the handle or deletes the account.
-5. The public-play and landing approvals still apply. Verify the page, preview,
+5. Give the game its owner once: `POST /api/admin/games/<slug>/release-owner` with
+   `{ "handle": "<creator>" }` from an operator session. This writes the same
+   `GameAccess` record other games have, for the account and not the handle. The game
+   then appears on the profile, in **Your games** and in Studio, where the owner
+   manages landing, stores, team and transfers. There are no rounds, sources or
+   agent sessions, so building and publishing stay in this process. The route
+   refuses a game that already has an owner. Without an owner the platform is the author.
+6. The public-play and landing approvals still apply. Verify the page, preview,
    menu and play path signed out. A rollback selects a previously verified
    manifest. The ordinary snapshot pointer stays untouched.

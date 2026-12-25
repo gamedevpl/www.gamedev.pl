@@ -420,6 +420,7 @@ export function CreatorStudioView({
         shelfPending,
         shelfError,
         missingGame,
+        requestedGame: selectedGame,
         shelfPages,
         games,
         shelfGames,

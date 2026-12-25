@@ -72,7 +72,7 @@ export interface CatalogEntry {
   submittedBy: string | null;
   // Set when the catalog join resolved a creator profile.
   creatorHandle?: string | null;
-  standalone?: true; // Reviewed release: playable, but Studio cannot open it.
+  standalone?: true; // Built outside Studio, so it has no rounds.
   // Handles whose proposals were merged into the live version.
   contributorHandles?: string[];
   links?: CatalogLinks | null;

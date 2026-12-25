@@ -1,3 +1,4 @@
+import { creditReleases } from './release-owner.js';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -155,6 +156,7 @@ export async function registerCatalogRoutes(
     };
 
     catalogRefresh ??= loadCatalog()
+      .then((entries) => creditReleases(store, entries))
       .then(remember)
       .finally(() => {
         catalogRefresh = null;
@@ -174,7 +176,7 @@ export async function registerCatalogRoutes(
     try {
       const fresh = await snapshotReader.getCatalogFresh();
       if (!fresh) throw new SnapshotUnavailableError('snapshot catalog is not published');
-      entries = fresh;
+      entries = await creditReleases(store, fresh);
     } catch (error) {
       if (error instanceof SnapshotUnavailableError) throw error;
       throw new SnapshotUnavailableError('snapshot catalog unavailable', { cause: error });

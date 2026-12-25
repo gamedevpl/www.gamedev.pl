@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { releasesOf } from '../../catalog.js';
+import { releaseCover, releasesOf } from '../../releases.js';
+import { studioPath } from '../../core/router.js';
 import { stageCheckVerdict } from '../../stageCheckVerdict.js';
 import { handoffToPlatform } from '../../submissionApi.js';
 import { StudioHeadShareButton } from './StudioHeadShareButton.js';
@@ -12,6 +13,7 @@ import { useAcceptedVersion } from './useAcceptedVersion.js';
 import { shelfKey } from './studioShelfPrefs.js';
 import { StudioFirstGame } from './StudioFirstGame.js';
 import { StudioLibrary } from './StudioLibrary.js';
+import { StudioReleaseView } from './StudioReleaseView.js';
 import { StudioReviewSlotProvider } from './StudioReviewSlot.js';
 import { showStudioToast } from './studioToastStore.js';
 import { studioVersions, versionNumber } from './studioVersions.js';
@@ -33,6 +35,7 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
     shelfPending,
     shelfError,
     missingGame,
+    requestedGame,
     shelfPages,
     games,
     shelfGames,
@@ -132,13 +135,15 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
   const leaveEdit = (action: () => void) => (leaveEditRef.current ? leaveEditRef.current(action) : action());
 
   if (shelfPending || shelfError || !activeGame) {
-    const canList = !shelfPending && !shelfError && !missingGame && shelfGames.length > 0;
-    const place = !canList ? 'none' : libraryOpen ? 'library' : hasStudioHome(shelfGames) ? 'home' : 'none';
+    const releases = releasesOf(catalogEntries ?? [], userHandle);
+    const release = releases.find((entry) => entry.slug === requestedGame);
+    const canList = !shelfPending && !shelfError && !missingGame && shelfGames.length + releases.length > 0;
+    const place = !canList || release ? 'none' : libraryOpen ? 'library' : hasStudioHome(shelfGames) ? 'home' : 'none';
     return (
       <StudioEmptyShell
         shelfPending={shelfPending}
         shelfError={shelfError}
-        missingGame={missingGame}
+        missingGame={missingGame && !release}
         games={shelfGames}
         place={place}
         isCompact={isCompact}
@@ -148,10 +153,13 @@ export function StudioContainer({ props: p }: { props: StudioContainerProps }) {
         onSelectGame={selectGame}
         onNavigate={onNavigate}
       >
-        {place === 'library' ? (
+        {release ? (
+          <StudioReleaseView release={release} cover={releaseCover(release)} onNavigate={onNavigate} />
+        ) : place === 'library' ? (
           <StudioLibrary
             games={shelfGames}
-            releases={releasesOf(catalogEntries ?? [], userHandle)}
+            releases={releases}
+            onOpenRelease={(slug) => onNavigate(studioPath(slug))}
             totalGames={shelfSummaryCount}
             pages={shelfPages}
             coverOf={coverOf}

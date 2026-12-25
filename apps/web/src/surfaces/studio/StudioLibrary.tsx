@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { catalogMediaUrl, defaultScreenshotIndex, type CatalogEntry } from '../../catalog.js';
+import type { CatalogEntry } from '../../catalog.js';
+import { releaseCover } from '../../releases.js';
 import { usePendingReviews } from '../../pendingReviews.js';
 import {
   isStudioGameShelfLive,
@@ -66,11 +67,12 @@ export function StudioLibrary({
   query,
   onQueryChange,
   onSelectGame,
+  onOpenRelease,
   onBack,
   onNewGame,
 }: {
   games: readonly StudioShelfGame[];
-  // Playable demos built elsewhere; they open their page, not Studio.
+  // Owned games built outside Studio, so they have no rounds.
   releases?: readonly CatalogEntry[];
   totalGames: number;
   pages: StudioShelfPaging;
@@ -78,6 +80,7 @@ export function StudioLibrary({
   query: string;
   onQueryChange: (query: string) => void;
   onSelectGame: (token: string) => void;
+  onOpenRelease?: (slug: string) => void;
   // Absent when there is no Start to go back to.
   onBack?: () => void;
   onNewGame: () => void;
@@ -179,11 +182,16 @@ export function StudioLibrary({
           ))}
           {shownReleases.map((entry) => (
             <li key={entry.slug}>
-              <a className="studio-tile" data-testid="studio-library-release" href={`/games/${entry.slug}`}>
+              <button
+                type="button"
+                className="studio-tile"
+                data-testid="studio-library-release"
+                onClick={() => onOpenRelease?.(entry.slug)}
+              >
                 <StudioCover title={entry.title} src={releaseCover(entry)} />
                 <strong title={entry.title}>{entry.title}</strong>
                 <small>{t('studioUi.state.live')}</small>
-              </a>
+              </button>
             </li>
           ))}
         </ul>
@@ -207,12 +215,6 @@ export function StudioLibrary({
       )}
     </div>
   );
-}
-
-function releaseCover(entry: CatalogEntry): string | undefined {
-  const shots = entry.media?.screenshots ?? [];
-  const file = shots[defaultScreenshotIndex(shots)]?.file;
-  return file ? catalogMediaUrl(entry.slug, file, 640) : undefined;
 }
 
 function TileMenu({ game, prefs }: { game: StudioShelfGame; prefs: StudioShelfPrefs }) {
