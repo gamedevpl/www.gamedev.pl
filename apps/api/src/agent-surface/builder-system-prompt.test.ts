@@ -42,7 +42,7 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('compare two frames taken seconds apart');
     expect(shell).toContain('npm run bot -- <slug> /tmp/bot.ts --write');
     expect(shell).toContain('If no browser starts, do not install one');
-    expect(shell).toContain('Repair what they would notice, in one batch');
+    expect(shell).toContain('Repair that in one batch');
     expect(builderSystemPrompt({ shell: false })).not.toContain('npm run --silent look');
   });
 
@@ -56,7 +56,7 @@ describe('builderSystemPrompt', () => {
   it('has a new game looked at before its first preview, on the shell lane only', () => {
     const shell = builderSystemPrompt({ shell: true });
     expect(shell).toContain('Read `docs/api-card.md` and `docs/shell-scenes.md`, and for 3D');
-    expect(shell).toContain('`read` them all in one step and look as a stranger would');
+    expect(shell).toContain('Look first as somebody who never read the brief');
     expect(shell).toContain('One round of fixes is normally enough');
     expect(shell).toContain('stop immediately with zero assistant text');
     expect(builderSystemPrompt({ shell: false })).not.toContain('PNG');
@@ -69,7 +69,8 @@ describe('builderSystemPrompt', () => {
     expect(shell).toContain('It should come from this brief’s theme, not from the genre');
     expect(shell).toContain('not the kit’s stock ones');
     expect(shell.indexOf('## A new game')).toBeLessThan(shell.indexOf('## The round'));
-    expect(shell.length).toBeLessThan(10_800);
+    expect(shell).toContain('names the one count the player is after and stays until the player has done it once');
+    expect(shell.length).toBeLessThan(12_000);
   });
 
   // 2026-10-24: the kit-browse rule was read as covering knowledge_query.
