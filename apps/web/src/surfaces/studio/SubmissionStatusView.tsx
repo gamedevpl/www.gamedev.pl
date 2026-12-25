@@ -969,6 +969,7 @@ export function SubmissionStatusView({
                     platformUnavailable={
                       status.platformBuilder?.available === false ? status.platformBuilder.reason : undefined
                     }
+                    roundStopShown={isPlatformRoundRunning(status)}
                     suppressRouteNote={isAwaitingOwnAgent(status) || status.phase === 'ready_for_review'}
                     onSending={(text) => {
                       setPendingRevisions((current) => [...current, { text, at: Date.now() }]);

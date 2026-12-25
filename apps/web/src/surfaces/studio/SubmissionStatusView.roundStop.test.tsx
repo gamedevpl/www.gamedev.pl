@@ -123,6 +123,17 @@ it('stops a running platform round only after the confirm', async () => {
   expect(status.mock.calls.length).toBeGreaterThan(pollsBefore);
   expect(container.textContent).toContain('Stopped. The work so far stays in the game.');
   expect(container.querySelector('.status-round-stop-arm')).toBeNull();
+  // The next round can still go to the creator's own agent.
+  expect(container.querySelector('button.builder-mode-selector[aria-haspopup="dialog"]')).not.toBeNull();
+});
+
+it('keeps one stop control: the switch icon hides while Stop shows', async () => {
+  await show({ status: 'building', phase: 'building', builder: 'platform', events: [] });
+  expect(container.querySelector('.status-round-stop-arm')).not.toBeNull();
+  expect(container.querySelector('.status-composer-stop')).toBeNull();
+  expect(container.querySelector('[data-testid="active-switch-builder-self"]')?.textContent).toContain(
+    'Switch to your agent',
+  );
 });
 
 it('asks to try again when the round is still starting', async () => {

@@ -48,6 +48,7 @@ export function FeedbackPanel({
   onSwitchToSelf,
   handoffPending,
   platformUnavailable,
+  roundStopShown = false,
   onSending,
   onSendFailed,
   onSent,
@@ -70,6 +71,7 @@ export function FeedbackPanel({
   onSwitchToSelf?: BuilderHandoffHandler;
   handoffPending?: BuilderKind;
   platformUnavailable?: BuilderUnavailableReason;
+  roundStopShown?: boolean;
   suppressRouteNote?: boolean;
   onSending?: (text: string) => void;
   onSendFailed?: (text: string) => void;
@@ -289,9 +291,7 @@ export function FeedbackPanel({
     : building
       ? 'statusView.feedback.titleBuilding'
       : 'statusView.feedback.title';
-  // Composer uses a shorter hint — the full paragraph clipped on phone placeholders.
-
-  // Worse in Polish (longer); placeholder now just says where it goes.
+  // Short composer hint; the long one clipped on phones, worse in Polish.
   const composerHintKey = published
     ? 'statusView.feedback.composerHintPublished'
     : building
@@ -323,8 +323,8 @@ export function FeedbackPanel({
         unavailable={platformUnavailable}
       />
     ) : null;
-  const showStop =
-    !chooseBuilder && agentWorking && effectiveBuilder === 'platform' && Boolean(onSwitchToSelf) && !stopRequested;
+  const stopSwitches = Boolean(onSwitchToSelf) && !stopRequested && !roundStopShown;
+  const showStop = !chooseBuilder && agentWorking && effectiveBuilder === 'platform' && stopSwitches;
   // Hide the switch-to-self badge while STOP covers the same action.
   const activePlatformHandoff =
     !chooseBuilder && effectiveBuilder === 'platform' && onSwitchToSelf && !showStop && !sending ? (
