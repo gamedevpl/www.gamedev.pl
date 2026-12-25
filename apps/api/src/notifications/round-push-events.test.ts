@@ -81,7 +81,7 @@ describe('round push events', () => {
     ).toEqual([]);
   });
 
-  // A green gate that closes the round straight into review persists the next round's start.
+  // A green close into review stamps the next round's start.
   async function closedIntoReview(closeAt: string) {
     return {
       ...(await record()),
@@ -139,7 +139,7 @@ describe('round push events', () => {
     expect(
       detectRoundEvents(closed, { status: 'in_review', previewGate: { green: true, ranAt: at(-5) } }, NOW),
     ).toEqual([]);
-    // A newer round opened since the close: the old gate belongs to neither.
+    // A newer round opened since the close.
     const reopened = { ...closed, roundStartedAt: at(15) };
     expect(
       detectRoundEvents(reopened, { status: 'building', previewGate: { green: true, ranAt: at(10) } }, NOW),

@@ -68,9 +68,7 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-// The round a preview gate belongs to. A green gate can close the round straight into
-// review, and that close persists the next round's start after the gate ran, so until
-// a newer round opens the gate is judged against the start of the round that just closed.
+// The gate's round; a green close into review moves the start.
 function draftRoundStart(submission: RoundSubmission, status: SubmissionStatusResponse): number {
   const start = ms(status.roundStartedAt ?? submission.roundStartedAt ?? submission.createdAt);
   const closed = submission.roundClosed;
@@ -99,7 +97,7 @@ export function detectRoundEvents(
     const start = draftRoundStart(submission, status);
     const ranAt = ms(gate.ranAt);
     const known = Number.isFinite(start);
-    // Keyed on the gate's round start, so views before and after the close share one id.
+    // Same key before and after the close.
     if (!known || ranAt >= start) {
       events.push({ type: 'round.draft_ready', key: `draft-${(known ? start : ranAt).toString(36)}` });
     }

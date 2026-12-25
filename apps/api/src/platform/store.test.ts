@@ -123,7 +123,7 @@ describe('InMemoryStore', () => {
       reason: 'gate_green',
     });
     expect((await store.getSubmission(3))?.roundGeneration).toBe(2);
-    // The close keeps when the closed round started; the record now carries the next start.
+    // The close keeps the closed round's start.
     const created = (await store.getSubmission(3))?.createdAt;
     expect((await store.getSubmission(3))?.roundClosed).toMatchObject({
       at: '2026-07-30T10:00:00Z',
