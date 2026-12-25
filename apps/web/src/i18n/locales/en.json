@@ -1657,6 +1657,7 @@
       "task_timed_out": "The build ran out of time before finishing. Your progress is safe — send feedback below to start another round.",
       "task_completed_without_delivery": "The agent finished without delivering the game. Send feedback below to start another round.",
       "gate_red": "Automatic checks failed, so this build can't go live yet.",
+      "creator_stopped": "You stopped this round. Everything built so far is kept — send feedback below to start another round.",
       "self_build_delivery_cap": "This round hit its delivery limit, so your agent can't submit another build until you start a new round. Send a short note below to continue — your progress so far is safe.",
       "generic": "This build round ended with an error. Your progress is safe — send feedback below to start another round."
     },

@@ -1,4 +1,10 @@
-import { isActiveBuildRound, nextRoundGeneration, resolveJobState, type JobState } from '../../creation/job-state.js';
+import {
+  isActiveBuildRound,
+  nextRoundGeneration,
+  resolveJobState,
+  transitionClosesRound,
+  type JobState,
+} from '../../creation/job-state.js';
 import type { JobTransition } from '../../creation/job-state.js';
 import type { SubmissionRecord } from '../records/submission.js';
 import type { RoundClosedReason } from '../records/rounds.js';
@@ -29,6 +35,12 @@ export function guardHolds(sub: SubmissionRecord, guard: TransitionGuard): boole
   if ('deliveredVersion' in guard && sub.deliveredVersion !== guard.deliveredVersion) return false;
   if ('previewVersion' in guard && sub.previewVersion !== guard.previewVersion) return false;
   return guard.dispatchRef === undefined || (sub.dispatch?.refs.at(-1) ?? null) === guard.dispatchRef;
+}
+
+// Operators may re-record; a creator may close a still-open round.
+export function sameStateMayMove(sub: SubmissionRecord, transition: JobTransition): boolean {
+  if (transition.by === 'operator') return true;
+  return transition.by === 'creator' && transitionClosesRound(transition) && isActiveBuildRound(sub);
 }
 
 // Records why `closed`'s generation ended, for its now-stale keys.

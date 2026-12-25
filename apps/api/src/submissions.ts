@@ -169,7 +169,6 @@ export type SubmissionRoutesStore = IdentityStore &
   AgentKeysStore;
 
 export { CREATOR_FEEDBACK_MARKER };
-
 interface CachedStatus {
   expiresAt: number;
   value: SubmissionStatusResponse;
@@ -1494,6 +1493,7 @@ export async function registerSubmissionRoutes(
     checkUserAccess,
     builderOf,
     invalidateStatusCache,
+    backendForRecord,
     resumeBuild,
     gateTrigger: options.agentChannel?.onSourcesDelivered,
   });
