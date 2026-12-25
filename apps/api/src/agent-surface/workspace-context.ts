@@ -114,3 +114,19 @@ export const NEW_GAME_CHECKS = [
   'A new game must play on a phone: read input through `GameKit.createInput`, whose on-screen pad is on by default, and describe it in `GAME.json`’s `howToPlay.touch`. Turn the pad off only when touch arrives another way (tap play through `input.consumeClick()`, or phones as party controllers): then pass `{ touch: false }` to `createInput` and set `howToPlay.touch` to `false` or to the real touch control, and say so in `end.summary`.',
   'The recording must reach the win `ACCEPTANCE.json` names with the controls a player has: no debug key, cheat or test-only branch in the game, and no shipped default (unit counts, health, timers) lowered so a script can win. `npm run bot` records it, and keeps the losing plan for `look --loss` out of the delivery. When the whole game is too long to win, the bot may stop at an earlier real milestone. Say in `end.summary` what the loss screen showed. Fix what the pictures show broken, then submit even if polish remains.',
 ];
+
+// 2026-12-25: a revision paid for new-game rules.
+export const REVISION_FILES = [
+  'The delivered files already have the shape publishing needs: keep it, and stage only what you changed. Keep `EDITOR.ts`, `index.html` and `style.css` out of the delivery. Take a new sound or music id from the kit’s audio catalog; never invent one. Comments are single `//` lines of at most 12 words.',
+  'When you touched only looks, sound or text, the recorded win still holds: write no bot, and run `look` without `--loss`.',
+  'For the kit’s API, `grep` `docs/api-card.md` and `shared/game-kit.d.ts`; `knowledge_query` returns long excerpts, so ask it only what they do not answer.',
+];
+
+// What a delivery without earlier files must carry.
+export function newFileRules(shell: boolean): string[] {
+  return [
+    'Before the first preview, stage `game.ts`, `GAME.json` and the complete editor bundle: compiled `EDITOR.json`, `EDITOR.content.json` (v2) and `game/editor-content.ts`. Every game needs an EditorKit editor with at least three meaningful tunables or one content collection. Keep EDITOR.ts local.',
+    'In `GAME.json`: an engine.modules array, `howToPlay` (goal + hint) and optionally a `theme`. `index.html` and `style.css` are generated from it; never author or stage either.',
+    `- Always call \`.audio()\` in GameKit.defineGame. audio.sounds must be an array of catalog ids; audio.music must be one music id string. Copy the ids from ${shell ? 'the unpacked kit’s audio catalog' : "get_kit_api's Audio catalog"}; never invent one.`,
+  ];
+}

@@ -10,7 +10,8 @@ import {
   PROGRESS_POINTS,
   referencesLine,
 } from './build-prompt-opening.js';
-import { NEW_GAME_CHECKS, requestSourceLines, type Inlined, type KickoffInlined } from './workspace-context.js';
+import { NEW_GAME_CHECKS, newFileRules, REVISION_FILES, requestSourceLines } from './workspace-context.js';
+import type { Inlined, KickoffInlined } from './workspace-context.js';
 
 // Untrusted spec, fenced; delivery stated exactly once.
 export function buildPrompt(brief: BuildBrief, lane: PromptLane = { shell: false }): string {
@@ -95,6 +96,7 @@ const SHELL_DOWNLOAD = [
 function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane): string[] {
   const { shell, workspace, mountedSources, inlined } = lane;
   const newGame = Boolean(workspace) && !brief.feedback && !brief.gateRepair;
+  const revising = Boolean(mountedSources && brief.feedback && !brief.gateRepair);
   return [
     ...clockLines(lane.maxSeconds),
     ...(creating
@@ -118,7 +120,7 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
       ? [
           ...(workspace ?? SHELL_DOWNLOAD),
           'Upload changed files from disk as the system prompt describes; never paste whole files into tool arguments.',
-          ...(newGame ? [] : [referencesLine(lane.mountedReferences)]),
+          ...(newGame ? [] : [referencesLine(lane.mountedReferences, revising)]),
         ]
       : [
           'A larger game comes back truncated: `read_source_files` only the files you change or need to read.',
@@ -128,15 +130,13 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
           'Creator images come as URLs (`get_reference_images`) you cannot open here: build from the words and say in `end.summary` that you did not see them.',
         ]),
     'MCP paths are relative to the slug: pass `GAME.json`, never `games/<slug>/GAME.json`. Stage calls sequentially; never parallelize mutating calls.',
-    'Before the first preview, stage `game.ts`, `GAME.json` and the complete editor bundle: compiled `EDITOR.json`, `EDITOR.content.json` (v2) and `game/editor-content.ts`. Every game needs an EditorKit editor with at least three meaningful tunables or one content collection. Keep EDITOR.ts local.',
-    'In `GAME.json`: an engine.modules array, `howToPlay` (goal + hint) and optionally a `theme`. `index.html` and `style.css` are generated from it; never author or stage either.',
-    `- Always call \`.audio()\` in GameKit.defineGame. audio.sounds must be an array of catalog ids; audio.music must be one music id string. Copy the ids from ${shell ? 'the unpacked kit’s audio catalog' : "get_kit_api's Audio catalog"}; never invent one.`,
+    ...(revising ? REVISION_FILES : newFileRules(shell)),
     ...(brief.feedback || brief.gateRepair ? [] : [audioFitLine(shell)]),
     // 2026-11-27: looks improved only when checked before the submit.
     shell && !brief.feedback && !brief.gateRepair && !brief.previewVersion
       ? '- New game: read `docs/api-card.md` and `docs/shell-scenes.md`, and what you need of `docs/draw-surface.md`, before you write code, then work in the order the system prompt numbers. Before the first submit, run `look`, `read` every PNG, win and loss screens included, repair what a stranger would notice, and check it can still be won and lost. Then stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })`.'
       : shell && brief.feedback && !brief.gateRepair
-        ? '- For visual, menu or HUD feedback, read `docs/draw-surface.md` and `docs/shell-scenes.md` first and change the rendering layer (`render.ts`/`art.ts`), keeping the simulation intact. Stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })` once the request is met: the creator would rather play it now than wait for extras they did not ask for.'
+        ? '- For visual, menu or HUD feedback, `grep` what you need in `docs/draw-surface.md` and `docs/shell-scenes.md`, and change the rendering layer (`render.ts`/`art.ts`), keeping the simulation intact. Stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })` once the request is met: the creator would rather play it now than wait for extras they did not ask for.'
         : '- Stage and `submit_sources({ fromStaged: true, mode: "preview", kitEngineRef })` as soon as the game is playable, even if you can see things you would rather improve. A delivered rough draft beats a better one that never arrived.',
     '- `end` straight after the submit returns. Do not wait on the gate. Emit zero text after `end` — stop on an empty turn.',
   ];

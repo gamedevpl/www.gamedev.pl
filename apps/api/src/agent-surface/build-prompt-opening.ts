@@ -42,12 +42,6 @@ function undeliveredRequest(brief: BuildBrief): string {
     : 'take the request from `get_brief` and `read_inbox` together, reading `get_transcript` when the latest message is terse';
 }
 
-// Revisions only: a new game starts from the API card.
-const KNOWLEDGE_STEP =
-  'One `knowledge_query` with what this round needs most, in plain words (for a racer: "lap timing, checkpoints ' +
-  'and car handling"). It searches the kit docs, skills and example games at once; check any signature it names ' +
-  'in the unpacked kit before you use it, and use a GameKit helper it names instead of writing your own.';
-
 // 2026-12-23: a 450-word cap lost layout and look details.
 const ADVISOR_STEP =
   'Consult your advisor now, before you open any kit or game file. Give it the brief and these facts: one developer, about ten minutes, everything drawn in code with no image files, a 640x400 canvas, keyboard and phone, rounds of one to four minutes; the kit already has drawing, a light that turns the game’s flat shapes into rounded, grained figures, props and ground, painted far views of mountains, woods and towns, 3D scenes with dressed, jointed people and animals and a ring of far land, physics, pathfinding, sound, touch controls and menus. Ask it to choose rather than list options, in as much detail as you can build from: the decision the player keeps making and what each side costs; the one memorable thing that comes from this theme; how it escalates; how each thing the brief names changes play; palette, light and camera; where everything stands on the screen or in the world, with sizes; how the few objects that carry the theme are shaped, shaded and animated; the numbers that make movement feel right; the opening and both endings as scenes of this world instead of a title over buttons and a score on a panel: the thing the player touches to begin, what the world does when they win and when they lose, how the result shows in it, and which thing of this world carries the plain words a new player reads at a glance (the goal, won or lost, the result against what was needed, play again); and what to leave out so it fits. It is the only consultation of the round, and its plan is a starting point: the brief, the kit and what you see in the running game outrank it. If no advisor answers, plan it yourself and go on.';
@@ -56,10 +50,12 @@ const ADVISOR_STEP =
 const REFERENCES_STEP = '`read` every mounted reference image, so the advisor plans the look you were shown.';
 
 // A new game gets this from its opening steps.
-export const referencesLine = (mounted?: boolean) =>
+export const referencesLine = (mounted?: boolean, revising = false) =>
   mounted
     ? 'Creator images are part of the request: `read` the mounted ones above before your first edit.'
-    : 'Creator images are part of the request: `get_reference_images` returns their URLs; curl each and `read` the file before your first edit.';
+    : revising
+      ? 'The creator attached no new image. When the request is about looks, `get_reference_images` once returns the URLs of earlier ones, if any: curl and `read` the newest.'
+      : 'Creator images are part of the request: `get_reference_images` returns their URLs; curl each and `read` the file before your first edit.';
 
 // 2026-11-16: the system prompt alone lost to the clock.
 export const PROGRESS_POINTS =
@@ -89,7 +85,6 @@ export function openingSteps(
   const steps = [
     `\`start\` with exactly \`{ "slug": "${brief.slug ?? '(slug)'}", "key": "${brief.channelToken}" }\`.`,
     ...(list ? [`${list}.`] : []),
-    ...(lane.workspace && !advise ? [KNOWLEDGE_STEP] : []),
     'One short `report_progress`, in the language of the creator’s own words, of what you will change, before you open any kit or game file.',
     ...(advise && lane.mountedReferences ? [REFERENCES_STEP] : []),
     ...(advise ? [ADVISOR_STEP] : []),

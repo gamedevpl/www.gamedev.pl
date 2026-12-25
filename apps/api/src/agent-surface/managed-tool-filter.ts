@@ -26,6 +26,9 @@ export const MCP_HIDDEN_FROM_SHELL: ReadonlySet<string> = new Set([
   'read_kit_file_fragment',
   'screenshot_upload_url',
   'regenerate_seed',
+  // get_sources returns the seed, and its archive every file.
+  'get_seed',
+  'read_source_files',
 ]);
 
 export function offeredToManaged(name: string, opener: { shell?: boolean }): boolean {
