@@ -1686,6 +1686,18 @@
       "no_agent_yet": "No agent yet — this round waits for your coding agent. Follow the steps below to connect it."
     },
     "tryAgain": "Try this idea again",
+    "roundStop": {
+      "start": "Stop",
+      "confirmTitle": "Stop the AI?",
+      "confirmBody": "The AI stops working now. The work so far stays in the game, and this round counts against today's limit. Then write what to change.",
+      "yes": "Stop",
+      "no": "Cancel",
+      "sending": "Stopping…",
+      "stopped": "Stopped. The work so far stays in the game.",
+      "retry": "Couldn't stop it just now. Try again in a moment.",
+      "publishing": "The game is being published — stop isn't possible now.",
+      "error": "We couldn't stop the AI right now. Please try again in a moment."
+    },
     "abandon": {
       "start": "Abandon this build",
       "compact": "Abandon",

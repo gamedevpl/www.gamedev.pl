@@ -43,6 +43,7 @@ import { ThreadStream } from './ThreadStream.js';
 import { ThreadContextBar } from './ThreadContextBar.js';
 import { GateHoldNotice } from './GateHoldNotice.js';
 import { AbandonControl } from './AbandonControl.js';
+import { RoundStopControl } from './RoundStopControl.js';
 import { PlayCard } from './PlayCard.js';
 
 function copyInputFromStatus(status: SubmissionStatus | null | undefined) {
@@ -109,6 +110,11 @@ function isAgentWorkActive(status: SubmissionStatus | null | undefined): boolean
   if (isManagedStop(status.lastAgentPresence?.key)) return false;
   if (status.stall === 'ended' || status.stall === 'quiet' || Boolean(status.agentEndedAt)) return false;
   return true;
+}
+
+// The platform AI is mid-round, so the creator may stop it.
+function isPlatformRoundRunning(status: SubmissionStatus | null | undefined): boolean {
+  return status?.builder === 'platform' && status.status === 'building' && !status.builderHandoff;
 }
 
 // True even once the agent has ended.
@@ -923,6 +929,12 @@ export function SubmissionStatusView({
                     active={false}
                   />
                 ) : null}
+
+                <RoundStopControl
+                  token={token}
+                  running={isPlatformRoundRunning(status)}
+                  onSettled={() => pokeStudioStatus(token, i18n.language)}
+                />
 
                 {status.status !== 'abandoned' && selfCopy !== 'no_agent_yet' ? (
                   <FeedbackPanel
