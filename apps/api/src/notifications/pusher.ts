@@ -10,6 +10,7 @@
 
 import webpush from 'web-push';
 import { createApnsPusherFromEnv } from './apns-push.js';
+import { createFcmPusherFromEnv } from './fcm-push.js';
 import { RoutingPusher } from './push-routing.js';
 import { isAllowedPushEndpoint } from './push-endpoint.js';
 
@@ -93,13 +94,15 @@ export class NoopPusher implements Pusher {
   }
 }
 
-// Web Push with a VAPID keypair, APNs with APNS_ENABLED=true; neither means push is off.
+// Web Push with a VAPID keypair, APNs with APNS_ENABLED=true, FCM with FCM_ENABLED=true;
+// none of them means push is off.
 export function createPusherFromEnv(env: NodeJS.ProcessEnv = process.env): Pusher | undefined {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = env.VAPID_PRIVATE_KEY?.trim();
   const subject = env.VAPID_SUBJECT?.trim() || 'mailto:noreply@mail.gamedev.pl';
   const web = publicKey && privateKey ? new WebPushPusher({ publicKey, privateKey, subject }) : undefined;
   const apns = createApnsPusherFromEnv(env);
-  if (!web && !apns) return undefined;
-  return new RoutingPusher({ web, apns });
+  const fcm = createFcmPusherFromEnv(env);
+  if (!web && !apns && !fcm) return undefined;
+  return new RoutingPusher({ web, apns, fcm });
 }

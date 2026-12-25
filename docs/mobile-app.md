@@ -44,8 +44,8 @@ because a user with a scheduled deletion no longer authenticates.
 
 ## Push notifications
 
-The app gets iOS push straight from Apple (APNs), through the same notification fan-out
-as Web Push: no Expo push service in between.
+The app gets iOS push straight from Apple (APNs) and Android push straight from FCM, through
+the same notification fan-out as Web Push: no Expo push service in between.
 
 - `POST /api/push/apns/register`, body `{ "token": "<hex device token>", "environment":
 "sandbox" | "production" }`, and `POST /api/push/apns/unregister`, body `{ "token" }`.
@@ -64,12 +64,28 @@ as Web Push: no Expo push service in between.
   and the `.p8` contents as `APNS_PRIVATE_KEY` from the `apns-private-key` Secret Manager
   secret, mapped by both deploy paths only when the secret exists. Missing pieces disable
   the channel with a log line; startup and deploys are unaffected.
-- `RoutingPusher` (`push-routing.ts`) picks the transport by endpoint scheme and reserves
-  `fcm:` for an FCM v1 transport for Android later.
+- Android: `POST /api/push/fcm/register` and `POST /api/push/fcm/unregister`, body
+  `{ "token": "<FCM registration token>" }` (the native token from
+  `getDevicePushTokenAsync`). Same auth, idempotence and 10-device cap; stored as
+  `fcm:<token>`.
+- Sending (`apps/api/src/notifications/fcm-push.ts`) is `POST
+https://fcm.googleapis.com/v1/projects/<project>/messages:send` with an access token for
+  the `firebase.messaging` scope from the service's runtime identity (Application Default
+  Credentials); no key file and no secret. The project is `GOOGLE_CLOUD_PROJECT` when set,
+  else the one the credentials report. The message is `notification { title, body }`,
+  `data { url, tag }` (the same fields as APNs), and `android { priority: HIGH,
+notification { channel_id: "default", tag, sound: default } }`; the app must create the
+  `default` notification channel. 404, `UNREGISTERED`, `SENDER_ID_MISMATCH` and an
+  `INVALID_ARGUMENT` that names the token prune the device; rejections are logged with
+  status and error code only. 10 s timeout.
+- Config: `FCM_ENABLED` (off unless `true`), threaded by both deploy paths. The runtime
+  identity needs permission to send Firebase Cloud Messaging messages in the project.
+- `RoutingPusher` (`push-routing.ts`) picks the transport by endpoint scheme: `apns:`,
+  `fcm:`, else Web Push.
 
 ### Studio events
 
-Every event lands in the in-app bell and pushes to browser (Web Push) and iOS (APNs) subscriptions; `data.url` is
+Every event lands in the in-app bell and pushes to browser (Web Push), iOS (APNs) and Android (FCM) subscriptions; `data.url` is
 `https://www.gamedev.pl/status/<token>` for all of them. Ids are deterministic, so the notify
 sweep and the status poll can both see the same moment without a second push.
 

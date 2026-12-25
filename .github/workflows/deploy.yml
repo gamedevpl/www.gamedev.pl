@@ -244,6 +244,7 @@ jobs:
           DREAM_TIMEOUT_MS: ${{ vars.DREAM_TIMEOUT_MS }}
           NEXT_IDEAS_TIMEOUT_MS: ${{ vars.NEXT_IDEAS_TIMEOUT_MS }}
           EDITOR_ASSIST: ${{ vars.EDITOR_ASSIST }}
+          FCM_ENABLED: ${{ vars.FCM_ENABLED }}
           GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
           HEALTH_SWEEP_AUDIENCE: ${{ vars.HEALTH_SWEEP_AUDIENCE }}
           SEED_DISPATCH_AUDIENCE: ${{ vars.SEED_DISPATCH_AUDIENCE }}
@@ -567,9 +568,10 @@ jobs:
             ENV_VARS="${ENV_VARS}|STEP_UP=${STEP_UP_VAL}"
           fi
 
-          # Studio app push straight to APNs (docs/mobile-app.md). Unset APNS_ENABLED is
-          # off; the key and team ids are not secret, the .p8 key is mapped above.
-          for APNS_VAR in APNS_ENABLED APNS_KEY_ID APNS_TEAM_ID; do
+          # Studio app push straight to APNs and FCM (docs/mobile-app.md). Unset
+          # APNS_ENABLED / FCM_ENABLED is off; the key and team ids are not secret, the
+          # .p8 key is mapped above. FCM uses the runtime identity, no key.
+          for APNS_VAR in APNS_ENABLED APNS_KEY_ID APNS_TEAM_ID FCM_ENABLED; do
             APNS_VAL="${!APNS_VAR}"
             if [ -n "$APNS_VAL" ]; then
               ENV_VARS="${ENV_VARS}|${APNS_VAR}=${APNS_VAL}"
