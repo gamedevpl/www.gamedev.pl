@@ -1,192 +1,476 @@
-/* A×C polish for /connect (MCP, CLI, and agent plugins guide). */
+/* /connect: the recording leads, commands follow, reference folds away. */
 
 .connect-page {
-  width: min(1040px, calc(100% - 2rem));
-  max-width: 1040px;
+  width: min(1080px, calc(100% - 2rem));
+  max-width: 1080px;
   margin: 0 auto;
   padding: 1.25rem 0 4rem;
+  line-height: 1.55;
 }
 
-.connect-hero-shell {
-  position: relative;
-  margin-bottom: 20px;
+.connect-page code,
+.connect-page .connect-snippet {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-.connect-hero-sticker {
-  position: absolute;
-  top: -11px;
-  left: 16px;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 11px;
-  border-radius: 7px;
-  border: 2px solid #070b0f;
-  background: var(--turquoise);
-  color: #06211a;
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  box-shadow: 3px 3px 0 #070b0f;
-  transform: rotate(-3deg);
-  pointer-events: none;
+.connect-page button:focus-visible,
+.connect-page a:focus-visible,
+.connect-page summary:focus-visible,
+.connect-page .connect-snippet:focus-visible {
+  outline: 2px solid var(--turquoise);
+  outline-offset: 3px;
 }
 
-.connect-hero-mascot {
-  position: absolute;
-  top: -26px;
-  right: 16px;
-  z-index: 7;
-  display: inline-flex;
-  align-items: flex-start;
-  pointer-events: none;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+.connect-page .contact-back {
+  margin-bottom: 1.1rem;
 }
 
-.connect-hero-bang {
-  margin-right: -4px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: #f5fbf8;
-  border: 2px solid #070b0f;
-  color: #009973;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 900;
-  box-shadow: 2px 2px 0 #070b0f;
+/* Hero */
+
+.connect-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.25rem, 4vw, 3rem);
+  align-items: end;
+  margin-bottom: 2rem;
 }
 
-.connect-page .contact-header {
-  position: relative;
-  margin: 0;
-  padding: 34px 28px 26px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background:
-    linear-gradient(rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgba(0, 228, 172, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.12), transparent 55%),
-    linear-gradient(155deg, #0d151d 0%, #090e13 100%);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.48),
-    0 0 0 1px rgba(0, 228, 172, 0.1);
-  clip-path: polygon(
-    14px 0,
-    100% 0,
-    100% calc(100% - 14px),
-    calc(100% - 14px) calc(100% - 14px),
-    calc(100% - 14px) 100%,
-    0 100%,
-    0 14px,
-    14px 14px
-  );
-}
-
-.connect-page .contact-title {
-  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
-  font-weight: 900;
-  letter-spacing: -0.03em;
+.connect-title {
+  margin: 0 0 0.75rem;
   color: #fff;
-  margin: 12px 0 8px;
-}
-
-.connect-page .contact-intro {
-  margin: 0;
-  max-width: 60ch;
-  color: rgba(214, 228, 240, 0.84);
-}
-
-.connect-page .connect-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 22px;
-}
-
-.connect-page .connect-jump a {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 15px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 22, 30, 0.92);
-  color: var(--text);
-  font-size: 0.84rem;
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
   font-weight: 700;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.15s ease;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
-.connect-page .connect-jump a:first-child {
-  background: var(--turquoise);
-  border-color: var(--turquoise);
-  color: #06211a;
-  font-weight: 800;
-}
-
-.connect-page .connect-jump a:hover {
-  border-color: var(--turquoise);
-  transform: translateY(-1px);
-}
-
-.connect-page .connect-section {
-  margin: 0 0 20px;
-  padding: 24px 26px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, rgba(16, 23, 31, 0.96) 0%, rgba(10, 15, 21, 0.98) 100%);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
-}
-
-.connect-page .connect-section-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 10px;
-  font-size: 1.24rem;
-  font-weight: 800;
-  color: #fff;
-}
-
-.connect-page .connect-section-title svg {
+.connect-title em {
+  display: block;
   color: var(--turquoise);
+  font-style: normal;
+}
+
+.connect-intro {
+  margin: 0;
+  max-width: 46ch;
+  color: #c3d0db;
+  font-size: 1.12rem;
+}
+
+.connect-start {
+  position: relative;
+}
+
+/* Keeps its space, so the page does not jump once the flag arrives. */
+.connect-start.is-off {
+  visibility: hidden;
+}
+
+.connect-start-mascot {
+  position: absolute;
+  right: 22px;
+  bottom: calc(100% - 5px);
+  display: block;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.connect-start .connect-note {
+  margin: 0.6rem 0 0;
+}
+
+/* Commands */
+
+.connect-code {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  margin: 0.75rem 0;
+  border: 1px solid #2a3a42;
+  border-radius: 12px;
+  background: #060a0e;
 }
 
 .connect-page .connect-snippet {
-  margin: 12px 0;
-  padding: 13px 16px;
-  border-radius: 11px;
-  border: 1px solid rgba(0, 228, 172, 0.22);
-  border-left: 3px solid var(--turquoise);
-  background: #060a0e;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  background: none;
   color: #e6f4f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.86rem;
-  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.connect-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 5.6rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-left: 1px solid #2a3a42;
+  border-radius: 0 12px 12px 0;
+  background: #10181e;
+  color: #c3d0db;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-copy:hover,
+.connect-copy.is-copied {
+  color: var(--turquoise);
+}
+
+.connect-code--prompt {
+  margin: 0;
+  border-color: rgba(0, 228, 172, 0.55);
+  box-shadow: 0 0 44px rgba(0, 228, 172, 0.16);
+}
+
+.connect-page .connect-code--prompt .connect-snippet {
+  padding: 1.1rem 1.2rem;
+  font-size: clamp(1.02rem, 1.9vw, 1.2rem);
+  white-space: nowrap;
+}
+
+.connect-code--prompt .connect-snippet::before {
+  content: '$ ';
+  color: var(--turquoise);
+}
+
+.connect-code--prompt .connect-copy {
+  background: var(--turquoise);
+  color: #06211a;
+}
+
+.connect-code--prompt .connect-copy:hover,
+.connect-code--prompt .connect-copy.is-copied {
+  background: #35f0c1;
+  color: #06211a;
+}
+
+/* Three ways in */
+
+.connect-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+
+.connect-ways a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.8rem;
+  align-items: center;
+  align-content: start;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: var(--panel);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.connect-ways a:hover {
+  border-color: var(--turquoise);
+  background: var(--panel-card);
+}
+
+.connect-ways svg {
+  color: var(--turquoise);
+}
+
+.connect-ways strong {
+  color: #fff;
+  font-size: 1.08rem;
+}
+
+.connect-ways span {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Sections */
+
+.connect-page .connect-section {
+  margin: 0;
+  padding: 2.75rem 0;
+  border-bottom: 1px solid var(--panel-border);
+  scroll-margin-top: 72px;
+}
+
+.connect-page .connect-section-title {
+  display: block;
+  margin: 0 0 0.35rem;
+  color: #fff;
+  font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.connect-lead {
+  margin: 0 0 1.25rem;
+  max-width: 62ch;
+  color: #c3d0db;
+  font-size: 1.05rem;
+}
+
+.connect-lead a,
+.connect-links a {
+  color: var(--turquoise);
+}
+
+.connect-page .connect-section p {
+  max-width: 68ch;
+}
+
+.connect-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.connect-card,
+.connect-calls {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem 1.3rem 0.6rem;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.connect-card h3,
+.connect-install h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.12rem;
+}
+
+.connect-card p {
+  margin: 0.25rem 0 auto;
+  color: var(--muted);
+}
+
+.connect-install {
+  margin-top: 2rem;
+}
+
+.connect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.connect-chips button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #2f3c46;
+  border-radius: 999px;
+  background: none;
+  color: #c3d0db;
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-chips button:hover {
+  border-color: var(--turquoise);
+}
+
+.connect-chips button[aria-pressed='true'] {
+  border-color: var(--turquoise);
+  background: rgba(0, 228, 172, 0.13);
+  color: var(--turquoise);
+}
+
+.connect-details {
+  margin-top: 1rem;
+}
+
+.connect-details summary {
+  display: inline-block;
+  padding: 0.6rem 0;
+  color: var(--turquoise);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-details .connect-list {
+  max-width: 75ch;
+  color: #c3d0db;
+}
+
+.connect-section--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: start;
+}
+
+.connect-links {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.connect-links li + li {
+  margin-top: 0.6rem;
+}
+
+.connect-links .connect-inapp {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--turquoise);
+  font: inherit;
+  cursor: pointer;
+}
+
+.connect-links a:hover,
+.connect-links .connect-inapp:hover {
+  text-decoration: underline;
+}
+
+.connect-calls {
+  padding-bottom: 1.25rem;
+}
+
+.connect-calls-title {
+  margin: 0 0 0.9rem;
+  color: #fff;
+  font-weight: 600;
+}
+
+.connect-calls ol {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-calls li {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 0 1.1rem 1.6rem;
+}
+
+.connect-calls li::before {
+  content: '';
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--turquoise);
+}
+
+.connect-calls li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  bottom: -0.2rem;
+  left: 4px;
+  width: 1px;
+  background: #33424c;
+}
+
+.connect-calls li:last-child {
+  padding-bottom: 0;
+}
+
+.connect-calls code {
+  color: #e6f4f0;
+  font-size: 0.95rem;
+}
+
+.connect-calls li span {
+  color: var(--muted);
+}
+
+/* Games */
+
+.connect-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-games a {
+  display: block;
+}
+
+.connect-games img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  transition: filter 0.15s ease;
+}
+
+.connect-games a:hover img {
+  filter: brightness(1.15);
+}
+
+.connect-games strong {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.connect-games a:hover strong {
+  color: var(--turquoise);
+}
+
+.connect-beta {
+  margin: 1.5rem 0 0;
 }
 
 @media (max-width: 768px) {
-  .connect-hero-mascot {
+  .connect-page {
+    padding-top: 0.75rem;
+  }
+
+  .connect-page .contact-back {
+    margin-bottom: 1.25rem;
+  }
+
+  .connect-hero,
+  .connect-pair,
+  .connect-section--split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connect-start-mascot {
     display: none;
   }
 
-  .connect-hero-sticker {
-    top: 10px;
-    left: 12px;
-    transform: none;
-    font-size: 0.62rem;
-    padding: 3px 8px;
-  }
-
-  .connect-page .contact-header {
-    padding: 44px 18px 20px;
-    clip-path: none;
-  }
-
   .connect-page .connect-section {
-    padding: 18px 16px;
+    padding: 2.25rem 0;
+  }
+
+  .connect-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

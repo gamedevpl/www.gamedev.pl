@@ -5428,17 +5428,6 @@ button.builder-mode-selector:disabled {
   line-height: 1.65;
 }
 
-.connect-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin: 0 0 1.75rem;
-}
-
-.connect-jump a {
-  color: var(--turquoise);
-}
-
 .connect-section {
   margin: 0 0 2rem;
 }

@@ -1,0 +1,123 @@
+/* Recording and its chapters */
+
+.connect-film {
+  margin: 0 0 2.5rem;
+}
+
+.connect-film-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #2a3a42;
+  border-radius: 18px;
+  background: #060a0e;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.connect-film-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.connect-film-toggle {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(6, 10, 14, 0.78);
+  color: #fff;
+  cursor: pointer;
+}
+
+.connect-film-toggle.is-paused {
+  left: 50%;
+  bottom: 50%;
+  width: 76px;
+  height: 76px;
+  transform: translate(-50%, 50%);
+  border-color: transparent;
+  background: var(--turquoise);
+  color: #06211a;
+}
+
+.connect-chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-chapter {
+  display: block;
+  width: 100%;
+  padding: 0 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.connect-chapter-track {
+  display: block;
+  height: 4px;
+  margin-bottom: 0.8rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #26323b;
+}
+
+.connect-chapter-track span {
+  display: block;
+  height: 100%;
+  background: var(--turquoise);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.connect-chapter strong {
+  display: block;
+  color: #c3d0db;
+  font-size: 1.08rem;
+}
+
+.connect-chapter[aria-current] strong,
+.connect-chapter:hover strong {
+  color: #fff;
+}
+
+.connect-chapter-text {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+  .connect-film-frame {
+    border-radius: 12px;
+  }
+
+  .connect-film-toggle.is-paused {
+    width: 60px;
+    height: 60px;
+  }
+
+  .connect-chapters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .connect-chapter-track {
+    margin-bottom: 0.55rem;
+  }
+}

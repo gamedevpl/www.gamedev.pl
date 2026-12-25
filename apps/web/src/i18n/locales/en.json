@@ -1863,42 +1863,51 @@
     "reportBug": "Report a bug"
   },
   "connectAgents": {
-    "title": "Connect an agent",
-    "intro": "Create games in a conversation with gamedevpl CLI, or connect your own agent through MCP. Follow the steps below for a new idea or a game you already have in Studio.",
+    "title": "Make a browser game",
+    "intro": "Your coding agent writes the game. You play it in the next window and say what to change.",
     "back": "Back to the site",
-    "jump": "On this page",
+    "jump": "Ways to connect",
     "beta": "Creating games is in closed beta. The connection loads for anyone; the calls need an approved creator account.",
     "mcp": {
       "nav": "MCP",
-      "title": "MCP — your own coding agent",
+      "title": "Connect your agent through MCP",
       "lead": "The server is remote and needs no install. Sign in with OAuth when the client asks.",
       "oauth": "Paste the URL into Claude Code, Codex, Cursor, VS Code, or any MCP-capable client.",
-      "studio": "Already in a game? Studio’s Connect card has one-click install for Cursor and VS Code.",
+      "studio": "Cursor and VS Code install in one click from a game’s Connect card.",
       "studioLink": "Open Studio",
       "claude": "Claude plugin install sequence",
-      "registry": "Official MCP Registry"
+      "registry": "Official MCP Registry",
+      "way": "For an agent you already use. Paste one address.",
+      "callsTitle": "What your agent can do",
+      "calls": {
+        "create_game": "starts a new game",
+        "get_brief": "reads what to build",
+        "submit_sources": "sends the code to be checked",
+        "get_gate_verdict": "reads the result and what to fix"
+      }
     },
     "cli": {
       "nav": "gamedevpl CLI",
-      "title": "gamedevpl CLI — a terminal",
-      "lead": "Start with an idea or open a game from your Studio. The CLI guides the conversation and helps you choose an agent to build it.",
-      "installHint": "Requires Node 20.19 or newer. Already installed? Run gamedevpl update. On Windows, install with PowerShell: irm https://www.gamedev.pl/install.ps1 | iex.",
+      "title": "Start with the CLI",
+      "lead": "The CLI finds the agents on your computer and lets you choose who builds the game.",
+      "installHint": "Requires Node 22.5 or newer. Already installed? Run gamedevpl update.",
       "installPending": "Installers are not public yet. The client lives in this repo at apps/cli; bundle it locally with npm run bundle -w @gamedevpl/cli.",
       "login": "gamedevpl login opens your browser. Sign in with the same account as Studio — no copying tokens.",
-      "repl": "gamedevpl with no verb opens a REPL: talk first, then start a game when you are ready.",
       "checkout": "In the session, choose a local checkout or type /checkout. Before the first build you get the brief to start from; after building, /play opens the preview and /submit delivers your changes.",
-      "ci": "CI: GAMEDEV_TOKEN from secrets. Never pass the creator OAuth token to a sub-agent.",
-      "newTitle": "I have an idea for a new game",
-      "newHint": "You do not need a game in Studio or a game identifier yet. Start a conversation:",
-      "newPrompt": "For example: “I want to create a game about an acrobat jumping between rooftops.” The CLI gathers your idea and offers a choice of builder.",
+      "newTitle": "I have an idea",
+      "newHint": "Put it in quotes. You do not need a game in Studio yet.",
       "existingTitle": "I already have a game in Studio",
-      "existingHint": "List your games, then replace <slug> with the identifier of the game you want:",
+      "existingHint": "List your games and use the name of the one you want in place of <slug>.",
       "existingDraft": "The game can still be waiting for its first build. It only needs to have been created in Studio — publication and finished game files are not required.",
-      "afterConnect": "Connect opens an interactive session. Choose a local checkout, a conversation about the game, or an available agent. No manual MCP setup is needed."
+      "afterConnect": "Connect opens an interactive session. Choose a local checkout, a conversation about the game, or an available agent. No manual MCP setup is needed.",
+      "way": "Best place to start. The game and the chat in one window.",
+      "newCommand": "npx gamedevpl create \"an acrobat jumping between rooftops\"",
+      "installTitle": "Install it permanently",
+      "details": "Sign-in, drafts and local files"
     },
     "plugins": {
       "nav": "Plugins",
-      "title": "Install a plugin for your agent",
+      "title": "Add a plugin to your agent",
       "lead": "Install the Gamedev.pl integration without cloning a repository. Plugin installation does not require gamedevpl login.",
       "installCli": "Install gamedevpl CLI first.",
       "client": "Your coding agent",
@@ -1907,7 +1916,29 @@
       "muse": "Muse installs the skill as a plugin and adds a separate authenticated MCP entry in its settings. Existing settings are preserved.",
       "restart": "Restart your coding agent after installation. Ask it to list your games to check the connection.",
       "update": "gamedevpl update updates the CLI and its unchanged managed plugins together. External, customized, incomplete and disabled installations are skipped and reported. Use gamedevpl plugins update [client] to retry a plugin separately. Some clients may ask you to confirm trust or settings again. After your first upgrade from CLI 0.66.x or earlier, restart the CLI to use automatic plugin updates.",
-      "preserve": "Existing external integrations and customized plugin files are preserved. Uninstall removes only integrations owned by this installer; other plugins, CLI sign-in and the Vibe key file are retained."
+      "preserve": "Existing external integrations and customized plugin files are preserved. Uninstall removes only integrations owned by this installer; other plugins, CLI sign-in and the Vibe key file are retained.",
+      "way": "Adds gamedev.pl to Claude Code, Codex, Cursor and six more.",
+      "details": "Update, status and uninstall"
+    },
+    "titleAccent": "with your own agent",
+    "startNote": "Needs Node 22.5 or newer. Creating games is in closed beta.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "film": {
+      "alt": "Recording of the gamedevpl workspace: a command opens the game in a browser, a chat message asks for ice and snow, and the updated game is played.",
+      "play": "Play the recording",
+      "pause": "Pause the recording",
+      "runTitle": "Run one command",
+      "runText": "Your browser opens with the game and a chat side by side.",
+      "askTitle": "Say what to change",
+      "askText": "Claude Code, Codex or another agent on your computer edits the code.",
+      "playTitle": "Play the new version",
+      "playText": "Load the update and check it right away.",
+      "note": "Recorded in the gamedevpl workspace. The agent’s work is shortened."
+    },
+    "games": {
+      "title": "Made on gamedev.pl",
+      "lead": "Open any of them in your browser. No account needed."
     }
   },
   "contact": {
