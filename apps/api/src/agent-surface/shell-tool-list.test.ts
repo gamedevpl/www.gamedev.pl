@@ -38,7 +38,7 @@ describe('shell tool listing', () => {
   });
 
   it('lists a tool without a short text in full', () => {
-    expect(shellListing('visual_target', tool)).toEqual(tool);
+    expect(shellListing('visual_target', tool)).toEqual({ name: 'visual_target', ...tool });
   });
 
   it('never points at a tool the shell lane cannot see', () => {

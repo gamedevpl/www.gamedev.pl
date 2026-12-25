@@ -1,6 +1,10 @@
 // 2026-12-25: the full listing cost shell sessions 15k tokens.
 
+export const SHELL_RULES =
+  'As the system prompt says. Refused at submit: the `any` type, @ts- suppressions, a SPEC.md without its frontmatter.';
+
 interface ListedTool {
+  annotations?: Record<string, unknown>;
   description: string;
   inputSchema: Record<string, unknown>;
 }
@@ -150,14 +154,21 @@ function bare(schema: unknown): unknown {
   );
 }
 
-export function shellListing(name: string, tool: ListedTool): ListedTool {
+export function shellListing(name: string, tool: ListedTool): ListedTool & { name: string } {
+  const hints = tool.annotations ? { annotations: tool.annotations } : {};
   const short = SHELL_TOOL_LIST[name];
-  if (!short) return { description: tool.description, inputSchema: tool.inputSchema };
+  if (!short) return { name, description: tool.description, inputSchema: tool.inputSchema, ...hints };
   const schema = bare(tool.inputSchema) as { properties?: Record<string, Record<string, unknown>> };
   const properties = Object.fromEntries(
     Object.entries(schema.properties ?? {})
       .filter(([arg]) => !short.drop?.includes(arg))
       .map(([arg, prop]) => [arg, short.args?.[arg] ? { ...prop, description: short.args[arg] } : prop]),
   );
-  return { description: short.description, inputSchema: { ...schema, properties } };
+  return { name, description: short.description, inputSchema: { ...schema, properties }, ...hints };
+}
+
+// ChatGPT reads these keys where other hosts read `_meta.ui`.
+export function openAiToolMeta(appOnly: boolean, uiResourceUri: string | undefined): Record<string, unknown> | null {
+  if (appOnly) return { 'openai/widgetAccessible': true };
+  return uiResourceUri ? { 'openai/outputTemplate': uiResourceUri } : null;
 }

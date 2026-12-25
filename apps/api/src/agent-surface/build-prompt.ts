@@ -10,7 +10,8 @@ import {
   PROGRESS_POINTS,
   referencesLine,
 } from './build-prompt-opening.js';
-import { NEW_GAME_CHECKS, requestSourceLines, type Inlined, type KickoffInlined } from './workspace-context.js';
+import { NEW_GAME_CHECKS, newFileRules, REVISION_FILES, requestSourceLines } from './workspace-context.js';
+import type { Inlined, KickoffInlined } from './workspace-context.js';
 
 // Untrusted spec, fenced; delivery stated exactly once.
 export function buildPrompt(brief: BuildBrief, lane: PromptLane = { shell: false }): string {
@@ -91,18 +92,10 @@ const SHELL_DOWNLOAD = [
   'Unpack `get_kit`’s kitUrl once and read the kit locally; that is your API and file-shape reference. In it run `npm ci --ignore-scripts` once, keep the game in `games/<slug>/`, and run `npm run typecheck -- <slug>` before each submit.',
 ];
 
-// 2026-12-25: a revision paid for new-game rules.
-const REVISION_FILES = [
-  'The delivered files already have the shape publishing needs: keep it, and stage only what you changed. Keep `EDITOR.ts`, `index.html` and `style.css` out of the delivery. Take a new sound or music id from the kit’s audio catalog; never invent one. Comments are single `//` lines of at most 12 words.',
-  'When you touched only looks, sound or text, the recorded win still holds: write no bot, and run `look` without `--loss`.',
-  'For the kit’s API, `grep` `docs/api-card.md` and `shared/game-kit.d.ts`; `knowledge_query` returns long excerpts, so ask it only what they do not answer.',
-];
-
 // The push contract: report and upload over the build channel, clocked.
 function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane): string[] {
   const { shell, workspace, mountedSources, inlined } = lane;
   const newGame = Boolean(workspace) && !brief.feedback && !brief.gateRepair;
-  // The delivered game already has every file publishing asks for.
   const revising = Boolean(mountedSources && brief.feedback && !brief.gateRepair);
   return [
     ...clockLines(lane.maxSeconds),
@@ -137,13 +130,7 @@ function channelDelivery(brief: BuildBrief, creating: boolean, lane: PromptLane)
           'Creator images come as URLs (`get_reference_images`) you cannot open here: build from the words and say in `end.summary` that you did not see them.',
         ]),
     'MCP paths are relative to the slug: pass `GAME.json`, never `games/<slug>/GAME.json`. Stage calls sequentially; never parallelize mutating calls.',
-    ...(revising
-      ? REVISION_FILES
-      : [
-          'Before the first preview, stage `game.ts`, `GAME.json` and the complete editor bundle: compiled `EDITOR.json`, `EDITOR.content.json` (v2) and `game/editor-content.ts`. Every game needs an EditorKit editor with at least three meaningful tunables or one content collection. Keep EDITOR.ts local.',
-          'In `GAME.json`: an engine.modules array, `howToPlay` (goal + hint) and optionally a `theme`. `index.html` and `style.css` are generated from it; never author or stage either.',
-          `- Always call \`.audio()\` in GameKit.defineGame. audio.sounds must be an array of catalog ids; audio.music must be one music id string. Copy the ids from ${shell ? 'the unpacked kit’s audio catalog' : "get_kit_api's Audio catalog"}; never invent one.`,
-        ]),
+    ...(revising ? REVISION_FILES : newFileRules(shell)),
     ...(brief.feedback || brief.gateRepair ? [] : [audioFitLine(shell)]),
     // 2026-11-27: looks improved only when checked before the submit.
     shell && !brief.feedback && !brief.gateRepair && !brief.previewVersion

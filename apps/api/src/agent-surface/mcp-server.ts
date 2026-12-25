@@ -36,7 +36,7 @@ import type { VisualTargetToolsDeps } from './mcp-visual-target-tools.js';
 import { createOptionalManagedTools, type CraftCritic } from './mcp-craft-critic-tools.js';
 import { createManagedContextTools } from './mcp-managed-context-tools.js';
 import { offeredToManaged } from './managed-tool-filter.js';
-import { shellListing } from './shell-tool-list.js';
+import { openAiToolMeta, SHELL_RULES, shellListing } from './shell-tool-list.js';
 import { createProposalTools, type ProposalDomain } from './mcp-proposal-tools.js';
 import { createSourceStageTools } from './mcp-source-stage-tools.js';
 import { createSourceReadTools } from './mcp-source-read-tools.js';
@@ -1333,7 +1333,7 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
     ...createSessionBasicsTools({
       resolveAuth,
       injectChannel,
-      hasShell: (ctx) => managedOpenerClaims(ctx.bearerToken)?.shell === true,
+      rulesFor: (ctx) => (managedOpenerClaims(ctx.bearerToken)?.shell === true ? SHELL_RULES : undefined),
     }),
 
     ...createKitTools({ resolveAuth, injectChannel }),
@@ -1548,6 +1548,7 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
           // to its model, which is exactly what visibility:["app"] forbids.
           .filter(([name]) => withUi || !MCP_UI_APP_ONLY_TOOLS.has(name))
           .map(([name, tool]) => {
+            if (opener?.shell === true) return shellListing(name, tool);
             const appOnly = withUi && MCP_UI_APP_ONLY_TOOLS.has(name);
             const uiResourceUri = withUi ? MCP_UI_TOOL_RESOURCES[name] : undefined;
             const uiMeta = appOnly
@@ -1556,20 +1557,7 @@ export async function registerMcpServerRoutes(app: FastifyInstance, options: Mcp
                 ? // visibility defaults to ["model", "app"], so a launcher says nothing.
                   { resourceUri: uiResourceUri }
                 : null;
-            // ChatGPT rendered the card but could not call the app-only tool from it.
-            // Its own compatibility keys say the same things as `_meta.ui`, so declare
-            // both rather than guess which one a host actually reads.
-            const openAiMeta = appOnly
-              ? { 'openai/widgetAccessible': true }
-              : uiResourceUri
-                ? { 'openai/outputTemplate': uiResourceUri }
-                : null;
-            if (opener?.shell === true)
-              return {
-                name,
-                ...shellListing(name, tool),
-                ...(tool.annotations ? { annotations: tool.annotations } : {}),
-              };
+            const openAiMeta = openAiToolMeta(appOnly, uiResourceUri);
             return {
               name,
               description: tool.description,
