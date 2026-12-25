@@ -1704,6 +1704,18 @@
       "no_agent_yet": "Nie ma jeszcze agenta — ta runda czeka na Twojego agenta. Wykonaj kroki poniżej, żeby go podłączyć."
     },
     "tryAgain": "Spróbuj z tym pomysłem jeszcze raz",
+    "roundStop": {
+      "start": "Zatrzymaj",
+      "confirmTitle": "Zatrzymać AI?",
+      "confirmBody": "AI przestanie pracować teraz. Zrobiona praca zostaje w grze, a ta runda liczy się do dzisiejszego limitu. Potem napisz, co zmienić.",
+      "yes": "Zatrzymaj",
+      "no": "Anuluj",
+      "sending": "Zatrzymuję…",
+      "stopped": "Zatrzymano. Zrobiona praca zostaje w grze.",
+      "retry": "Nie udało się teraz zatrzymać. Spróbuj ponownie za chwilę.",
+      "publishing": "Gra jest właśnie publikowana — teraz nie da się jej zatrzymać.",
+      "error": "Nie udało się teraz zatrzymać AI. Spróbuj ponownie za chwilę."
+    },
     "abandon": {
       "start": "Porzuć ten build",
       "compact": "Porzuć",

@@ -87,7 +87,7 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json().catch(() => null);
 }
 
-async function throwResponseError(response: Response): Promise<never> {
+export async function throwResponseError(response: Response): Promise<never> {
   const body = (await readJson(response)) as { error?: string; category?: string } | null;
   const error = new Error(body?.error ?? `Request failed (${response.status})`) as SubmissionApiError;
   error.status = response.status;
@@ -130,7 +130,7 @@ function submissionStatusCacheKeyPrefix(token: string): string {
  * {@link getSubmissionStatus} call always issues a fresh request rather
  * than joining or reusing one that predates a mutation on this token.
  */
-function invalidateSubmissionStatus(token: string): void {
+export function invalidateSubmissionStatus(token: string): void {
   invalidateCachedPrefix(submissionStatusCacheKeyPrefix(token));
 }
 

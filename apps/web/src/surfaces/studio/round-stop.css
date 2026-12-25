@@ -1,0 +1,58 @@
+/* Creator stop for a running platform round: a quiet row above the composer. */
+.status-round-stop,
+.status-round-stop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.status-round-stop .status-round-stop-note {
+  margin-right: auto;
+}
+
+.status-round-stop-arm,
+.status-round-stop-yes,
+.status-round-stop-no {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.status-round-stop-yes {
+  border-color: #f87171;
+  color: #f87171;
+  font-weight: 600;
+}
+
+.status-round-stop-confirm {
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
+.status-round-stop-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-round-stop-body,
+.status-round-stop-note {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status-round-stop-note {
+  margin: 0;
+}
+
+.status-round-stop-note.is-warning {
+  color: var(--text);
+}

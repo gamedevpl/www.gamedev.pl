@@ -1085,29 +1085,27 @@ describe('SubmissionStatusView', () => {
         await flushEffects();
       });
 
-      // Badge hidden while STOP shows.
-      expect(container.querySelector<HTMLElement>('[data-testid="active-switch-builder-self"]')).toBeNull();
+      expect(container.querySelector('.status-round-stop-arm')?.textContent).toBe('Stop');
+      expect(container.querySelector('.status-composer-stop')).toBeNull();
+      expect(container.querySelector('.status-composer-send')).not.toBeNull();
       expect(container.querySelector('.builder-mode-selector')?.textContent).toContain('Gamedev.pl');
       expect(container.querySelector('.studio-turn.is-working')).not.toBeNull();
       expect(container.querySelector<HTMLTextAreaElement>('textarea')?.disabled).toBe(false);
-      const stop = container.querySelector<HTMLButtonElement>('.status-composer-stop');
-      expect(stop?.querySelector('svg')).not.toBeNull();
-      expect(stop?.disabled).toBe(false);
-      expect(stop?.getAttribute('aria-label')).toBe('Stop the current build and switch to your agent');
-      expect(container.querySelector('.status-composer-send')).toBeNull();
       expect(container.querySelector('.studio-turn.is-working [data-testid^="active-switch-builder"]')).toBeNull();
+      const badge = container.querySelector<HTMLElement>('[data-testid="active-switch-builder-self"]');
+      expect(badge?.closest('.status-composer-toolbar-left')).not.toBeNull();
+      expect(badge?.textContent).toContain('Switch to your agent');
 
       await act(async () => {
-        stop?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        badge?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await flushEffects();
+      });
+      expect(mockedHandoffToSelf).not.toHaveBeenCalled();
+      await act(async () => {
+        badge?.querySelector('button.is-primary')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await flushEffects();
       });
       expect(mockedHandoffToSelf).toHaveBeenCalledWith('live-platform-token');
-      // Badge reappears while the stop request is pending.
-      const control = container.querySelector<HTMLElement>('[data-testid="active-switch-builder-self"]');
-      expect(control?.closest('.status-composer-toolbar-left')).not.toBeNull();
-      expect(container.querySelector('.studio-active-handoff-pending')?.textContent).toMatch(
-        /waiting for the current agent to acknowledge the stop request/i,
-      );
       expect(mockedHandoffToSelf).toHaveBeenCalledTimes(1);
     } finally {
       await act(async () => {
@@ -1121,8 +1119,8 @@ describe('SubmissionStatusView', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     mockedGetSubmissionStatus.mockResolvedValue({
-      status: 'building',
-      phase: 'building',
+      status: 'queued',
+      phase: 'dispatched',
       builder: 'platform',
       events: [],
     });
