@@ -91,7 +91,7 @@ const SHELL_DOWNLOAD = [
   'Unpack `get_kit`’s kitUrl once and read the kit locally; that is your API and file-shape reference. In it run `npm ci --ignore-scripts` once, keep the game in `games/<slug>/`, and run `npm run typecheck -- <slug>` before each submit.',
 ];
 
-// 2026-12-25: a revision paid for new-game rules it never used.
+// 2026-12-25: a revision paid for new-game rules.
 const REVISION_FILES = [
   'The delivered files already have the shape publishing needs: keep it, and stage only what you changed. Keep `EDITOR.ts`, `index.html` and `style.css` out of the delivery. Take a new sound or music id from the kit’s audio catalog; never invent one. Comments are single `//` lines of at most 12 words.',
   'When you touched only looks, sound or text, the recorded win still holds: write no bot, and run `look` without `--loss`.',

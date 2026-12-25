@@ -1,5 +1,4 @@
-// The short tool listing a managed session with a shell gets.
-// 2026-12-25: full listing cost 15k tokens before the first call.
+// 2026-12-25: the full listing cost shell sessions 15k tokens.
 
 interface ListedTool {
   description: string;
