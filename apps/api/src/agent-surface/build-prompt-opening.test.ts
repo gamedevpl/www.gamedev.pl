@@ -56,7 +56,7 @@ describe('openingSteps', () => {
     expect(fresh).toContain('the decision the player keeps making and what each side costs');
     expect(fresh).toContain('its plan is a starting point');
     expect(fresh).toContain('dressed, jointed people and animals');
-    expect(fresh).toContain('where everything stands on the screen or in the world, with sizes');
+    expect(fresh).toContain('where everything stands, with sizes, so that the world fills the screen');
     expect(fresh).not.toMatch(/under \d+ words/);
     expect(fresh).toContain('the only consultation of the round');
     expect(fresh).toContain('If no advisor answers, plan it yourself and go on');
@@ -65,6 +65,16 @@ describe('openingSteps', () => {
     expect(openingSteps({ ...BRIEF, feedback: 'faster' }, lane).join('\n')).not.toContain('knowledge_query');
     expect(fresh).not.toContain('knowledge_query');
     expect(openingSteps(BRIEF, { ...lane, workspace: false }).join('\n')).not.toContain('advisor');
+  });
+
+  // 2026-12-25: fixed, fully shown rounds were solved once.
+  it('asks the advisor for rounds that change and a start that explains itself', () => {
+    const fresh = openingSteps(BRIEF, { workspace: true, mountedSources: true }).join('\n');
+    expect(fresh).toContain('is drawn anew every round, after a loss too');
+    expect(fresh).toContain('comes in two or three kinds that want different handling');
+    expect(fresh).toContain('each new thing first comes alone and harmless');
+    expect(fresh).toContain('at most one rule the brief does not already suggest');
+    expect(fresh).toContain('at least as much on how it looks as on how it plays');
   });
 
   // 2026-11-17: the advisor planned before seeing references.
