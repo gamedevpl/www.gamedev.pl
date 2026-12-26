@@ -128,6 +128,30 @@ describe('useGameSaveBridge for a signed-out player', () => {
     expect(toGame[0]).toMatchObject({ t: 'save:state', ...guest });
   });
 
+  it('ignores a late empty account response after a newer load found account progress', async () => {
+    window.localStorage.setItem(guestSlot, JSON.stringify(guest));
+    mockAccount('{"acct":1}');
+    let finish!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const fromGame = mount();
+    fromGame({ t: 'save:hello', version: 3 });
+    fromGame({ t: 'save:load' });
+    await settle();
+    expect(toGame[0]).toMatchObject({ data: '{"acct":1}' });
+
+    finish(Response.json({ data: null, version: 0 }));
+    await settle();
+    fromGame(write);
+    await settle();
+    expect(toGame.at(-1)).toMatchObject({ t: 'save:ack', ok: true });
+    expect(window.localStorage.getItem(guestSlot)).toBe(JSON.stringify(guest));
+    expect(toGame).toHaveLength(2);
+  });
+
   it('retires the adopted guest save only after a successful account PUT', async () => {
     window.localStorage.setItem(guestSlot, JSON.stringify(guest));
     mockAccount(null);

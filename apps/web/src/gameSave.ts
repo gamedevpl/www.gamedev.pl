@@ -74,6 +74,7 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
     let cancelled = false;
     let writing = false;
     let onDevice = false;
+    let latestRead = 0;
     let adoptedSnapshot: string | null = null;
     // Keep only the newest queued write for this effect's slug.
     type AccountWrite =
@@ -132,9 +133,11 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
       const postToGame = replyToDocument();
 
       if (message.t === 'save:hello' || message.t === 'save:load') {
+        // A late empty response must not adopt a guest save over a newer account load.
+        const read = ++latestRead;
         try {
           const save = await fetchGameSave(slug!);
-          if (cancelled) return;
+          if (cancelled || read !== latestRead) return;
           onDevice = save === SIGNED_OUT;
           adoptedSnapshot = null;
           if (save === SIGNED_OUT) return postToGame(deviceSaveState(slug!));
@@ -148,7 +151,7 @@ export function useGameSaveBridge(frameRef: MutableRefObject<HTMLIFrameElement |
           // not read. But it is a *different* no: `retryable` tells the module this one
           // is worth one more attempt, so a blip at boot does not silently cost the
           // player their save for the rest of the session.
-          if (!cancelled) postToGame({ t: 'save:state', available: false, retryable: true });
+          if (!cancelled && read === latestRead) postToGame({ t: 'save:state', available: false, retryable: true });
         }
         return;
       }
