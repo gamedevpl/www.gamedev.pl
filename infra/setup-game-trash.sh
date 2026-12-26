@@ -22,7 +22,12 @@ gcloud storage buckets add-iam-policy-binding "gs://${bucket}" --project="$proje
 gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:${worker}" --role=roles/datastore.viewer --condition=None
 gcloud workflows deploy game-trash-purge --project="$project" --location="$region" \
   --service-account="$worker" --set-env-vars="GAMES_STORE_BUCKET=${bucket}" --source="$(dirname "${BASH_SOURCE[0]}")/game-trash-workflow.yaml"
-number="$(gcloud projects describe "$project" --format='value(projectNumber)')"
-workflow="locations/${region}/workflows/game-trash-purge"
-gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:${app}" --role=roles/workflows.invoker \
-  --condition="title=invoke-game-trash,expression=resource.name == 'projects/${project}/${workflow}' || resource.name == 'projects/${number}/${workflow}' || resource.name.startsWith('projects/${project}/${workflow}/executions/') || resource.name.startsWith('projects/${number}/${workflow}/executions/')"
+# Workflows ignores resource attributes in IAM conditions, so a condition on the
+# workflow name never grants access. Grant a role with only the two calls the app makes.
+invoker="gameTrashInvoker"
+if ! gcloud iam roles describe "$invoker" --project="$project" >/dev/null 2>&1; then
+  gcloud iam roles create "$invoker" --project="$project" --title="Start game trash purge" \
+    --permissions=workflows.executions.create,workflows.executions.get --stage=GA
+fi
+gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:${app}" \
+  --role="projects/${project}/roles/${invoker}" --condition=None
