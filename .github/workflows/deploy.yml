@@ -1416,6 +1416,23 @@ jobs:
             exit 1
           fi
 
+      - name: Check app association files on the public host
+        # Through Hosting, not the candidate URL: Hosting answers these paths itself unless
+        # appAssociation is NONE, and its generated files list no Studio app, so the app's
+        # sign-in callback stops opening the app. continue-on-error, because the release is
+        # already serving; the warning is the signal.
+        continue-on-error: true
+        env:
+          IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME }}
+        run: |
+          if ! node infra/check-app-association.mjs https://www.gamedev.pl; then
+            echo "::warning title=App association files wrong::www.gamedev.pl does not serve the \
+          Studio app's association files. Check appAssociation in infra/firebase/firebase.json."
+            exit 1
+          fi
+
       - name: Prune old Firebase Hosting versions
         # Last, and after promotion: Hosting keeps every version ever deployed and bills
         # storage over the free tier, but nothing here is worth delaying a release for.

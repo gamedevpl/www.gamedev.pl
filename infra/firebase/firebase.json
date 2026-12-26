@@ -2,6 +2,7 @@
   "hosting": {
     "site": "gamedevpl",
     "public": "public",
+    "appAssociation": "NONE",
     "ignore": ["**/.*"],
     "headers": [
       {
