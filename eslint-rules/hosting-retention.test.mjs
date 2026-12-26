@@ -195,6 +195,7 @@ describe('Firebase asset retention deployment', () => {
     const service = firebase();
     await service.deploy({ 'App-new.js': 'new app', 'pl-new.js': 'new locale', 'new.css': 'new css' }, start);
     expect(service.config).toEqual({
+      appAssociation: 'NONE',
       headers: [{ glob: '/assets/**', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }],
       rewrites: [{ glob: '**', run: { serviceId: 'gamedev-app', region: 'europe-west1' } }],
     });

@@ -92,10 +92,13 @@ export function planAssets(current, previous, now, retireCurrent) {
 }
 
 export function servingConfig(hosting) {
-  const allowed = ['site', 'public', 'ignore', 'headers', 'rewrites'];
+  const allowed = ['site', 'public', 'appAssociation', 'headers', 'ignore', 'rewrites'];
   if (Object.keys(hosting).some((key) => !allowed.includes(key)))
     throw new Error('Unsupported Hosting config property');
+  if (hosting.appAssociation !== undefined && !['AUTO', 'NONE'].includes(hosting.appAssociation))
+    throw new Error('Unsupported Hosting appAssociation');
   return {
+    ...(hosting.appAssociation ? { appAssociation: hosting.appAssociation } : {}),
     headers: hosting.headers.map(({ source, headers, ...rest }) => {
       if (!source || Object.keys(rest).length) throw new Error('Unsupported Hosting header');
       return { glob: source, headers: Object.fromEntries(headers.map(({ key, value }) => [key, value])) };
