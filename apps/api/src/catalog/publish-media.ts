@@ -4,11 +4,12 @@ export function namesMedia(code: string, name: string): boolean {
   if (quoted(name)) return true;
   // The bundler unquotes plain names: images.sky, { sky: 1 }.
   if (/^\w+$/.test(name) && new RegExp(`\\.${name}(?![\\w$])|(?<![\\w$])${name}\\s*:`).test(code)) return true;
-  // Also names built at run time from a prefix.
+  // Also names built at run time around a prefix or suffix.
   const parts = name.split('-');
   return parts.slice(1).some((_, i) => {
     const prefix = `${parts.slice(0, i + 1).join('-')}-`;
-    return quoted(prefix) || code.includes(`\`${prefix}\${`);
+    const suffix = `-${parts.slice(i + 1).join('-')}`;
+    return quoted(prefix) || quoted(suffix) || code.includes(`\`${prefix}\${`) || code.includes(`}${suffix}\``);
   });
 }
 

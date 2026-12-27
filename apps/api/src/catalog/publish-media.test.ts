@@ -13,10 +13,12 @@ describe('publish entry media', () => {
     expect(namesMedia('scene.skyline;', 'sky')).toBe(false);
   });
 
-  it('keeps names built from a prefix at run time', () => {
+  it('keeps names built at run time', () => {
     expect(namesMedia('draw(`plate-${n}`)', 'plate-0')).toBe(true);
     expect(namesMedia('draw("plate-lit-" + n)', 'plate-lit-map')).toBe(true);
     expect(namesMedia('draw(`plate-${n}`)', 'radio-mayday')).toBe(false);
+    expect(namesMedia('draw(`${scene}-sky`)', 'dawn-sky')).toBe(true);
+    expect(namesMedia('draw(scene + "-sky")', 'dawn-sky')).toBe(true);
   });
 
   it('drops unnamed media from a demo and nothing from the full game', () => {
