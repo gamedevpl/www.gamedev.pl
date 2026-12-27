@@ -95,7 +95,9 @@ export async function runSiteMenuItem(menu: Element | null, id: string): Promise
     select.dispatchEvent(new Event('change', { bubbles: true }));
     return false;
   }
-  const own = element.parentElement?.querySelector(FORMS);
+  // A plain row sits in the panel itself and owns no form.
+  const widget = element.parentElement === panel ? null : element.parentElement;
+  const own = widget?.querySelector(FORMS);
   // A form left open earlier must not share the panel.
   for (const form of panel.querySelectorAll(FORMS)) {
     if (form !== own) form.parentElement?.querySelector<HTMLElement>('[aria-expanded="true"]')?.click();
@@ -103,5 +105,5 @@ export async function runSiteMenuItem(menu: Element | null, id: string): Promise
   if (own) return true;
   element.click();
   await new Promise((resolve) => window.setTimeout(resolve, 0));
-  return Boolean(element.parentElement?.querySelector(FORMS));
+  return Boolean(widget?.querySelector(FORMS));
 }

@@ -225,6 +225,16 @@ describe('when the game draws the menu rows too', () => {
     expect(menuOpen()).toBe(false);
   });
 
+  it('runs a plain row while a form is still open', async () => {
+    await send({ type: 'own-shell', visible: true, menu: true });
+    const form = document.createElement('div');
+    form.className = 'report-popover';
+    query('.theater-more-panel')!.append(form);
+    await send({ type: 'site-action', id: 'exit' });
+    expect(onExit).toHaveBeenCalledOnce();
+    form.remove();
+  });
+
   it('ignores a row chosen without a tap', async () => {
     Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
     await send({ type: 'own-shell', visible: true, menu: true });
