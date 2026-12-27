@@ -5,7 +5,6 @@ import { NavHeader } from './NavHeader.js';
 import { HomeCreatorSection } from './HomeCreatorSection.js';
 import { BawidevBreach } from './BawidevBreach.js';
 import { ArcadeCatalog } from './surfaces/catalog/ArcadeCatalog.js';
-import { pickNextGames } from './surfaces/catalog/nextGames.js';
 import { UnpublishedPlayView } from './UnpublishedPlayView.js';
 import { CreatorQA } from './CreatorQA.js';
 import { resolveCreateInitialPrompt } from './createInitialPrompt.js';
@@ -40,7 +39,6 @@ import { resolveDocumentTitle } from './pageTitle.js';
 import { useDocumentTitle } from './useDocumentTitle.js';
 import { useActiveBuildCount } from './activeBuilds.js';
 import { getSavedSpecs, type SavedSpec } from './mySpecs.js';
-import { getRecentPlays } from './recentPlays.js';
 import { useAuth } from './AuthContext.js';
 import { AuthModal } from './AuthModal.js';
 import { BottomCta } from './BottomCta.js';
@@ -296,18 +294,10 @@ export function App() {
     handleExitCatalogTheater();
   };
 
-  const theaterNextGames = useMemo(
-    () =>
-      stageContent?.type === 'catalog' ? pickNextGames(stageContent.game, playableEntries, getRecentPlays(), 1) : [],
-    [stageContent, playableEntries],
-  );
-
-  // Rendered from every branch that can open it, so a game-page Play covers the page.
+  // Every route that opens the player needs this overlay.
   const stageOverlay = (
     <StageOverlay
       stageContent={stageContent}
-      nextGames={theaterNextGames}
-      onPlayNext={handlePlayCatalogGame}
       onExitCatalogTheater={handleExitCatalogWithLoop}
       onExitPartyTheater={handleExitPartyTheater}
       showBetaWelcome={Boolean(showBetaWelcome && user)}

@@ -8,16 +8,6 @@ import { AuthProvider } from './AuthContext.js';
 import type { CatalogEntry } from './catalog.js';
 import i18n from './i18n/index.js';
 
-/**
- * Play on `/:handle/:slug` must mount the
- * full-viewport theater.
- *
- * That route is an open-chrome early return in App. The handlers still set
- * `stageContent` (and `body.player-open`), so if the overlay is only rendered
- * in the signed-in main branch, the page locks scroll and shows nothing — the
- * bug that shipped with the public game page.
- */
-
 async function flushEffects() {
   await Promise.resolve();
   await Promise.resolve();
@@ -62,7 +52,7 @@ function mockApi(
       return new Response(JSON.stringify({ status: 'ok', provider: 'mock', privateBeta: false }));
     }
     if (url.endsWith('/api/catalog')) {
-      return new Response(JSON.stringify([entry]));
+      return new Response(JSON.stringify([entry, { ...catalogEntry, slug: 'pixel-dodge', title: 'Pixel Dodge' }]));
     }
     if (url.endsWith(`/api/games/${entry.slug}/page`)) {
       return new Response(
@@ -144,11 +134,12 @@ describe('theater from the public game page', () => {
     await act(async () => root.unmount());
   });
 
-  it('opens the theater from Play on the same route', async () => {
+  it('opens the theater on the same route and keeps suggestions on the game page', async () => {
     mockApi();
     window.history.pushState(null, '', '/nightshift/sky-dodge');
     const { container, root } = await renderApp();
 
+    expect(container.querySelector('.game-page-more')?.textContent).toContain('Pixel Dodge');
     const play = container.querySelector<HTMLButtonElement>('.game-page-actions .primary-btn');
     expect(play).not.toBeNull();
     await act(async () => {
@@ -159,6 +150,10 @@ describe('theater from the public game page', () => {
     expect(document.body.classList.contains('player-open')).toBe(true);
     expect(container.querySelector('.exit-btn')).not.toBeNull();
     expect(window.location.pathname).toBe('/nightshift/sky-dodge');
+    await act(async () => container.querySelector<HTMLButtonElement>('.theater-more-btn')!.click());
+    const bar = container.querySelector('.game-theater-bar')!;
+    expect(bar.querySelector('.theater-more.is-open')).not.toBeNull();
+    expect(bar.textContent).not.toMatch(/Next game|Pixel Dodge/);
 
     await act(async () => {
       root.unmount();

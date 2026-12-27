@@ -394,7 +394,6 @@
     },
     "postPlay": {
       "upNext": "Następna gra",
-      "nextGame": "Następna gra",
       "playNext": "Następna: {{title}}",
       "justPlayed": "Koniec gry {{title}}?",
       "keepPlaying": "Graj dalej — więcej jak {{title}}",
