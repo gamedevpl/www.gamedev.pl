@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { prependAudio } from './audio-bank.js';
+import { namedMedia, namesMedia } from './publish-media.js';
 import { build, transform } from 'esbuild';
 import {
   CATALOG_ORIENTATIONS,
@@ -1307,12 +1308,10 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       const bundleMs = Date.now() - bundleStartedAt;
 
       // publish.ts is a slice of the game: GAME.json still lists every sound the full
-      // game plays, so embed only the ones the served code names as a string literal.
+      // game plays, so embed only the ones the served code can name.
       const reachable = publishTs === null ? null : [gameJs, ...transpiledSources].join('\n');
       const sounds =
-        reachable === null
-          ? manifest.sounds
-          : manifest.sounds.filter((name) => ['"', "'", '`'].some((q) => reachable.includes(`${q}${name}${q}`)));
+        reachable === null ? manifest.sounds : manifest.sounds.filter((name) => namesMedia(reachable, name));
 
       const audioStartedAt = Date.now();
       const audioAssets = await Promise.all(sounds.map(resolveSoundAsset));
@@ -1376,10 +1375,10 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
       const readGame = (rel: string) => readRawBytes(`games/${slug}/${rel}`, ref);
       const bankSrc = { overrides, noRefFallback: options?.noRefFallback, read: readGame };
-      if (!(await prependAudio(assetChunks, assets, manifest.bank, bankSrc))) return null;
+      if (!(await prependAudio(assetChunks, assets, namedMedia(manifest.bank, reachable), bankSrc))) return null;
 
       let loaderHtml = '';
-      const bakedImages = await bakeGameImageAssets(manifest.images, (relPath, name) =>
+      const bakedImages = await bakeGameImageAssets(namedMedia(manifest.images, reachable), (relPath, name) =>
         resolveGameImageBytes(relPath, name, overrides, options?.noRefFallback, () => readGame(relPath)),
       );
       if (bakedImages) {
