@@ -772,18 +772,24 @@ describe('getGameSources', () => {
     );
   });
 
-  it('embeds only the sounds the publish entry names', async () => {
+  it('embeds only the sounds and clips the publish entry names', async () => {
     const files = new Map<string, string | Uint8Array>([
       ['games/raid/index.html', '<canvas id="game"></canvas>'],
       ['games/raid/game.ts', 'GameKit.mount({ play: "coin" });'],
-      ['games/raid/publish.ts', 'GameKit.mount({ play: "fanfare" });'],
+      ['games/raid/publish.ts', 'GameKit.mount({ play: "fanfare", loop: "crowd-loop" });'],
+      ['games/raid/audio/crowd-loop.mp3', new Uint8Array([7, 8])],
+      ['games/raid/audio/boss-loop.mp3', new Uint8Array([9, 10])],
       ['games/raid/style.css', '.game { color: teal; }'],
       ['games/raid/SPEC.md', specMd({ title: 'Raid' })],
       [
         'games/raid/GAME.json',
         JSON.stringify({
           engine: { modules: ['audio'] },
-          audio: { sounds: ['ui-toggle', 'coin', 'fanfare'], music: 'calm-theme' },
+          audio: {
+            sounds: ['ui-toggle', 'coin', 'fanfare'],
+            music: 'calm-theme',
+            bank: { 'crowd-loop': 'audio/crowd-loop.mp3', 'boss-loop': 'audio/boss-loop.mp3' },
+          },
         }),
       ],
       ['shared/audio/music.json', JSON.stringify({ tracks: { 'calm-theme': { loop: true, data: 'data:,' } } })],
@@ -806,6 +812,8 @@ describe('getGameSources', () => {
     expect(served?.gameJs).toContain('"fanfare":');
     expect(served?.gameJs).toContain('"ui-toggle":');
     expect(served?.gameJs).not.toContain('"coin":');
+    expect(served?.gameJs).toContain('"crowd-loop":');
+    expect(served?.gameJs).not.toContain('"boss-loop":');
     expect((await client.getGameSources('main', 'raid'))?.gameJs).toContain('"fanfare":');
   });
 
