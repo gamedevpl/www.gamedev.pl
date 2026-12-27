@@ -2,6 +2,8 @@
 export function namesMedia(code: string, name: string): boolean {
   const quoted = (text: string) => ['"', "'", '`'].some((q) => code.includes(`${q}${text}${q}`));
   if (quoted(name)) return true;
+  // The bundler unquotes plain names: images.sky, { sky: 1 }.
+  if (/^\w+$/.test(name) && new RegExp(`\\.${name}(?![\\w$])|(?<![\\w$])${name}\\s*:`).test(code)) return true;
   // Also names built at run time from a prefix.
   const parts = name.split('-');
   return parts.slice(1).some((_, i) => {

@@ -7,6 +7,12 @@ describe('publish entry media', () => {
     expect(namesMedia('const sky = skyline;', 'sky')).toBe(false);
   });
 
+  it('keeps names the minifier turned into properties', () => {
+    expect(namesMedia('window.__GAME_IMAGE_ELEMENTS__.sky', 'sky')).toBe(true);
+    expect(namesMedia('const plates={sky:1};', 'sky')).toBe(true);
+    expect(namesMedia('scene.skyline;', 'sky')).toBe(false);
+  });
+
   it('keeps names built from a prefix at run time', () => {
     expect(namesMedia('draw(`plate-${n}`)', 'plate-0')).toBe(true);
     expect(namesMedia('draw("plate-lit-" + n)', 'plate-lit-map')).toBe(true);
