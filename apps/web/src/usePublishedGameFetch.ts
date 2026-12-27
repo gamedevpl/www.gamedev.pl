@@ -11,7 +11,14 @@ const MAX_FETCH_RETRIES = 3;
 // Backs off 1s, 2s, 4s: fresh drafts settle, unknown slugs fail fast.
 export const PUBLISHED_FETCH_RETRY_MS = 1_000;
 
-export function usePublishedGameFetch(slug: string, attempt = 0, reviewVersion?: string, loadedGame?: PublishedGame) {
+export function usePublishedGameFetch(
+  slug: string,
+  attempt = 0,
+  reviewVersion?: string,
+  loadedGame?: PublishedGame,
+  // For callers that hand the document on without its late images.
+  wholeDocument = false,
+) {
   const [game, setGame] = useState<PublishedGame | null>(null);
   const [progress, setProgress] = useState<FetchProgress>({ loaded: 0, total: null });
   const [error, setError] = useState<GameFetchError | null>(null);
@@ -30,6 +37,13 @@ export function usePublishedGameFetch(slug: string, attempt = 0, reviewVersion?:
       fetchPublishedGame(slug, {
         signal: abort.signal,
         reviewVersion,
+        ...(wholeDocument || reviewVersion
+          ? {}
+          : {
+              onLateFailure: (failure: Error) => {
+                if (!cancelled) setError(asFetchError(failure));
+              },
+            }),
         onProgress: (next) => {
           if (!cancelled) setProgress(next);
         },
@@ -55,7 +69,7 @@ export function usePublishedGameFetch(slug: string, attempt = 0, reviewVersion?:
       abort.abort();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [slug, attempt, reviewVersion, loadedGame]);
+  }, [slug, attempt, reviewVersion, loadedGame, wholeDocument]);
 
   return { game: loadedGame ?? (game?.slug === slug ? game : null), progress, error };
 }

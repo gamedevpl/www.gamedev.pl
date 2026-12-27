@@ -1378,8 +1378,12 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       if (!(await prependAudio(assetChunks, assets, namedMedia(manifest.bank, reachable), bankSrc))) return null;
 
       let loaderHtml = '';
-      const bakedImages = await bakeGameImageAssets(namedMedia(manifest.images, reachable), (relPath, name) =>
-        resolveGameImageBytes(relPath, name, overrides, options?.noRefFallback, () => readGame(relPath)),
+      const bakedImages = await bakeGameImageAssets(
+        namedMedia(manifest.images, reachable),
+        (relPath, name) =>
+          resolveGameImageBytes(relPath, name, overrides, options?.noRefFallback, () => readGame(relPath)),
+        // Only a publish.ts demo waits for them so far.
+        publishTs === null ? [] : manifest.lateImages,
       );
       if (bakedImages) {
         assetChunks.push(bakedImages.assetChunk);

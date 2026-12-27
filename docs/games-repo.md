@@ -38,6 +38,12 @@ games/
     publish.yml             ← publish bundles for gamedev.pl to serve
 ```
 
+`GAME.json.lateImages` lists declared images a `publish.ts` demo can start without. The play
+route then sends the document first and each late image as a following line of the same
+response, and the site hands them into the frame. The demo waits on
+`GameKit.createImages([...]).ready` and can read `window.__GAME_LATE_IMAGES__` for progress in
+bytes. Builds that do not support this embed every image, so the demo must work both ways.
+
 The games repository contains TypeScript executable sources only. Game-local modules may import
 other `.ts` files within their own game directory; package imports and cross-game imports are not
 allowed. Its build tooling and this app's GitHub client bundle those module graphs into

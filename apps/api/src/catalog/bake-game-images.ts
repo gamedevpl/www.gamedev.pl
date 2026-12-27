@@ -7,6 +7,7 @@ import {
   decodeWasmSourceContent,
   mimeForImagePath,
 } from '../platform/raster-source.js';
+import { lateImagesBootJs, lateImagesHtml } from './late-images.js';
 import { imageLoaderBootJs, imageLoaderHtml, type ImageManifest, type WasmManifest } from './raster-assets.js';
 
 export async function resolveGameImageBytes(
@@ -31,6 +32,7 @@ export async function resolveGameImageBytes(
 export async function bakeGameImageAssets(
   images: ImageManifest,
   readBytes: (relPath: string, name: string) => Promise<Uint8Array | null>,
+  lateNames: readonly string[] = [],
 ): Promise<{ assetChunk: string; bootJs: string; loaderHtml: string } | null> {
   const imageNames = Object.keys(images);
   if (imageNames.length === 0) return null;
@@ -45,10 +47,15 @@ export async function bakeGameImageAssets(
     assertImageSignature(name, relPath, bytes);
     imageAssets[name] = `data:${mimeForImagePath(relPath)};base64,${Buffer.from(bytes).toString('base64')}`;
   }
+  const late = lateNames.filter((name) => Object.hasOwn(imageAssets, name));
+  const lateImages = Object.fromEntries(late.map((name) => [name, imageAssets[name]]));
+  // The name stays listed, so GameKit.images still knows it.
+  for (const name of late) imageAssets[name] = '';
+  const early = imageNames.filter((name) => !late.includes(name));
   return {
     assetChunk: `window.${IMAGES_CONTRACT.windowAssetsName} = Object.freeze(${JSON.stringify(imageAssets)});`,
-    bootJs: imageLoaderBootJs(imageNames),
-    loaderHtml: imageLoaderHtml(),
+    bootJs: late.length ? `${imageLoaderBootJs(early)}\n${lateImagesBootJs(late)}` : imageLoaderBootJs(early),
+    loaderHtml: imageLoaderHtml() + (late.length ? lateImagesHtml(lateImages) : ''),
   };
 }
 

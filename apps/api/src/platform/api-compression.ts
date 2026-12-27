@@ -13,7 +13,7 @@ const MIN_BYTES = 1_500;
 const BROTLI_OPTIONS = { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } };
 
 // Generated text only. PNG and MP4 are compressed already.
-const COMPRESSIBLE = /^(?:application\/(?:json|javascript)|text\/|application\/[^;]*\+(?:json|xml))/i;
+const COMPRESSIBLE = /^(?:application\/(?:json|javascript|x-ndjson)|text\/|application\/[^;]*\+(?:json|xml))/i;
 
 export type ChosenEncoding = 'br' | 'gzip' | 'identity';
 

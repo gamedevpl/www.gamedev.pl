@@ -26,7 +26,7 @@ type UnpublishedPlayViewProps = {
  */
 export function UnpublishedPlayView({ slug, onExit, onTitle }: UnpublishedPlayViewProps) {
   const { t } = useTranslation();
-  const { game, progress, error: fetchError } = usePublishedGameFetch(slug);
+  const { game, progress, error: fetchError } = usePublishedGameFetch(slug, 0, undefined, undefined, true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
