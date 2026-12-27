@@ -293,9 +293,21 @@ export const embeddedVideos: Readonly<Record<string, readonly string[]>> = {
 
 const YOUTUBE_SHORT_PATH = /^\/shorts\/[A-Za-z0-9_-]{11}$/;
 
+// TikTok Minis a landing may open, pinned per game.
+export const embeddedMinis: Readonly<Record<string, readonly string[]>> = {
+  'neon-grand-prix': ['https://www.tiktok.com/minis/lz8jE5gqEmj'],
+};
+
+const TIKTOK_MINI_PATH = /^\/minis\/[A-Za-z0-9_-]{6,32}$/;
+
 // A pinned Short of this game.
 export function gameLandingVideoAllowed(slug: string, url: string): boolean {
   return embeddedVideos[slug]?.includes(url) ?? false;
+}
+
+// A pinned TikTok Mini of this game.
+export function gameLandingMiniAllowed(slug: string, url: string): boolean {
+  return embeddedMinis[slug]?.includes(url) ?? false;
 }
 
 // An https URL on an allowed host, normalized; else null.
@@ -310,6 +322,9 @@ export function gameLandingOpenUrl(raw: unknown): string | null {
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
   if (url.hostname === 'www.youtube.com') {
     return YOUTUBE_SHORT_PATH.test(url.pathname) && !url.search && !url.hash ? url.href : null;
+  }
+  if (url.hostname === 'www.tiktok.com') {
+    return TIKTOK_MINI_PATH.test(url.pathname) && !url.search && !url.hash ? url.href : null;
   }
   return GAME_LANDING_OPEN_HOSTS.includes(url.hostname) ? url.href : null;
 }

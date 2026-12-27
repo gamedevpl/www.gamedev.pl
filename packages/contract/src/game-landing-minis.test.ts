@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { gameLandingMiniAllowed, parseGameLandingMessage } from './game-landing.js';
+
+describe('game landing TikTok Minis', () => {
+  it('opens only pinned Minis of the same game', () => {
+    const source = 'gamedev-landing';
+    const mini = 'https://www.tiktok.com/minis/lz8jE5gqEmj';
+    expect(parseGameLandingMessage({ source, type: 'open', url: mini })).toEqual({ source, type: 'open', url: mini });
+    for (const url of [
+      'https://www.tiktok.com/minis/lz8jE5gqEmj?x=1',
+      'https://www.tiktok.com/minis/lz8jE5gqEmj#a',
+      'https://www.tiktok.com/@gamedev',
+      'https://tiktok.com/minis/lz8jE5gqEmj',
+      'http://www.tiktok.com/minis/lz8jE5gqEmj',
+    ]) {
+      expect(parseGameLandingMessage({ source, type: 'open', url })).toBeNull();
+    }
+    expect(gameLandingMiniAllowed('neon-grand-prix', mini)).toBe(true);
+    expect(gameLandingMiniAllowed('neon-grand-prix', 'https://www.tiktok.com/minis/aaaaaaaaaaa')).toBe(false);
+    expect(gameLandingMiniAllowed('knights', mini)).toBe(false);
+  });
+});

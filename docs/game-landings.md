@@ -156,6 +156,8 @@ a supported host. Live links embedded in the Trenchline Command and Neon Grand P
 landings remain pinned in `embeddedProducts`. The `lang` query carries the site language.
 A landing may also open the game's own YouTube Shorts (`https://www.youtube.com/shorts/<id>`,
 no query or hash). Each one is pinned per game in `embeddedVideos` and changes by pull request.
+Its TikTok Minis (`https://www.tiktok.com/minis/<id>`, no query or hash) work the same way,
+pinned in `embeddedMinis`. Neither counts as a store visit.
 
 ## Store release alerts
 
