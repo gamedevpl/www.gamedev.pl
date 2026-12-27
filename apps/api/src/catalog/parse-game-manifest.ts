@@ -6,6 +6,7 @@ interface GameManifest {
   engine?: { modules?: unknown };
   audio?: { sounds?: unknown; music?: unknown; musicTracks?: unknown; bank?: unknown };
   images?: unknown;
+  lateImages?: unknown;
   wasm?: unknown;
 }
 
@@ -17,11 +18,23 @@ export interface ParsedGameManifest {
   // Per-game clips; mirrors games-repo tools/lib/audio-bank.ts.
   bank: Record<string, string>;
   images: ImageManifest;
+  lateImages: string[];
   wasm: WasmManifest;
 }
 
 function isKebabCaseName(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value);
+}
+
+// Images a demo can start without, in the order they should arrive.
+function parseLateImages(names: unknown, images: Record<string, string>): string[] {
+  if (names === undefined) return [];
+  if (!Array.isArray(names) || new Set(names).size !== names.length || !names.every(isKebabCaseName)) {
+    throw new Error('game manifest contains invalid lateImages');
+  }
+  const unknown = names.find((name) => !Object.hasOwn(images, name));
+  if (unknown) throw new Error(`game manifest lateImages names an undeclared image: ${unknown}`);
+  return names;
 }
 
 export function parseGameManifest(source: string): ParsedGameManifest {
@@ -43,6 +56,7 @@ export function parseGameManifest(source: string): ParsedGameManifest {
   }
 
   const images = parseGameImages(manifest.images);
+  const lateImages = parseLateImages(manifest.lateImages, images);
   const wasm = parseGameWasm(manifest.wasm);
 
   if (!modules.includes('audio')) {
@@ -53,6 +67,7 @@ export function parseGameManifest(source: string): ParsedGameManifest {
       musicTracks: [],
       bank: {},
       images,
+      lateImages,
       wasm,
     };
   }
@@ -94,6 +109,7 @@ export function parseGameManifest(source: string): ParsedGameManifest {
     musicTracks,
     bank: parseAudioBank(manifest.audio?.bank),
     images,
+    lateImages,
     wasm,
   };
 }

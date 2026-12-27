@@ -6,6 +6,7 @@ import type { CatalogOrientation, PublishedGame } from './catalog.js';
 import type { GamePublisherIdentity } from '@gamedevpl/contract';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
 import { PixelIcon } from './PixelIcon.js';
+import { useLateImagesBridge } from './useLateImagesBridge.js';
 import { useGameTelemetry } from './gamePlayer.js';
 import { useDiscoveryJournal } from './discoveryJournal.js';
 import { useAuth } from './AuthContext.js';
@@ -79,6 +80,8 @@ export function PublishedGameFrame({
   const html = game?.html ?? null;
   const localFrameRef = useRef<HTMLIFrameElement | null>(null);
   const activeFrameRef = frameRef ?? localFrameRef;
+
+  useLateImagesBridge(activeFrameRef, game?.late);
 
   // Open only when a published document is available and telemetry is enabled.
   useGameTelemetry(

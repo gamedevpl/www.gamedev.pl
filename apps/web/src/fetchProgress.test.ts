@@ -1,3 +1,4 @@
+import { DECODED_LENGTH_HEADER } from '@gamedevpl/contract';
 import { describe, expect, it } from 'vitest';
 import { formatLoadBytes, readResponseBody, responseByteTotal } from './fetchProgress.js';
 
@@ -15,6 +16,18 @@ describe('responseByteTotal', () => {
         }),
       ),
     ).toBeNull();
+  });
+
+  it('reads the decoded length of a compressed body', () => {
+    expect(
+      responseByteTotal(
+        new Headers({
+          'content-length': '800',
+          'content-encoding': 'br',
+          [DECODED_LENGTH_HEADER]: '4096',
+        }),
+      ),
+    ).toBe(4096);
   });
 
   it('rejects missing or non-positive lengths', () => {

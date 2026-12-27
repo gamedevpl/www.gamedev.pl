@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { DRAFT_PLAY_HEADER } from '@gamedevpl/contract';
+import { DRAFT_PLAY_HEADER, LATE_DOCUMENT_LENGTH_HEADER, LATE_IMAGES_TYPE } from '@gamedevpl/contract';
+import { splitLateImages } from './late-images.js';
 import { CredentialLeakError, EmptyProjectError, ProjectTooLargeError } from '../platform/assemble.js';
 import { SnapshotIncompleteError, SnapshotUnavailableError, type GameSnapshotReader } from './game-snapshot.js';
 import { isRateLimited } from '../platform/ip-rate-limit.js';
@@ -49,21 +50,34 @@ export async function registerGamePlayRoute(
   const ownShellApproved = createOwnShellApproval({ store: options.store, now });
   const artifactVersions = new WeakMap<CachedAssembledGame, string>();
 
+  function addVary(reply: FastifyReply, name: string): void {
+    const vary = reply.getHeader('vary');
+    reply.header('vary', vary ? `${String(vary)}, ${name}` : name);
+  }
+
   // Drafts never pass here; only published games get widened.
-  async function sendPublished(reply: FastifyReply, value: CachedAssembledGame) {
+  async function sendPublished(request: FastifyRequest, reply: FastifyReply, value: CachedAssembledGame) {
     if (await playableWithoutSession(value.slug)) {
       // No edge copy may answer a read carrying a play-link grant.
-      const vary = reply.getHeader('vary');
-      reply
-        .header('cache-control', PUBLISHED_GAME_CACHE_CONTROL)
-        .header('vary', vary ? `${String(vary)}, ${DRAFT_PLAY_HEADER}` : DRAFT_PLAY_HEADER);
+      addVary(reply, DRAFT_PLAY_HEADER);
+      reply.header('cache-control', PUBLISHED_GAME_CACHE_CONTROL);
     }
+    addVary(reply, 'accept');
     const artifactVersion = artifactVersions.get(value) ?? createHash('sha256').update(value.html).digest('hex');
     artifactVersions.set(value, artifactVersion);
     const { ownShell, ...game } = value;
     // Checked per response: a withdrawal must not wait for the game cache.
     const approved = ownShell === true && (await ownShellApproved(value.slug));
-    return reply.send({ ...game, ...(approved ? { ownShell } : {}), artifactVersion });
+    const body = { ...game, ...(approved ? { ownShell } : {}), artifactVersion };
+    const split = request.headers.accept?.includes(LATE_IMAGES_TYPE) ? splitLateImages(value.html) : null;
+    if (!split) return reply.send(body);
+    // One response keeps the document and its images the same version.
+    const first = `${JSON.stringify({ ...body, html: split.html })}\n`;
+    const lines = split.images.map(([name, src]) => `${JSON.stringify({ name, src })}\n`);
+    return reply
+      .type(LATE_IMAGES_TYPE)
+      .header(LATE_DOCUMENT_LENGTH_HEADER, Buffer.byteLength(first))
+      .send(first + lines.join(''));
   }
 
   // Same sandboxed, opaque-origin trust model as the preview endpoint.
@@ -84,7 +98,7 @@ export async function registerGamePlayRoute(
 
     const cached = gameCache.get(slug, currentTime);
     if (cached) {
-      return sendPublished(reply, cached);
+      return sendPublished(request, reply, cached);
     }
 
     try {
@@ -92,7 +106,7 @@ export async function registerGamePlayRoute(
       const stored = await catalog.storePublishedGame(slug);
       if (stored) {
         gameCache.set(slug, stored, currentTime);
-        return sendPublished(reply, stored);
+        return sendPublished(request, reply, stored);
       }
 
       if (!(await catalog.isSlugPublished(slug))) {
@@ -114,7 +128,7 @@ export async function registerGamePlayRoute(
         throw new SnapshotIncompleteError(`published game "${slug}" is missing from the snapshot`);
       }
       gameCache.set(slug, snapshotGame, currentTime);
-      return sendPublished(reply, snapshotGame);
+      return sendPublished(request, reply, snapshotGame);
     } catch (error) {
       if (error instanceof SnapshotUnavailableError) {
         request.log.error({ err: error, slug }, 'snapshot game unavailable');
