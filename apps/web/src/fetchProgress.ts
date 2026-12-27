@@ -1,9 +1,11 @@
+import { DECODED_LENGTH_HEADER } from '@gamedevpl/contract';
+
 export type FetchProgress = { loaded: number; total: number | null };
 
 export function responseByteTotal(headers: Headers): number | null {
   const encoding = headers.get('content-encoding');
-  if (encoding && encoding.toLowerCase() !== 'identity') return null;
-  const raw = headers.get('content-length');
+  const compressed = Boolean(encoding) && encoding!.toLowerCase() !== 'identity';
+  const raw = headers.get(DECODED_LENGTH_HEADER) ?? (compressed ? null : headers.get('content-length'));
   if (!raw) return null;
   const total = Number(raw);
   if (!Number.isFinite(total) || total <= 0) return null;

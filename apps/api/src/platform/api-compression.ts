@@ -1,5 +1,6 @@
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { DECODED_LENGTH_HEADER } from '@gamedevpl/contract';
 
 // Generated bodies have nothing to precompute, unlike the static shell's siblings.
 
@@ -22,9 +23,7 @@ export function encodingQuality(acceptEncoding: string | undefined, token: strin
   let wildcard: number | null = null;
   for (const part of acceptEncoding.split(',')) {
     const [name, ...params] = part.trim().split(';');
-    const quality = params
-      .map((param) => /^\s*q=([\d.]+)\s*$/i.exec(param))
-      .find((match) => match !== null);
+    const quality = params.map((param) => /^\s*q=([\d.]+)\s*$/i.exec(param)).find((match) => match !== null);
     const value = quality ? Number(quality[1]) : 1;
     const weight = Number.isFinite(value) ? value : 1;
     if (name?.toLowerCase() === token) return weight;
@@ -87,6 +86,8 @@ export function registerApiCompression(app: FastifyInstance): void {
     const encoded = chosen === 'br' ? brotliCompressSync(body, BROTLI_OPTIONS) : gzipSync(body, { level: 6 });
     reply.header('content-encoding', chosen);
     reply.header('content-length', encoded.length);
+    // The loading screen needs the size it will actually count.
+    reply.header(DECODED_LENGTH_HEADER, body.length);
     return done(null, encoded);
   });
 }

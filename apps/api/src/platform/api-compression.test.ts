@@ -1,6 +1,7 @@
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
+import { DECODED_LENGTH_HEADER } from '@gamedevpl/contract';
 import {
   chooseEncoding,
   encodingQuality,
@@ -84,6 +85,7 @@ describe('api compression', () => {
     const decoded = JSON.parse(brotliDecompressSync(response.rawPayload).toString('utf8'));
     expect(decoded).toEqual(BIG_JSON);
     expect(Number(response.headers['content-length'])).toBe(response.rawPayload.length);
+    expect(Number(response.headers[DECODED_LENGTH_HEADER])).toBe(brotliDecompressSync(response.rawPayload).length);
     await app.close();
   });
 
