@@ -4,7 +4,6 @@ import type { CatalogLinks, GamePublisherIdentity } from '@gamedevpl/contract';
 import {
   gamePageHandle,
   isPlatformAuthor,
-  type CatalogEntry,
   type CatalogOrientation,
   type CatalogTouch,
   type PublishedGame,
@@ -30,7 +29,6 @@ import { PlayerFeedbackWidget } from './PlayerFeedbackWidget.js';
 import { PlayerGameReport } from './PlayerGameReport.js';
 import { ProposeChangeWidget } from './ProposeChangeWidget.js';
 import { ShareGameButton } from './ShareGameButton.js';
-import { TheaterNextAction } from './TheaterNextAction.js';
 import { TheaterRotatePrompt } from './TheaterRotatePrompt.js';
 import { VoteWidget } from './VoteWidget.js';
 import { postGameHostMessage, useGamePlayer } from './gamePlayer.js';
@@ -94,8 +92,6 @@ type GameTheaterProps = {
   controls?: string;
   touch?: CatalogTouch | null;
   via?: PlayVia;
-  nextGames?: CatalogEntry[];
-  onPlayNext?: (game: CatalogEntry, via?: PlayVia) => void;
 };
 
 // Long enough that the bar never reacts like a hover tooltip, short enough to clear
@@ -124,8 +120,6 @@ export function GameTheater({
   controls,
   touch = null,
   via,
-  nextGames = [],
-  onPlayNext,
 }: GameTheaterProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -407,16 +401,11 @@ export function GameTheater({
     };
   }, [moreOpen]);
 
-  // The menu also has to exist wherever a control has shed into it. How-to-play and Mic
-  // shed at 900px while sound and fullscreen shed at 768px, so between those widths a
-  // game with no `reportSlug` (a draft, a generated game — no catalog entry, but the
-  // game document still reports its own controls) — or a shout game that only needs Mic
-  // — would have had the bar copy hidden by CSS and no menu to fall back to, and the
-  // control would have vanished entirely.
   const shellMenu = player.shellMenu;
   const gameLanguage = useGameLanguage('slug' in source ? source.slug : reportSlug, frameRef, player.languages);
   const gameLinks = useGameLinks(reportSlug, links);
   const social = reportSlug ? gameSocialLinks(reportSlug, gameLinks, 'player_menu') : null;
+  // How-to and mic move into the menu before sound and fullscreen.
   const showMoreMenu =
     ownShell.active ||
     Boolean(reportSlug) ||
@@ -519,15 +508,6 @@ export function GameTheater({
       </button>
     ) : null;
 
-  const nextGamePrimary = nextGames[0] ?? null;
-  const handlePlayNext = useCallback(
-    (game: CatalogEntry, nextVia?: PlayVia) => {
-      setMoreOpen(false);
-      onPlayNext?.(game, nextVia);
-    },
-    [onPlayNext],
-  );
-
   const fullscreenControl = (className: string) =>
     canFullscreen ? (
       <button
@@ -598,11 +578,6 @@ export function GameTheater({
           </div>
           <div className="game-theater-actions">
             {reportSlug && !ownShell.active ? <VoteWidget slug={reportSlug} /> : null}
-            <TheaterNextAction
-              nextGame={nextGamePrimary}
-              onPlayNext={onPlayNext ? handlePlayNext : undefined}
-              variant="bar"
-            />
             {/* iOS only: motion needs a permission that must be requested from a real
                 gesture on the shell's own chrome. Disappears once granted; on Android
                 and desktop it never appears at all. */}
@@ -722,11 +697,6 @@ export function GameTheater({
                   {micSwitchControl('theater-menu-item mic-menu')}
                   {soundControl('theater-menu-item theater-mobile-chrome')}
                   {fullscreenControl('theater-menu-item theater-mobile-chrome')}
-                  <TheaterNextAction
-                    nextGame={nextGamePrimary}
-                    onPlayNext={onPlayNext ? handlePlayNext : undefined}
-                    variant="menu"
-                  />
                   {reportSlug && (
                     <>
                       <div className="theater-menu-divider theater-mobile-chrome" role="separator" />
