@@ -524,7 +524,7 @@ export function GameTheater({
 
   return (
     <section
-      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}${portrait.letterboxed ? ' is-portrait-letterbox' : ''}`}
+      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${ownShell.drawsMenu ? ' is-own-menu' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}${portrait.letterboxed ? ' is-portrait-letterbox' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
@@ -695,8 +695,8 @@ export function GameTheater({
                   ) : null}
                   {micControl('theater-menu-item mic-menu')}
                   {micSwitchControl('theater-menu-item mic-menu')}
-                  {soundControl('theater-menu-item theater-mobile-chrome')}
-                  {fullscreenControl('theater-menu-item theater-mobile-chrome')}
+                  {soundControl('theater-menu-item sound-menu theater-mobile-chrome')}
+                  {fullscreenControl('theater-menu-item fullscreen-menu theater-mobile-chrome')}
                   {reportSlug && (
                     <>
                       <div className="theater-menu-divider theater-mobile-chrome" role="separator" />

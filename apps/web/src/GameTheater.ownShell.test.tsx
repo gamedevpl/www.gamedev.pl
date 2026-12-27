@@ -186,3 +186,66 @@ it('ignores a game the server did not approve', async () => {
   expect(ownShell()).toBe(false);
   expect(menuOpen()).toBe(false);
 });
+
+describe('when the game draws the menu rows too', () => {
+  type Offer = { type: string; menu?: { title: string; label: string; items: Array<{ id: string; label: string }> } };
+  const offers = () => {
+    const post = vi.spyOn(query('iframe')!.ownerDocument.querySelector('iframe')!.contentWindow!, 'postMessage');
+    return () => post.mock.calls.map(([data]) => data as unknown as Offer).filter((data) => data.type === 'own-shell');
+  };
+
+  it('sends every row of its menu, with the title and the AI label', async () => {
+    const sent = offers();
+    await send({ type: 'shell-menu' });
+    expect(query('.theater-game-menu')).not.toBeNull();
+    await wait(OWN_SHELL_LAPSE_MS + 1100);
+    expect(
+      sent()
+        .at(-1)!
+        .menu!.items.map((item) => item.label),
+    ).not.toContain('Menu');
+    await send({ type: 'own-shell', visible: true, menu: true });
+    await wait(50);
+    const menu = sent().at(-1)!.menu!;
+    expect(menu.title).toBe('Brick Storm');
+    expect(menu.label).toContain('AI');
+    const ids = menu.items.map((item) => item.id);
+    expect(ids).toEqual(expect.arrayContaining(['sound', 'feedback', 'share', 'report', 'exit']));
+    expect(menu.items.every((item) => item.label)).toBe(true);
+    // One entry per rendered row, so a new row cannot get lost.
+    const rows = query('.theater-more-panel')!.querySelectorAll('.theater-menu-item, .secondary-btn');
+    expect(ids).toHaveLength(rows.length);
+  });
+
+  it('runs a chosen row without opening its own panel', async () => {
+    await send({ type: 'own-shell', visible: true, menu: true });
+    expect(query('.stage')!.classList.contains('is-own-menu')).toBe(true);
+    await send({ type: 'site-action', id: 'exit' });
+    expect(onExit).toHaveBeenCalledOnce();
+    expect(menuOpen()).toBe(false);
+  });
+
+  it('runs a plain row while a form is still open', async () => {
+    await send({ type: 'own-shell', visible: true, menu: true });
+    const form = document.createElement('div');
+    form.className = 'report-popover';
+    query('.theater-more-panel')!.append(form);
+    await send({ type: 'site-action', id: 'exit' });
+    expect(onExit).toHaveBeenCalledOnce();
+    form.remove();
+  });
+
+  it('ignores a row chosen without a tap', async () => {
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+    await send({ type: 'own-shell', visible: true, menu: true });
+    await send({ type: 'site-action', id: 'exit' });
+    await wait(700);
+    Reflect.deleteProperty(navigator, 'userActivation');
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('ignores rows until the game holds the shell', async () => {
+    await send({ type: 'site-action', id: 'exit' });
+    expect(onExit).not.toHaveBeenCalled();
+  });
+});
