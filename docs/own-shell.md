@@ -40,6 +40,25 @@ Messages use the player bridge (`gdpl-host` and `gdpl-player`), like the rest of
 The game repeats `visible: true` about once a second, from the same frame loop that draws the
 button. A timer would keep reporting after the drawing stopped.
 
+## The menu in the game's own style
+
+A game can draw the menu rows too, inside its own menu. The offer carries them:
+
+```
+{ type: 'own-shell', menu: { title, author, label, items: [{ id, label, value?, on?, disabled? }] } }
+```
+
+The site reads the rows from its rendered menu (`siteMenuMirror.ts`), so both lists stay the same,
+and sends the offer again when a label changes. The game answers
+`{ type: 'own-shell', visible: true, menu: true }` while that menu can be reached in two
+taps at most, and sends `{ type: 'site-action', id }` for a chosen row. The site then acts as if the
+player had pressed its own row; without a recent tap (`navigator.userActivation`) it does nothing.
+
+- `language` steps to the next language.
+- `feedback`, `propose` and a signed-in `report` need a text form, so the site shows that form alone.
+- How to play, sign-in and the publisher card stay the site's own dialogs.
+- The game must show the author and `label`, which is the AI label.
+
 ## What the player always has
 
 - The standard bar stays until the first `visible: true`, so loading and a failed start
@@ -47,7 +66,7 @@ button. A timer would keep reporting after the drawing stopped.
 - The bar returns when the game reports `visible: false`, or after seven seconds without a
   report (`OWN_SHELL_LAPSE_MS`). A background tab is not silence. A game that recovers takes
   over again.
-- The menu is the site's own. It keeps the title, author, AI label, votes, sound, fullscreen,
+- The menu is the site's own unless the game draws its rows. It keeps the title, author, AI label, votes, sound, fullscreen,
   how to play, sharing, reporting, the link to the game page and the exit.
 - Motion, camera and hand tracking permissions need a tap on the bar, so the bar shows while a
   game waits for motion permission or uses the camera.
@@ -59,4 +78,4 @@ screen including races, pause and results. The menu opens below it, 56 px from t
 A second tap closes the menu.
 
 Code: `apps/api/src/catalog/own-shell.ts`, `apps/web/src/useOwnShell.ts`,
-`apps/web/src/OwnShellMenuHeader.tsx`, `apps/web/src/own-shell.css`.
+`apps/web/src/siteMenuMirror.ts`, `apps/web/src/OwnShellMenuHeader.tsx`, `apps/web/src/own-shell.css`.

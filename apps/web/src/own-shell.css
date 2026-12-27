@@ -76,3 +76,10 @@
   align-items: center;
   gap: 5px;
 }
+
+/* The game draws the rows, so the panel holds nothing but an open form. */
+.is-own-menu .game-theater-actions .theater-more-panel > :not(:has(.feedback-popover, .report-popover)),
+.is-own-menu .game-theater-actions .theater-more-panel .feedback-btn,
+.is-own-menu .game-theater-actions .theater-more-panel .report-btn {
+  display: none !important;
+}
