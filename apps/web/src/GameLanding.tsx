@@ -5,6 +5,7 @@ import {
   GAME_LANDING_SANDBOX,
   RELEASE_STORES,
   embeddedProducts,
+  gameLandingMiniAllowed,
   gameLandingVideoAllowed,
   type StoreUrls,
   type ReleaseChoice,
@@ -218,7 +219,10 @@ export function GameLanding({
       ) {
         metrics?.mark('stores');
         window.open(storeHandoffHref(message.url, window.location.search), '_blank', 'noopener,noreferrer');
-      } else if (message.type === 'open' && gameLandingVideoAllowed(slug, message.url)) {
+      } else if (
+        message.type === 'open' &&
+        (gameLandingVideoAllowed(slug, message.url) || gameLandingMiniAllowed(slug, message.url))
+      ) {
         window.open(message.url, '_blank', 'noopener,noreferrer');
       } else if (message.type === 'navigate') current.onNavigate(message.path);
     };
