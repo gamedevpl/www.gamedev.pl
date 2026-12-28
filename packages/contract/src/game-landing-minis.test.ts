@@ -18,5 +18,7 @@ describe('game landing TikTok Minis', () => {
     expect(gameLandingMiniAllowed('neon-grand-prix', mini)).toBe(true);
     expect(gameLandingMiniAllowed('neon-grand-prix', 'https://www.tiktok.com/minis/aaaaaaaaaaa')).toBe(false);
     expect(gameLandingMiniAllowed('knights', mini)).toBe(false);
+    expect(gameLandingMiniAllowed('cozycraft', 'https://www.tiktok.com/minis/to8gTQNvLmj')).toBe(true);
+    expect(gameLandingMiniAllowed('cozycraft', mini)).toBe(false);
   });
 });
