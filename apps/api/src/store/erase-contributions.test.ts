@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FirestoreStore, InMemoryStore, type Store } from '../platform/store.js';
+import { eraseContributions } from './erase-contributions.js';
 import { fakeFirestore } from './fake-firestore.js';
 import type { ProposalRecord } from './records/contribution.js';
 
@@ -146,5 +147,27 @@ describe.each(stores)('account erasure of contributions in %s', (_name, create) 
     await store.deleteAccountIdentity(LEAVER, T1);
 
     expect(await store.listProposals()).toEqual([]);
+  });
+});
+
+describe('eraseContributions in Firestore', () => {
+  it('leaves a proposal deleted when its author is erased at the same time', async () => {
+    const { db } = fakeFirestore();
+    const store = new FirestoreStore(db);
+    const decision = { at: T0, byUid: LEAVER, reviewer: 'creator' as const };
+    await store.putProposal(proposal('received', { targetOwnerUid: LEAVER, decision }));
+    // Runs after the queries, before the writes.
+    const lookup = {
+      getGameAccess: async () => {
+        await db.collection('proposals').doc('received').delete();
+        return null;
+      },
+      listSubmissionsBySlug: async () => [],
+    };
+
+    await eraseContributions(db as never, LEAVER, T1, lookup);
+
+    expect(await store.listProposals()).toEqual([]);
+    expect(await store.getProposal('received')).toBeNull();
   });
 });

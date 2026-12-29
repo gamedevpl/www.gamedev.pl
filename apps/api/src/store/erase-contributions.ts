@@ -15,6 +15,13 @@ async function ownersNow(lookup: GameOwnerLookup, uid: string, slugs: string[]):
   return new Map(await Promise.all(entries));
 }
 
+function unlinkReviewer(record: ProposalRecord, uid: string, owners: Map<string, string | null>): ProposalRecord {
+  const next = { ...record };
+  if (next.targetOwnerUid === uid) next.targetOwnerUid = owners.get(next.targetSlug) ?? null;
+  if (next.decision?.byUid === uid) next.decision = { ...next.decision, byUid: null };
+  return next;
+}
+
 export async function eraseContributionsInMemory(
   store: InMemoryContributionStore,
   uid: string,
@@ -35,10 +42,7 @@ export async function eraseContributionsInMemory(
       store.proposals.delete(id);
       continue;
     }
-    const next = { ...proposal };
-    if (next.targetOwnerUid === uid) next.targetOwnerUid = owners.get(next.targetSlug) ?? null;
-    if (next.decision?.byUid === uid) next.decision = { ...next.decision, byUid: null };
-    store.proposals.set(id, next);
+    store.proposals.set(id, unlinkReviewer(proposal, uid, owners));
   }
   store.contributorBlocks.delete(uid);
   for (const blocked of store.contributorBlocks.values()) blocked.delete(uid);
@@ -77,20 +81,20 @@ export async function eraseContributions(
   for (const doc of suggestions.docs) {
     writes.push((batch) => batch.set(doc.ref, { ownerUid: null, updatedAt: at }, { merge: true }));
   }
-  // Field merges, so a decision landing meanwhile is kept.
-  for (const doc of received) {
-    const targetOwnerUid = owners.get(slugOf(doc)) ?? null;
-    writes.push((batch) => batch.set(doc.ref, { targetOwnerUid }, { merge: true }));
-  }
-  for (const doc of decided.docs) {
-    if (!deletes.has(doc.ref.path)) {
-      writes.push((batch) => batch.set(doc.ref, { decision: { byUid: null } }, { merge: true }));
-    }
-  }
   for (const doc of settings.docs) {
     writes.push((batch) =>
       batch.set(doc.ref, { contributions: { updatedByUid: FieldValue.delete() } }, { merge: true }),
     );
+  }
+
+  // One transaction each: a proposal deleted meanwhile must stay deleted.
+  const refs = new Map([...received, ...decided.docs].map((doc) => [doc.ref.path, doc.ref]));
+  for (const ref of refs.values()) {
+    if (deletes.has(ref.path)) continue;
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.exists) tx.set(ref, unlinkReviewer(snap.data() as ProposalRecord, uid, owners));
+    });
   }
 
   // Stay under Firestore's 500-op batch cap.
