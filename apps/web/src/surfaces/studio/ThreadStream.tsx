@@ -114,7 +114,7 @@ export function ThreadStream({
     <div className="studio-thread-scroll" ref={scrollRef} onScroll={onScroll}>
       <div className="studio-thread-scroll-body">
         {priorSlug && priorRounds && priorRounds.length > 0 ? (
-          <StudioPriorRounds slug={priorSlug} rounds={priorRounds} />
+          <StudioPriorRounds token={token} slug={priorSlug} rounds={priorRounds} />
         ) : null}
         {entries.length === 0 && !working ? <p className="studio-thread-empty">{emptyLabel}</p> : null}
         <ol className="studio-thread-turns">

@@ -27,6 +27,8 @@ export function ThreadTurn({
   const mine = entry.kind === 'revision';
   const isStudioVoice = entry.kind === 'studio';
   const media = entry.media?.filter((item) => !broken.includes(item.ref)) ?? [];
+  // A media turn is a picture of the build, not a message.
+  const reportable = !mine && entry.kind !== 'media' && !entry.pending && entry.text.trim().length > 0;
   return (
     <li
       className={`studio-turn${mine ? ' is-mine' : ''}${isStudioVoice ? ' is-studio-voice' : ''}${entry.pending ? ' is-pending' : ''}`}
@@ -66,7 +68,7 @@ export function ThreadTurn({
             ))}
           </span>
         ) : null}
-        {!mine && !entry.pending && entry.text.trim() ? <DraftReport token={token} reply={entry.text} /> : null}
+        {reportable ? <DraftReport token={token} reply={entry.text} /> : null}
       </div>
       <time className="studio-turn-time" dateTime={new Date(entry.at).toISOString()}>
         {entry.pending ? (
