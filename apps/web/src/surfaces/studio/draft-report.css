@@ -1,4 +1,4 @@
-.draft-report.is-message {
+.draft-report.is-quiet {
   margin-top: 4px;
 }
 
@@ -31,4 +31,7 @@
 
 .draft-report-form .feedback-input {
   box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
 }

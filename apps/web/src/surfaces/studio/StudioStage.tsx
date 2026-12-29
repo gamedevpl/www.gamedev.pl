@@ -555,6 +555,7 @@ export function StudioStage({
 
       {reviewing ? (
         <StudioPlayReview
+          token={token}
           number={number}
           askToKeep={askToKeep}
           feedback={feedback}

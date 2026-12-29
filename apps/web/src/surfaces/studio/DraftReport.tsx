@@ -6,7 +6,7 @@ import { REPORT_REASON_KEYS, submitDraftReport, type ReportGameError } from '../
 import './draft-report.css';
 
 // Reports the creator's own draft, or one AI message.
-export function DraftReport({ token, reply }: { token: string; reply?: string }) {
+export function DraftReport({ token, reply, menu = false }: { token: string; reply?: string; menu?: boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -33,15 +33,15 @@ export function DraftReport({ token, reply }: { token: string; reply?: string })
   };
 
   return (
-    <div className={`draft-report${reply ? ' is-message' : ''}`}>
+    <div className={`draft-report${menu ? '' : ' is-quiet'}`}>
       <button
         type="button"
-        className={reply ? 'draft-report-toggle' : 'secondary-btn report-btn'}
+        className={menu ? 'secondary-btn report-btn' : 'draft-report-toggle'}
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-label={label}
       >
-        <PixelIcon name="flag" size={reply ? 11 : 13} />
+        <PixelIcon name="flag" size={menu ? 13 : 11} />
         <span className="btn-label">{reply ? t('report.inApp.action') : label}</span>
       </button>
       {open && state === 'sent' ? (

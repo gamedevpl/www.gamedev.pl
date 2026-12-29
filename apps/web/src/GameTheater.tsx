@@ -743,7 +743,7 @@ export function GameTheater({
                       <PlayerGameReport slug={reportSlug} title={displayTitle} />
                     </>
                   )}
-                  {reportToken && !reportSlug ? <DraftReport token={reportToken} /> : null}
+                  {reportToken && !reportSlug ? <DraftReport token={reportToken} menu /> : null}
                   <div className="theater-menu-divider theater-mobile-chrome" role="separator" />
                   <button
                     type="button"

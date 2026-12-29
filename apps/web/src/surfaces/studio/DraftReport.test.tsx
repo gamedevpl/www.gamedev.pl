@@ -47,7 +47,7 @@ describe('DraftReport', () => {
   });
 
   it('asks for a note before reporting a whole draft', async () => {
-    await act(async () => root.render(<DraftReport token="tok" />));
+    await act(async () => root.render(<DraftReport token="tok" menu />));
     await click('.report-btn');
     expect(container.querySelector<HTMLButtonElement>('.primary-btn')!.disabled).toBe(true);
 
