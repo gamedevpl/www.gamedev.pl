@@ -180,6 +180,7 @@ describe('GamePage with a custom landing', () => {
     expect(document.head.querySelector('link[rel="icon"]')).toBe(original);
     const landing = await connect(frame);
     await landing.send('ready');
+    expect(document.activeElement).toBe(frame);
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
     expect(icons).toHaveLength(1);
     expect(icons[0]?.href).toContain('/api/games/neon-courier/landing/favicon.png?v=' + favicon);
