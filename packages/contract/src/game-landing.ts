@@ -260,6 +260,7 @@ export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'pl
 // YouTube Shorts a landing may open, pinned per game.
 export const embeddedVideos: Readonly<Record<string, readonly string[]>> = {
   knights: ['https://www.youtube.com/shorts/yMgdR-wvRX4'],
+  'neon-strike-cell': ['https://www.youtube.com/shorts/dhitpXjjNJA'],
   'trenchline-command': [
     'https://www.youtube.com/shorts/5UFV-vsfvqE',
     'https://www.youtube.com/shorts/zoMHy7OXfdY',
