@@ -18,7 +18,7 @@ export function openOutside(url: string, win: Opener = window): void {
     win.location.assign(url);
     return;
   }
-  // iOS can return null when an app took the link; opening again would start it twice.
+  // Null may mean an app took it; reopening would start it twice.
   let left = win.document.visibilityState === 'hidden';
   const onChange = () => {
     if (win.document.visibilityState === 'hidden') left = true;
