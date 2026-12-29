@@ -3,12 +3,15 @@ import type { PriorRoundHistory } from '../platform/submission-status.js';
 // Siblings rarely change; outlast long interactive sessions and orphaned polling.
 const priorRoundsCacheTtlMs = 15 * 60_000;
 const maxCachedPriorRounds = 100;
+// Takedowns skip the cache; re-list the slug this often.
+const takedownRelistMs = 60_000;
 
 export interface PriorRoundsEntry {
   expiresAt: number;
   value: PriorRoundHistory[];
   // Any round of the slug was taken down.
   takenDown: boolean;
+  listedUntil: number;
 }
 
 // One per assembler; keyed by slug, job and locale.
@@ -30,5 +33,5 @@ export function createPriorRoundsCache() {
     priorRoundsCache.set(cacheKey, entry);
   }
 
-  return { priorRoundsCache, priorRoundsCacheTtlMs, rememberPriorRounds };
+  return { priorRoundsCache, priorRoundsCacheTtlMs, takedownRelistMs, rememberPriorRounds };
 }

@@ -39,6 +39,17 @@ describe('takenDown on a status poll', () => {
     expect((await assembler.attachBuildEvents({ status: 'ready' }, first, 'en', 'g:ada')).takenDown).toBe(true);
   });
 
+  it('notices a later takedown within a minute, though older history is cached', async () => {
+    const { store, first, latest } = await pulledGame();
+    await store.setModerationBlocked(latest, null);
+    let clock = Date.now();
+    const assembler = createBuildStatusAssembler({ store, now: () => clock, isPresenceEventText: () => false });
+    expect((await assembler.attachBuildEvents({ status: 'ready' }, first, 'en', 'g:ada')).takenDown).toBeUndefined();
+    await store.setModerationBlocked(latest, '2026-12-01T00:00:00.000Z');
+    clock += 61_000;
+    expect((await assembler.attachBuildEvents({ status: 'ready' }, first, 'en', 'g:ada')).takenDown).toBe(true);
+  });
+
   it('leaves the flag off a game that was never taken down', async () => {
     const { store, latest, assembler } = await pulledGame();
     await store.setModerationBlocked(latest, null);

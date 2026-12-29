@@ -268,7 +268,7 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
 
   const maxPriorRounds = 6;
   const maxPriorEntriesPerRound = 10;
-  const { priorRoundsCache, priorRoundsCacheTtlMs, rememberPriorRounds } = createPriorRoundsCache();
+  const { priorRoundsCache, priorRoundsCacheTtlMs, takedownRelistMs, rememberPriorRounds } = createPriorRoundsCache();
 
   // Older jobs on the same slug and creator — capped transcripts only.
   async function loadPriorRounds(
@@ -284,12 +284,18 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     const cacheKey = `${record.slug}:${record.jobId}:${locale}`;
     const cached = priorRoundsCache.get(cacheKey);
     const currentTime = now();
-    if (cached && cached.expiresAt > currentTime) return { rounds: cached.value, takenDown: cached.takenDown };
+    const warm = cached && cached.expiresAt > currentTime;
+    if (warm && cached.listedUntil > currentTime) return { rounds: cached.value, takenDown: cached.takenDown };
 
     // Started before this one, whoever built them: the slug's own history.
     const all = await store.listSubmissionsBySlug(record.slug);
     // A takedown marks one round but pulls the whole slug.
     const takenDown = all.some((sibling) => Boolean(sibling.moderationBlockedAt));
+    const listedUntil = currentTime + takedownRelistMs;
+    if (warm) {
+      Object.assign(cached, { takenDown, listedUntil });
+      return { rounds: cached.value, takenDown };
+    }
     const siblings = all
       .filter((sibling) => startedBefore(sibling, record))
       .slice(0, maxPriorRounds)
@@ -340,7 +346,7 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     );
 
     const value = rounds.filter((round): round is PriorRoundHistory => round !== null);
-    rememberPriorRounds(cacheKey, { value, takenDown, expiresAt: currentTime + priorRoundsCacheTtlMs });
+    rememberPriorRounds(cacheKey, { value, takenDown, listedUntil, expiresAt: currentTime + priorRoundsCacheTtlMs });
     return { rounds: value, takenDown };
   }
 
