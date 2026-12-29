@@ -7,7 +7,7 @@ export function proposalUids(record: ProposalRecord): string[] {
 
 // What a write may keep after erasure; null drops it.
 
-// A late writer holds the old owner, so the stored one wins.
+// The stored owner wins: the erasure sweep finds and reroutes it.
 export function withoutErased(
   record: ProposalRecord,
   stored: ProposalRecord | undefined,
@@ -16,8 +16,7 @@ export function withoutErased(
   if (erased.has(record.proposerUid)) return null;
   const next = { ...record };
   if (record.targetOwnerUid !== null && erased.has(record.targetOwnerUid)) {
-    const current = stored?.targetOwnerUid ?? null;
-    next.targetOwnerUid = current !== null && erased.has(current) ? null : current;
+    next.targetOwnerUid = stored?.targetOwnerUid ?? null;
   }
   if (record.decision?.byUid && erased.has(record.decision.byUid)) next.decision = { ...record.decision, byUid: null };
   return next;
