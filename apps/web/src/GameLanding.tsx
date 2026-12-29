@@ -116,6 +116,12 @@ export function GameLanding({
     frame.parentElement?.style.setProperty('--game-landing-offset', `${Math.round(top)}px`);
   }, [state]);
 
+  // Browsers refuse a frame's own focus() before a click.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (state === 'shown' && (!active || active === document.body)) frameRef.current?.focus({ preventScroll: true });
+  }, [state]);
+
   // A second load means the landing navigated itself; its messages stop counting.
   const loads = useRef(0);
 

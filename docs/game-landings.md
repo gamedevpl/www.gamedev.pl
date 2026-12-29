@@ -118,6 +118,9 @@ renders the panel, checks Studio access, and returns focus on Escape. Older page
 the standard button. It also comes back if the trigger is hidden, disabled, covered,
 removed, or the frame stops reporting its availability for seven seconds.
 
+The site gives the landing keyboard focus after `ready`, unless something else on the page
+already has it, so keys work without a click.
+
 ## How it is served
 
 - `GET /api/games/:slug/page` carries `landing: { version, og?, favicon? }` when the game is published and
