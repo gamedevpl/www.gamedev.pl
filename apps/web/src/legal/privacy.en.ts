@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { storeAppsPrivacyEn } from './store-apps.en.js';
+import { appSectionsEn, contentReportsRowEn } from './studio-app.en.js';
 import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // English translation; the Polish text is binding.
@@ -45,7 +45,7 @@ export const privacyEn: LegalDocument = {
           head: ['Data', 'Purpose', 'Legal basis', 'Retention'],
           rows: [
             [
-              'Google account data: account identifier, verified email address, name, profile picture',
+              'Google or Apple account data: account identifier, verified email address, name, profile picture from Google',
               'Creating and running your account, attributing your games to you, daily quotas',
               'Art. 6(1)(b) — performance of a contract (the Terms)',
               'Until you delete your account',
@@ -124,8 +124,9 @@ export const privacyEn: LegalDocument = {
                 'safe Service',
               '24 months',
             ],
+            contentReportsRowEn,
             [
-              'Push notification subscription (your browser’s endpoint address and encryption keys)',
+              'Push notification subscription (your browser’s endpoint address and encryption keys, or your device’s notification token)',
               'Telling you when your game is ready or when a game you selected launches',
               'Art. 6(1)(a) — consent (given in your browser’s prompt)',
               'Until you turn notifications off or the subscription expires',
@@ -206,8 +207,7 @@ export const privacyEn: LegalDocument = {
               'our own coding agent builds your game: it is saved with your submission as a reference image for ' +
               'that agent. The other illustrations are not stored and never reach any coding agent.',
             'An accepted description is handed as a task to a coding agent — an Anthropic, Google Gemini or OpenAI ' +
-              'model, whichever we selected — which writes the game’s code. The code is kept in our private ' +
-              'storage; submitting a description does not by itself make it publicly visible.',
+              'model, whichever we selected — which writes the game’s code. Along with the description it gets your later notes and the photos and sketches you attach. The code is kept in our private storage; submitting a description does not by itself make it publicly visible.',
             'A published game is visible to all users of the Service, together with its title and — if you supplied ' +
               'one — your creator name.',
           ],
@@ -329,7 +329,7 @@ export const privacyEn: LegalDocument = {
             ['Resend', 'Sending email', 'USA — Standard Contractual Clauses'],
             [
               'Google / Apple / Mozilla',
-              'Delivering push notifications to your browser (only if you enable them)',
+              'Delivering push notifications to your browser or device (only if you enable them)',
               'USA / EU',
             ],
           ],
@@ -480,6 +480,6 @@ export const privacyEn: LegalDocument = {
         },
       ],
     },
-    storeAppsPrivacyEn,
+    ...appSectionsEn,
   ],
 };

@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { storeAppsPrivacyPl } from './store-apps.pl.js';
+import { appSectionsPl, contentReportsRowPl } from './studio-app.pl.js';
 import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // Wersja polska jest wiążąca.
@@ -45,7 +45,7 @@ export const privacyPl: LegalDocument = {
           head: ['Dane', 'Po co', 'Podstawa prawna', 'Jak długo'],
           rows: [
             [
-              'Dane konta Google: identyfikator konta, zweryfikowany adres e-mail, imię/nazwa i zdjęcie profilowe',
+              'Dane konta Google lub Apple: identyfikator konta, zweryfikowany adres e-mail, imię/nazwa oraz zdjęcie profilowe z Google',
               'Założenie i obsługa konta, przypisanie Twoich gier do Ciebie, limity dzienne',
               'art. 6 ust. 1 lit. b — wykonanie umowy (Regulamin)',
               'Do usunięcia konta',
@@ -126,8 +126,9 @@ export const privacyPl: LegalDocument = {
                 'uzasadniony interes w bezpieczeństwie Serwisu',
               '24 miesiące',
             ],
+            contentReportsRowPl,
             [
-              'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące)',
+              'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące albo token powiadomień urządzenia)',
               'Powiadomienia o gotowej grze lub o wybranej premierze',
               'art. 6 ust. 1 lit. a — zgoda (wyrażona w oknie przeglądarki)',
               'Do wyłączenia powiadomień lub wygaśnięcia subskrypcji',
@@ -208,7 +209,7 @@ export const privacyPl: LegalDocument = {
               'grę buduje nasz agent kodujący: zapisujemy ją przy Twoim zgłoszeniu jako obraz referencyjny dla tego ' +
               'agenta. Pozostałe ilustracje nie są przechowywane i nie trafiają do żadnego agenta kodującego.',
             'Zaakceptowany opis trafia jako zadanie do agenta kodującego — modelu Anthropic, Google Gemini lub ' +
-              'OpenAI, zależnie od wyboru — który pisze kod gry. Kod jest przechowywany w naszym prywatnym ' +
+              'OpenAI, zależnie od wyboru — który pisze kod gry. Razem z opisem dostaje on Twoje późniejsze uwagi oraz zdjęcia i szkice, które dołączysz. Kod jest przechowywany w naszym prywatnym ' +
               'magazynie; Twój opis nie staje się publicznie widoczny w wyniku samego zgłoszenia.',
             'Opublikowana gra jest widoczna dla wszystkich użytkowników Serwisu wraz z tytułem i — jeśli ją ' +
               'podałeś/podałaś — nazwą twórcy.',
@@ -335,7 +336,7 @@ export const privacyPl: LegalDocument = {
             ['Resend', 'Wysyłka wiadomości e-mail', 'USA — standardowe klauzule umowne'],
             [
               'Google / Apple / Mozilla',
-              'Dostarczenie powiadomień push do Twojej przeglądarki (tylko jeśli je włączysz)',
+              'Dostarczenie powiadomień push do Twojej przeglądarki lub urządzenia (tylko jeśli je włączysz)',
               'USA / UE',
             ],
           ],
@@ -485,6 +486,6 @@ export const privacyPl: LegalDocument = {
         },
       ],
     },
-    storeAppsPrivacyPl,
+    ...appSectionsPl,
   ],
 };
