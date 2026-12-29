@@ -8,10 +8,17 @@ import {
   gameLandingMiniAllowed,
   gameLandingVideoAllowed,
   type StoreUrls,
+  type GameLandingMessage,
   type ReleaseChoice,
   type ReleaseStore,
 } from '@gamedevpl/contract';
-import { landingPortMessage, messageFromLandingFrame, newLandingNonce, withLandingNonce } from './landingMessage.js';
+import {
+  landingPortMessage,
+  landingTapMessage,
+  messageFromLandingFrame,
+  newLandingNonce,
+  withLandingNonce,
+} from './landingMessage.js';
 import { GamePageLoading } from './GamePageLoading.js';
 import { SiteLegalLinks } from './SiteFooter.js';
 import { PixelIcon } from './PixelIcon.js';
@@ -153,10 +160,12 @@ export function GameLanding({
     }
     const onPortMessage = (event: MessageEvent) => {
       const message = landingPortMessage(event.data);
-      if (!message) return;
+      if (message) onCommand(message);
+    };
+    const onCommand = (message: GameLandingMessage) => {
       if (message.type === 'ready') {
         if (ready) return;
-        port.current?.postMessage({ type: 'menu-init' });
+        port.current?.postMessage({ type: 'menu-init', taps: true });
         const visit = landingVisitMessage(window.location.search);
         if (visit) port.current?.postMessage(visit);
         if (markets) {
@@ -234,7 +243,17 @@ export function GameLanding({
       } else if (message.type === 'navigate') current.onNavigate(message.path);
     };
     const onMessage = (event: MessageEvent) => {
-      if (port.current) return;
+      if (port.current) {
+        const tap = landingTapMessage(event, frameRef.current, loads.current > 1, nonce);
+        if (!tap) return;
+        // Reminder dialogs stay on the port.
+        if (tap.type === 'release-alert') {
+          const urls = tap.wishlist ? wishlistUrls : storeUrls;
+          if (tap.store === ALL_RELEASE_STORES || !urls?.[tap.store]) return;
+        }
+        onCommand(tap);
+        return;
+      }
       const offered = messageFromLandingFrame(event, frameRef.current, loads.current > 1, nonce);
       if (!offered) return;
       port.current = offered;

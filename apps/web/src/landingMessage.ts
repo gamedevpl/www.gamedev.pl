@@ -25,6 +25,20 @@ export function messageFromLandingFrame(
   return gameLandingPortOffer(event.data, event.ports, nonce);
 }
 
+// Safari forwards a tap over window messages, not over a port.
+export function landingTapMessage(
+  event: MessageEvent,
+  frame: HTMLIFrameElement | null,
+  navigatedAway: boolean,
+  nonce: string,
+): Extract<GameLandingMessage, { type: 'open' | 'release-alert' }> | null {
+  if (event.origin !== 'null' || navigatedAway) return null;
+  if (!frame?.contentWindow || event.source !== frame.contentWindow) return null;
+  const message = parseGameLandingMessage(event.data);
+  if (message?.type !== 'open' && message?.type !== 'release-alert') return null;
+  return (event.data as { nonce?: unknown }).nonce === nonce ? message : null;
+}
+
 // A command on the bound port, or null.
 export function landingPortMessage(data: unknown): GameLandingMessage | null {
   return parseGameLandingMessage(data);

@@ -55,7 +55,8 @@ top navigation, and the response repeats that sandbox in its own CSP header with
 `connect-src 'none'` and no remote images, media or frames, so opening the URL directly is just
 as isolated. Commands travel only on a `MessagePort` the served bootstrap offers once per load with the
 shell's per-mount nonce; the port closes when the frame navigates or remounts, and nothing
-but `ready` counts before `ready`. The shell acts only on the few messages `parseGameLandingMessage`
+but `ready` counts before `ready`. One exception: opening an approved link also arrives as a window
+message with the same nonce, from the same frame, because Safari only passes the visitor's tap that way. The shell acts only on the few messages `parseGameLandingMessage`
 accepts (ready, play, play-together, a same-site path, an https store page on `GAME_LANDING_OPEN_HOSTS`
 opened with `noopener`). The loader stays visible until the current document sends `ready`.
 If it times out, the shell displays the default game page. The operator allows a game, not bytes: the creator publishes the

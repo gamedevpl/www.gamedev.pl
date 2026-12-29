@@ -241,7 +241,7 @@ describe('GamePage with a custom landing', () => {
     landing.port.onmessage = ({ data }) => replies.push(data);
     await landing.send('ready');
     await landing.send('menu');
-    expect(replies).toContainEqual({ type: 'menu-init' });
+    expect(replies).toContainEqual({ type: 'menu-init', taps: true });
     expect(button()).not.toBeNull();
     expect(panel()).toBeNull();
 
