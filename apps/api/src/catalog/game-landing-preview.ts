@@ -123,10 +123,7 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
       if ((input && !url) || (mode === 'hidden' && url) || (mode === 'available' && !url))
         return reply.code(400).send({ error: 'invalid product' });
       const key = releaseKey({ slug, store: market });
-      // The app confirms with a fresh sign-in before players can be sent to an address that
-      // was not approved before (a new address, or "available" with one). Hiding a listing,
-      // "upcoming" without an address and the approved address need none; the web is
-      // unchanged. Either way the address still waits for the operator's approval.
+      // App: step-up before any address not yet approved.
       if (writer === 'app' && url && url !== (await store.releaseAlerts.listing(key)).url) {
         const stepUp = app.stepUp;
         if (!stepUp) return reply.code(403).send({ error: 'not allowed' });

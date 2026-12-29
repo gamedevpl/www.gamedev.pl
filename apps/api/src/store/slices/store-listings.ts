@@ -33,7 +33,7 @@ export function defaultListing(key: string): StoreListing {
   if (embedded) return { mode: 'available', url: embedded, proposal: null, revision: 0 };
   return { mode: 'hidden', revision: 0, proposal: null, url: null };
 }
-// `via`: 'app' when the change came from the gamedev.pl Studio app, for the audit trail.
+// `via: 'app'` marks changes from the Studio app.
 type Edit = { by: string; at: number; revision: number; via?: 'app' } & (
   | { action: 'edit'; mode: ListingMode; url: string | null }
   | { action: 'approve'; mode: 'upcoming' | 'available'; url: string; productId: string }

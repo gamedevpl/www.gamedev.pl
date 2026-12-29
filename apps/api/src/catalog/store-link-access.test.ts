@@ -110,7 +110,7 @@ describe('store listings and campaign links from the Studio app', () => {
     const confirmed = await stepUpHeader(store, 'g:owner', 'game.store_link', SLUG);
     const res = await putStore({ ...bearer(token), ...confirmed }, { url: STEAM });
     expect(res.statusCode).toBe(200);
-    // Still only a proposal: the operator approves it, exactly as for a change from the web.
+    // Still a proposal until the operator approves it.
     expect(res.json()).toEqual({
       mode: 'upcoming',
       revision: 1,
@@ -133,7 +133,7 @@ describe('store listings and campaign links from the Studio app', () => {
     const store = await setup();
     const token = await appToken();
     expect((await putStore(bearer(token), { mode: 'available', url: STEAM })).statusCode).toBe(403);
-    // Once the operator approved the address, the app may use it without confirming again.
+    // An approved address needs no further confirmation.
     await store.releaseAlerts.updateListing(`${SLUG}.steam`, {
       action: 'edit',
       by: 'g:owner',
