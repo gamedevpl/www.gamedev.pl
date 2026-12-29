@@ -381,7 +381,8 @@ describe('GamePage with a custom landing', () => {
   });
 
   it('opens store pages in a new tab, and nothing else', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const tab = { opener: window } as unknown as Window;
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
     const store = 'https://apps.apple.com/app/id6848534387';
     const frame = await renderLanding({}, store);
     const landing = await connect(frame);
@@ -390,7 +391,8 @@ describe('GamePage with a custom landing', () => {
     await landing.send('open', { url: 'https://evil.example/' });
     expect(open).not.toHaveBeenCalled();
     await landing.send('open', { url: store });
-    expect(open).toHaveBeenCalledWith(store, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith(store, '_blank');
+    expect(tab.opener).toBeNull();
     open.mockRestore();
     landing.port.close();
   });

@@ -21,6 +21,7 @@ import { useLandingRefresh } from './useLandingRefresh.js';
 import type { GamePage } from './gamePageApi.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 import { landingVisitMessage, storeHandoffHref } from './storeHandoff.js';
+import { openOutside } from './openOutside.js';
 
 // Only show the default page when the landing misses its deadline.
 const ReleaseAlertDialog = lazy(() => import('./ReleaseAlertDialog.js'));
@@ -190,7 +191,7 @@ export function GameLanding({
           if (message.wishlist && !liveUrl) return;
           if (liveUrl) {
             metrics?.mark('stores');
-            window.open(storeHandoffHref(liveUrl, window.location.search), '_blank', 'noopener,noreferrer');
+            openOutside(storeHandoffHref(liveUrl, window.location.search));
             return;
           }
           metrics?.mark('notify');
@@ -218,12 +219,12 @@ export function GameLanding({
         [storeUrls, wishlistUrls, embeddedProducts[slug]].some((set) => Object.values(set ?? {}).includes(message.url))
       ) {
         metrics?.mark('stores');
-        window.open(storeHandoffHref(message.url, window.location.search), '_blank', 'noopener,noreferrer');
+        openOutside(storeHandoffHref(message.url, window.location.search));
       } else if (
         message.type === 'open' &&
         (gameLandingVideoAllowed(slug, message.url) || gameLandingMiniAllowed(slug, message.url))
       ) {
-        window.open(message.url, '_blank', 'noopener,noreferrer');
+        openOutside(message.url);
       } else if (message.type === 'navigate') current.onNavigate(message.path);
     };
     const onMessage = (event: MessageEvent) => {
