@@ -48,15 +48,21 @@ export function registerAppConfigRoutes(app: FastifyInstance, options: AppConfig
   const now = options.now ?? Date.now;
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
   let cache: { value: AppConfigResponse; expiresAt: number } | null = null;
+  // A failed read waits a TTL, bounding outage load.
+  let retryAt = 0;
 
   // Unknown is not all-on; the app keeps its build setting.
   async function read(): Promise<AppConfigResponse | null> {
-    if (cache && cache.expiresAt > now()) return cache.value;
+    const at = now();
+    if (cache && cache.expiresAt > at) return cache.value;
+    if (retryAt > at) return cache?.value ?? null;
     try {
       const value = appConfigFromLimits(await store.getCreationLimits());
       cache = { value, expiresAt: now() + ttlMs };
+      retryAt = 0;
       return value;
     } catch (error) {
+      retryAt = now() + ttlMs;
       if (cache) {
         app.log.warn({ err: error }, 'app config unreadable; using the last known values');
         return cache.value;

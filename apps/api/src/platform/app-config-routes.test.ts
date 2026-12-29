@@ -80,4 +80,37 @@ describe('GET /api/app/config', () => {
     expect(second.json().play.ios.published).toBe(false);
     await app.close();
   });
+
+  it('waits a TTL after a failed read before trying again, warm or cold', async () => {
+    let clock = 0;
+    let reads = 0;
+    let fail = true;
+    const app = Fastify();
+    registerAppConfigRoutes(app, {
+      now: () => clock,
+      ttlMs: 10,
+      store: {
+        getCreationLimits: async () => {
+          reads += 1;
+          if (fail) throw new Error('firestore down');
+          return null;
+        },
+      },
+    });
+    for (let i = 0; i < 4; i += 1) {
+      expect((await app.inject({ method: 'GET', url: '/api/app/config' })).statusCode).toBe(503);
+    }
+    expect(reads).toBe(1);
+    clock = 11;
+    fail = false;
+    expect((await app.inject({ method: 'GET', url: '/api/app/config' })).statusCode).toBe(200);
+    expect(reads).toBe(2);
+    clock = 30;
+    fail = true;
+    for (let i = 0; i < 4; i += 1) {
+      expect((await app.inject({ method: 'GET', url: '/api/app/config' })).json()).toEqual(ALL_ON);
+    }
+    expect(reads).toBe(3);
+    await app.close();
+  });
 });
