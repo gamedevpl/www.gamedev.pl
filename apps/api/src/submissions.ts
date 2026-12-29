@@ -1290,7 +1290,7 @@ export async function registerSubmissionRoutes(
     reviewerUids: options.reviewerUids,
     now,
     invalidatePublishedGameCaches,
-    // Both lanes: a store-published game must be reportable too, not just repo ones.
+    submissionTokenSecret,
     isSlugPublished: catalogRoutes.isSlugPublishedAnyLane,
   });
   await registerSelfBuildConnectRoutes(app, {

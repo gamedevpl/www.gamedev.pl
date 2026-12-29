@@ -6,6 +6,7 @@ import { sanitizeCreatorText } from '../platform/submission-status.js';
 import { isPublished } from '../platform/publication-state.js';
 import type { Store } from '../platform/store.js';
 import { notifyModerationFlag } from './moderation-flag-alert.js';
+import { registerGameReportRoutes } from './game-report-routes.js';
 import { isReviewerSession } from './review.js';
 
 export interface ModerationFlagRoutesOptions {
@@ -18,10 +19,14 @@ export interface ModerationFlagRoutesOptions {
   invalidatePublishedGameCaches: (slug: string) => void;
   // Repo-lane games publish from the snapshot, not the store.
   isSlugPublished?: (slug: string) => Promise<boolean>;
+  // Opens a draft's own report route; absent means 503 there.
+  submissionTokenSecret?: string;
 }
 
 const MAX_NOTE = 2000;
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+// Minted by the draft report route for a job without a slug.
+const DRAFT_REF = /^draft:(\d+)$/;
 
 const RaiseSchema = z.object({
   slug: z.string().trim().regex(SLUG_PATTERN),
@@ -29,18 +34,6 @@ const RaiseSchema = z.object({
   note: z.string().trim().min(1).max(MAX_NOTE),
   source: z.enum(['catalog', 'creator']).default('creator'),
   gameVersion: z.string().trim().max(64).nullish(),
-});
-
-const ReportParamsSchema = z.object({
-  slug: z.string().trim().min(1).max(80).regex(SLUG_PATTERN, 'invalid slug'),
-});
-
-// A short operator pointer, not the DSA-precision notice (see ReportGameButton).
-const MAX_PLAYER_NOTE = 500;
-
-const ReportBodySchema = z.object({
-  reason: z.enum(MODERATION_FLAG_REASONS),
-  note: z.string().trim().min(1).max(MAX_PLAYER_NOTE),
 });
 
 const ResolveSchema = z.object({
@@ -66,7 +59,12 @@ export async function takeDownSlug(input: {
   isSlugPublished?: (slug: string) => Promise<boolean>;
 }): Promise<TakedownOutcome> {
   // Draft link first: the creator can re-open that one.
-  const record = await input.store.getSubmissionBySlug(input.slug);
+  const draftJob = DRAFT_REF.exec(input.slug);
+  const record = draftJob
+    ? await input.store.getSubmission(Number(draftJob[1]))
+    : await input.store.getSubmissionBySlug(input.slug);
+  // An unnamed draft may have earned its slug since the report.
+  const slug = record?.slug ?? input.slug;
   let blocked = false;
   let unshared = false;
   if (record) {
@@ -78,15 +76,15 @@ export async function takeDownSlug(input: {
     }
   }
 
-  const publication = await input.store.getPublication(input.slug);
+  const publication = await input.store.getPublication(slug);
   let unpublished = false;
   if (isPublished(publication)) {
-    unpublished = await input.store.archivePublication(input.slug, input.reason, input.at);
+    unpublished = await input.store.archivePublication(slug, input.reason, input.at);
   }
-  input.invalidatePublishedGameCaches(input.slug);
+  input.invalidatePublishedGameCaches(slug);
 
   // Repo-lane games have no publication; they serve from the snapshot.
-  const stillPublic = !unpublished && (await (input.isSlugPublished?.(input.slug) ?? Promise.resolve(false)));
+  const stillPublic = !unpublished && (await (input.isSlugPublished?.(slug) ?? Promise.resolve(false)));
   return { blocked, unshared, unpublished, stillPublic };
 }
 
@@ -136,45 +134,7 @@ export async function registerModerationFlagRoutes(
     },
   );
 
-  // Player-facing report, into the same queue as a reviewer's flag.
-  app.post(
-    '/api/games/:slug/report',
-    { config: { rateLimit: { max: 8, timeWindow: '1 hour' } } },
-    async (request, reply) => {
-      if (!store) return reply.status(503).send({ error: 'store_unavailable' });
-      if (!request.user) return reply.status(401).send({ error: 'authentication required' });
-      if (request.user.tier === 'blocked') return reply.status(403).send({ error: 'account is blocked' });
-
-      const params = ReportParamsSchema.safeParse(request.params ?? {});
-      if (!params.success) {
-        return reply.status(400).send({ error: params.error.issues[0]?.message ?? 'invalid slug' });
-      }
-      const body = ReportBodySchema.safeParse(request.body ?? {});
-      if (!body.success) {
-        return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'invalid request' });
-      }
-
-      const published = (await isSlugPublished?.(params.data.slug)) ?? false;
-      if (!published) return reply.status(404).send({ error: 'game not found' });
-
-      const sanitized = sanitizeCreatorText(body.data.note, { singleLine: false }).slice(0, MAX_PLAYER_NOTE);
-      if (!sanitized) return reply.status(400).send({ error: 'note is required' });
-
-      // Not content-moderated: quoting the abuse is the evidence operators need.
-      const { flag, reopened } = await store.raiseModerationFlag({
-        slug: params.data.slug,
-        source: 'player',
-        reason: body.data.reason,
-        note: sanitized,
-        raisedByUid: request.user.uid,
-        gameVersion: null,
-        createdAt: new Date(now()).toISOString(),
-      });
-      request.log.warn({ slug: flag.slug, reason: flag.reason }, 'player reported a game');
-      await notifyModerationFlag(notifyFlagRaised, request.log, flag, reopened);
-      return reply.send({ ok: true });
-    },
-  );
+  registerGameReportRoutes(app, options);
 
   // Resolving with taken_down is what actually pulls the game.
   app.post<{ Params: { id: string } }>('/api/admin/moderation-flags/:id/resolve', async (request, reply) => {

@@ -7711,6 +7711,12 @@ button.builder-mode-selector:disabled {
   z-index: -1;
 }
 
+/* Chrome gives a hidden sandboxed frame no animation frames, and a landing may wait for one before `ready`. */
+.game-landing--pending .game-landing-frame {
+  visibility: visible;
+  opacity: 0;
+}
+
 .game-landing-title {
   position: absolute;
   width: 1px;

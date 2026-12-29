@@ -65,6 +65,7 @@ const FILE_BUCKET = {
   'invite-fragment-navigation': 'platform',
   'historical-preview-takedown': 'community',
   'review-preview-loader': 'platform',
+  'game-report-routes': 'community',
   'review-play': 'community',
   'review-candidate': 'community',
   'review-candidate-refresh': 'community',

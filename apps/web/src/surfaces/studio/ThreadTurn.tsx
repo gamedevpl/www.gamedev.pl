@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '../../relativeTime.js';
 import { buildMediaUrl, type BuildMediaItem } from '../../submissionApi.js';
 import type { ActivityEntry } from './buildActivityFeed.js';
+import { DraftReport } from './DraftReport.js';
 import { DreamsOfferCard } from './DreamsOfferCard.js';
 import { ProposalCard, type ProposalHandlers } from './ProposalCard.js';
 
@@ -65,6 +66,7 @@ export function ThreadTurn({
             ))}
           </span>
         ) : null}
+        {!mine && !entry.pending && entry.text.trim() ? <DraftReport token={token} reply={entry.text} /> : null}
       </div>
       <time className="studio-turn-time" dateTime={new Date(entry.at).toISOString()}>
         {entry.pending ? (
