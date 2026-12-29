@@ -1,5 +1,5 @@
 import type { Firestore } from '@google-cloud/firestore';
-import { mergeTokenLaneLimits, readTokenLaneLimits } from './assistant-quota.js';
+import { mergeLaneSwitches, readLaneSwitches } from './app-play-limits.js';
 import { MANAGED_AGENT_VENDORS } from '@gamedevpl/contract';
 import { applyLandingPagesChange, normalizeLandingPagesConfig } from './landing-pages.js';
 import type { CreationLimits, PublicPlayConfig, FeaturedPoolConfig, UsageCounters } from '../records/quota.js';
@@ -162,7 +162,7 @@ export class InMemoryQuotaStore implements QuotaStore {
         patch.globalDailyChatCap !== undefined
           ? patch.globalDailyChatCap
           : (this.creationLimits?.globalDailyChatCap ?? null),
-      ...mergeTokenLaneLimits(patch, this.creationLimits),
+      ...mergeLaneSwitches(patch, this.creationLimits),
       searchPaused: patch.searchPaused ?? this.creationLimits?.searchPaused ?? false,
       gatePaused: patch.gatePaused ?? this.creationLimits?.gatePaused ?? false,
       globalDailyGateRunCap:
@@ -353,7 +353,7 @@ export class FirestoreQuotaStore implements QuotaStore {
       globalDailyEditCap: typeof data?.globalDailyEditCap === 'number' ? data.globalDailyEditCap : null,
       chatPaused: data?.chatPaused === true,
       globalDailyChatCap: typeof data?.globalDailyChatCap === 'number' ? data.globalDailyChatCap : null,
-      ...readTokenLaneLimits(data),
+      ...readLaneSwitches(data),
       searchPaused: data?.searchPaused === true,
       gatePaused: data?.gatePaused === true,
       globalDailyGateRunCap: typeof data?.globalDailyGateRunCap === 'number' ? data.globalDailyGateRunCap : null,
@@ -411,7 +411,7 @@ export class FirestoreQuotaStore implements QuotaStore {
         chatPaused: patch.chatPaused ?? existing.chatPaused ?? false,
         globalDailyChatCap:
           patch.globalDailyChatCap !== undefined ? patch.globalDailyChatCap : (existing.globalDailyChatCap ?? null),
-        ...mergeTokenLaneLimits(patch, existing),
+        ...mergeLaneSwitches(patch, existing),
         searchPaused: patch.searchPaused ?? existing.searchPaused ?? false,
         gatePaused: patch.gatePaused ?? existing.gatePaused ?? false,
         globalDailyGateRunCap:

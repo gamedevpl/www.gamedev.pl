@@ -433,6 +433,7 @@ const FILE_BUCKET = {
   'shelf-mirror': 'creation',
   'studio-shelf-glances': 'creation',
   'studio-shelf-records': 'creation',
+  'studio-taken-down': 'creation',
   'game-transfer-routes': 'creation',
   'game-transfer-proposal-routes': 'creation',
   'transfer-inbox-cache': 'creation',
@@ -592,6 +593,7 @@ const FILE_BUCKET = {
   // delivery: staging, games-store, gate
   'build-status': 'delivery',
   'status-receipt-builds': 'delivery',
+  'prior-rounds-cache': 'delivery',
   'status-token-build-history': 'delivery',
   'creator-media': 'delivery',
   'draft-preview-routes': 'delivery',

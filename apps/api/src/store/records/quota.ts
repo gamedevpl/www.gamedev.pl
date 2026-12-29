@@ -84,6 +84,11 @@ export interface CreationLimits {
   globalDailyDreamCap?: number | null;
   // Runtime override; unset defers to SEED_PROVIDER. Free-form: providers self-register.
   seedProviderOverride?: string | null;
+  // Native app play lanes, per platform; a pause only narrows the build.
+  appPlayPublishedIosPaused?: boolean;
+  appPlayDraftsIosPaused?: boolean;
+  appPlayPublishedAndroidPaused?: boolean;
+  appPlayDraftsAndroidPaused?: boolean;
   /** Who last changed this and when, so a leftover pause is legible as a leftover. */
   updatedAt?: string;
   updatedBy?: string;

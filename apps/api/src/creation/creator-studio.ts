@@ -8,6 +8,7 @@ import { gameLiveness, type RepoPublishedSlugs } from './game-liveness.js';
 import { collapseJobsToOwnerGames, MAX_OWNER_GAMES, pageOwnerGames, type OwnerGame } from './owner-games.js';
 import { observeShelf } from './shelf-shadow.js';
 import { loadShelfRecords, readOwnerShelfRecords } from './studio-shelf-records.js';
+import { takenDownFlag } from './studio-taken-down.js';
 import { shelfVerifySamplerFor } from './shelf-source.js';
 import { createShelfGlances } from './studio-shelf-glances.js';
 import { shelfReadsFromDocument } from '../platform/shelf-reads-env.js';
@@ -227,10 +228,7 @@ export async function registerCreatorStudioRoutes(
         token: options.mintStatusToken!(tip.jobId),
         title: tip.title,
         createdAt: tip.createdAt,
-        // Prefer `lastStatus` (kept current on every derivation, and written at publish)
-        // over `lastNotifiedStatus` (only moves when a notification fires — `in_review`
-        // shares an event with `building`, so the studio would otherwise keep saying
-        // "building" for a game waiting on review, or for one that just went live).
+        // lastNotifiedStatus lags: in_review shares an event with building.
         lastKnownStatus: tip.lastStatus ?? tip.lastNotifiedStatus ?? null,
         ...(lastActivityAt ? { lastActivityAt } : {}),
         ...(tip.slug ? { slug: tip.slug } : {}),
@@ -239,6 +237,7 @@ export async function registerCreatorStudioRoutes(
         ...(tip.slug && publishedVersions.has(tip.slug) ? { publishedVersion: publishedVersions.get(tip.slug) } : {}),
         ...(tip.slug && notLiveSlugs.has(tip.slug) ? { live: false as const } : {}),
         ...(draftShared ? { draftShared: true } : {}),
+        ...takenDownFlag(tip, records),
         ...(tip.slug && editableSlugs.has(tip.slug) ? { editable: true } : {}),
         ...(codeSurfaceEnabled() ? { codeSurface: true } : {}),
         ...(viewerRole ? { viewerRole } : {}),

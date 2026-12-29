@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { registerApiCachePolicy } from './api-cache-policy.js';
+import { isAppConfigRequest, registerAppConfigRoutes } from './app-config-routes.js';
 import { registerApiCompression } from './api-compression.js';
 import { registerCanonicalHostRedirect } from './canonical-host.js';
 import { registerClientAddress } from './client-address.js';
@@ -407,6 +408,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     publicPlaySlugs: (await loadShed.refusesAnonymous()) ? [] : [...(await getPublicPlaySlugs())],
     splashGameSlug: (await loadShed.refusesAnonymous()) ? null : splashGameSlug,
   }));
+  registerAppConfigRoutes(app, { store });
 
   // Resolve delivery storage and verification once for all route registrations.
   const gamesStoreBucket = process.env.GAMES_STORE_BUCKET?.trim();
@@ -1099,11 +1101,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   }
   registerCanonicalHostRedirect(app, process.env.CANONICAL_HOST);
 
-  // In private-beta mode all API data reads require a session so the app is usable only
-  // after sign-in. IMPORTANT: the wall must gate only /api/* paths — the static SPA shell
-  // must load freely so the visitor can reach the sign-in button (chicken-and-egg otherwise).
-  // /api/health, /api/auth/*, and /api/waitlist stay public within the API (probes, login
-  // flow, and the waitlist — which by definition serves people who just failed sign-in).
+  // Private beta: /api/* reads need a session; the SPA shell never does.
+  // Probes, sign-in, the waitlist and the native app's config stay public.
   app.addHook('preHandler', async (request, reply) => {
     // The last rung raises this wall on an open site, without a deploy: arrivals
     // meet the waitlist instead of the bill. Cached for the breaker's TTL.
@@ -1114,7 +1113,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // would imply this wall covers that route, and a bypass list has to be read as exact.
     if (!request.url.startsWith('/api/')) return; // static shell always passes through
     if (request.url === '/api/health' || request.url.startsWith('/api/auth')) return;
-    if (request.url.startsWith('/api/waitlist')) return;
+    if (request.url.startsWith('/api/waitlist') || isAppConfigRequest(request.url)) return;
     // The unsubscribe link carries a signed token and is clicked from a mail client
     // that has no session — it must reach its handler through the wall.
     if (request.url.startsWith('/api/email/unsubscribe')) return;
