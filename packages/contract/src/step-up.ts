@@ -8,6 +8,8 @@ export const STEP_UP_ACTIONS = [
   'game.transfer.cancel',
   'game.delete',
   'game.unpublish',
+  // The Studio app setting a store address players have not been sent to before.
+  'game.store_link',
   'game.editor.invite',
   'game.editor.remove',
   'account.delete',
