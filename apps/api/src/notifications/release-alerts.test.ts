@@ -136,19 +136,21 @@ describe('landing release alerts across the beta wall', () => {
     await publishLink(store);
     expect((await all({})).json()).toEqual({
       saved: true,
-      stores: ['appStore', 'googlePlay', 'epic'],
+      stores: ['appStore', 'googlePlay', 'tiktok', 'epic'],
       email: true,
       push: false,
     });
-    expect(await Promise.all(['appStore', 'googlePlay', 'steam', 'epic'].map(count))).toEqual([1, 1, 0, 1]);
+    expect(await Promise.all(['appStore', 'googlePlay', 'tiktok', 'steam', 'epic'].map(count))).toEqual([
+      1, 1, 1, 0, 1,
+    ]);
     expect((await all({ action: 'status' })).json()).toMatchObject({ saved: true });
     await post({ proof: google, store: 'epic', action: 'cancel' });
     expect((await all({ action: 'status' })).json()).toMatchObject({
       saved: false,
-      stores: ['appStore', 'googlePlay'],
+      stores: ['appStore', 'googlePlay', 'tiktok'],
     });
     expect((await all({ action: 'cancel' })).json()).toEqual({ saved: false, stores: [] });
-    expect(await Promise.all(['appStore', 'googlePlay', 'epic'].map(count))).toEqual([0, 0, 0]);
+    expect(await Promise.all(['appStore', 'googlePlay', 'tiktok', 'epic'].map(count))).toEqual([0, 0, 0, 0]);
     expect((await all({ slug: 'not-listed' })).statusCode).toBe(404);
     expect((await post({ store: 'all' })).statusCode).toBe(401);
   });
@@ -166,7 +168,7 @@ describe('landing release alerts across the beta wall', () => {
     await store.setSubmissionSlug(7, slug);
     const report = await app.inject({ url: path, headers: { cookie } });
     expect(report.statusCode).toBe(200);
-    expect(report.json().releaseCounts).toEqual({ appStore: 0, googlePlay: 0, steam: 2, epic: 0 });
+    expect(report.json().releaseCounts).toEqual({ appStore: 0, googlePlay: 0, tiktok: 0, steam: 2, epic: 0 });
     expect(report.body).not.toContain('@');
   });
   it('closes signups and exposes just the product URL after a launch', async () => {

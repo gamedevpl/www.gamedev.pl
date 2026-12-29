@@ -169,7 +169,7 @@ A landing can offer one reminder per upcoming store. Add a hidden button to each
 </button>
 ```
 
-Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. The host restores the label and `data-saved` for each upcoming store after a reload. Signed-in visitors get their own pending stores from a private, uncached request. For visitors verifying without a session, the host remembers only confirmed game and store choices in that tab. Opening the dialog always verifies the current subscription before a change. Previews never load personal choices or subscribe.
+Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `tiktok`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. The host restores the label and `data-saved` for each upcoming store after a reload. Signed-in visitors get their own pending stores from a private, uncached request. For visitors verifying without a session, the host remembers only confirmed game and store choices in that tab. Opening the dialog always verifies the current subscription before a change. Previews never load personal choices or subscribe.
 
 ### One button for every store
 
