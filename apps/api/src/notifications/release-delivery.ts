@@ -6,14 +6,16 @@ import { createPusherFromEnv } from './pusher.js';
 export function releaseMessage(item: StoreRelease, url: string, locale: 'pl' | 'en') {
   const pl = locale === 'pl';
   const market = RELEASE_STORES[item.store];
-  const subject = pl ? item.title + ' już w ' + market + '!' : item.title + ' is now on ' + market + '!';
+  // Polish needs another preposition and an ending here.
+  const where = item.store === 'tiktok' ? 'na TikToku' : 'w ' + market;
+  const subject = pl ? item.title + ' już ' + where + '!' : item.title + ' is now on ' + market + '!';
   const why = pl
     ? 'To jednorazowa wiadomość o premierze, na którą czekasz.'
     : 'This is the one-time launch reminder you requested.';
   return {
     subject,
     text: [subject, url, why].join('\n\n'),
-    push: pl ? 'Gra jest już dostępna w ' + market + '.' : 'Available now on ' + market + '.',
+    push: pl ? 'Gra jest już dostępna ' + where + '.' : 'Available now on ' + market + '.',
     link: '/games/' + item.slug,
   };
 }

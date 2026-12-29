@@ -17,6 +17,7 @@ const modes: ListingMode[] = ['hidden', 'upcoming', 'available'];
 const examples: Record<ReleaseStore, string> = {
   appStore: 'https://apps.apple.com/app/id12345678',
   googlePlay: 'https://play.google.com/store/apps/details?id=com.example.game',
+  tiktok: 'https://www.tiktok.com/minis/mgexample',
   epic: 'https://store.epicgames.com/p/game',
   steam: 'https://store.steampowered.com/app/1234/',
 };
