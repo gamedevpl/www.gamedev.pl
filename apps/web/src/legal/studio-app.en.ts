@@ -18,8 +18,12 @@ const studioAppPrivacyEn: LegalSection = {
       items: [
         'Photos and sketches. The app sends us only the photos and sketches you attach to an idea or a ' +
           'message. They reach the AI agent together with the game description, as described in section 4.',
+        'Game files. The app sends us only the images, sounds and ZIP archives you pick in Code mode. They become ' +
+          'part of the game’s files: the AI agent working on the game sees them and, once published, so do players.',
         'Dictation. Speech is turned into text on your device. Recordings do not reach us or the AI ' +
           'providers; we only receive the text you send.',
+        'Other creators. In the app you can invite collaborators, read change proposals for your games, report them ' +
+          'and block their authors. A blocked person cannot send proposals to your games. You can lift the block.',
         'Notifications. If you turn them on, we store your device’s notification token and send them ' +
           'through Apple or Google. The basis is your consent; we delete the token when you turn ' +
           'notifications off, when it expires or when you delete your account.',
@@ -35,13 +39,35 @@ const studioAppPrivacyEn: LegalSection = {
   ],
 };
 
-// Reports come from the site and the app alike.
-export const contentReportsRowEn: string[] = [
-  'Content reports: the reason, your description and, when you report an AI message, its text, with your account identifier',
-  'Checking the reported content and removing it if it breaks the rules or the law',
-  'Art. 6(1)(c) — legal obligation (Digital Services Act) and (f) — our legitimate interest in keeping the ' +
-    'Service safe',
-  'Until you delete your account',
+// The site and the app both collect these.
+export const communityRowsEn: string[][] = [
+  [
+    'Content reports: the reason, your description and, when you report an AI message, its text, with your account identifier',
+    'Checking the reported content and removing it if it breaks the rules or the law',
+    'Art. 6(1)(c) — legal obligation (Digital Services Act) and (f) — our legitimate interest in keeping the ' +
+      'Service safe',
+    'Until you delete your account',
+  ],
+  [
+    'Change proposals for other people’s games: title, description, the conversation with the game’s owner and the ' +
+      'author’s account identifier. The game’s owner sees them; once accepted, your public name may appear on the game',
+    'Passing the proposal to the game’s owner and, if they accept it, building the change',
+    'Art. 6(1)(b) — performance of a contract',
+    'Until you delete your account',
+  ],
+  [
+    'Game collaborators and invitations: account identifiers, recipient code and role in the game. Team members see ' +
+      'each other’s public names',
+    'Working on a game together',
+    'Art. 6(1)(b) — performance of a contract',
+    'Until removal from the game’s team or until you delete your account',
+  ],
+  [
+    'People you block: your account identifier, the blocked account’s identifier and the date',
+    'Not accepting proposals from those people',
+    'Art. 6(1)(f) — our legitimate interest in protecting creators from abuse',
+    'Until you lift the block or delete your account',
+  ],
 ];
 
 export const appSectionsEn: LegalSection[] = [storeAppsPrivacyEn, studioAppPrivacyEn];

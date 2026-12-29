@@ -18,8 +18,12 @@ const studioAppPrivacyPl: LegalSection = {
       items: [
         'Zdjęcia i szkice. Aplikacja wysyła do nas tylko te zdjęcia i szkice, które sam(a) dołączysz do ' +
           'pomysłu lub wiadomości. Trafiają do agenta AI razem z opisem gry, tak jak opisano w sekcji 4.',
+        'Pliki do gry. Aplikacja wysyła do nas tylko te obrazy, dźwięki i archiwa ZIP, które sam(a) wybierzesz w ' +
+          'trybie Code. Stają się częścią plików gry: widzi je agent AI pracujący nad grą, a po publikacji także gracze.',
         'Dyktowanie. Mowa jest zamieniana na tekst na Twoim urządzeniu. Nagrania nie trafiają do nas ani ' +
           'do dostawców AI; dostajemy tylko tekst, który wyślesz.',
+        'Inni twórcy. W aplikacji możesz zaprosić współtwórców, czytać propozycje zmian do swoich gier, zgłaszać je ' +
+          'i blokować ich autorów. Zablokowana osoba nie może wysyłać propozycji do Twoich gier. Blokadę możesz cofnąć.',
         'Powiadomienia. Jeśli je włączysz, przechowujemy token powiadomień Twojego urządzenia i wysyłamy ' +
           'je przez Apple albo Google. Podstawą jest Twoja zgoda; token usuwamy, gdy wyłączysz ' +
           'powiadomienia, wygaśnie albo usuniesz konto.',
@@ -35,13 +39,35 @@ const studioAppPrivacyPl: LegalSection = {
   ],
 };
 
-// Reports come from the site and the app alike.
-export const contentReportsRowPl: string[] = [
-  'Zgłoszenia treści: powód, Twój opis i — gdy zgłaszasz wiadomość AI — jej tekst, wraz z identyfikatorem konta',
-  'Sprawdzenie zgłoszonej treści i usunięcie jej, jeśli łamie zasady lub prawo',
-  'art. 6 ust. 1 lit. c — obowiązek prawny (akt o usługach cyfrowych) oraz lit. f — nasz prawnie ' +
-    'uzasadniony interes w bezpieczeństwie Serwisu',
-  'Do usunięcia konta',
+// The site and the app both collect these.
+export const communityRowsPl: string[][] = [
+  [
+    'Zgłoszenia treści: powód, Twój opis i — gdy zgłaszasz wiadomość AI — jej tekst, wraz z identyfikatorem konta',
+    'Sprawdzenie zgłoszonej treści i usunięcie jej, jeśli łamie zasady lub prawo',
+    'art. 6 ust. 1 lit. c — obowiązek prawny (akt o usługach cyfrowych) oraz lit. f — nasz prawnie ' +
+      'uzasadniony interes w bezpieczeństwie Serwisu',
+    'Do usunięcia konta',
+  ],
+  [
+    'Propozycje zmian do cudzych gier: tytuł, opis, rozmowa z właścicielem gry i identyfikator konta autora. ' +
+      'Widzi je właściciel gry, a po przyjęciu Twoja publiczna nazwa może pojawić się przy grze',
+    'Przekazanie propozycji właścicielowi gry i, jeśli ją przyjmie, zbudowanie zmiany',
+    'art. 6 ust. 1 lit. b — wykonanie umowy',
+    'Do usunięcia konta',
+  ],
+  [
+    'Współtwórcy gry i zaproszenia: identyfikatory kont, kod odbiorcy i rola w grze. Członkowie zespołu widzą ' +
+      'nawzajem swoje publiczne nazwy',
+    'Wspólna praca nad grą',
+    'art. 6 ust. 1 lit. b — wykonanie umowy',
+    'Do usunięcia z zespołu gry lub do usunięcia konta',
+  ],
+  [
+    'Osoby, które blokujesz: identyfikator Twojego konta i konta zablokowanego oraz data',
+    'Nieprzyjmowanie propozycji od tych osób',
+    'art. 6 ust. 1 lit. f — nasz prawnie uzasadniony interes w ochronie twórców przed nadużyciami',
+    'Do cofnięcia blokady lub usunięcia konta',
+  ],
 ];
 
 export const appSectionsPl: LegalSection[] = [storeAppsPrivacyPl, studioAppPrivacyPl];

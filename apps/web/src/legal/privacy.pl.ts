@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { appSectionsPl, contentReportsRowPl } from './studio-app.pl.js';
+import { appSectionsPl, communityRowsPl } from './studio-app.pl.js';
 import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // Wersja polska jest wiążąca.
@@ -126,7 +126,7 @@ export const privacyPl: LegalDocument = {
                 'uzasadniony interes w bezpieczeństwie Serwisu',
               '24 miesiące',
             ],
-            contentReportsRowPl,
+            ...communityRowsPl,
             [
               'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące albo token powiadomień urządzenia)',
               'Powiadomienia o gotowej grze lub o wybranej premierze',

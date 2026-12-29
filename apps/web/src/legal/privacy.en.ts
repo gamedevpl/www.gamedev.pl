@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { appSectionsEn, contentReportsRowEn } from './studio-app.en.js';
+import { appSectionsEn, communityRowsEn } from './studio-app.en.js';
 import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // English translation; the Polish text is binding.
@@ -124,7 +124,7 @@ export const privacyEn: LegalDocument = {
                 'safe Service',
               '24 months',
             ],
-            contentReportsRowEn,
+            ...communityRowsEn,
             [
               'Push notification subscription (your browser’s endpoint address and encryption keys, or your device’s notification token)',
               'Telling you when your game is ready or when a game you selected launches',
