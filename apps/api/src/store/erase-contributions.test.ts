@@ -5,6 +5,8 @@ import type { ProposalRecord } from './records/contribution.js';
 
 const T0 = '2026-01-01T00:00:00.000Z';
 const T1 = '2026-01-02T00:00:00.000Z';
+// After any account a test creates.
+const ERASED = '2999-01-01T00:00:00.000Z';
 const LEAVER = 'g:leaver';
 
 function proposal(id: string, patch: Partial<ProposalRecord>): ProposalRecord {
@@ -59,6 +61,55 @@ describe.each(stores)('account erasure of contributions in %s', (_name, create) 
     expect(await store.getProposal('decided')).toEqual(
       proposal('decided', { state: 'declined', decision: { ...decision, byUid: null } }),
     );
+  });
+
+  it('hands a received proposal to whoever owns the game now', async () => {
+    const store = create();
+    await store.upsertUser({ uid: LEAVER });
+    await store.ensureGameAccess('sky', 'g:ada', T0, T0);
+    await store.putProposal(proposal('received', { targetOwnerUid: LEAVER }));
+
+    await store.deleteAccountIdentity(LEAVER, T1);
+
+    expect((await store.getProposal('received'))?.targetOwnerUid).toBe('g:ada');
+  });
+
+  it('drops a late write of an erased person’s proposal', async () => {
+    const store = create();
+    await store.upsertUser({ uid: LEAVER });
+    await store.putProposal(proposal('open', { proposerUid: LEAVER }));
+    const stale = (await store.getProposal('open'))!;
+
+    await store.deleteAccountIdentity(LEAVER, ERASED);
+    await store.putProposal(stale);
+
+    expect(await store.getProposal('open')).toBeNull();
+  });
+
+  it('keeps a late write about others but not the erased reviewer in it', async () => {
+    const store = create();
+    await store.upsertUser({ uid: LEAVER });
+    await store.ensureGameAccess('sky', 'g:ada', T0, T0);
+    await store.putProposal(proposal('received', { targetOwnerUid: LEAVER }));
+    const stale = (await store.getProposal('received'))!;
+    stale.decision = { at: T0, byUid: LEAVER, reviewer: 'creator' };
+
+    await store.deleteAccountIdentity(LEAVER, ERASED);
+    await store.putProposal({ ...stale, state: 'expired' });
+
+    const after = await store.getProposal('received');
+    expect(after).toMatchObject({ state: 'expired', targetOwnerUid: 'g:ada', decision: { byUid: null } });
+  });
+
+  it('lets someone who signed up again send proposals', async () => {
+    const store = create();
+    await store.upsertUser({ uid: LEAVER });
+    await store.deleteAccountIdentity(LEAVER, T1);
+    await store.upsertUser({ uid: LEAVER });
+
+    await store.putProposal(proposal('fresh', { proposerUid: LEAVER }));
+
+    expect(await store.getProposal('fresh')).not.toBeNull();
   });
 
   it('deletes blocks in both directions and keeps unrelated ones', async () => {

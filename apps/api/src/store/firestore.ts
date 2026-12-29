@@ -298,7 +298,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     await this.eraseMemberFromAllGameAccess(uid, at);
     await this.gameEditorInviteStore.cancelPendingEditorInvitesForUid(uid, at);
     await this.gameTransferProposalStore.eraseTransferProposalsForUid(uid, at);
-    await eraseContributions(this.db, uid, at);
+    await eraseContributions(this.db, uid, at, this);
 
     // Refresh rows may lack ownerUid; join them through owned grants.
     const grantIds = new Set(oauthGrants.docs.map((doc) => doc.id));

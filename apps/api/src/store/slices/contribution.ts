@@ -1,4 +1,4 @@
-import type { Firestore } from '@google-cloud/firestore';
+import type { GuardedFirestore } from '../shelf-guard-firestore.js';
 import type { ProposalState } from '../../community/proposal-state.js';
 import { stripUndefined } from '../firestore-util.js';
 import type {
@@ -9,6 +9,8 @@ import type {
   ContributorBlockRecord,
 } from '../records/contribution.js';
 import { compareProposals } from '../records/contribution.js';
+import { proposalUids, withoutErased } from '../records/proposal-erasure.js';
+import { erasedInTransaction } from './erasure-fence.js';
 
 // Presentation order: worst first, then newest, then slug -- a work queue.
 function compareSuggestions(a: SuggestionRecord, b: SuggestionRecord): number {
@@ -56,7 +58,7 @@ export interface ContributionStore {
     limit?: number;
   }): Promise<SuggestionRecord[]>;
 
-  // Writes a proposal whole.
+  // Writes a proposal whole; an erased account's is dropped.
   putProposal(record: ProposalRecord): Promise<void>;
 
   // One proposal by id, or null.
@@ -88,6 +90,8 @@ export interface ContributionStore {
 }
 
 export class InMemoryContributionStore implements ContributionStore {
+  constructor(private isErased: (uid: string) => boolean = () => false) {}
+
   // Not private -- deleteAccountIdentity reaches across these (documented exception, see PR).
   suggestions = new Map<string, SuggestionRecord>();
   gameAutonomy = new Map<string, string>(); // slug -> mode
@@ -177,7 +181,9 @@ export class InMemoryContributionStore implements ContributionStore {
   }
 
   async putProposal(record: ProposalRecord): Promise<void> {
-    this.proposals.set(record.id, structuredClone(record));
+    const erased = new Set(proposalUids(record).filter((uid) => this.isErased(uid)));
+    const kept = withoutErased(record, this.proposals.get(record.id), erased);
+    if (kept) this.proposals.set(record.id, structuredClone(kept));
   }
 
   async getProposal(id: string): Promise<ProposalRecord | null> {
@@ -236,7 +242,7 @@ export class InMemoryContributionStore implements ContributionStore {
 }
 
 export class FirestoreContributionStore implements ContributionStore {
-  constructor(private db: Firestore) {}
+  constructor(private db: GuardedFirestore) {}
 
   // Duplicated in social.ts -- trivial enough not to share.
   private gameRef(slug: string) {
@@ -355,7 +361,17 @@ export class FirestoreContributionStore implements ContributionStore {
 
   async putProposal(record: ProposalRecord): Promise<void> {
     // Whole-document set -- a merge would let a stale decision survive.
-    await this.proposalRef(record.id).set(stripUndefined(record));
+    const ref = this.proposalRef(record.id);
+    await this.db.runTransaction(async (tx) => {
+      const uids = proposalUids(record);
+      const [stored, ...flags] = await Promise.all([
+        tx.get(ref),
+        ...uids.map((uid) => erasedInTransaction(this.db, tx, uid)),
+      ]);
+      const erased = new Set(uids.filter((_, index) => flags[index]));
+      const kept = withoutErased(record, stored.data() as ProposalRecord | undefined, erased);
+      if (kept) tx.set(ref, stripUndefined(kept));
+    });
   }
 
   async getProposal(id: string): Promise<ProposalRecord | null> {

@@ -1,26 +1,44 @@
 import { FieldValue } from '@google-cloud/firestore';
+import { resolveGameAccess, type GameOwnerLookup } from '../platform/game-access-resolve.js';
 import type { ProposalRecord } from './records/contribution.js';
 import type { GuardedFirestore } from './shelf-guard-firestore.js';
 import type { InMemoryContributionStore } from './slices/contribution.js';
 
 // The person's own proposals go; decisions on others' stay, unlinked.
 
-// A null owner routes to the platform, as an erased game does.
-function unlinkReviewer(record: ProposalRecord, uid: string): ProposalRecord {
-  return {
-    ...record,
-    targetOwnerUid: record.targetOwnerUid === uid ? null : record.targetOwnerUid,
-    ...(record.decision?.byUid === uid ? { decision: { ...record.decision, byUid: null } } : {}),
-  };
+// The game may have changed hands, so its owner is looked up.
+async function ownersNow(lookup: GameOwnerLookup, uid: string, slugs: string[]): Promise<Map<string, string | null>> {
+  const entries = [...new Set(slugs)].map(async (slug): Promise<[string, string | null]> => {
+    const { owner } = await resolveGameAccess(lookup, slug);
+    return [slug, owner.kind === 'creator' && owner.uid !== uid ? owner.uid : null];
+  });
+  return new Map(await Promise.all(entries));
 }
 
-export function eraseContributionsInMemory(store: InMemoryContributionStore, uid: string, at: string): void {
+export async function eraseContributionsInMemory(
+  store: InMemoryContributionStore,
+  uid: string,
+  at: string,
+  lookup: GameOwnerLookup,
+): Promise<void> {
+  const received = [...store.proposals.values()].filter((proposal) => proposal.targetOwnerUid === uid);
+  const owners = await ownersNow(
+    lookup,
+    uid,
+    received.map((proposal) => proposal.targetSlug),
+  );
   for (const [id, suggestion] of [...store.suggestions]) {
     if (suggestion.ownerUid === uid) store.suggestions.set(id, { ...suggestion, ownerUid: null, updatedAt: at });
   }
   for (const [id, proposal] of [...store.proposals]) {
-    if (proposal.proposerUid === uid) store.proposals.delete(id);
-    else store.proposals.set(id, unlinkReviewer(proposal, uid));
+    if (proposal.proposerUid === uid) {
+      store.proposals.delete(id);
+      continue;
+    }
+    const next = { ...proposal };
+    if (next.targetOwnerUid === uid) next.targetOwnerUid = owners.get(next.targetSlug) ?? null;
+    if (next.decision?.byUid === uid) next.decision = { ...next.decision, byUid: null };
+    store.proposals.set(id, next);
   }
   store.contributorBlocks.delete(uid);
   for (const blocked of store.contributorBlocks.values()) blocked.delete(uid);
@@ -29,7 +47,12 @@ export function eraseContributionsInMemory(store: InMemoryContributionStore, uid
   }
 }
 
-export async function eraseContributions(db: GuardedFirestore, uid: string, at: string): Promise<void> {
+export async function eraseContributions(
+  db: GuardedFirestore,
+  uid: string,
+  at: string,
+  lookup: GameOwnerLookup,
+): Promise<void> {
   const proposals = db.collection('proposals');
   const blocks = db.collection('contributorBlocks');
   // Every read first, so a failed query leaves nothing half-erased.
@@ -46,15 +69,18 @@ export async function eraseContributions(db: GuardedFirestore, uid: string, at: 
   const deletes = new Map(
     [...proposed.docs, ...blocksMade.docs, ...blocksReceived.docs].map((d) => [d.ref.path, d.ref]),
   );
+  const received = targeted.docs.filter((doc) => !deletes.has(doc.ref.path));
+  const slugOf = (doc: FirebaseFirestore.QueryDocumentSnapshot) => (doc.data() as ProposalRecord).targetSlug;
+  const owners = await ownersNow(lookup, uid, received.map(slugOf));
   const writes: Array<(batch: FirebaseFirestore.WriteBatch) => void> = [];
   for (const ref of deletes.values()) writes.push((batch) => batch.delete(ref));
   for (const doc of suggestions.docs) {
     writes.push((batch) => batch.set(doc.ref, { ownerUid: null, updatedAt: at }, { merge: true }));
   }
   // Field merges, so a decision landing meanwhile is kept.
-  for (const doc of targeted.docs) {
-    if (!deletes.has(doc.ref.path))
-      writes.push((batch) => batch.set(doc.ref, { targetOwnerUid: null }, { merge: true }));
+  for (const doc of received) {
+    const targetOwnerUid = owners.get(slugOf(doc)) ?? null;
+    writes.push((batch) => batch.set(doc.ref, { targetOwnerUid }, { merge: true }));
   }
   for (const doc of decided.docs) {
     if (!deletes.has(doc.ref.path)) {
