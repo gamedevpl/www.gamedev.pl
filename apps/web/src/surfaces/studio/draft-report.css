@@ -1,0 +1,34 @@
+.draft-report.is-message {
+  margin-top: 4px;
+}
+
+.draft-report-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.draft-report-toggle:hover,
+.draft-report-toggle:focus-visible {
+  color: var(--text);
+}
+
+.draft-report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 6px;
+}
+
+.draft-report-form .feedback-input {
+  box-sizing: border-box;
+}

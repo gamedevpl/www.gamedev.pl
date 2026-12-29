@@ -27,6 +27,7 @@ import { PixelIcon, type PixelIconName } from './PixelIcon.js';
 import { resolveControlRows } from './howToPlay.js';
 import { PlayerFeedbackWidget } from './PlayerFeedbackWidget.js';
 import { PlayerGameReport } from './PlayerGameReport.js';
+import { DraftReport } from './surfaces/studio/DraftReport.js';
 import { ProposeChangeWidget } from './ProposeChangeWidget.js';
 import { ShareGameButton } from './ShareGameButton.js';
 import { TheaterRotatePrompt } from './TheaterRotatePrompt.js';
@@ -72,6 +73,7 @@ type GameTheaterProps = {
    * status token.
    */
   reportSlug?: string;
+  reportToken?: string;
   /**
    * Unverified creator attribution from the catalog (`submitted_by`). null / the
    * platform sentinel read as the site itself; anything else is shown as a byline.
@@ -113,6 +115,7 @@ export function GameTheater({
   meta,
   orientation = 'any',
   reportSlug,
+  reportToken,
   submittedBy = null,
   creatorHandle = null,
   publisher = null,
@@ -409,6 +412,7 @@ export function GameTheater({
   const showMoreMenu =
     ownShell.active ||
     Boolean(reportSlug) ||
+    Boolean(reportToken) ||
     agentAvailable ||
     isNarrow ||
     shellMenu ||
@@ -739,6 +743,7 @@ export function GameTheater({
                       <PlayerGameReport slug={reportSlug} title={displayTitle} />
                     </>
                   )}
+                  {reportToken && !reportSlug ? <DraftReport token={reportToken} /> : null}
                   <div className="theater-menu-divider theater-mobile-chrome" role="separator" />
                   <button
                     type="button"

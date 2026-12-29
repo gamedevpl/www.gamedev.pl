@@ -676,6 +676,7 @@ export function SubmissionStatusView({
           }
           badge={{ icon: 'wrench', label: t('statusView.draftBadge') }}
           source={{ html: launchedHtml }}
+          reportToken={token}
           orientation={preview?.orientation}
           onExit={closeTheater}
         />
