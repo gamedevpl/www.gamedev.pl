@@ -42,6 +42,21 @@ well as a browser session (App Store guideline 5.1.1(v): an app that creates acc
 let people delete them in the app). PATs, the CLI and third-party OAuth clients still get 404. The 14-day grace period and the sweep are unchanged; the token stops working at once
 because a user with a scheduled deletion no longer authenticates.
 
+## Reporting AI-made content
+
+Both routes take a session or the app's token, share the vocabulary in
+`packages/contract/src/moderation-vocab.ts` (`sexual`, `hate`, `violence`, `targets_person`,
+`infringing`, `other`), allow 8 reports an hour each and land in the operators' flag queue.
+
+- A published game: `POST /api/games/:slug/report` with `{ "reason", "note" }`; the note is
+  required, up to 500 characters.
+- The creator's own draft, or something the AI wrote in its chat:
+  `POST /api/submissions/:token/report` with `{ "reason", "note"?, "reply"? }`. `reply` is the
+  reported message's text, up to 1000 characters, because Studio messages have no id. One of
+  `note` and `reply` is required. People who cannot read the game get 404.
+
+One person has one open report per game: a second one replaces the first.
+
 ## Push notifications
 
 The app gets iOS push straight from Apple (APNs) and Android push straight from FCM, through
