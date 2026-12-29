@@ -75,6 +75,29 @@ describe.each(stores)('account erasure of contributions in %s', (_name, create) 
     expect((await store.getProposal('received'))?.targetOwnerUid).toBe('g:ada');
   });
 
+  it('does not hand a proposal to an owner erased a moment earlier', async () => {
+    const store = create();
+    await store.upsertUser({ uid: LEAVER });
+    await store.upsertUser({ uid: 'g:ada' });
+    await store.ensureGameAccess('sky', 'g:ada', T0, T0);
+    await store.putProposal(proposal('received', { targetOwnerUid: LEAVER }));
+    const readAccess = store.getGameAccess.bind(store);
+    let seen = false;
+    store.getGameAccess = async (slug) => {
+      const access = await readAccess(slug);
+      if (!seen) {
+        seen = true;
+        await store.deleteAccountIdentity('g:ada', ERASED);
+      }
+      return access;
+    };
+
+    await store.deleteAccountIdentity(LEAVER, ERASED);
+
+    expect(seen).toBe(true);
+    expect((await store.getProposal('received'))?.targetOwnerUid).toBeNull();
+  });
+
   it('drops a late write of an erased person’s proposal', async () => {
     const store = create();
     await store.upsertUser({ uid: LEAVER });

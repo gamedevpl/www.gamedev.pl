@@ -90,7 +90,7 @@ export interface ContributionStore {
 }
 
 export class InMemoryContributionStore implements ContributionStore {
-  constructor(private isErased: (uid: string) => boolean = () => false) {}
+  constructor(readonly isErased: (uid: string) => boolean = () => false) {}
 
   // Not private -- deleteAccountIdentity reaches across these (documented exception, see PR).
   suggestions = new Map<string, SuggestionRecord>();

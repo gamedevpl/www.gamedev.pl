@@ -1,8 +1,10 @@
 import { FieldValue } from '@google-cloud/firestore';
 import { resolveGameAccess, type GameOwnerLookup } from '../platform/game-access-resolve.js';
 import type { ProposalRecord } from './records/contribution.js';
+import { proposalUids, withoutErased } from './records/proposal-erasure.js';
 import type { GuardedFirestore } from './shelf-guard-firestore.js';
 import type { InMemoryContributionStore } from './slices/contribution.js';
+import { erasedInTransaction } from './slices/erasure-fence.js';
 
 // The person's own proposals go; decisions on others' stay, unlinked.
 
@@ -42,7 +44,10 @@ export async function eraseContributionsInMemory(
       store.proposals.delete(id);
       continue;
     }
-    store.proposals.set(id, unlinkReviewer(proposal, uid, owners));
+    const next = unlinkReviewer(proposal, uid, owners);
+    const kept = withoutErased(next, undefined, new Set(proposalUids(next).filter(store.isErased)));
+    if (kept) store.proposals.set(id, kept);
+    else store.proposals.delete(id);
   }
   store.contributorBlocks.delete(uid);
   for (const blocked of store.contributorBlocks.values()) blocked.delete(uid);
@@ -93,7 +98,14 @@ export async function eraseContributions(
     if (deletes.has(ref.path)) continue;
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (snap.exists) tx.set(ref, unlinkReviewer(snap.data() as ProposalRecord, uid, owners));
+      if (!snap.exists) return;
+      const next = unlinkReviewer(snap.data() as ProposalRecord, uid, owners);
+      // The owner found earlier may have been erased since.
+      const uids = proposalUids(next);
+      const flags = await Promise.all(uids.map((each) => erasedInTransaction(db, tx, each)));
+      const kept = withoutErased(next, undefined, new Set(uids.filter((_, index) => flags[index])));
+      if (kept) tx.set(ref, kept);
+      else tx.delete(ref);
     });
   }
 
