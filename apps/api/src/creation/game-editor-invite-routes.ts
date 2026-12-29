@@ -80,6 +80,17 @@ async function toSummary(store: Store, invite: GameEditorInvitation, viewerUid: 
   };
 }
 
+// A recipient never sees invites from people they block.
+async function withoutBlockedSenders(
+  store: Store,
+  uid: string,
+  invites: GameEditorInvitation[],
+): Promise<GameEditorInvitation[]> {
+  if (invites.length === 0) return invites;
+  const blocked = new Set((await store.listContributorBlocks(uid)).map((block) => block.blockedUid));
+  return blocked.size === 0 ? invites : invites.filter((invite) => !blocked.has(invite.senderUid));
+}
+
 async function safeNotify(
   notifyShare: GameEditorInviteRoutesOptions['notifyShare'],
   event: ShareNotice,
@@ -132,13 +143,16 @@ export async function registerGameEditorInviteRoutes(
       if (result === 'member_cap') return reply.status(409).send({ error: 'member_cap' });
       invalidateEditorInviteInboxCache(store, recipient.uid);
       const title = await gameTitle(store, slug);
-      await safeNotify(options.notifyShare, {
-        type: 'share.offered',
-        uid: recipient.uid,
-        slug,
-        gameTitle: title,
-        actorName: await describeParticipant(store, uid),
-      });
+      // Same answer to the sender either way; only delivery differs.
+      if (!(await store.isContributorBlocked(recipient.uid, uid))) {
+        await safeNotify(options.notifyShare, {
+          type: 'share.offered',
+          uid: recipient.uid,
+          slug,
+          gameTitle: title,
+          actorName: await describeParticipant(store, uid),
+        });
+      }
       const notice = { event: 'editor_added' as const, key: `${slug}-${at}`, title, link: `/studio/${slug}` };
       await notifySecurity(app, request.log, {
         uid: access.owner.kind === 'creator' ? access.owner.uid : uid,
@@ -219,7 +233,7 @@ export async function registerGameEditorInviteRoutes(
       if (!requireUser(request, reply)) return reply;
       const at = new Date(now()).toISOString();
       const uid = request.user!.uid;
-      const invites = await readIncomingEditorInvitesCached(store, uid, at);
+      const invites = await withoutBlockedSenders(store, uid, await readIncomingEditorInvitesCached(store, uid, at));
       return reply.send({ invites: await Promise.all(invites.map((invite) => toSummary(store, invite, uid))) });
     },
   );
@@ -234,7 +248,11 @@ export async function registerGameEditorInviteRoutes(
       const { inviteId } = params.data;
       const uid = request.user!.uid;
       const at = new Date(now()).toISOString();
-      const incoming = await store.listPendingEditorInvitesForRecipient(uid, at);
+      const incoming = await withoutBlockedSenders(
+        store,
+        uid,
+        await store.listPendingEditorInvitesForRecipient(uid, at),
+      );
       const match = incoming.find((invite) => invite.inviteId === inviteId);
       if (!match) return reply.status(404).send({ error: 'not_found' });
       const result = await store.acceptEditorInvitation(match.slug, uid, at, inviteId);
@@ -265,13 +283,42 @@ export async function registerGameEditorInviteRoutes(
       const { inviteId } = params.data;
       const at = new Date(now()).toISOString();
       const uid = request.user!.uid;
-      const incoming = await store.listPendingEditorInvitesForRecipient(uid, at);
+      const incoming = await withoutBlockedSenders(
+        store,
+        uid,
+        await store.listPendingEditorInvitesForRecipient(uid, at),
+      );
       const match = incoming.find((invite) => invite.inviteId === inviteId);
       if (!match) return reply.status(404).send({ error: 'not_found' });
       const result = await store.rejectEditorInvitation(match.slug, uid, at, inviteId);
       if (!result) return reply.status(404).send({ error: 'not_found' });
       invalidateEditorInviteInboxCache(store, result.recipientUid);
       return reply.send({ invite: await toSummary(store, result, uid) });
+    },
+  );
+
+  // Reject plus block, for a recipient who only sees a profile name.
+  app.post(
+    '/api/me/editor-invites/:inviteId/block',
+    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
+    async (request, reply) => {
+      if (!requireUser(request, reply)) return reply;
+      const params = InviteIdParams.safeParse(request.params);
+      if (!params.success) return reply.status(400).send({ error: 'invalid request' });
+      const { inviteId } = params.data;
+      const at = new Date(now()).toISOString();
+      const uid = request.user!.uid;
+      // Unfiltered: an invite hidden by an earlier block can still be closed.
+      const incoming = await store.listPendingEditorInvitesForRecipient(uid, at);
+      const match = incoming.find((invite) => invite.inviteId === inviteId);
+      if (!match) return reply.status(404).send({ error: 'not_found' });
+      const result = await store.rejectEditorInvitation(match.slug, uid, at, inviteId);
+      if (!result) return reply.status(404).send({ error: 'not_found' });
+      if (!(await store.isContributorBlocked(uid, match.senderUid))) {
+        await store.blockContributor({ ownerUid: uid, blockedUid: match.senderUid, createdAt: at });
+      }
+      invalidateEditorInviteInboxCache(store, uid);
+      return reply.send({ ok: true });
     },
   );
 

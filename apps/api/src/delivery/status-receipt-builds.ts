@@ -32,6 +32,8 @@ export function finishReceiptStatus(
   trustedVersion?: string,
 ): SubmissionStatusResponse {
   if (!viewerOwns) redactReceiptMetadata(status, record, trustedVersion);
+  // Members only; the takedown marks the round it pulled.
+  else if (record?.moderationBlockedAt) status.takenDown = true;
   return status;
 }
 

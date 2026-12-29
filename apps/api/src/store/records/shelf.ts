@@ -2,8 +2,8 @@ import type { SubmissionRecord } from './submission.js';
 
 // A shelf document older than its version is rebuilt, never merged.
 
-// 2 adds ownedCount; version 1 is repaired on sight.
-export const SHELF_VERSION = 2;
+// 3 adds moderationBlockedAt; older versions are repaired on sight.
+export const SHELF_VERSION = 3;
 
 // A creator this far past plausible reads from source instead.
 export const MAX_SHELF_ROUNDS = 2_000;
@@ -23,6 +23,7 @@ export interface ShelfRound {
   previewVersion?: string;
   deliveredVersion?: string;
   draftSharedAt?: string;
+  moderationBlockedAt?: string;
 }
 
 export interface ShelfDocument {
@@ -64,6 +65,7 @@ export function toShelfRound(record: SubmissionRecord): ShelfRound {
     previewVersion: record.previewVersion,
     deliveredVersion: record.deliveredVersion,
     draftSharedAt: record.draftSharedAt,
+    moderationBlockedAt: record.moderationBlockedAt,
   });
 }
 
@@ -128,6 +130,7 @@ const MIRRORED_FIELDS: Record<keyof ShelfRound, true> = {
   previewVersion: true,
   deliveredVersion: true,
   draftSharedAt: true,
+  moderationBlockedAt: true,
 };
 
 // What a shelf reader can see, so what a write must invalidate.

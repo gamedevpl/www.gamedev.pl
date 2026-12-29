@@ -306,4 +306,116 @@ describe('game editor invite routes', () => {
     });
     expect(accepted.statusCode).toBe(200);
   });
+
+  it('an invite to someone who blocks the sender answers the same and is never delivered', async () => {
+    const { store, app, beaCode, calCode } = await party();
+    await store.blockContributor({ ownerUid: 'g:bea', blockedUid: 'g:ada', createdAt: AT });
+    const notify = vi.spyOn(store, 'createNotification');
+    const invite = (recipientCode: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/me/studio/games/sky/editors/invites',
+        headers: { cookie: authCookie('g:ada') },
+        payload: { recipientCode },
+      });
+
+    const blocked = await invite(beaCode);
+    const normal = await invite(calCode);
+    expect(blocked.statusCode).toBe(normal.statusCode);
+    expect(Object.keys(blocked.json().invite).sort()).toEqual(Object.keys(normal.json().invite).sort());
+    expect(blocked.json().invite).toMatchObject({ status: 'pending', you: 'sender' });
+    const notified = notify.mock.calls.map(([uid]) => uid);
+    expect(notified).toContain('g:cal');
+    expect(notified).not.toContain('g:bea');
+
+    const inbox = await app.inject({
+      method: 'GET',
+      url: '/api/me/editor-invites/incoming',
+      headers: { cookie: authCookie('g:bea') },
+    });
+    expect(inbox.json().invites).toEqual([]);
+    const accept = await app.inject({
+      method: 'POST',
+      url: `/api/me/editor-invites/${blocked.json().invite.inviteId}/accept`,
+      headers: { cookie: authCookie('g:bea') },
+    });
+    expect(accept.statusCode).toBe(404);
+  });
+
+  it('blocking the sender hides an invite that is already pending', async () => {
+    const { store, app, beaCode } = await party();
+    await app.inject({
+      method: 'POST',
+      url: '/api/me/studio/games/sky/editors/invites',
+      headers: { cookie: authCookie('g:ada') },
+      payload: { recipientCode: beaCode },
+    });
+    const inbox = () =>
+      app.inject({ method: 'GET', url: '/api/me/editor-invites/incoming', headers: { cookie: authCookie('g:bea') } });
+    expect((await inbox()).json().invites).toHaveLength(1);
+
+    const block = await app.inject({
+      method: 'POST',
+      url: '/api/me/contributor-blocks',
+      headers: { cookie: authCookie('g:bea') },
+      payload: { uid: 'g:ada' },
+    });
+    expect(block.statusCode).toBe(200);
+    expect((await inbox()).json().invites).toEqual([]);
+
+    await store.unblockContributor('g:bea', 'g:ada');
+    expect((await inbox()).json().invites).toHaveLength(1);
+  });
+
+  it('the recipient blocks the sender from an invite, which ends rejected', async () => {
+    const { store, app, beaCode } = await party();
+    const send = () =>
+      app.inject({
+        method: 'POST',
+        url: '/api/me/studio/games/sky/editors/invites',
+        headers: { cookie: authCookie('g:ada') },
+        payload: { recipientCode: beaCode },
+      });
+    const inviteId = (await send()).json().invite.inviteId as string;
+    const block = (uid: string) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/me/editor-invites/${inviteId}/block`,
+        headers: { cookie: authCookie(uid) },
+      });
+
+    expect((await block('g:cal')).statusCode).toBe(404);
+    expect((await block('g:ada')).statusCode).toBe(404);
+    const done = await block('g:bea');
+    expect(done.statusCode).toBe(200);
+    expect(done.json()).toEqual({ ok: true });
+    expect((await block('g:bea')).statusCode).toBe(404);
+
+    const senderView = await app.inject({
+      method: 'GET',
+      url: '/api/me/studio/games/sky/editors',
+      headers: { cookie: authCookie('g:ada') },
+    });
+    expect(senderView.json().invites).toEqual([]);
+    expect(JSON.stringify(senderView.json())).not.toContain('block');
+    expect(await store.isContributorBlocked('g:bea', 'g:ada')).toBe(true);
+    const blocks = await app.inject({
+      method: 'GET',
+      url: '/api/me/contributor-blocks',
+      headers: { cookie: authCookie('g:bea') },
+    });
+    expect(blocks.json().blocks.map((row: { blockedUid: string }) => row.blockedUid)).toEqual(['g:ada']);
+
+    const notify = vi.spyOn(store, 'createNotification');
+    const again = await send();
+    expect(again.statusCode).toBe(200);
+    expect(again.json().invite).toMatchObject({ status: 'pending', you: 'sender' });
+    expect(notify.mock.calls.map(([uid]) => uid)).not.toContain('g:bea');
+    const inbox = await app.inject({
+      method: 'GET',
+      url: '/api/me/editor-invites/incoming',
+      headers: { cookie: authCookie('g:bea') },
+    });
+    expect(inbox.json().invites).toEqual([]);
+  });
 });

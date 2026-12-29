@@ -217,6 +217,7 @@ export interface SubmissionStatusResponseBase {
   totalBuildsCount?: number;
   // Soonest this answer could differ; a client must not poll faster.
   pollAfterMs?: number;
+  takenDown?: true;
 }
 // A published build always carries its slug.
 export interface SubmissionPublishedResponse extends SubmissionStatusResponseBase {
