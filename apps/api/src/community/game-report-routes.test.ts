@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryStore } from '../platform/store.js';
 import { mintToken } from '../platform/submission-token.js';
 import { registerGameReportRoutes } from './game-report-routes.js';
+import { takeDownSlug } from './moderation-flags.js';
 
 const secret = 'submission-secret';
 const JOB = 42;
@@ -64,6 +65,25 @@ describe('POST /api/submissions/:token/report', () => {
     const { store, send } = await setup(null);
     expect((await send({ reason: 'other', note: 'odd question' })).statusCode).toBe(200);
     expect(await store.listModerationFlags()).toMatchObject([{ slug: 'draft:42' }]);
+  });
+
+  it.each([null, 'sky-dodge'])('lets a takedown reach the reported draft, named %s since', async (named) => {
+    const { store, send } = await setup(null);
+    await send({ reason: 'hate', note: 'x' });
+    if (named) await store.setSubmissionSlug(JOB, named);
+    const [flag] = await store.listModerationFlags();
+    const invalidate = vi.fn();
+    const at = '2026-12-29T01:00:00.000Z';
+    const outcome = await takeDownSlug({
+      store,
+      slug: flag!.slug,
+      reason: 'moderation: hate',
+      at,
+      invalidatePublishedGameCaches: invalidate,
+    });
+    expect(outcome.blocked).toBe(true);
+    expect((await store.getSubmission(JOB))?.moderationBlockedAt).toBe(at);
+    expect(invalidate).toHaveBeenCalledWith(named ?? 'draft:42');
   });
 
   it('refuses strangers, signed-out, blocked and forged tokens', async () => {

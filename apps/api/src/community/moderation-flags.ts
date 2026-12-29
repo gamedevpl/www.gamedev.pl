@@ -25,6 +25,8 @@ export interface ModerationFlagRoutesOptions {
 
 const MAX_NOTE = 2000;
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+// Minted by the draft report route for a job without a slug.
+const DRAFT_REF = /^draft:(\d+)$/;
 
 const RaiseSchema = z.object({
   slug: z.string().trim().regex(SLUG_PATTERN),
@@ -57,7 +59,12 @@ export async function takeDownSlug(input: {
   isSlugPublished?: (slug: string) => Promise<boolean>;
 }): Promise<TakedownOutcome> {
   // Draft link first: the creator can re-open that one.
-  const record = await input.store.getSubmissionBySlug(input.slug);
+  const draftJob = DRAFT_REF.exec(input.slug);
+  const record = draftJob
+    ? await input.store.getSubmission(Number(draftJob[1]))
+    : await input.store.getSubmissionBySlug(input.slug);
+  // An unnamed draft may have earned its slug since the report.
+  const slug = record?.slug ?? input.slug;
   let blocked = false;
   let unshared = false;
   if (record) {
@@ -69,15 +76,15 @@ export async function takeDownSlug(input: {
     }
   }
 
-  const publication = await input.store.getPublication(input.slug);
+  const publication = await input.store.getPublication(slug);
   let unpublished = false;
   if (isPublished(publication)) {
-    unpublished = await input.store.archivePublication(input.slug, input.reason, input.at);
+    unpublished = await input.store.archivePublication(slug, input.reason, input.at);
   }
-  input.invalidatePublishedGameCaches(input.slug);
+  input.invalidatePublishedGameCaches(slug);
 
   // Repo-lane games have no publication; they serve from the snapshot.
-  const stillPublic = !unpublished && (await (input.isSlugPublished?.(input.slug) ?? Promise.resolve(false)));
+  const stillPublic = !unpublished && (await (input.isSlugPublished?.(slug) ?? Promise.resolve(false)));
   return { blocked, unshared, unpublished, stillPublic };
 }
 
