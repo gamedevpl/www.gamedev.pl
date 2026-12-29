@@ -13,6 +13,7 @@ import type { GamesStore } from '../delivery/games-store.js';
 import { releaseKey } from '../store/slices/release-alerts.js';
 import { canActOnSlug } from '../platform/game-access-permissions.js';
 import { GAMES_PATH_SEGMENT } from '../platform/game-page-segment.js';
+import { storeLinkWriter } from '../platform/store-link-access.js';
 import type { Store } from '../platform/store.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -73,7 +74,7 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
     const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
     if (allowed) {
       status.canManageStores =
-        request.authMethod === 'session' && (await canActOnSlug(store, slug, request.user!.uid, 'publish'));
+        storeLinkWriter(request) !== null && (await canActOnSlug(store, slug, request.user!.uid, 'publish'));
       const rows = await Promise.all(
         releaseMarkets.map(async (market) => {
           const key = releaseKey({ slug, store: market });
@@ -106,8 +107,9 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
       const slug = await memberSlug(request, reply);
       if (!slug) return reply;
       const user = request.user!;
+      const writer = storeLinkWriter(request);
       if (
-        request.authMethod !== 'session' ||
+        !writer ||
         user.tier === 'blocked' ||
         user.uid.startsWith('bot:') ||
         !(await canActOnSlug(store, slug, user.uid, 'publish')) ||
@@ -120,13 +122,22 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
       const url = input ? storeProductUrl(market, input) : null;
       if ((input && !url) || (mode === 'hidden' && url) || (mode === 'available' && !url))
         return reply.code(400).send({ error: 'invalid product' });
-      const next = await store.releaseAlerts.updateListing(releaseKey({ slug, store: market }), {
+      const key = releaseKey({ slug, store: market });
+      // App: step-up before any address not yet approved.
+      if (writer === 'app' && url && url !== (await store.releaseAlerts.listing(key)).url) {
+        const stepUp = app.stepUp;
+        if (!stepUp) return reply.code(403).send({ error: 'not allowed' });
+        const gate = stepUp.gate('game.store_link', () => slug, { always: true, late: true });
+        if (!(await gate.consume(request, reply, slug))) return reply;
+      }
+      const next = await store.releaseAlerts.updateListing(key, {
         action: 'edit',
         by: user.uid,
         at: Date.now(),
         revision,
         mode,
         url,
+        ...(writer === 'app' ? { via: 'app' as const } : {}),
       });
       if (!next) return reply.code(409).send({ error: 'listing changed, locked or in use' });
       options.invalidateStores?.(slug);

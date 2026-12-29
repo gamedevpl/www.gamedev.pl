@@ -7,6 +7,7 @@ import { isReviewer } from '../platform/reviewer-role.js';
 import type { Store } from '../platform/store.js';
 import { isBotUserAgent } from './bot-agent.js';
 import { isVisitTelemetryRateLimited } from './visit-telemetry-limit.js';
+import { storeLinkWriter } from '../platform/store-link-access.js';
 
 const tag = z
   .string()
@@ -89,7 +90,7 @@ export function registerLandingStats(app: FastifyInstance, options: Options) {
       if (
         !slug.success ||
         !user ||
-        request.authMethod !== 'session' ||
+        !storeLinkWriter(request) ||
         user.tier === 'blocked' ||
         user.uid.startsWith('bot:') ||
         !(await canActOnSlug(store, slug.data, user.uid, 'publish')) ||

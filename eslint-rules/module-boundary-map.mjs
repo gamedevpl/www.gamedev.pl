@@ -128,6 +128,7 @@ const FILE_BUCKET = {
   'oauth-scopes': 'platform',
   'studio-app-links': 'platform',
   'oauth-first-party': 'platform',
+  'store-link-access': 'platform',
   'oauth-request-auth': 'platform',
   'oauth-consent': 'platform',
   'pat-grant-binding': 'platform',
