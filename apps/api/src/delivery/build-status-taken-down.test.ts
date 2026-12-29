@@ -17,7 +17,7 @@ async function pulledGame() {
   await store.setSubmissionSlug(latest, 'sky-dodge');
   await store.setModerationBlocked(latest, '2026-12-01T00:00:00.000Z');
   const assembler = createBuildStatusAssembler({ store, now: () => Date.now(), isPresenceEventText: () => false });
-  return { store, latest, assembler };
+  return { store, first, latest, assembler };
 }
 
 describe('takenDown on a status poll', () => {
@@ -32,6 +32,11 @@ describe('takenDown on a status poll', () => {
     const { latest, assembler } = await pulledGame();
     expect((await assembler.attachBuildEvents({ status: 'ready' }, latest, 'en', 'g:eve')).takenDown).toBeUndefined();
     expect((await assembler.attachBuildEvents({ status: 'ready' }, latest, 'en')).takenDown).toBeUndefined();
+  });
+
+  it('tells a member polling an older round of a pulled game', async () => {
+    const { first, assembler } = await pulledGame();
+    expect((await assembler.attachBuildEvents({ status: 'ready' }, first, 'en', 'g:ada')).takenDown).toBe(true);
   });
 
   it('leaves the flag off a game that was never taken down', async () => {
