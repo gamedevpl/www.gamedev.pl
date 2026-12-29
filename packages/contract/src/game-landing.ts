@@ -298,7 +298,7 @@ const YOUTUBE_SHORT_PATH = /^\/shorts\/[A-Za-z0-9_-]{11}$/;
 
 // TikTok Minis a landing may open, pinned per game.
 export const embeddedMinis: Readonly<Record<string, readonly string[]>> = {
-  cozycraft: ['https://www.tiktok.com/minis/to8gTQNvLmj'],
+  cozycraft: ['https://www.tiktok.com/minis/y332Sg20Nmj', 'https://www.tiktok.com/minis/to8gTQNvLmj'],
   'neon-grand-prix': ['https://www.tiktok.com/minis/lz8jE5gqEmj'],
 };
 
