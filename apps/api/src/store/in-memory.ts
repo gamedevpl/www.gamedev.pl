@@ -1,3 +1,4 @@
+import { eraseContributionsInMemory } from './erase-contributions.js';
 import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
@@ -361,11 +362,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
     this.agentKeysStore.creatorAgentKeys.delete(uid);
     this.cliChatStore.chats.delete(uid);
     this.creatorNotesStore.notes.delete(uid);
-    for (const [id, suggestion] of [...this.contributionStore.suggestions]) {
-      if (suggestion.ownerUid === uid) {
-        this.contributionStore.suggestions.set(id, { ...suggestion, ownerUid: null, updatedAt: at });
-      }
-    }
+    eraseContributionsInMemory(this.contributionStore, uid, at);
     for (const [clientId, client] of [...this.oauthStore.oauthClients]) {
       if (client.ownerUid === uid) this.oauthStore.oauthClients.set(clientId, { ...client, ownerUid: undefined });
     }

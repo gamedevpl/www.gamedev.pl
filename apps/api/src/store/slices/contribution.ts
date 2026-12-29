@@ -92,8 +92,8 @@ export class InMemoryContributionStore implements ContributionStore {
   suggestions = new Map<string, SuggestionRecord>();
   gameAutonomy = new Map<string, string>(); // slug -> mode
   proposals = new Map<string, ProposalRecord>(); // id -> proposal
-  private contributionSettings = new Map<string, GameContributionSettings>(); // slug -> setting
-  private contributorBlocks = new Map<string, Map<string, ContributorBlockRecord>>(); // ownerUid -> blockedUid -> row
+  contributionSettings = new Map<string, GameContributionSettings>(); // slug -> setting
+  contributorBlocks = new Map<string, Map<string, ContributorBlockRecord>>(); // ownerUid -> blockedUid -> row
   private legacyGameSuggestions = new Set<string>();
 
   async getGameAutonomy(slug: string): Promise<string | null> {

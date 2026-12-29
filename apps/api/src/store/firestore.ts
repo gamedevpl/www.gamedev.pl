@@ -8,6 +8,7 @@ import { FirestorePlayJournalsStore } from './slices/play-journals.js';
 import { FirestoreShelfStore } from './slices/shelf.js';
 import { createShelfMirror, type ShelfMirror } from '../creation/shelf-mirror.js';
 import { invalidateTransferInboxCache } from '../creation/transfer-inbox-cache.js';
+import { eraseContributions } from './erase-contributions.js';
 import { eraseTransferRows } from './erase-transfer-rows.js';
 import type { ShelfDocument } from './records/shelf.js';
 import type { Store } from '../platform/store.js';
@@ -250,7 +251,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     const [
       accessTokens,
       gameAgentKeys,
-      suggestions,
       oauthClients,
       oauthGrants,
       oauthAccessTokens,
@@ -273,7 +273,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     ] = await Promise.all([
       this.db.collection('accessTokens').where('uid', '==', uid).get(),
       this.db.collection('gameAgentKeys').where('ownerUid', '==', uid).get(),
-      this.db.collection('suggestions').where('ownerUid', '==', uid).get(),
       this.db.collection('oauthClients').where('ownerUid', '==', uid).get(),
       this.db.collection('oauthGrants').where('ownerUid', '==', uid).get(),
       this.db.collection('oauthAccessTokens').where('ownerUid', '==', uid).get(),
@@ -299,6 +298,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     await this.eraseMemberFromAllGameAccess(uid, at);
     await this.gameEditorInviteStore.cancelPendingEditorInvitesForUid(uid, at);
     await this.gameTransferProposalStore.eraseTransferProposalsForUid(uid, at);
+    await eraseContributions(this.db, uid, at);
 
     // Refresh rows may lack ownerUid; join them through owned grants.
     const grantIds = new Set(oauthGrants.docs.map((doc) => doc.id));
@@ -364,9 +364,6 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
           { merge: true },
         ),
       );
-    }
-    for (const doc of suggestions.docs) {
-      writes.push((batch) => batch.set(doc.ref, { ownerUid: null, updatedAt: at }, { merge: true }));
     }
     for (const doc of oauthClients.docs) {
       writes.push((batch) => batch.set(doc.ref, { ownerUid: FieldValue.delete() }, { merge: true }));
