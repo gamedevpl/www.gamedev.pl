@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { DraftReport } from './DraftReport.js';
 import { StudioIcon } from './StudioIcon.js';
 import { JournalAttachmentControl } from './StudioPlayJournal.js';
 import type { useJournalAttachment } from './studioPlayJournalHooks.js';
@@ -13,6 +14,7 @@ const MIN_NOTE_LENGTH = 10;
 
 // One question after playing: does this version stay?
 export function StudioPlayReview({
+  token,
   number,
   askToKeep,
   feedback,
@@ -22,6 +24,7 @@ export function StudioPlayReview({
   onResume,
   onClose,
 }: {
+  token: string;
   number: number | null;
   // A public version was kept already; only notes make sense.
   askToKeep: boolean;
@@ -133,6 +136,7 @@ export function StudioPlayReview({
           </button>
         ) : null}
       </div>
+      <DraftReport token={token} />
     </section>
   );
   // Without a panel the question sits over the game.

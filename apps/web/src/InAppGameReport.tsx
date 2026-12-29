@@ -5,16 +5,8 @@ import { AuthModal } from './AuthModal.js';
 import { useAuth } from './AuthContext.js';
 import { PixelIcon } from './PixelIcon.js';
 import { ReportGameButton } from './ReportGameButton.js';
+import { REPORT_REASON_KEYS } from './reportApi.js';
 import { submitGameReport, type ReportGameError } from './reportGameApi.js';
-
-const REASON_KEYS: Record<ModerationFlagReason, string> = {
-  sexual: 'report.inApp.reasonSexual',
-  hate: 'report.inApp.reasonHate',
-  violence: 'report.inApp.reasonViolence',
-  targets_person: 'report.inApp.reasonTargetsPerson',
-  infringing: 'report.inApp.reasonInfringing',
-  other: 'report.inApp.reasonOther',
-};
 
 export function InAppGameReport({ slug, title }: { slug: string; title: string }) {
   const { t } = useTranslation();
@@ -84,7 +76,7 @@ export function InAppGameReport({ slug, title }: { slug: string; title: string }
                 >
                   {MODERATION_FLAG_REASONS.map((value) => (
                     <option key={value} value={value}>
-                      {t(REASON_KEYS[value])}
+                      {t(REPORT_REASON_KEYS[value])}
                     </option>
                   ))}
                 </select>

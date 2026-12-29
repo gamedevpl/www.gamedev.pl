@@ -60,6 +60,8 @@ describe('StudioStage while playing and after', () => {
       );
     });
     expect(host.querySelector('.studio-stage-freeze')).not.toBeNull();
+    // The played draft can be reported from here.
+    expect(host.querySelector('.draft-report-toggle')).not.toBeNull();
     mockedPostGameHostMessage.mockClear();
 
     await rerender({ ...props, posture: 'watch' });

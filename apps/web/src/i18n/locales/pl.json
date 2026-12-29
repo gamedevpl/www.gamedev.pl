@@ -2059,6 +2059,11 @@
     "fieldWhy": "Dlaczego uważam, że treść jest nielegalna (proszę o konkrety)",
     "fieldWho": "Moje imię i adres e-mail (możesz pominąć, jeśli zgłoszenie dotyczy przestępstw przeciwko wolności seksualnej)",
     "goodFaith": "Oświadczam, że w dobrej wierze uważam informacje zawarte w tym zgłoszeniu za prawdziwe i kompletne.",
+    "draft": {
+      "game": "Zgłoś ten draft",
+      "message": "Zgłoś tę wiadomość AI",
+      "notePlaceholder": "Dodaj szczegóły (opcjonalnie)"
+    },
     "inApp": {
       "action": "Zgłoś",
       "signInToReport": "Zaloguj się, aby zgłosić tę grę",

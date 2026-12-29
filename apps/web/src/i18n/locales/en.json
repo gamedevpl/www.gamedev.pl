@@ -2037,6 +2037,11 @@
     "fieldWhy": "Why I believe this content is illegal (please be specific)",
     "fieldWho": "My name and email address (you may omit this if the report concerns sexual offences)",
     "goodFaith": "I declare that I believe, in good faith, that the information in this report is accurate and complete.",
+    "draft": {
+      "game": "Report this draft",
+      "message": "Report this AI message",
+      "notePlaceholder": "Add details (optional)"
+    },
     "inApp": {
       "action": "Report",
       "signInToReport": "Sign in to report this game",

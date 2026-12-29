@@ -27,6 +27,7 @@ const show = (over: { askToKeep?: boolean; note?: string; onClose?: () => void }
   act(async () =>
     root.render(
       <StudioPlayReview
+        token="tok"
         number={2}
         askToKeep={over.askToKeep ?? true}
         feedback={
