@@ -124,7 +124,7 @@ RUN --mount=type=secret,id=games_token \
     set -u; \
     if [ -s /run/secrets/games_token ]; then \
       token="$(cat /run/secrets/games_token)"; \
-      if git clone --depth 1 "https://x-access-token:${token}@github.com/${GAMES_REPO}.git" /tmp/harness-warm \
+      if git clone --depth 1 --filter=blob:none --sparse "https://x-access-token:${token}@github.com/${GAMES_REPO}.git" /tmp/harness-warm \
         && ( cd /tmp/harness-warm && npm ci --no-audit --no-fund --ignore-scripts ); then \
         echo "npm cache warmed from ${GAMES_REPO}"; \
       else \
