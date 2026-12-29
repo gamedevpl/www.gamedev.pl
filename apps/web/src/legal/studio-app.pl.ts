@@ -23,8 +23,10 @@ const studioAppPrivacyPl: LegalSection = {
         'Powiadomienia. Jeśli je włączysz, przechowujemy token powiadomień Twojego urządzenia i wysyłamy ' +
           'je przez Apple albo Google. Podstawą jest Twoja zgoda; token usuwamy, gdy wyłączysz ' +
           'powiadomienia, wygaśnie albo usuniesz konto.',
-        'Zgoda na AI. Zanim wyślesz pierwszy pomysł, aplikacja pyta o zgodę na przekazywanie treści ' +
-          'dostawcom AI wymienionym w sekcji 6. Ten wybór jest zapisany tylko na Twoim urządzeniu.',
+        'Zgoda na AI. Zanim cokolwiek trafi do naszego AI (pomysł, wiadomość, zdjęcie, kod lub ustawienia gry), ' +
+          'aplikacja pyta o zgodę na przekazywanie treści dostawcom AI wymienionym w sekcji 6. Zgoda jest osobna ' +
+          'dla każdego konta, zapisana tylko na Twoim urządzeniu, i możesz ją cofnąć w aplikacji. Gdy zmieni się ' +
+          'lista dostawców, zapytamy ponownie. Nie dotyczy to Twojego własnego asystenta AI z sekcji 5.',
         'Aplikacja nie zawiera reklam, nie używa identyfikatora reklamowego i nie śledzi Cię w innych ' +
           'aplikacjach ani na innych stronach.',
         'Konto usuniesz także w aplikacji, na zasadach z sekcji 9.',

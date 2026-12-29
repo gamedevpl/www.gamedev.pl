@@ -23,8 +23,10 @@ const studioAppPrivacyEn: LegalSection = {
         'Notifications. If you turn them on, we store your device’s notification token and send them ' +
           'through Apple or Google. The basis is your consent; we delete the token when you turn ' +
           'notifications off, when it expires or when you delete your account.',
-        'AI consent. Before you send your first idea, the app asks for your consent to pass content to ' +
-          'the AI providers listed in section 6. That choice is stored only on your device.',
+        'AI consent. Before anything reaches our AI (an idea, a message, a photo, code or game settings), the app ' +
+          'asks for your consent to pass content to the AI providers listed in section 6. The consent is separate ' +
+          'for each account, stored only on your device, and you can withdraw it in the app. If the list of ' +
+          'providers changes, we ask again. This does not cover your own AI assistant from section 5.',
         'The app contains no advertising, does not use the advertising identifier and does not track you ' +
           'across other apps or websites.',
         'You can also delete your account in the app, on the terms in section 9.',
