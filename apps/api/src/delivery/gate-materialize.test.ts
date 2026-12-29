@@ -54,4 +54,49 @@ describe('untrusted editor materialization', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it('fetches candidate source files concurrently with exact contents', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'parallel-materialize-'));
+    const files = Array.from({ length: 10 }, (_, i) => `game/file-${i}.ts`);
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const getSourceFile = vi.fn(async (_slug: string, _version: string, file: string) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      inFlight -= 1;
+      return `// ${file}`;
+    });
+    const store = { getSourceFile } as unknown as GamesStore;
+    const manifest = { slug: 'test', version: 'v1', sourceFiles: files } as VersionManifest;
+    try {
+      await materializeCandidate(store, manifest, directory);
+      expect(maxInFlight).toBeGreaterThan(1);
+      for (const file of files) {
+        expect(await readFile(path.join(directory, file), 'utf8')).toBe(`// ${file}`);
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects when any candidate source file is missing', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'missing-materialize-'));
+    const store = {
+      getSourceFile: async (_slug: string, _version: string, file: string) =>
+        file === 'game/missing.ts' ? null : 'ok',
+    } as unknown as GamesStore;
+    const manifest = {
+      slug: 'test',
+      version: 'v1',
+      sourceFiles: ['game/a.ts', 'game/missing.ts', 'game/b.ts'],
+    } as VersionManifest;
+    try {
+      await expect(materializeCandidate(store, manifest, directory)).rejects.toThrow(
+        /version v1 claims game\/missing\.ts, which is not stored/,
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });

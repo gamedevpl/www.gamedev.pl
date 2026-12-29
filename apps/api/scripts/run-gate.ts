@@ -95,6 +95,8 @@ function run(
   });
 }
 
+const HARNESS_SPARSE_DIRS = ['shared', 'tools', 'docs', 'references'] as const;
+
 async function main(): Promise<void> {
   const slug = arg('slug');
   const version = arg('version');
@@ -168,12 +170,17 @@ async function main(): Promise<void> {
         const dir = await mkdtemp(path.join(tmpdir(), 'gate-harness-'));
         harnesses.push(dir);
         const url = `https://x-access-token:${token}@github.com/${repo}.git`;
-        // Shallow and single-branch: the gate needs the tree at one ref, and the history
-        // it would otherwise pull is ~200 MB of capture media it will never read.
-        const clone = await phases.time('harnessClone', () =>
-          run('git', ['clone', '--depth', '1', '--branch', engineRef, url, dir], process.cwd()),
-        );
-        if (clone.code !== 0) throw new Error(`could not fetch harness at ${engineRef}`);
+        // Shallow sparse partial clone: skips ~1.4 GB of unrelated games/ media.
+        await phases.time('harnessClone', async () => {
+          const clone = await run(
+            'git',
+            ['clone', '--depth', '1', '--filter=blob:none', '--sparse', '--branch', engineRef, url, dir],
+            process.cwd(),
+          );
+          if (clone.code !== 0) throw new Error(`could not fetch harness at ${engineRef}`);
+          const sparse = await run('git', ['sparse-checkout', 'set', '--cone', ...HARNESS_SPARSE_DIRS], dir);
+          if (sparse.code !== 0) throw new Error(`could not sparse-checkout harness at ${engineRef}`);
+        });
         // Drop the PAT from `.git/config` and env before agent-authored code runs (BY-11).
         const scrub = await run('git', ['remote', 'set-url', 'origin', `https://github.com/${repo}.git`], dir);
         if (scrub.code !== 0) throw new Error('could not scrub harness git credentials');
