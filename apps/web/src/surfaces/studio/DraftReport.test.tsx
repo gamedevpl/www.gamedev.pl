@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/index.js';
 import type { ActivityEntry } from './buildActivityFeed.js';
 import { DraftReport } from './DraftReport.js';
+import { StudioPriorRounds } from './StudioPriorRounds.js';
 import { ThreadTurn } from './ThreadTurn.js';
+import type { PriorRoundEntry, PriorRoundHistory } from '../../submissionApi.js';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -84,7 +86,25 @@ describe('DraftReport', () => {
       );
     await turn('revision');
     expect(container.querySelector('.draft-report')).toBeNull();
+    await turn('media');
+    expect(container.querySelector('.draft-report')).toBeNull();
     await turn('studio');
     expect(container.querySelector('.draft-report')).not.toBeNull();
+  });
+
+  it('reaches AI messages from earlier rounds under the live token', async () => {
+    const entry = (over: Partial<PriorRoundEntry>) =>
+      ({ kind: 'revision', createdAt: '2026-12-29T00:00:00.000Z', text: 'make it rain', ...over }) as PriorRoundEntry;
+    const round = {
+      id: 'r1',
+      createdAt: '2026-12-28T00:00:00.000Z',
+      entries: [entry({}), entry({ origin: 'studio', text: 'Rain added.' })],
+    } as PriorRoundHistory;
+    await act(async () => root.render(<StudioPriorRounds token="live" slug="sky-dodge" rounds={[round]} />));
+    expect(container.querySelectorAll('.draft-report-toggle')).toHaveLength(1);
+    await click('.draft-report-toggle');
+    await click('.primary-btn');
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/submissions/live/report');
+    expect(sentBody()).toMatchObject({ reply: 'Rain added.' });
   });
 });
