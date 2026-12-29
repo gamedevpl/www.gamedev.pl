@@ -140,13 +140,13 @@ if ! gcloud services vpc-peerings list --network="$NETWORK" --project="$PROJECT_
 fi
 
 echo "==> Worker pool ${POOL_NAME}"
-# e2-standard-4 (4 vCPU / 16 GB RAM): ~36% cheaper per minute than e2-highcpu-8
-# with double the RAM for Chromium/SwiftShader/ffmpeg. 100 GB is the pool's standard
-# disk; a pool build may not set its own machine type or disk.
+# SwiftShader 3D gate builds need 8 vCPU: e2-standard-4 doubled build durations and
+# timed out at 30m in live runs (2026-12-29), so keep e2-highcpu-8. 100 GB is the
+# pool's standard disk; a pool build may not set its own machine type or disk.
 if ! gcloud builds worker-pools describe "$POOL" --region="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1; then
   gcloud builds worker-pools create "$POOL" --project="$PROJECT_ID" --region="$REGION" \
     --peered-network="projects/${PROJECT_ID}/global/networks/${NETWORK}" --no-public-egress \
-    --worker-machine-type=e2-standard-4 --worker-disk-size=100
+    --worker-machine-type=e2-highcpu-8 --worker-disk-size=100
 fi
 
 # Creating a build in a private pool needs workerpools.use on the caller: the app, which
