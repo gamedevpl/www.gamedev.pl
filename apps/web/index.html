@@ -188,6 +188,9 @@
         timer = window.setTimeout(recover, 20000);
         window.__gamedevBooted = function () {
           if (timer) window.clearTimeout(timer);
+          try {
+            sessionStorage.removeItem('gamedev_boot_autoreload');
+          } catch (e) {}
         };
       })();
     </script>

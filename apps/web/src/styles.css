@@ -363,6 +363,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .content-load-error {
+    animation-duration: 0.01ms;
+  }
+}
+
 .content-load-error p {
   opacity: 0.7;
   margin-bottom: 16px;

@@ -11,9 +11,11 @@ import { registerServiceWorker } from './registerServiceWorker.js';
 // App pulls in every surface; a walled visitor needs none.
 const Watch = import.meta.env.MODE === 'spectator' ? lazy(() => import('./Spectator.js')) : null;
 const App = lazy(() =>
-  withChunkTimeout(import('./App.js'), APP_CHUNK_TIMEOUT_MS)
-    .finally(registerServiceWorker)
-    .then((module) => ({ default: module.App })),
+  withChunkTimeout(import('./App.js'), APP_CHUNK_TIMEOUT_MS).then((module) => {
+    // Not after a failure: the precache would load a struggling connection further.
+    registerServiceWorker();
+    return { default: module.App };
+  }),
 );
 
 // Only these two can end in the splash.
