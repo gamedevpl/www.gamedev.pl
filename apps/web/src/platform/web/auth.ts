@@ -14,13 +14,10 @@ declare global {
         id: {
           initialize: (config: {
             client_id?: string;
-            auto_select?: boolean;
             nonce?: string;
             callback: (res: { credential: string }) => void;
           }) => void;
           renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
-          prompt: () => void;
-          disableAutoSelect: () => void;
         };
       };
     };
@@ -65,7 +62,6 @@ function loadGoogleSdk(onLoad: () => void, onError: () => void): void {
 function initGoogle(config: GoogleSignInConfig): void {
   window.google?.accounts.id.initialize({
     client_id: config.clientId,
-    auto_select: config.autoSelect,
     ...(config.nonce ? { nonce: config.nonce } : {}),
     callback: (res) => config.onCredential(res.credential),
   });
@@ -75,21 +71,11 @@ function renderGoogleButton(container: HTMLElement, options: Record<string, unkn
   window.google?.accounts.id.renderButton(container, options);
 }
 
-function promptGoogleOneTap(): void {
-  window.google?.accounts?.id?.prompt();
-}
-
-function disableGoogleAutoSelect(): void {
-  window.google?.accounts?.id?.disableAutoSelect?.();
-}
-
 const google: GoogleSignInPlatform = {
   isSdkLoaded: isGoogleSdkLoaded,
   loadSdk: loadGoogleSdk,
   init: initGoogle,
   renderButton: renderGoogleButton,
-  promptOneTap: promptGoogleOneTap,
-  disableAutoSelect: disableGoogleAutoSelect,
 };
 
 function isAppleSdkLoaded(): boolean {

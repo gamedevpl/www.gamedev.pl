@@ -54,7 +54,7 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
   // GIS effect deps cleared the button on every parent re-render — empty flash, then
   // paint again — which shoved the Apple button below it. Same for the auth context
   // function, which is recreated whenever AuthProvider updates (e.g. waitlist status
-  // after a rejected One Tap). Hold the latest values in refs and init GIS once.
+  // after a rejected sign-in). Hold the latest values in refs and init GIS once.
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
   const credentialRef = useRef(onCredential);
@@ -89,7 +89,6 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
 
     platform.auth.google.init({
       clientId,
-      autoSelect: !credentialRef.current,
       nonce,
       onCredential: async (idToken) => {
         try {
@@ -97,13 +96,13 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
           await signInRef.current(idToken, inviteCodeRef.current);
           onSuccessRef.current?.();
         } catch (err) {
-          platform.auth.google.disableAutoSelect();
           const message = err instanceof Error ? err.message : 'Sign in failed';
           onErrorRef.current?.(message, idToken);
         }
       },
     });
 
+    // Button only: the One Tap card cannot match our style.
     // The real GIS widget stays opacity:0 over our black face. Clicks still hit Google's
     // iframe (required for FedCM / ITP), but the dark-scheme white "envelope" that GIS
     // paints around filled_black never shows — that was the flash shoving Apple down.
@@ -116,7 +115,6 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
       locale,
       width: 240,
     });
-    if (!credentialRef.current) platform.auth.google.promptOneTap();
   }, [scriptLoaded, i18n.language, nonce]);
 
   return (

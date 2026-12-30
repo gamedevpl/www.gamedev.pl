@@ -82,7 +82,6 @@ export interface QrPlatform {
 
 export interface GoogleSignInConfig {
   clientId?: string;
-  autoSelect?: boolean;
   // Echoed in the ID token, binding it to one step-up challenge.
   nonce?: string;
   onCredential: (idToken: string) => void;
@@ -93,8 +92,6 @@ export interface GoogleSignInPlatform {
   loadSdk(onLoad: () => void, onError: () => void): void;
   init(config: GoogleSignInConfig): void;
   renderButton(container: HTMLElement, options: Record<string, unknown>): void;
-  promptOneTap(): void;
-  disableAutoSelect(): void;
 }
 
 export interface AppleSignInResponse {

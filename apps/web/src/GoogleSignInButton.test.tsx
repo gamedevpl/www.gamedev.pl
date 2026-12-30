@@ -7,7 +7,7 @@ import i18n from './i18n/index.js';
 
 /**
  * The GIS widget must paint once and stay put. Inline onError from ClosedBetaSplash
- * (and a fresh signInWithGoogleToken from AuthProvider after a rejected One Tap) used
+ * (and a fresh signInWithGoogleToken from AuthProvider after a rejected sign-in) used
  * to re-run the init effect, wipe the container, and shove the Apple button below it.
  *
  * The visible control is our black face; GIS sits opacity:0 on top so the dark-scheme
@@ -26,7 +26,6 @@ type GisApi = {
   initialize: ReturnType<typeof vi.fn>;
   renderButton: ReturnType<typeof vi.fn>;
   prompt: ReturnType<typeof vi.fn>;
-  disableAutoSelect: ReturnType<typeof vi.fn>;
   callback: ((res: { credential: string }) => void) | null;
 };
 
@@ -48,7 +47,6 @@ beforeEach(async () => {
       parent.appendChild(marker);
     }),
     prompt: vi.fn(),
-    disableAutoSelect: vi.fn(),
     callback: null,
   };
 
@@ -89,6 +87,17 @@ describe('GoogleSignInButton', () => {
       expect.any(HTMLElement),
       expect.objectContaining({ locale: 'en', theme: 'filled_black', width: 240 }),
     );
+  });
+
+  it('never opens the One Tap card', async () => {
+    const { GoogleSignInButton } = await import('./GoogleSignInButton.js');
+
+    await act(async () => {
+      root.render(createElement(GoogleSignInButton));
+    });
+
+    expect(gis.renderButton).toHaveBeenCalledTimes(1);
+    expect(gis.prompt).not.toHaveBeenCalled();
   });
 
   it('passes a Polish locale to GIS when the UI language is pl', async () => {
@@ -137,7 +146,7 @@ describe('GoogleSignInButton', () => {
     expect(container.querySelector('[data-gis="btn"]')).not.toBeNull();
   });
 
-  it('keeps the painted button after a rejected One Tap updates parent state', async () => {
+  it('keeps the painted button after a rejected sign-in updates parent state', async () => {
     const { GoogleSignInButton } = await import('./GoogleSignInButton.js');
 
     function Host() {
@@ -158,7 +167,7 @@ describe('GoogleSignInButton', () => {
       await gis.callback!({ credential: 'tok' });
     });
 
-    expect(gis.disableAutoSelect).toHaveBeenCalled();
+    expect(auth.signInWithGoogleToken).toHaveBeenCalledTimes(1);
     // Parent setState from onError must not trigger a second renderButton / blank flash.
     expect(gis.renderButton).toHaveBeenCalledTimes(1);
     expect(container.querySelector('[data-gis="btn"]')).not.toBeNull();
