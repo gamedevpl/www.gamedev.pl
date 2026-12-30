@@ -102,7 +102,6 @@ export function GoogleSignInButton({ onSuccess, onError, inviteCode, onCredentia
       },
     });
 
-    // Button only: the One Tap card cannot match our style.
     // The real GIS widget stays opacity:0 over our black face. Clicks still hit Google's
     // iframe (required for FedCM / ITP), but the dark-scheme white "envelope" that GIS
     // paints around filled_black never shows — that was the flash shoving Apple down.
