@@ -98,6 +98,8 @@ export function buildSpec(
     // meaningful setting (anything else means the default, on), and forwarding a
     // literal rather than arbitrary text keeps caller env out of the build config.
     ...(process.env.GATE_PREVIEW_STILLS === '0' ? ['GATE_PREVIEW_STILLS=0'] : []),
+    ...(process.env.GATE_CAPTURE_CACHE === '0' ? ['GATE_CAPTURE_CACHE=0'] : []),
+    ...(process.env.GATE_GPU_CAPTURE === '0' ? ['GATE_GPU_CAPTURE=0'] : []),
     // Per-run capability: this slug and version only. See ops gate-hardening.md.
     ...(verdictEndpoint && verdictToken
       ? [`GATE_VERDICT_URL=${verdictEndpoint}`, `GATE_VERDICT_TOKEN=${verdictToken}`]
