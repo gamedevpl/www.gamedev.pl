@@ -157,51 +157,32 @@
         btn.addEventListener('click', function () {
           location.reload();
         });
-        // Three states, and only one of them is the visitor's problem.
-        //   Slow: keep the boot mark. Reloading here would throw away the download.
-        //   Failed: the entry script fires `error`; reload up to three times, spaced out.
-        //   Hung: nothing after 20 s; reload once, then offer the button.
-        var KEY = 'gamedev_boot_autoreload';
-        var DELAYS = [0, 1500, 4000];
-        var reloading = false;
-        function showStuck() {
+        // One auto-reload, then the button. Slow is not broken: reloading early would
+        // discard the download, so only a failed entry script or 20 s of nothing counts.
+        function recover() {
           if (!boot.isConnected) return;
+          if (timer) window.clearTimeout(timer);
+          var reload = false;
+          try {
+            reload = navigator.onLine && !sessionStorage.getItem('gamedev_boot_autoreload');
+            if (reload) sessionStorage.setItem('gamedev_boot_autoreload', '1');
+          } catch (e) {
+            reload = false;
+          }
+          if (reload) return location.reload();
           boot.classList.add('is-stuck');
           boot.removeAttribute('aria-hidden');
-        }
-        function reloadOrAsk(limit) {
-          if (reloading || !boot.isConnected) return;
-          try {
-            var used = Number(sessionStorage.getItem(KEY)) || 0;
-            if (used >= limit) return showStuck();
-            sessionStorage.setItem(KEY, String(used + 1));
-            reloading = true;
-            window.setTimeout(function () {
-              location.reload();
-            }, DELAYS[used]);
-          } catch (e) {
-            // Without storage nothing would stop a reload loop.
-            showStuck();
-          }
         }
         window.addEventListener(
           'error',
           function (event) {
-            var el = event.target;
-            if (el && el.tagName === 'SCRIPT' && el.type === 'module') reloadOrAsk(DELAYS.length);
+            if (event.target && event.target.tagName === 'SCRIPT' && event.target.type === 'module') recover();
           },
           true,
         );
-        timer = window.setTimeout(function () {
-          reloadOrAsk(1);
-        }, 20000);
+        timer = window.setTimeout(recover, 20000);
         window.__gamedevBooted = function () {
           if (timer) window.clearTimeout(timer);
-          try {
-            sessionStorage.removeItem(KEY);
-          } catch (e) {
-            /* storage blocked */
-          }
         };
       })();
     </script>

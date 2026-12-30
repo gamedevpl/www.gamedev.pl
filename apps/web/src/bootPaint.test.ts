@@ -19,6 +19,6 @@ describe('index.html boot paint', () => {
     expect(indexHtml).toMatch(/__gamedevBooted/);
     expect(indexHtml).toMatch(/location\.reload\(\)/);
     expect(indexHtml).toMatch(/gamedev_boot_autoreload/);
-    expect(indexHtml).toMatch(/}, 20000\);/);
+    expect(indexHtml).toMatch(/setTimeout\(recover, 20000\)/);
   });
 });

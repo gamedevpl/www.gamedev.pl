@@ -1,29 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { withBootChunks } from './bootChunks.js';
 
-const chunk = (moduleId: string, imports: string[] = []) => ({ type: 'chunk', moduleIds: [moduleId], imports });
+const chunk = (moduleId: string, imports: string[] = [], css: string[] = [], code = '') => ({
+  type: 'chunk',
+  code,
+  moduleIds: [`/repo/apps/web/src/${moduleId}`],
+  imports,
+  viteMetadata: { importedCss: new Set(css) },
+});
 const bundle = {
-  'assets/index-a.js': chunk('/repo/apps/web/src/main.tsx'),
-  'assets/App-b.js': chunk('/repo/apps/web/src/App.tsx', ['assets/index-a.js', 'assets/shared-c.js']),
-  'assets/shared-c.js': chunk('/repo/apps/web/src/catalog.ts'),
-  'assets/en-d.js': chunk('/repo/apps/web/src/i18n/locales/en.json'),
-  'assets/pl-e.js': chunk('/repo/apps/web/src/i18n/locales/pl.json'),
-  'assets/Studio-f.js': chunk('/repo/apps/web/src/surfaces/studio/CreatorStudioView.tsx'),
+  'assets/index-a.js': chunk('main.tsx'),
+  'assets/App-b.js': chunk('App.tsx', ['assets/index-a.js', 'assets/shared-c.js'], ['assets/App-b.css']),
+  'assets/App-b.css': { type: 'asset' },
+  'assets/shared-c.js': chunk('catalog.ts', [], ['assets/shared-c.css']),
+  'assets/shared-c.css': { type: 'asset' },
+  'assets/en-d.js': chunk('i18n/locales/en.json'),
+  'assets/pl-e.js': chunk('i18n/locales/pl.json'),
+  'assets/client-f.js': chunk('frameAdapterWorkerClient.ts', [], [], 'new Worker("/assets/frame.worker-g.js")'),
+  'assets/frame.worker-g.js': { type: 'asset' },
+  'assets/Studio-h.js': chunk('surfaces/studio/CreatorStudioView.tsx', [], ['assets/Studio-h.css']),
+  'assets/Studio-h.css': { type: 'asset' },
 };
 
 describe('withBootChunks', () => {
-  it('adds App, its static imports and both locales, not lazy routes', () => {
-    expect([...withBootChunks(bundle, new Set(['assets/index-a.js']))].sort()).toEqual([
-      'assets/App-b.js',
-      'assets/en-d.js',
-      'assets/index-a.js',
-      'assets/pl-e.js',
-      'assets/shared-c.js',
-    ]);
+  it('adds everything a cached page needs to render and start a game, not lazy routes', () => {
+    const expected = Object.keys(bundle).filter((name) => !name.includes('Studio'));
+    expect([...withBootChunks(bundle, new Set(['assets/index-a.js']))].sort()).toEqual(expected.sort());
   });
 
-  it('fails the build rather than cache a page that cannot render', () => {
-    const { 'assets/pl-e.js': _pl, ...withoutPolish } = bundle;
-    expect(() => withBootChunks(withoutPolish, new Set())).toThrow('no chunk holds');
-  });
+  it.each(['assets/pl-e.js', 'assets/App-b.js', 'assets/frame.worker-g.js'])(
+    'fails the build without %s',
+    (missing) => {
+      const rest = Object.fromEntries(Object.entries(bundle).filter(([name]) => name !== missing));
+      expect(() => withBootChunks(rest, new Set())).toThrow('shell precache');
+    },
+  );
 });

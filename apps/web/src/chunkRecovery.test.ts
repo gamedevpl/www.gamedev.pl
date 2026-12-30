@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isRecovering, recoverPage, watchChunkRecovery } from './chunkRecovery.js';
+import { watchChunkRecovery } from './chunkRecovery.js';
 
 const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location')!;
 let stop: () => void;
@@ -149,49 +149,5 @@ describe('chunk recovery', () => {
     });
     failImport();
     expect(reload).not.toHaveBeenCalled();
-  });
-
-  it('keeps trying, spaced out, for a page with nothing to show', async () => {
-    vi.useFakeTimers();
-    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
-    failImport();
-    recoverPage(new TypeError('Failed to fetch dynamically imported module: /assets/App-old.js'));
-    expect(isRecovering()).toBe(true);
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(fetch).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(4000);
-    expect(fetch).toHaveBeenCalledTimes(3);
-    expect(isRecovering()).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
-    vi.useRealTimers();
-  });
-
-  it('gives a render bug one fresh start, not three', async () => {
-    recoverPage(new Error('Cannot read properties of undefined'));
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    stop();
-    stop = watchChunkRecovery(BUILD_A);
-    recoverPage(new Error('Cannot read properties of undefined'));
-    expect(isRecovering()).toBe(false);
-    expect(reload).toHaveBeenCalledOnce();
-  });
-
-  it('forgets attempts once the failure has passed', async () => {
-    failImport();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    stop();
-    stop = watchChunkRecovery(BUILD_A);
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
-    failImport();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
-  });
-
-  it('reloads by itself when the connection returns', async () => {
-    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    recoverPage();
-    expect(isRecovering()).toBe(false);
-    onLine.mockReturnValue(true);
-    window.dispatchEvent(new Event('online'));
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

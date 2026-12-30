@@ -6,15 +6,14 @@ import { useAuth } from './AuthContext.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
 import { PageLoadError } from './PageLoadError.js';
 import { APP_CHUNK_TIMEOUT_MS, withChunkTimeout } from './chunkTimeout.js';
-import { retryImport } from './retryImport.js';
+import { registerServiceWorker } from './registerServiceWorker.js';
 
 // App pulls in every surface; a walled visitor needs none.
 const Watch = import.meta.env.MODE === 'spectator' ? lazy(() => import('./Spectator.js')) : null;
 const App = lazy(() =>
-  withChunkTimeout(
-    retryImport(() => import('./App.js')),
-    APP_CHUNK_TIMEOUT_MS,
-  ).then((module) => ({ default: module.App })),
+  withChunkTimeout(import('./App.js'), APP_CHUNK_TIMEOUT_MS)
+    .finally(registerServiceWorker)
+    .then((module) => ({ default: module.App })),
 );
 
 // Only these two can end in the splash.
@@ -39,9 +38,14 @@ export function BootGate() {
   }, []);
 
   const watch = Watch && /^\/watch\/knights\/([a-f0-9-]{36})\/?$/.exec(window.location.pathname);
+  const walled = !watch && needsSession(route.view) && !loading && privateBeta && !user;
+  useEffect(() => {
+    // The splash never loads App, whose arrival registers it otherwise.
+    if (walled) registerServiceWorker();
+  }, [walled]);
   if (!watch && needsSession(route.view)) {
     if (loading) return <AppLoadingScreen />;
-    if (privateBeta && !user) {
+    if (walled) {
       if (route.view === 'home') return <ClosedBetaSplash />;
       if (route.view === 'invite') return <ClosedBetaSplash inviteCode={route.code} />;
     }

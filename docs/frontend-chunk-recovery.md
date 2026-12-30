@@ -13,21 +13,9 @@ for older tabs, transient network failures, and assets lost before retention was
 `main.tsx` registers `watchChunkRecovery` before awaiting locale initialization or
 rendering React. Vite dispatches `vite:preloadError` for rejected dynamic imports;
 the listener recognizes browser module-fetch and stylesheet-preload failures.
-
-A visitor should see the page load late, not an error:
-
-- App and the first locale load retry in place (`retryImport`) before anything fails.
-- If the page still has nothing to show, `recoverPage` reloads it up to three times,
-  spaced 0, 1.5 and 4 seconds, and `PageLoadError` keeps the loading screen meanwhile.
-  A missing locale counts: raw translation keys never render.
-- A failed optional chunk, or a render error, gets one reload.
-- Attempts are counted per entry bundle and tab, and expire after a minute.
-- Offline, the page shows the error and reloads itself on the `online` event.
-- Without writable session storage there is no automatic reload, only the button.
-
-`index.html` guards the entry script the same way: a failed script reloads up to
-three times. A slow one is left alone, because a reload would discard the download;
-only 20 seconds of silence triggers one reload, then the manual button.
+It reloads at most once per entry bundle and tab session. Offline failures,
+module evaluation errors, and browsers without writable session storage retain
+the manual recovery path.
 
 Recovery probes `/` over the network, with a five-second timeout. A non-navigation
 fetch to `/` bypasses the worker's shell cache; `/index.html` would be intercepted
@@ -36,8 +24,7 @@ it removes only `/index.html` from
 the app's shell caches before reloading. Otherwise a service worker could answer
 the reload with the same stale document and repeat the missing import. A transient
 failure on the current build retains the cached document and retries once by
-reloading. A failed document probe
-uses up one attempt.
+reloading. A failed document probe leaves manual recovery available.
 
 Cached assets and unrelated caches remain available. The reload retains the
 route, search parameters and fragment. Clearing a stale document temporarily
@@ -47,6 +34,14 @@ This affects the first-minute arrival funnel. Existing visit and play events
 still measure arrivals and successful play; automatic chunk recovery has no
 dedicated event, so its frequency cannot currently be queried directly.
 
+## Slow is not broken
+
+`index.html` reloads once when the entry script fails, or when nothing has rendered after
+20 seconds, and then offers a button. It used to reload after 4 seconds, which on a slow
+connection discarded the download it was waiting for. `PageLoadError` appears after 1.5
+seconds, because the automatic reload above usually replaces the page before that. It has
+inline English and Polish text, and a page whose locale failed shows it instead of raw keys.
+
 ## Why the cached page carries App and both locales
 
 The service worker answers a navigation from its cached page, whatever its age. That page
@@ -54,7 +49,8 @@ once cached its entry bundle but not App or the locale, so a visitor returning a
 seven-day window asked for files the server had dropped. Builds between 2026-09-13 and
 2026-10-24 then showed `app.surfaceLoadFailed` and `app.reload` until a manual refresh.
 
-`bootChunks.ts` now puts App and both locales in the shell precache, so a cached page always
-holds what it needs to render. The build fails if one of the three is missing. Lazy routes
-such as Studio stay out and rely on the recovery above. Visitors still holding a page from
-before this change may see its old behaviour once; their next load is current.
+`bootChunks.ts` now adds App, its stylesheets, every locale and the game frame adapter to
+the shell precache, and the build fails if one is missing. Lazy routes such as Studio stay
+out and rely on the recovery above. The worker registers only once App has settled, so the
+precache does not compete with the first render. Visitors still holding a page from before
+this change may see its old behaviour once; their next load is current.

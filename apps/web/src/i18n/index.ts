@@ -2,7 +2,6 @@ import { LOCALES, type Locale } from '@gamedevpl/contract';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { readStorageItem, writeStorageItem } from '../core/persistence.js';
-import { retryImport } from '../retryImport.js';
 
 export const SUPPORTED_LANGUAGES = LOCALES;
 export type SupportedLanguage = Locale;
@@ -53,7 +52,7 @@ export const i18nReady: Promise<void> = (async () => {
   const language = detectLanguage();
   let resource: Record<string, unknown> | undefined;
   try {
-    resource = await retryImport(() => loadLocale(language));
+    resource = await loadLocale(language);
   } catch {
     // Never reject: main.tsx shows PageLoadError instead of raw keys.
   }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { recoverPage } from './chunkRecovery.js';
 import { PageLoadError } from './PageLoadError.js';
 import { legalDocument, type LegalBlock, type LegalDocId, type LegalDocument } from './legal/index.js';
 import { renderInline } from './legal/inline.js';
@@ -71,10 +70,8 @@ export function LegalPage({ doc, onBack }: { doc: LegalDocId; onBack: () => void
       .then((loaded) => {
         if (active) setLegalDoc(loaded);
       })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setLoadFailed(true);
-        recoverPage(error);
+      .catch(() => {
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
