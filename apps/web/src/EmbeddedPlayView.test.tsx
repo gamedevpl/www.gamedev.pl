@@ -7,11 +7,23 @@ import { EmbeddedPlayView } from './EmbeddedPlayView.js';
 import i18n from './i18n/index.js';
 import { setVisitSessionForTesting, VisitSession } from './visitTelemetry.js';
 import { resetDraftPlayLinkForTesting } from './draftPlayLink.js';
+import { PLAYER_CHROME_IDLE_MS } from './usePlayerChromeIdle.js';
+import { messageFromFrame } from './test-utils/frameMessage.js';
 
 async function flush() {
   for (let i = 0; i < 4; i += 1) {
     await Promise.resolve();
   }
+}
+
+function serveBawidev() {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    if (String(input).endsWith('/api/games/bawidev')) {
+      const game = { slug: 'bawidev', title: 'Bawidev', html: '<!doctype html><html><body></body></html>' };
+      return new Response(JSON.stringify(game), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 202 });
+  });
 }
 
 describe('EmbeddedPlayView', () => {
@@ -206,5 +218,128 @@ describe('EmbeddedPlayView', () => {
     expect(container.querySelector('iframe.game-frame')).not.toBeNull();
     await act(async () => again.unmount());
     window.sessionStorage.clear();
+  });
+});
+
+describe('EmbeddedPlayView HUD while playing', () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(async () => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    await i18n.changeLanguage('en');
+    window.history.pushState(null, '', '/embed/bawidev');
+    resetDraftPlayLinkForTesting();
+    serveBawidev();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(EmbeddedPlayView, { slug: 'bawidev' }));
+      await flush();
+    });
+    // The frame takes start-up focus on load; settle it first.
+    const frame = container.querySelector('iframe.game-frame') as HTMLIFrameElement;
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        const fallback = setTimeout(resolve, 1000);
+        frame.addEventListener('load', () => {
+          clearTimeout(fallback);
+          resolve();
+        });
+      });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    vi.useFakeTimers();
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await act(async () => root.unmount());
+    document.body.innerHTML = '';
+    document.body.classList.remove('player-open');
+    window.history.pushState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  const hud = () => container.querySelector('.embed-player__hud') as HTMLElement;
+  const reveal = () => container.querySelector<HTMLButtonElement>('.embed-player__reveal');
+  const soundButton = () => hud().querySelector('button') as HTMLButtonElement;
+
+  async function fromGame(data: Record<string, unknown>) {
+    const frame = container.querySelector('iframe.game-frame') as HTMLIFrameElement;
+    await act(async () => {
+      window.dispatchEvent(messageFromFrame(frame.contentWindow!, { source: 'gdpl-player', ...data }));
+    });
+  }
+
+  async function advance(ms: number) {
+    await act(async () => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  async function playUntilIdle() {
+    await fromGame({ type: 'pointer' });
+    await advance(PLAYER_CHROME_IDLE_MS);
+    expect(hud().classList.contains('is-idle')).toBe(true);
+  }
+
+  it('keeps the badge on screen until the player first touches the game', async () => {
+    await advance(PLAYER_CHROME_IDLE_MS * 4);
+    expect(hud().classList.contains('is-idle')).toBe(false);
+    expect(hud().getAttribute('aria-hidden')).toBe('false');
+    expect(hud().querySelector('.embed-player__badge')).not.toBeNull();
+    expect(reveal()).toBeNull();
+  });
+
+  it('fades after the first input so the top-right corner (the game pause) is clickable', async () => {
+    await fromGame({ type: 'pointer' });
+    await advance(PLAYER_CHROME_IDLE_MS - 1);
+    expect(hud().classList.contains('is-idle')).toBe(false);
+    await advance(1);
+
+    expect(hud().classList.contains('is-idle')).toBe(true);
+    expect(hud().getAttribute('aria-hidden')).toBe('true');
+    // EmbeddedPlayView.css.test.ts pins is-idle to pointer-events: none.
+    expect(reveal()?.getAttribute('aria-label')).toBe('Show controls');
+
+    // Gameplay input alone never brings the HUD back over the game.
+    await fromGame({ type: 'activity' });
+    await fromGame({ type: 'pointer' });
+    expect(hud().classList.contains('is-idle')).toBe(true);
+  });
+
+  it('turns sound back on after the HUD returns', async () => {
+    await fromGame({ type: 'sound', muted: true });
+    expect(soundButton().getAttribute('aria-label')).toBe('Unmute sound');
+    await playUntilIdle();
+
+    await act(async () => {
+      reveal()!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+    expect(hud().classList.contains('is-idle')).toBe(false);
+    expect(reveal()).toBeNull();
+
+    await act(async () => soundButton().click());
+    expect(soundButton().getAttribute('aria-pressed')).toBe('false');
+    expect(soundButton().getAttribute('aria-label')).toBe('Mute sound');
+  });
+
+  it('hands keyboard focus to the HUD on a keyboard reveal and holds it while focused', async () => {
+    await playUntilIdle();
+    await act(async () => {
+      reveal()!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    });
+    expect(document.activeElement).toBe(soundButton());
+    await advance(PLAYER_CHROME_IDLE_MS * 2);
+    expect(hud().classList.contains('is-idle')).toBe(false);
+  });
+
+  it('comes back when the game reports the run ended', async () => {
+    await playUntilIdle();
+    await fromGame({ type: 'end', outcome: 'lost' });
+    expect(hud().classList.contains('is-idle')).toBe(false);
+    expect(reveal()).toBeNull();
   });
 });
