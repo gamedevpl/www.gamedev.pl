@@ -65,7 +65,7 @@ async function listCandidateVersions(store: GamesStore, slug: string, version: s
   const versions = await store.listVersions(slug, { limit: LIST_VERSION_LIMIT }).catch(() => []);
   for (const manifest of versions) {
     if (candidates.length >= MAX_CACHE_VERSIONS) break;
-    if (manifest.mode === 'preview' || seen.has(manifest.version)) continue;
+    if (manifest.deliveryMode === 'preview' || seen.has(manifest.version)) continue;
     seen.add(manifest.version);
     candidates.push(manifest.version);
   }

@@ -25,7 +25,7 @@ function makeMeta(overrides: Record<string, unknown> = {}): Buffer {
   );
 }
 
-function makeManifest(version: string, mode?: 'preview' | 'publish'): VersionManifest {
+function makeManifest(version: string, deliveryMode?: 'preview' | 'publish'): VersionManifest {
   return {
     slug: 'comet-courier',
     version,
@@ -33,7 +33,7 @@ function makeManifest(version: string, mode?: 'preview' | 'publish'): VersionMan
     jobId: 1_000_001,
     engineRef: 'abc123',
     sourceFiles: ['SPEC.md', 'game.ts'],
-    ...(mode ? { mode } : {}),
+    ...(deliveryMode ? { deliveryMode } : {}),
   };
 }
 
