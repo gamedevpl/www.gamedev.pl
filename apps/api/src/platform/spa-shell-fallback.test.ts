@@ -59,6 +59,25 @@ describe('registerSpaShellFallback', () => {
     expect(head.body).toBe('');
   });
 
+  // 'empty' is what an old service worker sends for an import.
+  it.each([undefined, 'script', 'empty'])('hands a stale shell a reload for a dropped chunk (%s)', async (dest) => {
+    const headers = dest ? { 'sec-fetch-dest': dest } : {};
+    const res = await app.inject({ method: 'GET', url: '/assets/App-old.js', headers });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/javascript');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toContain('location.reload()');
+  });
+
+  it.each([
+    ['/assets/tsWorker-old.js', 'worker'],
+    ['/assets/App-old.css', 'style'],
+    ['/missing.js', 'script'],
+  ])('keeps an honest 404 for %s', async (url, dest) => {
+    const res = await app.inject({ method: 'GET', url, headers: { 'sec-fetch-dest': dest } });
+    expect(res.statusCode).toBe(404);
+  });
+
   it.each(['/games/walled-game', '/play/gone-game', '/studio/abc/build', '/api/missing', '/missing.js'])(
     'keeps GET visibility and status for HEAD %s',
     async (url) => {

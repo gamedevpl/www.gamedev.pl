@@ -6,6 +6,7 @@ import { createLegalShell, type LegalShellOptions } from './legal-shell.js';
 import { GAME_NOT_FOUND, GAME_WALLED, createSharePreviewShell, type SharePreviewShellOptions } from './share-meta.js';
 import { isPrivateWorkspacePath } from './spa-path-kinds.js';
 import { isKnownSpaShellPath, looksLikeStaticAsset } from './spa-paths.js';
+import { STALE_ASSET_SCRIPT, wantsStaleAssetScript } from './stale-asset-recovery.js';
 
 // The built shell and its legal fragments, read from the web build.
 export function shellFileReaders(webDistDir: string): Pick<LegalShellOptions, 'readIndexHtml' | 'readLegalFragment'> {
@@ -34,6 +35,10 @@ export function registerSpaShellFallback(
   app.setNotFoundHandler(async (request, reply) => {
     if ((request.method !== 'GET' && request.method !== 'HEAD') || request.url.startsWith('/api')) {
       return reply.status(404).send({ error: 'not found' });
+    }
+    // A cached months-old shell asks for chunks we no longer keep.
+    if (wantsStaleAssetScript(request)) {
+      return reply.type('text/javascript; charset=utf-8').header('cache-control', 'no-store').send(STALE_ASSET_SCRIPT);
     }
     if (looksLikeStaticAsset(request.url)) {
       return reply.status(404).send({ error: 'not found' });
