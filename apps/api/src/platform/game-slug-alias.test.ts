@@ -3,6 +3,8 @@ import { buildApp } from './app.js';
 import { publicGamePagePath, rewriteGameSlugAliasUrl } from './game-slug-alias.js';
 import { renderShareMeta, shareableGameSlug } from './share-meta.js';
 import { InMemoryStore } from './store.js';
+import { publicGameSlug } from '@gamedevpl/contract';
+import { createSlugResolver } from '../catalog/slug-resolver.js';
 
 describe('public game slugs', () => {
   it('rewrites API paths to the stored slug', () => {
@@ -48,5 +50,16 @@ describe('public game slugs', () => {
     };
     const { tags } = renderShareMeta({ entry, origin: 'https://www.gamedev.pl', landing: { version: 'v' } } as never);
     expect(tags).toContain('content="https://www.gamedev.pl/games/sunny-transport"');
+  });
+
+  it('passes slugs without an alias through, inherited names included', () => {
+    expect(publicGameSlug('constructor')).toBe('constructor');
+    expect(publicGameSlug('to-string')).toBe('to-string');
+  });
+
+  it('keeps public slugs away from new games', async () => {
+    const { isSlugClaimed } = createSlugResolver({ store: new InMemoryStore(), isSlugPublished: async () => false });
+    expect(await isSlugClaimed('sunny-transport')).toBe(true);
+    expect(await isSlugClaimed('sunny-transit')).toBe(false);
   });
 });

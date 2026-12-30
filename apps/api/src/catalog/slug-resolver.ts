@@ -1,3 +1,4 @@
+import { isPublicGameSlug } from '@gamedevpl/contract';
 import { mintGameSlug } from '../platform/slug.js';
 import { settleSlugClaim } from '../platform/slug-ownership.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
@@ -19,6 +20,7 @@ export function createSlugResolver(options: SlugResolverOptions): SlugResolver {
 
   // Deliberately forgiving of its own failures — an outage must not block creation.
   async function isSlugClaimed(slug: string, except?: number): Promise<boolean> {
+    if (isPublicGameSlug(slug)) return true;
     if (store) {
       try {
         const existing = await store.getSubmissionBySlug(slug);
