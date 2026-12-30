@@ -21,6 +21,7 @@
 
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { seedCachedCaptureMedia } from './gate-capture-cache.js';
 import { materializeCandidate } from './gate-materialize.js';
 import { firstGateScreenshotPath } from './gate-screenshot.js';
 import { previewStillsNote } from './preview-stills-note.js';
@@ -328,6 +329,20 @@ export async function runGate(
         };
       }
       derivedSourceFiles = ['TRACE.json'];
+    }
+
+    // Reuse prior capture media when captureSourceHash matches; env-killable.
+    if (!previewRun && process.env.GATE_CAPTURE_CACHE !== '0') {
+      await seedCachedCaptureMedia({
+        store: deps.store,
+        run: deps.run,
+        afterMaterialize: deps.afterMaterialize,
+        slug,
+        version,
+        harness,
+        mediaRelPath: roots.media(slug),
+        log: (message) => console.log(message),
+      });
     }
 
     // Preview: typecheck→smoke→build only. Publish: full check:game without `--accept`

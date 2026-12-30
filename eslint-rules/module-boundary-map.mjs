@@ -618,6 +618,7 @@ const FILE_BUCKET = {
   'storage-read-retry': 'delivery',
   'games-store-raster': 'delivery',
   'source-file-bytes': 'delivery',
+  'gate-capture-cache': 'delivery',
   'gate-materialize': 'delivery',
   'gate-runner-raster': 'delivery',
   'build-transcript': 'delivery',
