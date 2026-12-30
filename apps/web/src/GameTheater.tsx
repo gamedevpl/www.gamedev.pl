@@ -21,6 +21,7 @@ import { useGameLanguage } from './useGameLanguage.js';
 import { PublisherByline, PublisherMenuItem, PublisherPanel } from './PublisherPanel.js';
 import { OwnShellMenuHeader } from './OwnShellMenuHeader.js';
 import { useOwnShell } from './useOwnShell.js';
+import { usePlayerChromeIdle } from './usePlayerChromeIdle.js';
 import { usePublisherCard } from './usePublisherCard.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { PixelIcon, type PixelIconName } from './PixelIcon.js';
@@ -96,9 +97,7 @@ type GameTheaterProps = {
   via?: PlayVia;
 };
 
-// Long enough that the bar never reacts like a hover tooltip, short enough to clear
-// the playfield once somebody has demonstrably started playing.
-export const PLAYER_CHROME_IDLE_MS = 3200;
+export { PLAYER_CHROME_IDLE_MS } from './usePlayerChromeIdle.js';
 
 /**
  * The full-viewport game player ("theater"): a fixed overlay with a header bar
@@ -143,10 +142,15 @@ export function GameTheater({
   const agentOpen = agentAvailable && agentWanted;
   useEffect(() => setAgentModeEnabled(agentModeKey, agentOpen), [agentModeKey, agentOpen]);
   const tracksViewport = useAgentViewportTrack(agentOpen, stageRef);
-  const [playerEngaged, setPlayerEngaged] = useState(false);
-  const [barIdle, setChromeIdle] = useState(false);
-  const [chromeFocused, setChromeFocused] = useState(false);
-  const [chromeManuallyHidden, setChromeManuallyHidden] = useState(false);
+  const {
+    idle: barIdle,
+    setIdle: setChromeIdle,
+    noteActivity: notePlayerActivity,
+    noteEnd: notePlayerEnd,
+    reveal: revealChrome,
+    hide: hideChromeState,
+    focusProps: chromeFocusProps,
+  } = usePlayerChromeIdle({ held: moreOpen || howToOpen });
   const howToOpenedOnceRef = useRef(false);
 
   // Playing is the one thing you do here without touching the screen for minutes at
@@ -178,27 +182,11 @@ export function GameTheater({
   const moreOpenRef = useRef(moreOpen);
   moreOpenRef.current = moreOpen;
 
-  const notePlayerActivity = useCallback(() => {
-    setPlayerEngaged(true);
-  }, []);
-
-  const revealChrome = useCallback(() => {
-    setChromeManuallyHidden(false);
-    setPlayerEngaged(true);
-    setChromeIdle(false);
-  }, []);
-
-  const notePlayerEnd = useCallback(() => {
-    setPlayerEngaged(false);
-    if (!chromeManuallyHidden) setChromeIdle(false);
-  }, [chromeManuallyHidden]);
-
   const hideChrome = useCallback(() => {
-    setChromeManuallyHidden(true);
-    setChromeIdle(true);
+    hideChromeState();
     frameRef.current?.focus();
     frameRef.current?.contentWindow?.focus();
-  }, []);
+  }, [hideChromeState]);
 
   // Closing hands focus to the game, not back to the trigger. In a player the next key
   // press is meant for the game: leaving focus on the button turns the next Space into
@@ -319,19 +307,7 @@ export function GameTheater({
     // when fullscreen ends.
     setHowToOpen(false);
     setChromeIdle(true);
-  }, [fullscreen]);
-
-  // Gated on real game input: chrome stays while somebody is still orienting.
-  // Focused controls stay reachable; repeated gameplay input does not reset the clock.
-  useEffect(() => {
-    if (chromeManuallyHidden || chromeIdle) return;
-    if (!playerEngaged || chromeFocused || moreOpen || howToOpen) {
-      setChromeIdle(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setChromeIdle(true), PLAYER_CHROME_IDLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [chromeFocused, chromeIdle, chromeManuallyHidden, howToOpen, moreOpen, playerEngaged]);
+  }, [fullscreen, setChromeIdle]);
 
   // The theater takes over the whole viewport, so keyboard focus has to come with
   // it — otherwise focus is left behind on the page underneath, and Escape (the
@@ -550,10 +526,7 @@ export function GameTheater({
         <div
           className={`game-theater-bar${chromeIdle ? ' is-idle' : ''}`}
           aria-hidden={chromeIdle}
-          onFocusCapture={() => setChromeFocused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setChromeFocused(false);
-          }}
+          {...chromeFocusProps}
         >
           <div className="game-theater-meta">
             {badge && (

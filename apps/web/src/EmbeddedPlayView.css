@@ -112,12 +112,63 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   opacity: 0.78;
-  transition: opacity 0.16s ease;
+  visibility: visible;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s linear 0s;
 }
 
 .embed-player__hud:hover,
 .embed-player__hud:focus-within {
   opacity: 1;
+}
+
+/* After the first game input the HUD fades like the /play bar, so it stops
+   covering the game's own corner controls (a pause button, typically). */
+.embed-player__hud.is-idle {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Out of hit-testing at once, out of rendering after the fade. */
+  transition:
+    opacity 700ms ease,
+    visibility 0s linear 700ms;
+}
+
+/* The way back sits top-centre: the top-right corner belongs to the game. */
+.embed-player__reveal {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  left: 50%;
+  z-index: 11;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: rgba(11, 14, 20, 0.6);
+  color: #f3f6fb;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.16s ease;
+}
+
+.embed-player__reveal:hover,
+.embed-player__reveal:focus-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .embed-player__hud,
+  .embed-player__hud.is-idle,
+  .embed-player__reveal {
+    transition: none;
+  }
 }
 
 .embed-player__icon-btn {
