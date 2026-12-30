@@ -51,6 +51,6 @@ seven-day window asked for files the server had dropped. Builds between 2026-09-
 
 `bootChunks.ts` now adds App, its stylesheets, every locale and the game frame adapter to
 the shell precache, and the build fails if one is missing. Lazy routes such as Studio stay
-out and rely on the recovery above. The worker registers only once App has settled, so the
+out and rely on the recovery above. The worker registers only once App has loaded, so the
 precache does not compete with the first render. Visitors still holding a page from before
 this change may see its old behaviour once; their next load is current.
