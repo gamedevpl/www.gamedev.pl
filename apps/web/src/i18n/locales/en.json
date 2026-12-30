@@ -1847,7 +1847,7 @@
     "terms": "Terms of Service",
     "back": "Back to the site",
     "contents": "Contents",
-    "effective": "In effect since {{date}}"
+    "effective": "Effective from {{date}}"
   },
   "notFound": {
     "title": "Page not found",
