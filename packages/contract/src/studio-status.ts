@@ -20,6 +20,7 @@ export interface StudioGame extends StudioShelfGlance {
   codeSurface?: boolean;
   // False only when the slug's publication is archived or disabled.
   live?: false;
+  takenDown?: true;
   // Member's role on this row. Omitted on unsigned payloads.
   viewerRole?: 'owner' | 'editor';
   // Names the owner on editor shelf rows.

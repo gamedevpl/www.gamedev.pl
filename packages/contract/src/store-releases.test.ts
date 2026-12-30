@@ -6,6 +6,7 @@ describe('store product URLs', () => {
     ['steam', 'https://store.steampowered.com/app/1234/Name/'],
     ['googlePlay', 'https://play.google.com/store/apps/details?id=com.example.game'],
     ['appStore', 'https://apps.apple.com/pl/app/cozycraft/id12345678'],
+    ['tiktok', 'https://www.tiktok.com/minis/mgabc123'],
     ['epic', 'https://store.epicgames.com/en-US/p/cozycraft'],
   ] as const)('pins the host and product path for %s', (store: ReleaseStore, url: string) => {
     expect(storeProductUrl(store, url)).toBe(url);

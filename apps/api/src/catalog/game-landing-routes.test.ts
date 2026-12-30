@@ -290,9 +290,9 @@ describe('custom game landings', () => {
       expect(status.json()).toEqual({
         allowed: true,
         canManageStores: true,
-        releaseCounts: { appStore: 0, googlePlay: 0, steam: 0, epic: 0 },
+        releaseCounts: { appStore: 0, googlePlay: 0, tiktok: 0, steam: 0, epic: 0 },
         listings: Object.fromEntries(
-          ['appStore', 'googlePlay', 'steam', 'epic'].map((store) => [
+          ['appStore', 'googlePlay', 'tiktok', 'steam', 'epic'].map((store) => [
             store,
             { revision: 0, mode: 'hidden', url: null, proposal: null },
           ]),

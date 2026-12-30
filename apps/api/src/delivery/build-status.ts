@@ -22,6 +22,7 @@ import type {
   SubmissionStatusResponse,
 } from '../platform/submission-status.js';
 import { receiptBuilds, finishReceiptStatus, refreshReceiptGateProgress } from './status-receipt-builds.js';
+import { createPriorRoundsCache } from './prior-rounds-cache.js';
 import { resolveGameAccess } from '../platform/game-access-resolve.js';
 import type {
   BuildPreviewSummary,
@@ -265,27 +266,9 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     });
   }
 
-  // Siblings rarely change; outlast long interactive sessions and orphaned polling.
-  const priorRoundsCacheTtlMs = 15 * 60_000;
   const maxPriorRounds = 6;
   const maxPriorEntriesPerRound = 10;
-  const maxCachedPriorRounds = 100;
-  const priorRoundsCache = new Map<string, { expiresAt: number; value: PriorRoundHistory[] }>();
-
-  function rememberPriorRounds(cacheKey: string, entry: { expiresAt: number; value: PriorRoundHistory[] }): void {
-    // Drop expired keys first — a TTL alone leaks on a busy instance.
-    const nowMs = entry.expiresAt - priorRoundsCacheTtlMs;
-    for (const [key, cached] of priorRoundsCache) {
-      if (cached.expiresAt <= nowMs) priorRoundsCache.delete(key);
-    }
-    // Delete-before-set moves this key newest; drop oldest when full.
-    priorRoundsCache.delete(cacheKey);
-    if (priorRoundsCache.size >= maxCachedPriorRounds) {
-      const oldestKey = priorRoundsCache.keys().next().value;
-      if (oldestKey !== undefined) priorRoundsCache.delete(oldestKey);
-    }
-    priorRoundsCache.set(cacheKey, entry);
-  }
+  const { priorRoundsCache, priorRoundsCacheTtlMs, takedownRelistMs, rememberPriorRounds } = createPriorRoundsCache();
 
   // Older jobs on the same slug and creator — capped transcripts only.
   async function loadPriorRounds(
@@ -293,17 +276,27 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     locale: string,
     viewerUid?: string,
     viewerOwnsSlug = false,
-  ): Promise<PriorRoundHistory[]> {
-    if (!store || !record.slug || !viewerUid) return [];
+  ): Promise<{ rounds: PriorRoundHistory[]; takenDown: boolean }> {
+    const none = { rounds: [], takenDown: false };
+    if (!store || !record.slug || !viewerUid) return none;
     // Earlier rounds carry private chat, and a status token names no one.
-    if (!viewerOwnsSlug && !(await canActOnSlug(store, record.slug, viewerUid, 'read'))) return [];
+    if (!viewerOwnsSlug && !(await canActOnSlug(store, record.slug, viewerUid, 'read'))) return none;
     const cacheKey = `${record.slug}:${record.jobId}:${locale}`;
     const cached = priorRoundsCache.get(cacheKey);
     const currentTime = now();
-    if (cached && cached.expiresAt > currentTime) return cached.value;
+    const warm = cached && cached.expiresAt > currentTime;
+    if (warm && cached.listedUntil > currentTime) return { rounds: cached.value, takenDown: cached.takenDown };
 
     // Started before this one, whoever built them: the slug's own history.
-    const siblings = (await store.listSubmissionsBySlug(record.slug))
+    const all = await store.listSubmissionsBySlug(record.slug);
+    // A takedown marks one round but pulls the whole slug.
+    const takenDown = all.some((sibling) => Boolean(sibling.moderationBlockedAt));
+    const listedUntil = currentTime + takedownRelistMs;
+    if (warm) {
+      Object.assign(cached, { takenDown, listedUntil });
+      return { rounds: cached.value, takenDown };
+    }
+    const siblings = all
       .filter((sibling) => startedBefore(sibling, record))
       .slice(0, maxPriorRounds)
       .reverse();
@@ -353,8 +346,8 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     );
 
     const value = rounds.filter((round): round is PriorRoundHistory => round !== null);
-    rememberPriorRounds(cacheKey, { value, expiresAt: currentTime + priorRoundsCacheTtlMs });
-    return value;
+    rememberPriorRounds(cacheKey, { value, takenDown, listedUntil, expiresAt: currentTime + priorRoundsCacheTtlMs });
+    return { rounds: value, takenDown };
   }
 
   // What the agent sent directly, plus live heartbeat fields.
@@ -449,9 +442,10 @@ export function createBuildStatusAssembler(options: BuildStatusOptions): BuildSt
     // Soft: sibling history must not 500 the live thread poll.
     if (viewerOwns) {
       try {
-        const priorRounds = await loadPriorRounds(record, locale, viewerUid, true);
+        const { rounds: priorRounds, takenDown } = await loadPriorRounds(record, locale, viewerUid, true);
         if (priorRounds.length > 0) next.priorRounds = priorRounds;
         else delete next.priorRounds;
+        if (takenDown) next.takenDown = true;
       } catch {
         delete next.priorRounds;
       }

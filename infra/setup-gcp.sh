@@ -666,8 +666,8 @@ else
 fi
 
 # Every deploy pushes app, gate-runner and world images; nothing removed them,
-# and the repository reached 415 GB by November 2026. Keep the 20 newest
-# versions of each image (rollback range) and delete the rest after 30 days.
+# and the repository reached 415 GB by November 2026. Keep the 10 newest
+# versions of each image (rollback range) and delete the rest after 7 days.
 # Images a live revision runs are among the newest, so they stay.
 if gcloud artifacts repositories describe "$GATE_IMAGE_REPO" \
   --location="$GATE_IMAGE_REGION" --project="$PROJECT_ID" >/dev/null 2>&1; then
@@ -675,8 +675,8 @@ if gcloud artifacts repositories describe "$GATE_IMAGE_REPO" \
   CLEANUP_POLICY_FILE="$(mktemp)"
   cat >"$CLEANUP_POLICY_FILE" <<'JSON'
 [
-  {"name": "delete-older-than-30d", "action": {"type": "Delete"}, "condition": {"tagState": "any", "olderThan": "30d"}},
-  {"name": "keep-20-most-recent", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 20}}
+  {"name": "delete-older-than-7d", "action": {"type": "Delete"}, "condition": {"tagState": "any", "olderThan": "7d"}},
+  {"name": "keep-10-most-recent", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 10}}
 ]
 JSON
   gcloud artifacts repositories set-cleanup-policies "$GATE_IMAGE_REPO" \

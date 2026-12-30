@@ -118,6 +118,9 @@ renders the panel, checks Studio access, and returns focus on Escape. Older page
 the standard button. It also comes back if the trigger is hidden, disabled, covered,
 removed, or the frame stops reporting its availability for seven seconds.
 
+The site gives the landing keyboard focus after `ready`, unless something else on the page
+already has it, so keys work without a click.
+
 ## How it is served
 
 - `GET /api/games/:slug/page` carries `landing: { version, og?, favicon? }` when the game is published and
@@ -137,7 +140,11 @@ The server puts a small bootstrap script first in every landing it serves. The w
 the frame with a fresh nonce in the hash (`#gdpl-landing=<nonce>`); the bootstrap answers with
 one `MessagePort` and that nonce, the same idea as the game frames' per-load channel. The site
 accepts one port per frame load, only with that nonce, and closes it when the frame navigates
-or remounts (language or version change). Nothing posted to `window` is ever a command.
+or remounts (language or version change). Nothing posted to `window` is a command, with one
+exception: opening an approved link. Safari passes the visitor's tap along with a window message but
+not with a port message, and without the tap it blocks the new tab and never hands the link to an
+installed app such as TikTok. The bootstrap therefore sends `open` through `window` with the same nonce,
+once the site says it understands that (`taps` in `menu-init`). Call `send` directly in the click handler.
 
 A landing talks through the port with `window.gamedevLanding.send` (absent when opened outside
 the site):
@@ -169,7 +176,7 @@ A landing can offer one reminder per upcoming store. Add a hidden button to each
 </button>
 ```
 
-Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. The host restores the label and `data-saved` for each upcoming store after a reload. Signed-in visitors get their own pending stores from a private, uncached request. For visitors verifying without a session, the host remembers only confirmed game and store choices in that tab. Opening the dialog always verifies the current subscription before a change. Previews never load personal choices or subscribe.
+Localize both labels. The injected bootstrap enables only the reviewed keys for this game (`appStore`, `googlePlay`, `tiktok`, `steam`, `epic`). It uses the same private port as the menu and listens for a real click. A plain `send` call cannot open the dialog. The host restores the label and `data-saved` for each upcoming store after a reload. Signed-in visitors get their own pending stores from a private, uncached request. For visitors verifying without a session, the host remembers only confirmed game and store choices in that tab. Opening the dialog always verifies the current subscription before a change. Previews never load personal choices or subscribe.
 
 ### One button for every store
 

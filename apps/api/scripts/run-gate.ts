@@ -45,8 +45,10 @@ import { gateProgressFor, type GateProgressLane, type GateProgressStage } from '
 import { runGate } from '../src/delivery/gate-runner.js';
 import { createGcsGamesStore } from '../src/delivery/games-store.js';
 import { describeTransportError } from '../src/delivery/storage-read-retry.js';
+import { createGateGpuCaptureClient } from '../src/delivery/gate-gpu-capture-client.js';
 import { withRemoteVerdicts } from '../src/delivery/gate-verdict-client.js';
 import { createLocalGamesClient } from '../src/catalog/local-games-repo.js';
+import { cloneHarnessRepo } from '../src/delivery/gate-harness-clone.js';
 import { createHarnessRunner } from '../src/delivery/gate-sandbox.js';
 import { assemblePublishedGameHtml, projectFromSources } from '../src/platform/assemble.js';
 
@@ -160,6 +162,7 @@ async function main(): Promise<void> {
       store,
       run: runInHarness,
       assembleBundle: assembleFromHarness,
+      gpuCapture: verdictUrl && verdictToken ? createGateGpuCaptureClient({ verdictUrl, token: verdictToken }) : undefined,
       onProgress: (progress) => store.putGateProgress(slug, version, progress).catch(() => {}),
       async prepareHarness(engineRef) {
         // A real clone rather than the tarball reader the bake uses: the gate has to *run*
@@ -167,16 +170,8 @@ async function main(): Promise<void> {
         // read-only file source cannot be npm-installed or executed.
         const dir = await mkdtemp(path.join(tmpdir(), 'gate-harness-'));
         harnesses.push(dir);
-        const url = `https://x-access-token:${token}@github.com/${repo}.git`;
-        // Shallow and single-branch: the gate needs the tree at one ref, and the history
-        // it would otherwise pull is ~200 MB of capture media it will never read.
-        const clone = await phases.time('harnessClone', () =>
-          run('git', ['clone', '--depth', '1', '--branch', engineRef, url, dir], process.cwd()),
-        );
-        if (clone.code !== 0) throw new Error(`could not fetch harness at ${engineRef}`);
-        // Drop the PAT from `.git/config` and env before agent-authored code runs (BY-11).
-        const scrub = await run('git', ['remote', 'set-url', 'origin', `https://github.com/${repo}.git`], dir);
-        if (scrub.code !== 0) throw new Error('could not scrub harness git credentials');
+        // Shallow sparse partial clone + origin credential scrub (BY-11).
+        await phases.time('harnessClone', () => cloneHarnessRepo(run, { repo, token, engineRef, dir }));
         delete process.env.GAMES_REPO_TOKEN;
         delete process.env.GITHUB_TOKEN;
         await sandbox?.adopt(dir);

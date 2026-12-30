@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { PixelIcon } from './PixelIcon.js';
 import { PublishedGameFrame } from './PublishedGameFrame.js';
 import { useGamePlayer } from './gamePlayer.js';
 import { useGameSaveBridge } from './gameSave.js';
+import { usePlayerChromeIdle } from './usePlayerChromeIdle.js';
 import { usePublishedGameFetch } from './usePublishedGameFetch.js';
 import { redeemDraftPlayCode, takeDraftPlayCode } from './draftPlayLink.js';
 import { playHandoffHref, recordEmbedStep } from './visitTelemetry.js';
@@ -97,14 +98,32 @@ function EmbeddedPlayer({ slug, onTitle }: EmbeddedPlayProps) {
   }, []);
 
   const liveActive = started && game !== null && !error;
+  // Fades like the /play bar, freeing the game's corner controls.
+  const hud = usePlayerChromeIdle();
+  const { idle: hudIdle, reveal: revealHud } = hud;
+  const soundRef = useRef<HTMLButtonElement | null>(null);
+  const focusHudRef = useRef(false);
+  // A keyboard reveal lands on the first control; the door itself unmounts.
+  const onReveal = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      focusHudRef.current = event.detail === 0;
+      revealHud();
+    },
+    [revealHud],
+  );
+  useEffect(() => {
+    if (hudIdle || !focusHudRef.current) return;
+    focusHudRef.current = false;
+    soundRef.current?.focus();
+  }, [hudIdle]);
   useGameSaveBridge(frameRef, liveActive ? slug : undefined);
   const { muted, toggleSound } = useGamePlayer(
     frameRef,
     liveActive,
     undefined,
     undefined,
-    undefined,
-    undefined,
+    hud.noteActivity,
+    hud.noteEnd,
     undefined,
     undefined,
     { can: canFullscreen, active: fullscreen, toggle: toggleFullscreen },
@@ -180,8 +199,26 @@ function EmbeddedPlayer({ slug, onTitle }: EmbeddedPlayProps) {
           active
         />
       </div>
-      <div className="embed-player__hud" role="toolbar" aria-label={game.title}>
+      {hudIdle && (
         <button
+          type="button"
+          className="embed-player__reveal"
+          aria-label={t('player.showControls')}
+          title={t('player.showControls')}
+          onClick={onReveal}
+        >
+          <PixelIcon name="chevronDown" size={13} />
+        </button>
+      )}
+      <div
+        className={`embed-player__hud${hudIdle ? ' is-idle' : ''}`}
+        role="toolbar"
+        aria-label={game.title}
+        aria-hidden={hudIdle}
+        {...hud.focusProps}
+      >
+        <button
+          ref={soundRef}
           type="button"
           className="embed-player__icon-btn"
           onClick={toggleSound}

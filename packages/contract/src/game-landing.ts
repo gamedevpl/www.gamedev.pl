@@ -60,10 +60,11 @@ export function gameLandingBootstrapScript() {
   return `<script>(function(){
   var m=/[#&]gdpl-landing=([A-Za-z0-9_-]{16,64})(?:&|$)/.exec(location.hash);
   if(!m||parent===window)return;
-  var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign;
+  var channel=new MessageChannel(),port=channel.port1,post=port.postMessage.bind(port),assign=Object.assign,taps=false;
+  function tap(data){if(taps)parent.postMessage(assign({},data,{nonce:m[1]}),'*');else post(data);}
   Object.defineProperty(window,'gamedevLanding',{value:Object.freeze({send:function(message){
     var data=assign({},message,{source:'gamedev-landing'});
-    if(data.type!=='scroll-depth'&&data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')post(data);
+    if(data.type!=='scroll-depth'&&data.type!=='menu'&&data.type!=='menu-trigger'&&data.type!=='release-alert')(data.type==='open'?tap:post)(data);
   }}),writable:false,configurable:false});
   var button,heartbeat,releaseButton;
   var depth=0,scheduled=false,steps=${JSON.stringify(LANDING_DEPTHS)};
@@ -114,7 +115,7 @@ export function gameLandingBootstrapScript() {
       link.type='button';
       link.style.cssText='display:block;background:transparent;color:inherit;text-decoration:underline;border:none;font:inherit;font-weight:bold;cursor:pointer;min-height:44px;padding:4px 0';
       link.addEventListener('click',function(e){
-        if(e.isTrusted)post({source:'gamedev-landing',type:'release-alert',store:store,wishlist:true});
+        if(e.isTrusted)tap({source:'gamedev-landing',type:'release-alert',store:store,wishlist:true});
       });
       var name=document.getElementById('market-'+store);
       if(name&&name.parentElement){name.textContent='';name.appendChild(link);}
@@ -173,7 +174,7 @@ export function gameLandingBootstrapScript() {
       b.addEventListener('click',function(e){
         if(!e.isTrusted||b.disabled)return;
         releaseButton=b;
-        post({source:'gamedev-landing',type:'release-alert',store:store});
+        (live.indexOf(store)>=0?tap:post)({source:'gamedev-landing',type:'release-alert',store:store});
       });
     });
   }
@@ -188,6 +189,7 @@ export function gameLandingBootstrapScript() {
   }
   port.onmessage=function(event){
     var data=event.data;
+    if(data.type==='menu-init'&&data.taps===true)taps=true;
     if(data.type==='release-init'){
       enableAlerts(data.stores,data.live||[],data.openLabel,data);
     }else if(data.type==='release-state'){
@@ -260,6 +262,7 @@ export const GAME_LANDING_OPEN_HOSTS: readonly string[] = ['apps.apple.com', 'pl
 // YouTube Shorts a landing may open, pinned per game.
 export const embeddedVideos: Readonly<Record<string, readonly string[]>> = {
   knights: ['https://www.youtube.com/shorts/yMgdR-wvRX4'],
+  'neon-strike-cell': ['https://www.youtube.com/shorts/dhitpXjjNJA'],
   'trenchline-command': [
     'https://www.youtube.com/shorts/5UFV-vsfvqE',
     'https://www.youtube.com/shorts/zoMHy7OXfdY',
@@ -295,8 +298,8 @@ const YOUTUBE_SHORT_PATH = /^\/shorts\/[A-Za-z0-9_-]{11}$/;
 
 // TikTok Minis a landing may open, pinned per game.
 export const embeddedMinis: Readonly<Record<string, readonly string[]>> = {
-  cozycraft: ['https://www.tiktok.com/minis/to8gTQNvLmj'],
-  'neon-grand-prix': ['https://www.tiktok.com/minis/lz8jE5gqEmj'],
+  cozycraft: ['https://www.tiktok.com/minis/y332Sg20Nmj', 'https://www.tiktok.com/minis/to8gTQNvLmj'],
+  'neon-grand-prix': ['https://www.tiktok.com/minis/4p99Ncw9Mmj', 'https://www.tiktok.com/minis/lz8jE5gqEmj'],
 };
 
 const TIKTOK_MINI_PATH = /^\/minis\/[A-Za-z0-9_-]{6,32}$/;

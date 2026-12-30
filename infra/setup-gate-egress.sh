@@ -140,7 +140,8 @@ if ! gcloud services vpc-peerings list --network="$NETWORK" --project="$PROJECT_
 fi
 
 echo "==> Worker pool ${POOL_NAME}"
-# Same caps as the default-pool build (gate-build-spec.ts): e2-highcpu-8. 100 GB is the
+# SwiftShader 3D gate builds need 8 vCPU: e2-standard-4 doubled build durations and
+# timed out at 30m in live runs (2026-12-29), so keep e2-highcpu-8. 100 GB is the
 # pool's standard disk; a pool build may not set its own machine type or disk.
 if ! gcloud builds worker-pools describe "$POOL" --region="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1; then
   gcloud builds worker-pools create "$POOL" --project="$PROJECT_ID" --region="$REGION" \

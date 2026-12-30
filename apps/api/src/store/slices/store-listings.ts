@@ -33,7 +33,8 @@ export function defaultListing(key: string): StoreListing {
   if (embedded) return { mode: 'available', url: embedded, proposal: null, revision: 0 };
   return { mode: 'hidden', revision: 0, proposal: null, url: null };
 }
-type Edit = { by: string; at: number; revision: number } & (
+// `via: 'app'` marks changes from the Studio app.
+type Edit = { by: string; at: number; revision: number; via?: 'app' } & (
   | { action: 'edit'; mode: ListingMode; url: string | null }
   | { action: 'approve'; mode: 'upcoming' | 'available'; url: string; productId: string }
   | { action: 'reject' }
@@ -42,6 +43,7 @@ interface Audit extends StoreListing {
   action: Edit['action'] | 'launch';
   at: number;
   by: string;
+  via?: 'app';
 }
 interface RecordWithHistory extends StoreListing {
   history: Audit[];
@@ -130,7 +132,13 @@ export class StoreListingStore {
       };
       const next = apply(key, current, change);
       if (!next) return null;
-      const event = { ...next, action: change.action, at: change.at, by: change.by };
+      const event: Audit = {
+        ...next,
+        action: change.action,
+        at: change.at,
+        by: change.by,
+        ...(change.via ? { via: change.via } : {}),
+      };
       const saved = { ...next, history: [event, ...previous.history].slice(0, 20) };
       if (tx && db) {
         const ref = db.collection('storeListings').doc(key);

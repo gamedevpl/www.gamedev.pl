@@ -2,6 +2,7 @@
 export const RELEASE_STORES = {
   appStore: 'App Store',
   googlePlay: 'Google Play',
+  tiktok: 'TikTok',
   steam: 'Steam',
   epic: 'Epic Games Store',
 } as const;
@@ -57,6 +58,9 @@ export function storeProductUrl(market: ReleaseStore, value: unknown): string | 
     /^\/(?:[a-z]{2}(?:-[A-Za-z]{2})?\/)?p\/[A-Za-z0-9_-]+\/?$/.test(pathName)
   )
     return url.href;
+  // A Mini Game, not a profile or a video.
+  if (market === 'tiktok' && hostname === 'www.tiktok.com' && /^\/minis\/[A-Za-z0-9_-]{6,32}$/.test(pathName))
+    return url.href;
   return null;
 }
 
@@ -95,6 +99,7 @@ export function storeProductId(store: ReleaseStore, value: string): string | nul
       return url.pathname.split('/')[2] ?? null;
     case 'appStore':
       return /\/id([0-9]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+    case 'tiktok':
     case 'epic':
       return url.pathname.split('/').filter(Boolean).at(-1) ?? null;
   }

@@ -36,6 +36,7 @@ describe('toShelfRound', () => {
       lastNotifiedStatus: 'in_review',
       previewVersion: 'v2',
       deliveredVersion: 'v1',
+      moderationBlockedAt: '2026-09-10T00:00:00.000Z',
     });
     const back = fromShelfRound(toShelfRound(source));
     for (const key of [
@@ -51,6 +52,7 @@ describe('toShelfRound', () => {
       'lastNotifiedStatus',
       'previewVersion',
       'deliveredVersion',
+      'moderationBlockedAt',
     ] as const) {
       expect(back[key]).toEqual(source[key]);
     }

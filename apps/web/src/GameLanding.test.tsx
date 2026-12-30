@@ -180,6 +180,7 @@ describe('GamePage with a custom landing', () => {
     expect(document.head.querySelector('link[rel="icon"]')).toBe(original);
     const landing = await connect(frame);
     await landing.send('ready');
+    expect(document.activeElement).toBe(frame);
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
     expect(icons).toHaveLength(1);
     expect(icons[0]?.href).toContain('/api/games/neon-courier/landing/favicon.png?v=' + favicon);
@@ -240,7 +241,7 @@ describe('GamePage with a custom landing', () => {
     landing.port.onmessage = ({ data }) => replies.push(data);
     await landing.send('ready');
     await landing.send('menu');
-    expect(replies).toContainEqual({ type: 'menu-init' });
+    expect(replies).toContainEqual({ type: 'menu-init', taps: true });
     expect(button()).not.toBeNull();
     expect(panel()).toBeNull();
 
@@ -381,7 +382,8 @@ describe('GamePage with a custom landing', () => {
   });
 
   it('opens store pages in a new tab, and nothing else', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const tab = { opener: window } as unknown as Window;
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
     const store = 'https://apps.apple.com/app/id6848534387';
     const frame = await renderLanding({}, store);
     const landing = await connect(frame);
@@ -390,7 +392,8 @@ describe('GamePage with a custom landing', () => {
     await landing.send('open', { url: 'https://evil.example/' });
     expect(open).not.toHaveBeenCalled();
     await landing.send('open', { url: store });
-    expect(open).toHaveBeenCalledWith(store, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith(store, '_blank');
+    expect(tab.opener).toBeNull();
     open.mockRestore();
     landing.port.close();
   });

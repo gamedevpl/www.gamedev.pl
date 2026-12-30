@@ -44,7 +44,7 @@ it('restores only registered markets and never forwards account data', async () 
   );
   expect(postMessage).toHaveBeenCalledWith({
     type: 'release-state',
-    saved: { appStore: true, googlePlay: false, steam: false, epic: false },
+    saved: { appStore: true, googlePlay: false, tiktok: false, steam: false, epic: false },
   });
 });
 it('does not undo a confirmed cancellation if the initial read arrives late', async () => {
