@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchChunkRecovery } from './chunkRecovery.js';
+import { NAVIGATE_EVENT } from './core/router.js';
 
 const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location')!;
 let stop: () => void;
@@ -16,7 +17,10 @@ function failImport(message = 'Failed to fetch dynamically imported module: /ass
 beforeEach(() => {
   sessionStorage.clear();
   reload = vi.fn();
-  Object.defineProperty(window, 'location', { configurable: true, value: { reload } });
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { href: 'https://example.test/party', reload },
+  });
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
   vi.stubGlobal(
     'fetch',
@@ -39,6 +43,52 @@ afterEach(() => {
 });
 
 describe('chunk recovery', () => {
+  it.each(['popstate', NAVIGATE_EVENT, 'hashchange', 'pagehide'])(
+    'cancels the pending probe on %s and lets the next page recover',
+    async (event) => {
+      const keys = vi.fn(async () => []);
+      vi.stubGlobal('caches', { keys });
+      failImport();
+      const signal = vi.mocked(fetch).mock.calls[0]?.[1]?.signal;
+      window.dispatchEvent(new Event(event));
+      expect(signal?.aborted).toBe(true);
+
+      // The stub resolves even after abort, like a completed fetch.
+      failImport();
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(keys).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('leaves the cached document and the new page alone when navigation interrupts cache access', async () => {
+    const remove = vi.fn();
+    vi.stubGlobal('caches', {
+      keys: async () => ['gamedevpl-shell-old'],
+      open: async () => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        return { delete: remove };
+      },
+    });
+    failImport();
+    await vi.waitFor(() => expect(sessionStorage.length).toBe(0));
+    expect(remove).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('ignores a late response after a silent URL change', async () => {
+    failImport();
+    window.location.href = 'https://example.test/contact';
+    await vi.waitFor(() => expect(sessionStorage.length).toBe(0));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('cancels pending recovery when the watcher stops', () => {
+    failImport();
+    stop();
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  });
+
   it('removes cached shell documents before reloading, preserving assets and unrelated caches', async () => {
     const oldShell = new Map([
       ['/index.html', 'old HTML'],
