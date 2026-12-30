@@ -48,7 +48,7 @@ export function watchChunkRecovery(build = import.meta.url): () => void {
     if (!pending) return;
     pending.controller.abort();
     pending = undefined;
-    // Leaving before the reload shouldn't use up the tab's one attempt.
+    // A cancelled probe leaves the next page eligible for recovery.
     try {
       window.sessionStorage.removeItem(guardKey);
     } catch {
