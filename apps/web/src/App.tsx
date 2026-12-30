@@ -9,6 +9,7 @@ import { UnpublishedPlayView } from './UnpublishedPlayView.js';
 import { CreatorQA } from './CreatorQA.js';
 import { resolveCreateInitialPrompt } from './createInitialPrompt.js';
 import { creatorPath, navUpTarget, playPath, reviewPath, studioPath } from './core/router.js';
+import { PageLoadError } from './PageLoadError.js';
 import { RouteChunkBoundary } from './appRouteRecovery.js';
 import { useAppNavigation } from './useAppNavigation.js';
 import { useGameTheater } from './useGameTheater.js';
@@ -489,16 +490,7 @@ export function App() {
       <PullToRefresh enabled={route.view === 'home' && !stageContent} onRefresh={handlePullToRefresh} />
 
       <main className="content">
-        <RouteChunkBoundary
-          fallback={
-            <div className="content-load-error">
-              <p>{t('app.surfaceLoadFailed')}</p>
-              <button type="button" className="secondary-btn" onClick={() => window.location.reload()}>
-                {t('app.reload')}
-              </button>
-            </div>
-          }
-        >
+        <RouteChunkBoundary fallback={<PageLoadError />}>
           <Suspense fallback={<p className="content-loading">{t('app.loadingSurface')}</p>}>
             {route.view === 'review' ? (
               <ReviewDesk />

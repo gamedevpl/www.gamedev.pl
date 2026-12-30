@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { AppLoadingScreen } from './AppLoadingScreen.js';
 import { GamePageLoading } from './GamePageLoading.js';
 import { RouteChunkBoundary, readLocationRoute } from './appRouteRecovery.js';
 import { useAuth } from './AuthContext.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
+import { PageLoadError } from './PageLoadError.js';
 import { APP_CHUNK_TIMEOUT_MS, withChunkTimeout } from './chunkTimeout.js';
 
 // App pulls in every surface; a walled visitor needs none.
@@ -20,8 +20,6 @@ function needsSession(view: string): boolean {
 
 // Decides splash-or-app before the import, not after.
 export function BootGate() {
-  const { t, i18n } = useTranslation();
-  const polish = i18n.language?.startsWith('pl');
   const { user, loading, privateBeta } = useAuth();
   // Canonicalises first, as App does: /gamedevpl is home.
   const [route, setRoute] = useState(readLocationRoute);
@@ -46,22 +44,7 @@ export function BootGate() {
   }
 
   return (
-    <RouteChunkBoundary
-      fallback={
-        <div className="content-load-error">
-          <p>
-            {t('app.surfaceLoadFailed', {
-              defaultValue: polish
-                ? 'Nie udało się wczytać strony. Spróbuj ją odświeżyć.'
-                : 'This page could not load. Try reloading it.',
-            })}
-          </p>
-          <button type="button" className="secondary-btn" onClick={() => window.location.reload()}>
-            {t('app.reload', { defaultValue: polish ? 'Odśwież' : 'Reload' })}
-          </button>
-        </div>
-      }
-    >
+    <RouteChunkBoundary fallback={<PageLoadError />}>
       <Suspense fallback={route.view === 'game' ? <GamePageLoading /> : <AppLoadingScreen />}>
         {Watch && watch ? <Watch key={watch[1]} id={watch[1]} /> : <App />}
       </Suspense>

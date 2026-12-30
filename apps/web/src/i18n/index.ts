@@ -1,6 +1,7 @@
 import { LOCALES, type Locale } from '@gamedevpl/contract';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { loadLocale, loadLocaleWithRetry } from './loadLocale.js';
 import { readStorageItem, writeStorageItem } from '../core/persistence.js';
 
 export const SUPPORTED_LANGUAGES = LOCALES;
@@ -35,12 +36,6 @@ function detectLanguage(): SupportedLanguage {
   return 'en';
 }
 
-/** The one network request this whole module exists to avoid doubling. */
-async function loadLocale(language: SupportedLanguage): Promise<Record<string, unknown>> {
-  const module: { default: Record<string, unknown> } = await import(`./locales/${language}.json`);
-  return module.default;
-}
-
 /**
  * Resolves once the active locale — and only the active locale — is loaded into i18next.
  * `main.tsx` awaits this before its first render, the same synchronous-relative-to-render
@@ -52,7 +47,7 @@ export const i18nReady: Promise<void> = (async () => {
   const language = detectLanguage();
   let resource: Record<string, unknown> | undefined;
   try {
-    resource = await loadLocale(language);
+    resource = await loadLocaleWithRetry(language);
   } catch {
     // Offline with no cached copy of the locale chunk — an installed PWA reopened after
     // its HTTP cache evicted the entry, since sw.js serves deferred locale chunks
