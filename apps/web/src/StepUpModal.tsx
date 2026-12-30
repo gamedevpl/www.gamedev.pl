@@ -15,6 +15,7 @@ import {
   type StepUpError,
 } from './stepUpApi.js';
 import { useModalFocusTrap } from './useModalFocusTrap.js';
+import './StepUpModal.css';
 
 type Pending = Parameters<Parameters<typeof subscribeStepUp>[0]>[0];
 
@@ -35,7 +36,7 @@ function StepUpModal({ pending }: { pending: NonNullable<Pending> }): JSX.Elemen
     <div className="modal-backdrop" onClick={close}>
       <div
         ref={cardRef}
-        className="auth-modal-card"
+        className="auth-modal-card step-up-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="step-up-title"
@@ -143,7 +144,7 @@ export function StepUpPanel({
 
   if (otherAccount) {
     return (
-      <div className="auth-modal-body" data-testid="step-up-other-account">
+      <div className="step-up auth-modal-body" data-testid="step-up-other-account">
         <p role="alert">{t('stepUp.errors.otherAccount')}</p>
         <button type="button" className="primary-btn" onClick={() => void logout()}>
           {t('stepUp.signOut')}
@@ -158,11 +159,12 @@ export function StepUpPanel({
     return { credential: { ...(await startAuthentication({ optionsJSON })) } };
   };
   return (
-    <>
+    <div className="step-up">
       <div className="auth-modal-header">
-        <h2 id="step-up-title">
-          <PixelIcon name="lock" size={18} /> {t('stepUp.title')}
-        </h2>
+        <span className="step-up-badge" aria-hidden="true">
+          <PixelIcon name="lock" size={24} />
+        </span>
+        <h2 id="step-up-title">{t('stepUp.title')}</h2>
         <p>{t('stepUp.subtitle')}</p>
       </div>
       {error && (
@@ -180,7 +182,7 @@ export function StepUpPanel({
             onClick={() => void prove('passkey', passkey)}
             data-testid="step-up-passkey"
           >
-            <PixelIcon name="lock" size={14} /> {t('stepUp.passkey')}
+            {t('stepUp.passkey')}
           </button>
         ) : null}
         {challenge && methods.includes('google') ? (
@@ -226,7 +228,7 @@ export function StepUpPanel({
           ) : (
             <button
               type="button"
-              className="link-btn"
+              className="secondary-btn"
               disabled={busy}
               data-testid="step-up-email"
               onClick={() => void sendCode(challenge.challengeId)}
@@ -247,6 +249,6 @@ export function StepUpPanel({
           </button>
         ) : null}
       </div>
-    </>
+    </div>
   );
 }
