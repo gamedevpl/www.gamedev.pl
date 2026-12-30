@@ -14,6 +14,8 @@ const FRAME_ADAPTER = /\/src\/frameAdapterWorkerClient\.ts$/;
 const BOOT_MODULES = [
   /\/src\/App\.tsx$/,
   FRAME_ADAPTER,
+  // The fallback when the worker cannot start.
+  /\/src\/frameBootstrap\.ts$/,
   ...LOCALES.map((locale) => new RegExp(`/i18n/locales/${locale}\\.json$`)),
 ];
 

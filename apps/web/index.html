@@ -159,6 +159,10 @@
         });
         // One auto-reload, then the button. Slow is not broken: reloading early would
         // discard the download, so only a failed entry script or 20 s of nothing counts.
+        function offerButton() {
+          boot.classList.add('is-stuck');
+          boot.removeAttribute('aria-hidden');
+        }
         function recover() {
           if (!boot.isConnected) return;
           if (timer) window.clearTimeout(timer);
@@ -169,9 +173,10 @@
           } catch (e) {
             reload = false;
           }
-          if (reload) return location.reload();
-          boot.classList.add('is-stuck');
-          boot.removeAttribute('aria-hidden');
+          if (!reload) return offerButton();
+          // The browser may cancel the reload and leave this document on screen.
+          timer = window.setTimeout(offerButton, 5000);
+          location.reload();
         }
         window.addEventListener(
           'error',

@@ -18,6 +18,7 @@ const bundle = {
   'assets/pl-e.js': chunk('i18n/locales/pl.json'),
   'assets/client-f.js': chunk('frameAdapterWorkerClient.ts', [], [], 'new Worker("/assets/frame.worker-g.js")'),
   'assets/frame.worker-g.js': { type: 'asset' },
+  'assets/frameBootstrap-i.js': chunk('frameBootstrap.ts'),
   'assets/Studio-h.js': chunk('surfaces/studio/CreatorStudioView.tsx', [], ['assets/Studio-h.css']),
   'assets/Studio-h.css': { type: 'asset' },
 };
@@ -28,7 +29,7 @@ describe('withBootChunks', () => {
     expect([...withBootChunks(bundle, new Set(['assets/index-a.js']))].sort()).toEqual(expected.sort());
   });
 
-  it.each(['assets/pl-e.js', 'assets/App-b.js', 'assets/frame.worker-g.js'])(
+  it.each(['assets/pl-e.js', 'assets/App-b.js', 'assets/frame.worker-g.js', 'assets/frameBootstrap-i.js'])(
     'fails the build without %s',
     (missing) => {
       const rest = Object.fromEntries(Object.entries(bundle).filter(([name]) => name !== missing));
