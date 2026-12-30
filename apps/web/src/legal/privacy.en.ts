@@ -328,11 +328,7 @@ export const privacyEn: LegalDocument = {
             ],
             ['GitHub (Microsoft)', 'Games repository', 'USA — Data Privacy Framework'],
             ['Resend', 'Sending email', 'USA — Standard Contractual Clauses'],
-            [
-              'Google / Apple / Mozilla',
-              'Delivering push notifications to your browser or device (only if you enable them)',
-              'USA / EU',
-            ],
+            ['Google / Apple / Mozilla', 'Delivering push notifications (only if you enable them)', 'USA / EU'],
           ],
         },
         {
