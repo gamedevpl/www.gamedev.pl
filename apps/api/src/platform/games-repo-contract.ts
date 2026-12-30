@@ -320,6 +320,16 @@ export const DELIVERY_MAX_FILES = 300;
 /** Total bytes one delivery may carry. */
 export const DELIVERY_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+// Per-game upload budgets approved by the owner.
+const DELIVERY_UPLOAD_BYTES_EXCEPTIONS: Readonly<Record<string, number>> = {
+  'winter-command': 10 * 1024 * 1024,
+};
+
+export function deliveryMaxUploadBytesFor(slug?: string): number {
+  if (!slug || !Object.hasOwn(DELIVERY_UPLOAD_BYTES_EXCEPTIONS, slug)) return DELIVERY_MAX_UPLOAD_BYTES;
+  return DELIVERY_UPLOAD_BYTES_EXCEPTIONS[slug] ?? DELIVERY_MAX_UPLOAD_BYTES;
+}
+
 /** The games-repo delivery contract as read off the wire. */
 export interface DeliveryContract {
   version: number;
