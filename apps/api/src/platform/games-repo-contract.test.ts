@@ -154,6 +154,7 @@ describe('delivery contract (website half)', () => {
   it('applies owner upload-budget exceptions only to exact slugs and keeps body limit above them', () => {
     const wcLimit = deliveryMaxUploadBytesFor('winter-command');
     expect(wcLimit).toBe(10 * 1024 * 1024);
+    expect(deliveryMaxUploadBytesFor('transport-tycoon-remake')).toBe(10 * 1024 * 1024);
     expect(DELIVER_JSON_BODY_LIMIT_BYTES).toBeGreaterThanOrEqual(Math.ceil((wcLimit * 4) / 3) + 64 * 1024);
     for (const slug of [undefined, '', 'other-game', 'winter-command-copy', 'Winter-Command', 'toString']) {
       expect(deliveryMaxUploadBytesFor(slug)).toBe(DELIVERY_MAX_UPLOAD_BYTES);
