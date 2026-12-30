@@ -21,6 +21,8 @@ paths = [
   # OAuth 1.0a signing test (PR #2326) built on the example credentials that X
   # publishes in its own docs. CI scans every ref, so it reds unrelated PRs.
   '''apps/api/src/telemetry/x-conversions\.test\.ts''',
+  # Made-up gate verdict secret in PR #2421's route test.
+  '''apps/api/src/delivery/gate-gpu-capture-routes\.test\.ts''',
   # 2015-era CSS with a base64-embedded webfont (git history only) — older
   # gitleaks rules misread the font bytes as an AWS access token.
   '''app/css/fontello-embedded\.css''',
