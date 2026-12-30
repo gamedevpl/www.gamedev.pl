@@ -26,6 +26,12 @@ the reload with the same stale document and repeat the missing import. A transie
 failure on the current build retains the cached document and retries once by
 reloading. A failed document probe leaves manual recovery available.
 
+Recovery belongs to the page that reported the failure. Navigating away cancels
+the probe and frees the tab's reload attempt for the next page. If the response
+has already arrived, recovery checks the page again before deleting cached HTML
+and before reloading. This keeps a late response from erasing a form draft on
+another page, even if the visitor returns to the original URL.
+
 Cached assets and unrelated caches remain available. The reload retains the
 route, search parameters and fragment. Clearing a stale document temporarily
 requires an online navigation until the updated worker installs its fresh shell.
