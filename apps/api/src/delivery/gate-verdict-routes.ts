@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { readBearerToken } from '../platform/bearer.js';
 import type { GamesStore } from './games-store.js';
 import { registerGateArtifactRoutes } from './gate-artifact-routes.js';
+import { registerGateGpuCaptureRoutes } from './gate-gpu-capture-routes.js';
 import type { GcsObjectStore } from './gcs-sign.js';
 import { InvalidGateVerdictTokenError, readGateVerdictToken } from './gate-verdict-token.js';
 
@@ -31,6 +32,7 @@ export function registerGateVerdictRoutes(app: FastifyInstance, options: GateVer
   const now = options.now ?? Date.now;
   if (options.objectStore) {
     registerGateArtifactRoutes(app, { objectStore: options.objectStore, store: options.store, secret, now });
+    registerGateGpuCaptureRoutes(app, { store: options.store, secret, now });
   }
 
   app.post(GATE_VERDICT_PATH, async (request, reply) => {

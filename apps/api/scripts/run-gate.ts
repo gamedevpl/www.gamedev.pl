@@ -45,6 +45,7 @@ import { gateProgressFor, type GateProgressLane, type GateProgressStage } from '
 import { runGate } from '../src/delivery/gate-runner.js';
 import { createGcsGamesStore } from '../src/delivery/games-store.js';
 import { describeTransportError } from '../src/delivery/storage-read-retry.js';
+import { createGateGpuCaptureClient } from '../src/delivery/gate-gpu-capture-client.js';
 import { withRemoteVerdicts } from '../src/delivery/gate-verdict-client.js';
 import { createLocalGamesClient } from '../src/catalog/local-games-repo.js';
 import { cloneHarnessRepo } from '../src/delivery/gate-harness-clone.js';
@@ -161,6 +162,7 @@ async function main(): Promise<void> {
       store,
       run: runInHarness,
       assembleBundle: assembleFromHarness,
+      gpuCapture: verdictUrl && verdictToken ? createGateGpuCaptureClient({ verdictUrl, token: verdictToken }) : undefined,
       onProgress: (progress) => store.putGateProgress(slug, version, progress).catch(() => {}),
       async prepareHarness(engineRef) {
         // A real clone rather than the tarball reader the bake uses: the gate has to *run*

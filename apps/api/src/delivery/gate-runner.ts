@@ -21,6 +21,8 @@
 
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import type { GateGpuCaptureClient } from './gate-gpu-capture-client.js';
+import { runGateGpuCapture } from './gate-gpu-capture.js';
 import { seedCachedCaptureMedia } from './gate-capture-cache.js';
 import { materializeCandidate } from './gate-materialize.js';
 import { firstGateScreenshotPath } from './gate-screenshot.js';
@@ -141,6 +143,8 @@ export interface GateRunnerDeps {
    * nor previous, so the common paths cost no extra read.
    */
   readKitVersion?: (engineRef: string) => Promise<string | null>;
+  // Optional Cloud Run GPU capture client for 3D games; fail-open.
+  gpuCapture?: GateGpuCaptureClient;
 }
 
 const DEFAULT_ARTIFACT_ROOTS = {
@@ -331,18 +335,12 @@ export async function runGate(
       derivedSourceFiles = ['TRACE.json'];
     }
 
-    // Reuse prior capture media when captureSourceHash matches; env-killable.
-    if (!previewRun && process.env.GATE_CAPTURE_CACHE !== '0') {
-      await seedCachedCaptureMedia({
-        store: deps.store,
-        run: deps.run,
-        afterMaterialize: deps.afterMaterialize,
-        slug,
-        version,
-        harness,
-        mediaRelPath: roots.media(slug),
-        log: (message) => console.log(message),
-      });
+    // Reuse fresh capture media; fall back to GPU capture for 3D on cache miss.
+    const log = (message: string) => console.log(message);
+    const cacheOpts = { store: deps.store, run: deps.run, afterMaterialize: deps.afterMaterialize, slug, version, harness, mediaRelPath: roots.media(slug), log };
+    const cached = !previewRun && process.env.GATE_CAPTURE_CACHE !== '0' ? await seedCachedCaptureMedia(cacheOpts) : { hit: false as const, reason: 'disabled' };
+    if (!previewRun && !cached.hit && deps.gpuCapture && process.env.GATE_GPU_CAPTURE !== '0') {
+      await runGateGpuCapture({ client: deps.gpuCapture, run: deps.run, afterMaterialize: deps.afterMaterialize, slug, version, harness, log });
     }
 
     // Preview: typecheck→smoke→build only. Publish: full check:game without `--accept`
