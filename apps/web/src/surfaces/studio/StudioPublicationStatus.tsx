@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatBuildTag } from '../../buildBarModel.js';
+import { playPath } from '../../core/router.js';
 
 export function StudioPublicationStatus({
   published,
@@ -24,12 +25,7 @@ export function StudioPublicationStatus({
       </div>
       <p>{t(`studioPanel.buildHistory.${published ? 'publicHint' : 'notPublishedHint'}`)}</p>
       {published && slug ? (
-        <a
-          className="studio-build-action-btn"
-          href={`/play/${encodeURIComponent(slug)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="studio-build-action-btn" href={playPath(slug)} target="_blank" rel="noopener noreferrer">
           {t('studioPanel.buildHistory.openPublic')}
         </a>
       ) : null}

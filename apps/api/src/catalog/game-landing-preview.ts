@@ -4,6 +4,7 @@ import {
   GAME_LANDING_CSP_HEADER,
   GAME_LANDING_SOURCE_FILE,
   gameLandingProblem,
+  publicGameSlug,
   withGameLandingBootstrap,
   type GameLandingStatus,
   releaseMarkets,
@@ -69,8 +70,8 @@ export function registerGameLandingPreview(app: FastifyInstance, options: GameLa
     const pagePath = !handle
       ? null
       : allowed
-        ? `/${GAMES_PATH_SEGMENT}/${slug}`
-        : `/${encodeURIComponent(handle)}/${slug}`;
+        ? `/${GAMES_PATH_SEGMENT}/${publicGameSlug(slug)}`
+        : `/${encodeURIComponent(handle)}/${publicGameSlug(slug)}`;
     const status: GameLandingStatus = { allowed, published: publishedVersion !== undefined, latest, pagePath };
     if (allowed) {
       status.canManageStores =

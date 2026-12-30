@@ -83,6 +83,18 @@ so the handle adds nothing. `games` is reserved against handle claims (API
 `/games/<slug>` once the page loads; `/games/<slug>` of a game without a landing goes to
 its creator's address. Landing status reports `pagePath: /games/<slug>` for allowed games.
 
+### Public slugs
+
+A game can be renamed in its URLs without moving its data. `PUBLIC_GAME_SLUGS` in
+`packages/contract/src/game-slug-alias.ts` maps a stored slug to a public one (changes by pull
+request). The stored slug keeps keying sources, access, saves and stats, and stays the name in
+Studio and the CLI. Everything the site writes uses the public slug: play, embed and game page
+links, `og:url`, landing `pagePath` and notification links. API paths accept either slug
+(Fastify `rewriteUrl`), and a page request under the stored slug (`/play/<old>`,
+`/games/<old>`, `/<handle>/<old>`, `/embed/<old>`) gets a 301 to the public one with the query
+kept. The web router resolves the public slug back to the stored one, so device saves keep
+their keys.
+
 ## Page chrome
 
 Game pages use a neutral loading screen while the site checks the session, fetches the

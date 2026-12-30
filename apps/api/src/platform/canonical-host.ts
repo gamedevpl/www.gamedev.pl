@@ -1,7 +1,11 @@
 import type { FastifyInstance } from 'fastify';
+import { registerGameSlugAliasRedirect } from './game-slug-alias.js';
+
+export { composeRewriteUrl } from './game-slug-alias.js';
 
 // Cloud Run domain mappings cannot 301 apex to www; we do.
 export function registerCanonicalHostRedirect(app: FastifyInstance, canonicalHostRaw: string | undefined): void {
+  registerGameSlugAliasRedirect(app);
   const canonicalHost = canonicalHostRaw?.trim();
   const apexHost = canonicalHost?.startsWith('www.') ? canonicalHost.slice(4) : undefined;
   if (!canonicalHost || !apexHost) return;

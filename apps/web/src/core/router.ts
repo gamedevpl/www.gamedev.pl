@@ -1,5 +1,11 @@
 import type { LegalDocId } from '../legal/types.js';
-import { DRAFT_PLAY_OPEN_PREFIX, STUDIO_MANAGE_TABS, type StudioManageTab } from '@gamedevpl/contract';
+import {
+  DRAFT_PLAY_OPEN_PREFIX,
+  STUDIO_MANAGE_TABS,
+  publicGameSlug,
+  storedGameSlug,
+  type StudioManageTab,
+} from '@gamedevpl/contract';
 import { decodeSegment } from '../pathSegment.js';
 
 export type { StudioManageTab };
@@ -267,7 +273,7 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
   if (playMatch?.[2]) {
     const slug = decodeSegment(playMatch[2]);
     if (slug && SLUG_PATTERN.test(slug)) {
-      return { view: 'play', slug };
+      return { view: 'play', slug: storedGameSlug(slug) };
     }
   }
 
@@ -275,7 +281,7 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
   if (embedMatch?.[1]) {
     const slug = decodeSegment(embedMatch[1]);
     if (slug && SLUG_PATTERN.test(slug)) {
-      return { view: 'embed', slug };
+      return { view: 'embed', slug: storedGameSlug(slug) };
     }
   }
 
@@ -285,7 +291,7 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
   if (draftMatch?.[1]) {
     const slug = decodeSegment(draftMatch[1]);
     if (slug && SLUG_PATTERN.test(slug)) {
-      return { view: 'play', slug };
+      return { view: 'play', slug: storedGameSlug(slug) };
     }
   }
 
@@ -373,11 +379,8 @@ export function parsePathRoute(pathname: string, hash = ''): AppRoute {
     const slug = decodeSegment(gameMatch[2]);
     const tabSegment = gameMatch[3] ? decodeSegment(gameMatch[3]) : undefined;
     if (handle && isAddressableGameHandle(handle) && slug && SLUG_PATTERN.test(slug) && tabSegment !== null) {
-      if (!tabSegment) {
-        return { view: 'game', handle, slug };
-      }
-      if (LEGACY_GAME_PAGE_SEGMENTS.has(tabSegment)) {
-        return { view: 'game', handle, slug };
+      if (!tabSegment || LEGACY_GAME_PAGE_SEGMENTS.has(tabSegment)) {
+        return { view: 'game', handle, slug: storedGameSlug(slug) };
       }
     }
   }
@@ -403,12 +406,12 @@ export function looksLikeSlug(segment: string): boolean {
 
 /** Canonical play URL. Emit this; `/ay/<slug>` and `/ai/<slug>` only as inbound aliases. */
 export function playPath(slug: string): string {
-  return `/play/${encodeURIComponent(slug)}`;
+  return `/play/${encodeURIComponent(publicGameSlug(slug))}`;
 }
 
 /** Canonical external-embed player URL for iframe integration. */
 export function embedPath(slug: string): string {
-  return `/embed/${encodeURIComponent(slug)}`;
+  return `/embed/${encodeURIComponent(publicGameSlug(slug))}`;
 }
 
 /**
@@ -631,7 +634,7 @@ export function creatorPath(handle: string): string {
 
 /** URL for a public game page. */
 export function gamePath(handle: string, slug: string): string {
-  return `/${encodeURIComponent(handle)}/${encodeURIComponent(slug)}`;
+  return `/${encodeURIComponent(handle)}/${encodeURIComponent(publicGameSlug(slug))}`;
 }
 
 /** The proposer's tracker. */
