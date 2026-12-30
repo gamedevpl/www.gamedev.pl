@@ -13,6 +13,7 @@ import {
   DELIVERY_MAX_FILES,
   DELIVERY_MAX_UPLOAD_BYTES,
   SOURCE_GRAPH_BUDGET_BYTES,
+  deliveryMaxUploadBytesFor,
   missingModuleDependency,
 } from '../platform/games-repo-contract.js';
 import type { GateProgress, GateProgressStage } from './gate-progress.js';
@@ -114,12 +115,14 @@ export function validateSourceUpload(
   traceDerivedByGate = false,
   requireCompiledEditor = false,
   kitSharedPaths?: KitSharedLookup,
+  slug?: string,
 ): SourceFile[] {
   if (files.length === 0) throw new InvalidUploadError('no files in upload');
   if (files.length > MAX_UPLOAD_FILES) {
     throw new InvalidUploadError(`too many files: ${files.length} > ${MAX_UPLOAD_FILES}`);
   }
 
+  const maxUploadBytes = deliveryMaxUploadBytesFor(slug);
   const seen = new Set<string>();
   let total = 0;
 
@@ -132,7 +135,7 @@ export function validateSourceUpload(
     } catch (error) {
       throw new InvalidUploadError(error instanceof Error ? error.message : `invalid binary source: ${path}`);
     }
-    if (total > MAX_UPLOAD_BYTES) throw new InvalidUploadError(`upload too large: over ${MAX_UPLOAD_BYTES} bytes`);
+    if (total > maxUploadBytes) throw new InvalidUploadError(`upload too large: over ${maxUploadBytes} bytes`);
 
     seen.add(path);
   }
@@ -821,22 +824,22 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
     };
   }
 
-  function emptyStagingSummary(): StagedSourcesSummary {
+  function emptyStagingSummary(slug?: string): StagedSourcesSummary {
     return {
       files: [],
       totalBytes: 0,
-      maxBytes: MAX_UPLOAD_BYTES,
+      maxBytes: deliveryMaxUploadBytesFor(slug),
       maxFiles: MAX_UPLOAD_FILES,
       updatedAt: null,
     };
   }
 
-  function summaryFromManifest(manifest: StagingManifest | null): StagedSourcesSummary {
-    if (!manifest) return emptyStagingSummary();
+  function summaryFromManifest(manifest: StagingManifest | null, slug?: string): StagedSourcesSummary {
+    if (!manifest) return emptyStagingSummary(slug);
     return {
       files: [...manifest.files].sort((a, b) => a.path.localeCompare(b.path)),
       totalBytes: manifest.totalBytes,
-      maxBytes: MAX_UPLOAD_BYTES,
+      maxBytes: deliveryMaxUploadBytesFor(manifest.slug),
       maxFiles: MAX_UPLOAD_FILES,
       updatedAt: manifest.updatedAt,
     };
@@ -859,6 +862,7 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
         input.origin === 'seal' || input.authorship === 'owner' || input.authorship === 'mixed',
         input.requireCompiledEditor === true,
         input.kitSharedPaths ?? copiedCandidateKitLookup(input.origin, mode),
+        input.slug,
       );
       const at = new Date(now());
       const version = versionId(at);
@@ -953,9 +957,10 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
         if (nextFiles.length > MAX_UPLOAD_FILES) {
           throw new InvalidUploadError(`too many staged files: ${nextFiles.length} > ${MAX_UPLOAD_FILES}`);
         }
+        const maxUploadBytes = deliveryMaxUploadBytesFor(input.slug);
         const totalBytes = base.totalBytes - (previous?.bytes ?? 0) + bytes;
-        if (totalBytes > MAX_UPLOAD_BYTES) {
-          throw new InvalidUploadError(`staged upload too large: over ${MAX_UPLOAD_BYTES} bytes`);
+        if (totalBytes > maxUploadBytes) {
+          throw new InvalidUploadError(`staged upload too large: over ${maxUploadBytes} bytes`);
         }
 
         const manifest: StagingManifest = {
@@ -1040,7 +1045,7 @@ export function createGcsGamesStore(options: GcsGamesStoreOptions): GamesStore {
     async listStagedSources(input) {
       assertSlug(input.slug);
       const existing = await readStagingManifest(input.slug, input.jobId, input.roundGeneration);
-      return summaryFromManifest(existing?.manifest ?? null);
+      return summaryFromManifest(existing?.manifest ?? null, input.slug);
     },
 
     async getStagedSourceFiles(input) {

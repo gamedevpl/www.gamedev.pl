@@ -12,7 +12,8 @@ export const WASM_ASSET_MAX_BASE64_CHARS = Math.ceil(WASM_ASSET_MAX_FILE_BYTES /
 
 export const STAGE_JSON_BODY_LIMIT_BYTES = WASM_ASSET_MAX_BASE64_CHARS + 64 * 1024;
 
-export const DELIVER_JSON_BODY_LIMIT_BYTES = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 64 * 1024;
+// Covers the largest per-slug delivery budget (10 MiB) base64-encoded.
+export const DELIVER_JSON_BODY_LIMIT_BYTES = Math.ceil((10 * 1024 * 1024 * 4) / 3) + 64 * 1024;
 
 // A landing inlines its art, so it gets the landing ceiling.
 const LANDING_PATH = 'LANDING.html';

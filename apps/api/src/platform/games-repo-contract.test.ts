@@ -6,6 +6,7 @@ import {
   DELIVERY_MAX_FILES,
   DELIVERY_MAX_UPLOAD_BYTES,
   DELIVERY_RESERVED_SEGMENTS,
+  deliveryMaxUploadBytesFor,
   extractDeliveryContract,
   extractGameKitModuleRequires,
   extractGameKitModules,
@@ -24,7 +25,7 @@ import {
   SOURCE_GRAPH_BUDGET_BYTES,
   stripLeadingDocComment,
 } from './games-repo-contract.js';
-import { RASTER_ASSET_BUDGET_BYTES } from './raster-contract.js';
+import { DELIVER_JSON_BODY_LIMIT_BYTES, RASTER_ASSET_BUDGET_BYTES } from './raster-contract.js';
 import { MAX_PROJECT_BYTES as ASSEMBLE_MAX } from './assemble.js';
 import { ALLOWED_SOURCE_FILES, MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from '../delivery/games-store.js';
 
@@ -148,6 +149,15 @@ describe('delivery contract (website half)', () => {
     expect(DELIVERY_EXTRA_MODULE_PATTERN.source).toBe('^[a-z0-9][a-z0-9/-]{0,60}(?:\\.(?:test|spec))?\\.ts$');
     expect(DELIVERY_EXTRA_MODULE_PATTERN.test('game/editor-content.ts')).toBe(true);
     expect(DELIVERY_EXTRA_MODULE_PATTERN.test('Game.ts')).toBe(false);
+  });
+
+  it('applies owner upload-budget exceptions only to exact slugs and keeps body limit above them', () => {
+    const wcLimit = deliveryMaxUploadBytesFor('winter-command');
+    expect(wcLimit).toBe(10 * 1024 * 1024);
+    expect(DELIVER_JSON_BODY_LIMIT_BYTES).toBeGreaterThanOrEqual(Math.ceil((wcLimit * 4) / 3) + 64 * 1024);
+    for (const slug of [undefined, '', 'other-game', 'winter-command-copy', 'Winter-Command', 'toString']) {
+      expect(deliveryMaxUploadBytesFor(slug)).toBe(DELIVERY_MAX_UPLOAD_BYTES);
+    }
   });
 });
 
