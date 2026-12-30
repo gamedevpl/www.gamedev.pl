@@ -13,9 +13,21 @@ for older tabs, transient network failures, and assets lost before retention was
 `main.tsx` registers `watchChunkRecovery` before awaiting locale initialization or
 rendering React. Vite dispatches `vite:preloadError` for rejected dynamic imports;
 the listener recognizes browser module-fetch and stylesheet-preload failures.
-It reloads at most once per entry bundle and tab session. Offline failures,
-module evaluation errors, and browsers without writable session storage retain
-the manual recovery path.
+
+A visitor should see the page load late, not an error:
+
+- App and the first locale load retry in place (`retryImport`) before anything fails.
+- If the page still has nothing to show, `recoverPage` reloads it up to three times,
+  spaced 0, 1.5 and 4 seconds, and `PageLoadError` keeps the loading screen meanwhile.
+  A missing locale counts: raw translation keys never render.
+- A failed optional chunk, or a render error, gets one reload.
+- Attempts are counted per entry bundle and tab, and expire after a minute.
+- Offline, the page shows the error and reloads itself on the `online` event.
+- Without writable session storage there is no automatic reload, only the button.
+
+`index.html` guards the entry script the same way: a failed script reloads up to
+three times. A slow one is left alone, because a reload would discard the download;
+only 20 seconds of silence triggers one reload, then the manual button.
 
 Recovery probes `/` over the network, with a five-second timeout. A non-navigation
 fetch to `/` bypasses the worker's shell cache; `/index.html` would be intercepted
@@ -24,7 +36,8 @@ it removes only `/index.html` from
 the app's shell caches before reloading. Otherwise a service worker could answer
 the reload with the same stale document and repeat the missing import. A transient
 failure on the current build retains the cached document and retries once by
-reloading. A failed document probe leaves manual recovery available.
+reloading. A failed document probe
+uses up one attempt.
 
 Cached assets and unrelated caches remain available. The reload retains the
 route, search parameters and fragment. Clearing a stale document temporarily

@@ -7,8 +7,7 @@ const indexHtml = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.
 
 describe('index.html boot paint', () => {
   it('paints the dark shell before the hashed CSS/JS arrive', () => {
-    // iOS Home Screen dismisses its splash onto whatever the document paints next.
-    // An empty #root with no inline background is the browser default white.
+    // An unstyled #root would flash the browser's default white.
     expect(indexHtml).toMatch(/background:\s*#0f1418/);
     expect(indexHtml).toMatch(/color-scheme:\s*dark/);
     expect(indexHtml).toMatch(/class="boot"/);
@@ -20,5 +19,6 @@ describe('index.html boot paint', () => {
     expect(indexHtml).toMatch(/__gamedevBooted/);
     expect(indexHtml).toMatch(/location\.reload\(\)/);
     expect(indexHtml).toMatch(/gamedev_boot_autoreload/);
+    expect(indexHtml).toMatch(/}, 20000\);/);
   });
 });

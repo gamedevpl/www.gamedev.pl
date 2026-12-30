@@ -7,9 +7,10 @@ import { StepUpGate } from './StepUpGate.js';
 import { platform } from './platform/index.js';
 import { hasServiceWorkerSupport } from './serviceWorkerSupport.js';
 import { watchShellUpdates } from './shellUpdate.js';
-import { watchChunkRecovery } from './chunkRecovery.js';
+import { recoverPage, watchChunkRecovery } from './chunkRecovery.js';
 import { startVisitTracking } from './visitTelemetry.js';
-import { i18nReady } from './i18n/index.js';
+import { PageLoadError } from './PageLoadError.js';
+import { hasLocaleText, i18nReady } from './i18n/index.js';
 import './core/styles/tokens.css';
 import './styles.css';
 
@@ -30,15 +31,20 @@ watchShellUpdates();
 // both-locales-bundled i18n import gave for free.
 void (async () => {
   await i18nReady;
+  if (!hasLocaleText()) recoverPage();
 
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <AuthProvider>
-        <StepUpGate>
-          <BootGate />
-          <SiteAssistant />
-        </StepUpGate>
-      </AuthProvider>
+      {hasLocaleText() ? (
+        <AuthProvider>
+          <StepUpGate>
+            <BootGate />
+            <SiteAssistant />
+          </StepUpGate>
+        </AuthProvider>
+      ) : (
+        <PageLoadError />
+      )}
     </React.StrictMode>,
   );
 

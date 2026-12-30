@@ -6,11 +6,15 @@ import { useAuth } from './AuthContext.js';
 import { ClosedBetaSplash } from './ClosedBetaSplash.js';
 import { PageLoadError } from './PageLoadError.js';
 import { APP_CHUNK_TIMEOUT_MS, withChunkTimeout } from './chunkTimeout.js';
+import { retryImport } from './retryImport.js';
 
 // App pulls in every surface; a walled visitor needs none.
 const Watch = import.meta.env.MODE === 'spectator' ? lazy(() => import('./Spectator.js')) : null;
 const App = lazy(() =>
-  withChunkTimeout(import('./App.js'), APP_CHUNK_TIMEOUT_MS).then((module) => ({ default: module.App })),
+  withChunkTimeout(
+    retryImport(() => import('./App.js')),
+    APP_CHUNK_TIMEOUT_MS,
+  ).then((module) => ({ default: module.App })),
 );
 
 // Only these two can end in the splash.
