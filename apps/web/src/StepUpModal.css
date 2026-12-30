@@ -1,0 +1,119 @@
+.step-up {
+  --step-up-control: 240px;
+}
+
+.step-up-card {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.step-up-badge {
+  align-items: center;
+  background: rgba(0, 228, 172, 0.1);
+  border-radius: 14px;
+  color: var(--turquoise);
+  display: inline-flex;
+  height: 52px;
+  justify-content: center;
+  margin-bottom: 14px;
+  width: 52px;
+}
+
+/* The lock glyph sits high in its grid. */
+.step-up-badge svg {
+  transform: translateY(3px);
+}
+
+.step-up .auth-modal-header h2 {
+  margin: 0 0 8px;
+}
+
+.step-up .auth-modal-header p {
+  margin: 0 auto 24px;
+  max-width: 340px;
+  text-wrap: balance;
+}
+
+.step-up .auth-error-banner {
+  line-height: 1.4;
+}
+
+.step-up .auth-modal-body {
+  margin-top: 0;
+}
+
+.step-up .auth-modal-body p {
+  margin: 0;
+}
+
+/* Same footprint as the Google and Apple buttons. */
+.step-up .primary-btn,
+.step-up .secondary-btn {
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  width: var(--step-up-control);
+}
+
+.step-up .secondary-btn {
+  font-weight: 500;
+}
+
+/* Black on a near-black card needs an edge. */
+.step-up .google-sign-in-face,
+.step-up .apple-sign-in-btn,
+.step-up .secondary-btn {
+  border-color: #3a4653;
+}
+
+.step-up button:focus-visible,
+.step-up-code input:focus-visible {
+  outline: 2px solid var(--turquoise);
+  outline-offset: 2px;
+}
+
+.step-up-code {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-up-code label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  max-width: var(--step-up-control);
+  overflow-wrap: anywhere;
+}
+
+.step-up-code input {
+  background: var(--bg);
+  border: 1px solid #3a4653;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  height: 48px;
+  letter-spacing: 0.3em;
+  /* Balances the trailing letter-spacing. */
+  padding: 0 0 0 0.3em;
+  text-align: center;
+  width: var(--step-up-control);
+}
+
+@media (pointer: coarse) {
+  .step-up .primary-btn,
+  .step-up .secondary-btn {
+    min-height: 44px;
+  }
+}
