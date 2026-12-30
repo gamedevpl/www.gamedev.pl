@@ -1,5 +1,5 @@
 import type { LegalDocument } from './types.js';
-import { storeAppsPrivacyPl } from './store-apps.pl.js';
+import { appSectionsPl, communityRowsPl } from './studio-app.pl.js';
 import { CONTACT_EMAIL, PRIVACY_EFFECTIVE_DATE, SERVICE_DOMAIN, operatorIdentitySentence } from './operator.js';
 
 // Wersja polska jest wiążąca.
@@ -45,7 +45,7 @@ export const privacyPl: LegalDocument = {
           head: ['Dane', 'Po co', 'Podstawa prawna', 'Jak długo'],
           rows: [
             [
-              'Dane konta Google: identyfikator konta, zweryfikowany adres e-mail, imię/nazwa i zdjęcie profilowe',
+              'Dane konta Google lub Apple: identyfikator konta, zweryfikowany adres e-mail, imię/nazwa oraz zdjęcie profilowe z Google',
               'Założenie i obsługa konta, przypisanie Twoich gier do Ciebie, limity dzienne',
               'art. 6 ust. 1 lit. b — wykonanie umowy (Regulamin)',
               'Do usunięcia konta',
@@ -126,10 +126,11 @@ export const privacyPl: LegalDocument = {
                 'uzasadniony interes w bezpieczeństwie Serwisu',
               '24 miesiące',
             ],
+            ...communityRowsPl,
             [
-              'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące)',
+              'Subskrypcja powiadomień push (adres punktu końcowego przeglądarki i klucze szyfrujące albo token powiadomień urządzenia)',
               'Powiadomienia o gotowej grze lub o wybranej premierze',
-              'art. 6 ust. 1 lit. a — zgoda (wyrażona w oknie przeglądarki)',
+              'art. 6 ust. 1 lit. a — zgoda (wyrażona w oknie przeglądarki lub systemu)',
               'Do wyłączenia powiadomień lub wygaśnięcia subskrypcji',
             ],
             [
@@ -208,7 +209,7 @@ export const privacyPl: LegalDocument = {
               'grę buduje nasz agent kodujący: zapisujemy ją przy Twoim zgłoszeniu jako obraz referencyjny dla tego ' +
               'agenta. Pozostałe ilustracje nie są przechowywane i nie trafiają do żadnego agenta kodującego.',
             'Zaakceptowany opis trafia jako zadanie do agenta kodującego — modelu Anthropic, Google Gemini lub ' +
-              'OpenAI, zależnie od wyboru — który pisze kod gry. Kod jest przechowywany w naszym prywatnym ' +
+              'OpenAI, zależnie od wyboru — który pisze kod gry. Dostaje on też Twoje uwagi oraz zdjęcia, szkice i pliki, które dodasz do gry. Kod jest przechowywany w naszym prywatnym ' +
               'magazynie; Twój opis nie staje się publicznie widoczny w wyniku samego zgłoszenia.',
             'Opublikowana gra jest widoczna dla wszystkich użytkowników Serwisu wraz z tytułem i — jeśli ją ' +
               'podałeś/podałaś — nazwą twórcy.',
@@ -303,6 +304,7 @@ export const privacyPl: LegalDocument = {
               'Unia Europejska (region europe-west1, Belgia)',
             ],
             ['Google (logowanie kontem Google)', 'Uwierzytelnianie', 'USA — Data Privacy Framework'],
+            ['Apple (logowanie kontem Apple)', 'Uwierzytelnianie', 'USA / UE'],
             [
               'Google Cloud Vertex AI (Gemini)',
               'Moderacja i doprecyzowanie opisu gry; sprawdzanie bezpieczeństwa ilustracji do odpowiedzi na pytania ' +
@@ -333,11 +335,7 @@ export const privacyPl: LegalDocument = {
             ],
             ['GitHub (Microsoft)', 'Repozytorium gier', 'USA — Data Privacy Framework'],
             ['Resend', 'Wysyłka wiadomości e-mail', 'USA — standardowe klauzule umowne'],
-            [
-              'Google / Apple / Mozilla',
-              'Dostarczenie powiadomień push do Twojej przeglądarki (tylko jeśli je włączysz)',
-              'USA / UE',
-            ],
+            ['Google / Apple / Mozilla', 'Dostarczenie powiadomień push (tylko jeśli je włączysz)', 'USA / UE'],
           ],
         },
         {
@@ -485,6 +483,6 @@ export const privacyPl: LegalDocument = {
         },
       ],
     },
-    storeAppsPrivacyPl,
+    ...appSectionsPl,
   ],
 };
