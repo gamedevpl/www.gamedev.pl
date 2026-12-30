@@ -29,12 +29,14 @@ describe('public game slugs', () => {
 
   it('redirects page requests and serves API requests under the public slug', async () => {
     const app = await buildApp({ store: new InMemoryStore(), sessionSecret: 'dev-session-secret-change-me' });
-    app.get('/api/test-slug/:slug', async (request) => (request.params as { slug: string }).slug);
+    app.get('/api/test-slug/:slug', async (request) => ({
+      isStored: (request.params as { slug: string }).slug === 'transport-tycoon-remake',
+    }));
     const moved = await app.inject({ method: 'GET', url: '/games/transport-tycoon-remake?utm_source=x' });
     expect(moved.statusCode).toBe(301);
     expect(moved.headers.location).toBe('/games/sunny-transport?utm_source=x');
     const api = await app.inject({ method: 'GET', url: '/api/test-slug/sunny-transport' });
-    expect(api.body).toBe('transport-tycoon-remake');
+    expect(api.json()).toEqual({ isStored: true });
     await app.close();
   });
 
