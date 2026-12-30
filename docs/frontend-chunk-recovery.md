@@ -33,3 +33,24 @@ requires an online navigation until the updated worker installs its fresh shell.
 This affects the first-minute arrival funnel. Existing visit and play events
 still measure arrivals and successful play; automatic chunk recovery has no
 dedicated event, so its frequency cannot currently be queried directly.
+
+## Slow is not broken
+
+`index.html` reloads once when the entry script fails, or when nothing has rendered after
+20 seconds, and then offers a button. It used to reload after 4 seconds, which on a slow
+connection discarded the download it was waiting for. `PageLoadError` appears after 1.5
+seconds, because the automatic reload above usually replaces the page before that. It has
+inline English and Polish text, and a page whose locale failed shows it instead of raw keys.
+
+## Why the cached page carries App and both locales
+
+The service worker answers a navigation from its cached page, whatever its age. That page
+once cached its entry bundle but not App or the locale, so a visitor returning after the
+seven-day window asked for files the server had dropped. Builds between 2026-09-13 and
+2026-10-24 then showed `app.surfaceLoadFailed` and `app.reload` until a manual refresh.
+
+`bootChunks.ts` now adds App, its stylesheets, every locale and the game frame adapter to
+the shell precache, and the build fails if one is missing. Lazy routes such as Studio stay
+out and rely on the recovery above. The worker registers only once App has loaded, so the
+precache does not compete with the first render. Visitors still holding a page from before
+this change may see its old behaviour once; their next load is current.

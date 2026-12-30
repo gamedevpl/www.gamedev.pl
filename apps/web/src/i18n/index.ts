@@ -35,7 +35,7 @@ function detectLanguage(): SupportedLanguage {
   return 'en';
 }
 
-/** The one network request this whole module exists to avoid doubling. */
+// One request for the active locale only.
 async function loadLocale(language: SupportedLanguage): Promise<Record<string, unknown>> {
   const module: { default: Record<string, unknown> } = await import(`./locales/${language}.json`);
   return module.default;
@@ -54,16 +54,7 @@ export const i18nReady: Promise<void> = (async () => {
   try {
     resource = await loadLocale(language);
   } catch {
-    // Offline with no cached copy of the locale chunk — an installed PWA reopened after
-    // its HTTP cache evicted the entry, since sw.js serves deferred locale chunks
-    // network-only by design (see shellPrecache.ts). main.tsx clears the boot watchdog
-    // before awaiting this promise, so rejecting here would leave the page permanently
-    // blank instead of rendering. i18next still gets initialized below, just without a
-    // resource bundle for `language` — react-i18next falls back to raw keys, and because
-    // hasResourceBundle(language) is now false, the changeLanguage wrapper installed
-    // below treats a later switch back to this same language as a genuine retry (e.g.
-    // the language switcher itself, once connectivity returns) instead of a permanent
-    // dead end that only a full reload could recover from.
+    // Never reject: main.tsx shows PageLoadError instead of raw keys.
   }
   await i18n.use(initReactI18next).init({
     lng: language,
@@ -125,5 +116,10 @@ export const i18nReady: Promise<void> = (async () => {
     return run;
   }) as typeof i18n.changeLanguage;
 })();
+
+// False only when the first locale load gave up.
+export function hasLocaleText(): boolean {
+  return i18n.hasResourceBundle(i18n.language, 'translation');
+}
 
 export default i18n;

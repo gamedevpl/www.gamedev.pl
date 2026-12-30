@@ -47,10 +47,7 @@
     <meta property="og:image:alt" content="gamedev.pl — Play browser games instantly, no install, no sign-up" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="gamedev.pl — Play browser games instantly" />
-    <meta
-      name="twitter:description"
-      content="Play free browser games instantly — no install, no sign-up."
-    />
+    <meta name="twitter:description" content="Play free browser games instantly — no install, no sign-up." />
     <meta name="twitter:image" content="https://www.gamedev.pl/og-image.png" />
 
     <!--
@@ -160,32 +157,40 @@
         btn.addEventListener('click', function () {
           location.reload();
         });
-        // One auto-reload if the module graph never replaces #root — covers the
-        // stuck-white case where hashed JS 404s and there is no React to recover.
-        // Guarded so a permanently broken shell does not loop forever.
-        try {
-          if (!sessionStorage.getItem('gamedev_boot_autoreload')) {
-            timer = window.setTimeout(function () {
-              if (!boot.isConnected) return;
-              sessionStorage.setItem('gamedev_boot_autoreload', '1');
-              location.reload();
-            }, 4000);
-          } else {
-            timer = window.setTimeout(function () {
-              if (!boot.isConnected) return;
-              boot.classList.add('is-stuck');
-              boot.removeAttribute('aria-hidden');
-            }, 2500);
-          }
-        } catch (e) {
-          timer = window.setTimeout(function () {
-            if (!boot.isConnected) return;
-            boot.classList.add('is-stuck');
-            boot.removeAttribute('aria-hidden');
-          }, 8000);
+        // One auto-reload, then the button. Slow is not broken: reloading early would
+        // discard the download, so only a failed entry script or 20 s of nothing counts.
+        function offerButton() {
+          boot.classList.add('is-stuck');
+          boot.removeAttribute('aria-hidden');
         }
+        function recover() {
+          if (!boot.isConnected) return;
+          if (timer) window.clearTimeout(timer);
+          var reload = false;
+          try {
+            reload = navigator.onLine && !sessionStorage.getItem('gamedev_boot_autoreload');
+            if (reload) sessionStorage.setItem('gamedev_boot_autoreload', '1');
+          } catch (e) {
+            reload = false;
+          }
+          if (!reload) return offerButton();
+          // The browser may cancel the reload and leave this document on screen.
+          timer = window.setTimeout(offerButton, 5000);
+          location.reload();
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (event.target && event.target.tagName === 'SCRIPT' && event.target.type === 'module') recover();
+          },
+          true,
+        );
+        timer = window.setTimeout(recover, 20000);
         window.__gamedevBooted = function () {
           if (timer) window.clearTimeout(timer);
+          try {
+            sessionStorage.removeItem('gamedev_boot_autoreload');
+          } catch (e) {}
         };
       })();
     </script>

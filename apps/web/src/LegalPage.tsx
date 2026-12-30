@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageLoadError } from './PageLoadError.js';
 import { legalDocument, type LegalBlock, type LegalDocId, type LegalDocument } from './legal/index.js';
 import { renderInline } from './legal/inline.js';
 import { OPERATOR_LEGAL_NAME } from './legal/operator.js';
@@ -95,12 +96,7 @@ export function LegalPage({ doc, onBack }: { doc: LegalDocId; onBack: () => void
   if (loadFailed) {
     return (
       <article className="legal-page">
-        <div className="content-load-error">
-          <p>{t('app.surfaceLoadFailed')}</p>
-          <button type="button" className="secondary-btn" onClick={() => window.location.reload()}>
-            {t('app.reload')}
-          </button>
-        </div>
+        <PageLoadError />
       </article>
     );
   }
