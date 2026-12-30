@@ -69,6 +69,7 @@ export function StageOverlay({
           submittedBy={stageContent.game.submittedBy}
           creatorHandle={stageContent.game.creatorHandle}
           links={stageContent.game.links ?? null}
+          openingCopy={stageContent.game}
           controls={stageContent.game.controls}
           touch={stageContent.game.touch}
           via={stageContent.via}

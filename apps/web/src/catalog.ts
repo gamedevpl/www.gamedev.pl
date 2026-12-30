@@ -1,3 +1,4 @@
+import { parseOpening } from './firstMove.js';
 import {
   CATALOG_ORIENTATIONS,
   CATALOG_TOUCH_VALUES,
@@ -193,6 +194,8 @@ export function normalizeCatalogEntry(value: unknown): CatalogEntry | null {
   }
   const effort = parseCatalogEffort(entry.effort);
   const tagline = parseCatalogTagline(entry.tagline);
+  const opening = parseOpening(entry.opening);
+  const shortControls = parseCatalogTagline(entry.shortControls);
   const links = parseCatalogLinks(entry.links);
   return {
     slug: entry.slug,
@@ -220,6 +223,8 @@ export function normalizeCatalogEntry(value: unknown): CatalogEntry | null {
       : undefined,
     ...(effort !== undefined ? { effort } : {}),
     ...(tagline ? { tagline } : {}),
+    ...(opening ? { opening } : {}),
+    ...(shortControls ? { shortControls } : {}),
     ...(links ? { links } : {}),
   };
 }

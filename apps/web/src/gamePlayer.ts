@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { isPlayTimeAccruing, TelemetrySession, type TelemetryEvent } from './telemetry.js';
 import { readReportedControls, type ReportedControls } from './howToPlay.js';
+import { trackOpening } from './trackOpening.js';
 import { recordVisitEvent, type PlayVia } from './visitTelemetry.js';
 import { isFromGameFrame, postToGameFrame } from './frameMessage.js';
 import { bindFrameDocumentMessage } from './frameDocument.js';
@@ -170,7 +171,9 @@ export function useGameTelemetry(
     // discarded without ever running cleanup, and a session that ends that way should
     // still have its play time up to the last tick. Each beat is only claimed after
     // the interval has actually elapsed with the page focused.
+    const opening = trackOpening(via, () => activeRef.current && !agentModeRef.current && isPlayTimeAccruing(document));
     function syncPerformance() {
+      opening.sync();
       postToGameFrame(frameRef.current, {
         source: HOST,
         type: 'telemetry',
@@ -198,6 +201,7 @@ export function useGameTelemetry(
         message?: string;
         frames?: number;
         performance?: unknown;
+        held?: boolean;
         label?: string;
         value?: number;
         outcome?: 'won' | 'lost' | 'quit';
@@ -205,6 +209,8 @@ export function useGameTelemetry(
       };
       if (!data || data.source !== PLAYER) return;
       if (data.type === 'meta' || data.type === 'controls') syncPerformance();
+      if (data.type === 'pointer' || data.type === 'activity') opening.input();
+      if (data.type === 'held') opening.hold(data.held === true);
       switch (data.type) {
         case 'error':
           session.record({ type: 'error', message: String(data.message ?? '') });
@@ -260,6 +266,7 @@ export function useGameTelemetry(
       document.removeEventListener('visibilitychange', syncPerformance);
       window.removeEventListener('message', onMessage);
       document.removeEventListener('visibilitychange', onHide);
+      opening.stop();
       session.record({ type: 'game_closed' });
       session.close();
       if (openSession === session) openSession = null;

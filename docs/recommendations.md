@@ -113,3 +113,39 @@ adding game identifiers to the visit stream.
 toggles and Sort dropdown beside the Games heading, pins the creator’s published
 games first when My games is off, then filters/reorders the same grid. Logic lives
 in [`catalogSort.ts`](../apps/web/src/surfaces/catalog/catalogSort.ts).
+
+## From seeing a game to playing it
+
+On catalog cards the poster launches the game. The title opens the game page.
+The video button, screenshots, author and party controls keep their own targets.
+A touch player sees the orientation before launching a landscape game.
+For native touch games launched from the catalog, portrait mode starts with
+the game fitted to the screen. The rotation suggestion sits below the frame.
+
+When baking a catalog from the games archive, the service extracts the goal
+and short opening instructions from each listed game's `GAME.json`.
+Keep the first control useful to a new player. Put the simplest gesture first
+in each language of `howToPlay.touch`. The loader shows the goal and first move
+while the document downloads. The hint stays available under **How to play**.
+Older catalogs can use a localized tagline and short controls.
+
+Use the anonymous visit stream to compare discovery surfaces. For each
+`via`, count distinct visits that reached each step in order.
+
+| Event | Meaning |
+| --- | --- |
+| `play_shelf_seen` | A poster from that source intersected the viewport while the tab was visible. Counted once per source per visit. |
+| `play_requested` | A user asked the site to play a game in the current tab. |
+| `play_started` | The published document became available to the player. |
+| `play_engaged` | The active frame reported its first pointer or keyboard input while focused. |
+| `play_retained_30s` | After 30 foreground seconds from that input, the frame reported input in the last ten seconds or a held control. |
+
+Use engaged visits divided by exposed visits for list conversion. Divide
+retained visits by engaged visits for early retention. Compare the same
+sources and device mix before and after the change. Track requests and
+document loads to separate launch failures from exits before the first move.
+A new tab can start partway through this sequence. Exclude these starts
+from the same-tab conversion cohort. The activity measure includes menu
+input and can miss reading or thinking time and gamepad-only sessions.
+It cannot distinguish individual games within a visit. Keep game identity
+and raw inputs out of the visit stream.

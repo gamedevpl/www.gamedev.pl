@@ -1,3 +1,5 @@
+import { inputLabelForCard } from './inputLabelForCard.js';
+import { PlayPoster } from './PlayPoster.js';
 import { useTranslation } from 'react-i18next';
 import './home-bento.css';
 import { catalogMediaUrl, defaultScreenshotIndex, gamePageHandle, type CatalogEntry } from '../../catalog.js';
@@ -5,7 +7,7 @@ import type { GameCommunityStats } from '../../recommendationStats.js';
 import { gamePath } from '../../core/router.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import type { PlayVia } from '../../visitTelemetry.js';
-import { formatSessionDuration, inferInputModes, isMobilePlayable } from './catalogCardMeta.js';
+import { formatSessionDuration, isMobilePlayable } from './catalogCardMeta.js';
 import { localizeGenre } from './catalogGenreLocale.js';
 import type { HomeBentoSelection } from './useCuratedCatalogLists.js';
 
@@ -38,10 +40,8 @@ export function HomeBentoShowcase({
 
   function formatFacts(entry: CatalogEntry): string {
     const parts: string[] = [];
-    const inputs = inferInputModes(entry)
-      .slice(0, 2)
-      .map((mode) => t(`catalog.input.${mode}`));
-    if (inputs.length > 0) parts.push(inputs.join(' · '));
+    const inputs = inputLabelForCard(entry, t);
+    if (inputs) parts.push(inputs);
     const duration = formatSessionDuration(statsMap?.get(entry.slug));
     if (duration) {
       parts.push(
@@ -76,11 +76,7 @@ export function HomeBentoShowcase({
           </span>
         ) : null}
         <article className="bento-card bento-card--tall">
-          <a
-            className="bento-hit-area"
-            href={`${gamePath(gamePageHandle(tall), tall.slug)}?via=featured`}
-            aria-label={`${tall.title} — ${t('catalog.openGame')}`}
-          />
+          <PlayPoster className="bento-hit-area" entry={tall} via="featured" onPlay={onPlayGame} />
           {tallPoster ? (
             <img className="bento-media" src={tallPoster} alt="" loading="lazy" decoding="async" />
           ) : (
@@ -92,7 +88,14 @@ export function HomeBentoShowcase({
           <div className="bento-footer">
             <div className="bento-copy">
               {tallGenre ? <span className="bento-genre">{tallGenre}</span> : null}
-              <h3 className="bento-title">{tall.title}</h3>
+              <h3 className="bento-title">
+                <a
+                  href={`${gamePath(gamePageHandle(tall), tall.slug)}?via=featured`}
+                  aria-label={`${tall.title} — ${t('catalog.openGame')}`}
+                >
+                  {tall.title}
+                </a>
+              </h3>
               {tallFacts ? <span className="bento-facts">{tallFacts}</span> : null}
             </div>
             <button
@@ -117,10 +120,11 @@ export function HomeBentoShowcase({
           </span>
         ) : null}
         <article className="bento-card bento-card--party">
-          <a
+          <PlayPoster
             className="bento-hit-area"
-            href={`${gamePath(gamePageHandle(party), party.slug)}?via=${party.multiplayer ? 'rail_party' : 'featured'}`}
-            aria-label={`${party.title} — ${t('catalog.openGame')}`}
+            entry={party}
+            via={party.multiplayer ? 'rail_party' : 'featured'}
+            onPlay={onPlayGame}
           />
           {partyPoster ? (
             <img className="bento-media" src={partyPoster} alt="" loading="lazy" decoding="async" />
@@ -133,7 +137,12 @@ export function HomeBentoShowcase({
           <div className="bento-party-footer">
             <div className="bento-copy">
               <h3 className="bento-title bento-title--party">
-                {party.title}
+                <a
+                  href={`${gamePath(gamePageHandle(party), party.slug)}?via=${party.multiplayer ? 'rail_party' : 'featured'}`}
+                  aria-label={`${party.title} — ${t('catalog.openGame')}`}
+                >
+                  {party.title}
+                </a>
                 {party.multiplayer ? (
                   <span className="bento-party-sub">
                     {' '}
@@ -185,11 +194,7 @@ export function HomeBentoShowcase({
               </span>
             ) : null}
             <article className="bento-card bento-card--compact">
-              <a
-                className="bento-hit-area"
-                href={`${gamePath(gamePageHandle(card), card.slug)}?via=featured`}
-                aria-label={`${card.title} — ${t('catalog.openGame')}`}
-              />
+              <PlayPoster className="bento-hit-area" entry={card} via="featured" onPlay={onPlayGame} />
               {poster ? (
                 <img className="bento-media" src={poster} alt="" loading="lazy" decoding="async" />
               ) : (
@@ -201,7 +206,14 @@ export function HomeBentoShowcase({
               <div className="bento-footer">
                 <div className="bento-copy">
                   {genre ? <span className="bento-genre">{genre}</span> : null}
-                  <h3 className="bento-title">{card.title}</h3>
+                  <h3 className="bento-title">
+                    <a
+                      href={`${gamePath(gamePageHandle(card), card.slug)}?via=featured`}
+                      aria-label={`${card.title} — ${t('catalog.openGame')}`}
+                    >
+                      {card.title}
+                    </a>
+                  </h3>
                   {facts ? <span className="bento-facts">{facts}</span> : null}
                 </div>
                 <button

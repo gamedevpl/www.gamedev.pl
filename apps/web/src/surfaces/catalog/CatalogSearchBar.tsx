@@ -1,3 +1,5 @@
+import { inputLabelForCard } from './inputLabelForCard.js';
+import { PlayPoster } from './PlayPoster.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './catalog-search.css';
@@ -5,7 +7,7 @@ import { catalogMediaUrl, defaultScreenshotIndex, gamePageHandle, type CatalogEn
 import { createPath, gamePath } from '../../core/router.js';
 import { PixelIcon } from '../../PixelIcon.js';
 import type { PlayVia } from '../../visitTelemetry.js';
-import { inferInputModes, isMobilePlayable } from './catalogCardMeta.js';
+import { isMobilePlayable } from './catalogCardMeta.js';
 import { localizeGenre } from './catalogGenreLocale.js';
 import { searchCatalogEntries } from './catalogSearch.js';
 
@@ -128,16 +130,10 @@ export function CatalogSearchBar({
                   const screenshots = entry.media?.screenshots ?? [];
                   const shot = screenshots[defaultScreenshotIndex(screenshots)];
                   const poster = shot ? catalogMediaUrl(entry.slug, shot.file, 320) : undefined;
-                  const inputs = inferInputModes(entry)
-                    .map((mode) => t(`catalog.input.${mode}`))
-                    .join(' · ');
+                  const inputs = inputLabelForCard(entry, t, 3);
                   return (
                     <article key={entry.slug} className="catalog-search-card">
-                      <a
-                        className="catalog-search-thumb"
-                        href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=home_search`}
-                        aria-label={`${entry.title} — ${t('catalog.openGame')}`}
-                      >
+                      <PlayPoster className="catalog-search-thumb" entry={entry} via="home_search" onPlay={onPlayGame}>
                         {poster ? (
                           <img src={poster} alt="" loading="lazy" decoding="async" />
                         ) : (
@@ -145,7 +141,7 @@ export function CatalogSearchBar({
                             {entry.title.charAt(0)}
                           </span>
                         )}
-                      </a>
+                      </PlayPoster>
                       <div className="catalog-search-card-body">
                         <a
                           className="catalog-search-card-title"

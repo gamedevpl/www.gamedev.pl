@@ -49,14 +49,14 @@
   box-shadow: inset 0 0 0 3px var(--turquoise);
 }
 
-.catalog-card-hit-area {
+.catalog-card-poster-play {
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: inherit;
 }
 
-.catalog-card-hit-area:focus-visible {
+.catalog-card-poster-play:focus-visible {
   outline: 3px solid var(--turquoise);
   outline-offset: -3px;
 }

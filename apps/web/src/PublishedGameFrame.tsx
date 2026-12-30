@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameFrame } from './GameFrame.js';
+import type { PlayGuide } from './firstMove.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import type { CatalogOrientation, PublishedGame } from './catalog.js';
 import type { GamePublisherIdentity } from '@gamedevpl/contract';
@@ -19,6 +20,7 @@ type PublishedGameFrameProps = {
   reviewVersion?: string;
   loadedGame?: PublishedGame;
   title: string;
+  guide?: PlayGuide;
   agentBridge?: string | null;
   // True only while the executor answer is still in flight.
   agentBridgePending?: boolean;
@@ -53,6 +55,7 @@ export function PublishedGameFrame({
   reviewVersion,
   loadedGame,
   title,
+  guide,
   frameRef,
   embed,
   autoFocus,
@@ -134,7 +137,7 @@ export function PublishedGameFrame({
   }
   // The bridge answer is part of the document; mounting early navigates twice.
   if (html === null || agentBridgePending) {
-    return <GameLoadScreen progress={progress} />;
+    return <GameLoadScreen guide={guide} progress={progress} />;
   }
   return (
     <GameFrame

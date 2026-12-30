@@ -1,3 +1,5 @@
+import { inputLabelForCard } from './inputLabelForCard.js';
+import { PlayPoster } from './PlayPoster.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './featured-hero.css';
@@ -14,7 +16,6 @@ import {
   formatPlayCount,
   formatSessionDuration,
   hasCommunityAuthor,
-  inferInputModes,
   isMobilePlayable,
 } from './catalogCardMeta.js';
 import { localizeGenre } from './catalogGenreLocale.js';
@@ -49,10 +50,10 @@ function entryPoster(entry: CatalogEntry, width: number): string | undefined {
   return selected ? catalogMediaUrl(entry.slug, selected.file, width) : undefined;
 }
 
-function MoreLikeThisThumb({ entry }: { entry: CatalogEntry }) {
+function MoreLikeThisThumb({ entry, onPlay }: { entry: CatalogEntry; onPlay: FeaturedGameProps['onPlayGame'] }) {
   const posterUrl = entryPoster(entry, 320);
   return (
-    <a className="more-like-this-thumb" href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=featured_similar`}>
+    <PlayPoster className="more-like-this-thumb" entry={entry} via="featured_similar" onPlay={onPlay}>
       <div className="more-like-this-thumb-frame">
         {posterUrl ? (
           <img src={posterUrl} alt="" loading="lazy" decoding="async" />
@@ -63,7 +64,7 @@ function MoreLikeThisThumb({ entry }: { entry: CatalogEntry }) {
         )}
       </div>
       <span className="more-like-this-thumb-title">{entry.title}</span>
-    </a>
+    </PlayPoster>
   );
 }
 
@@ -197,7 +198,6 @@ export function FeaturedGame({
     if (pick) onPlayGame(pick, 'featured');
   }
 
-  const inputModes = inferInputModes(activeEntry);
   const mobilePlayable = isMobilePlayable(activeEntry);
   const duration = formatSessionDuration(activeStats);
   const likesCount = formatLikeCount(activeStats?.votesUp);
@@ -213,7 +213,7 @@ export function FeaturedGame({
         : t('catalog.durationMinutes', { count: duration.count })
     : null;
 
-  const inputLabel = inputModes.map((mode) => t(`catalog.input.${mode}`)).join(' · ');
+  const inputLabel = inputLabelForCard(activeEntry, t, 3);
 
   return (
     <div className="featured-stage-wrap">
@@ -227,11 +227,7 @@ export function FeaturedGame({
 
           <div className="featured-game-stage">
             <div className="featured-game-media" ref={mediaRef}>
-              <a
-                className="featured-game-hit-area"
-                href={`${gamePath(gamePageHandle(activeEntry), activeEntry.slug)}?via=featured`}
-                aria-label={`${activeEntry.title} — ${t('catalog.openGame')}`}
-              />
+              <PlayPoster className="featured-game-hit-area" entry={activeEntry} via="featured" onPlay={onPlayGame} />
               {posterUrl ? (
                 <img className="featured-game-poster" src={posterUrl} alt="" loading="eager" decoding="async" />
               ) : null}
@@ -393,7 +389,7 @@ export function FeaturedGame({
                   <div className="more-like-this-label">{t('catalog.moreLikeThis')}</div>
                   <div className="more-like-this-thumbs">
                     {activeSimilar.slice(0, 3).map((similar) => (
-                      <MoreLikeThisThumb key={similar.slug} entry={similar} />
+                      <MoreLikeThisThumb key={similar.slug} entry={similar} onPlay={onPlayGame} />
                     ))}
                   </div>
                 </div>
