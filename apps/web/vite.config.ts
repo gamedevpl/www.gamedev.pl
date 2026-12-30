@@ -6,6 +6,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { isKnownSpaShellPath, looksLikeStaticAsset } from '../api/src/platform/spa-paths.js';
 import { legalStaticHtml } from './legalStaticHtmlPlugin.js';
+import { withBootChunks } from './src/bootChunks.js';
 import {
   type BundleFile,
   deferredAssetEntries,
@@ -95,7 +96,6 @@ function shellPrecache(): Plugin {
       const outDir = options.dir ?? 'dist';
       const indexHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
 
-      // Reduce Rollup's bundle to what reachableFromShell needs.
       const files: Record<string, BundleFile> = {};
       for (const [fileName, output] of Object.entries(bundle)) {
         files[fileName] =
@@ -109,7 +109,7 @@ function shellPrecache(): Plugin {
               }
             : { kind: 'asset', text: typeof output.source === 'string' ? output.source : undefined };
       }
-      const reachable = reachableFromShell(files, indexHtml);
+      const reachable = withBootChunks(bundle, reachableFromShell(files, indexHtml));
       const isDeferred = (fileName: string) => !reachable.has(fileName);
 
       const shell = shellAssetEntries(Object.keys(bundle), isDeferred);

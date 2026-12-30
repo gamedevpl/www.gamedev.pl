@@ -49,6 +49,7 @@ self.addEventListener('install', (event) => {
 
       // `reload` skips the HTTP cache, so the precache is filled from the deploy that
       // this worker was built for rather than from whatever the browser had lying around.
+      // Hashed assets are exact by name, so they reuse what the page just downloaded.
       //
       // Deliberately not tolerant of a single failure: if any part of the shell cannot be
       // fetched, installation fails, this worker never activates, and the previous one
@@ -56,7 +57,9 @@ self.addEventListener('install', (event) => {
       // pointing at holes — worse than no precache at all. The browser retries later.
       await Promise.all(
         urls.map((url) =>
-          isDocument(url) ? putDocument(cache, url) : cache.add(new Request(url, { cache: 'reload' })),
+          isDocument(url)
+            ? putDocument(cache, url)
+            : cache.add(url.startsWith('/assets/') ? url : new Request(url, { cache: 'reload' })),
         ),
       );
       await self.skipWaiting();

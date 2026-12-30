@@ -47,16 +47,14 @@ This affects the first-minute arrival funnel. Existing visit and play events
 still measure arrivals and successful play; automatic chunk recovery has no
 dedicated event, so its frequency cannot currently be queried directly.
 
-## Shells older than the fix
+## Why the cached page carries App and both locales
 
-The service worker answers navigations from its cached shell. A visitor returning after
-months therefore runs months-old code first. Its entry bundle is cached, but the locale
-and App chunks are not, and the server dropped them after seven days. Builds between
-2026-09-13 and 2026-10-24 had no automatic recovery and no inline text, so every address
-rendered `app.surfaceLoadFailed` and `app.reload` until a manual refresh.
+The service worker answers a navigation from its cached page, whatever its age. That page
+once cached its entry bundle but not App or the locale, so a visitor returning after the
+seven-day window asked for files the server had dropped. Builds between 2026-09-13 and
+2026-10-24 then showed `app.surfaceLoadFailed` and `app.reload` until a manual refresh.
 
-New client code cannot reach those visitors. The API therefore answers a missing
-`/assets/*.js` script with a small module (`stale-asset-recovery.ts`) that removes the
-cached document and reloads, at most once a minute per tab. It is sent `no-store`.
-Direct worker requests and non-script assets still receive a 404. An import passed on by
-the service worker arrives with `Sec-Fetch-Dest: empty`, so that value is accepted too.
+`bootChunks.ts` now puts App and both locales in the shell precache, so a cached page always
+holds what it needs to render. The build fails if one of the three is missing. Lazy routes
+such as Studio stay out and rely on the recovery above. Visitors still holding a page from
+before this change may see its old behaviour once; their next load is current.
