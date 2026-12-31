@@ -113,6 +113,10 @@ export type VisitEvent =
   | { type: 'route_viewed'; route: VisitRouteKind }
   // A published game began playing. Intentionally carries no slug.
   | { type: 'play_started'; via?: PlayVia }
+  | { type: 'play_shelf_seen'; via?: PlayVia }
+  | { type: 'play_requested'; via?: PlayVia }
+  | { type: 'play_engaged'; via?: PlayVia }
+  | { type: 'play_retained_30s'; via?: PlayVia }
   /**
    * The player opened the "How to play" card. No slug, for the same reason
    * `play_started` carries none: the visit stream must stay unjoinable with the play
@@ -391,6 +395,10 @@ export class VisitSession {
  * out of the way of code that has nothing to do with measurement.
  */
 let currentSession: VisitSession | null = null;
+
+export function recordPlayShelf(via: PlayVia): void {
+  recordOnce(`shelf:${via}`, { type: 'play_shelf_seen', via });
+}
 
 export function recordVisitEvent(event: VisitEvent): void {
   currentSession?.record(event);

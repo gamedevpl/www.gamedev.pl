@@ -32,8 +32,6 @@ export type CatalogSensing = 'tilt' | 'backdrop';
 // Whether the game exposes an EditorKit content editor.
 export type CatalogEditor = 'content';
 
-// The status a catalog entry carries when its game is live.
-
 // SPEC frontmatter is agent-authored, so this stays a bare string.
 export const CATALOG_PUBLISHED_STATUS = 'published';
 
@@ -77,6 +75,7 @@ export interface CatalogEntry {
   links?: CatalogLinks | null;
   // 0..1 bake-time development effort; absent when unknown.
   effort?: number;
+  opening?: Partial<Record<'en' | 'pl', { goal: string; keys?: string; touch?: string }>>;
   // Authored catalog hook; generated enrichment fills missing languages.
   tagline?: { en?: string; pl?: string } | null;
   // AI-generated concise keybindings summary.

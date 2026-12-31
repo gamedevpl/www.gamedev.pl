@@ -1,3 +1,5 @@
+import { inputLabelForCard } from './inputLabelForCard.js';
+import { PlayPoster } from './PlayPoster.js';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './catalog-rail.css';
@@ -13,7 +15,6 @@ import {
   formatPlayCount,
   formatSessionDuration,
   hasCommunityAuthor,
-  inferInputModes,
   isMobilePlayable,
 } from './catalogCardMeta.js';
 import { localizeGenre } from './catalogGenreLocale.js';
@@ -131,11 +132,7 @@ function RailCard({
     setPreviewArmed(true);
   }
 
-  const inputModes = inferInputModes(entry);
-  const inputLabel = inputModes
-    .slice(0, 2)
-    .map((mode) => t(`catalog.input.${mode}`))
-    .join(' · ');
+  const inputLabel = inputLabelForCard(entry, t);
   const mobilePlayable = isMobilePlayable(entry);
   const duration = formatSessionDuration(stats);
   const durationLabel = duration
@@ -169,11 +166,7 @@ function RailCard({
           if (!event.currentTarget.contains(event.relatedTarget)) disarm();
         }}
       >
-        <a
-          className="rail-card-hit-area"
-          href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=${via}`}
-          aria-label={`${entry.title} — ${t('catalog.openGame')}`}
-        />
+        <PlayPoster className="rail-card-poster-play" entry={entry} via={via} onPlay={onPlayGame} />
         {videoUrl ? (
           <video
             ref={videoRef}
@@ -234,7 +227,13 @@ function RailCard({
         <div className="rail-card-head-row">
           <div className="rail-card-copy">
             <h4 className="rail-card-title" title={entry.title}>
-              {entry.title}
+              <a
+                className="rail-card-hit-area"
+                href={`${gamePath(gamePageHandle(entry), entry.slug)}?via=${via}`}
+                aria-label={`${entry.title} — ${t('catalog.openGame')}`}
+              >
+                {entry.title}
+              </a>
             </h4>
             {showAuthor ? (
               <p className="rail-card-author">

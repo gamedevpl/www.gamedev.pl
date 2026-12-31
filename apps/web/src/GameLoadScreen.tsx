@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import type { PlayGuide } from './firstMove.js';
+import './play-guide.css';
 import { Mascot } from './Mascot.js';
 import { PixelIcon } from './PixelIcon.js';
 import { formatLoadBytes, type FetchProgress } from './fetchProgress.js';
@@ -6,9 +8,11 @@ import { formatLoadBytes, type FetchProgress } from './fetchProgress.js';
 const DEFAULT_PROGRESS: FetchProgress = { loaded: 0, total: null };
 
 export function GameLoadScreen({
+  guide,
   onExit,
   progress = DEFAULT_PROGRESS,
 }: {
+  guide?: PlayGuide;
   onExit?: () => void;
   progress?: FetchProgress;
 }) {
@@ -38,11 +42,21 @@ export function GameLoadScreen({
         </button>
       ) : null}
       <div className="app-loading-screen__content">
-        <Mascot className="app-loading-screen__mascot" emotion="busy" size={72} title={t('header.logoAlt')} />
-        <div className="app-loading-screen__logo">
-          <span className="app-loading-screen__logo-main">gamedev</span>
-          <span className="app-loading-screen__logo-tld">.pl</span>
-        </div>
+        {guide ? (
+          <div className="play-guide">
+            <h2>{guide.title}</h2>
+            <p>{guide.goal}</p>
+            {guide.move && <p className="play-guide-move">{guide.move}</p>}
+          </div>
+        ) : (
+          <>
+            <Mascot className="app-loading-screen__mascot" emotion="busy" size={72} title={t('header.logoAlt')} />
+            <div className="app-loading-screen__logo">
+              <span className="app-loading-screen__logo-main">gamedev</span>
+              <span className="app-loading-screen__logo-tld">.pl</span>
+            </div>
+          </>
+        )}
         <div
           className={`app-loading-screen__bar${percent == null ? ' is-indeterminate' : ''}`}
           role="progressbar"

@@ -112,13 +112,13 @@
   font-weight: 800;
 }
 
-.rail-card-hit-area {
+.rail-card-poster-play {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.rail-card-hit-area:focus-visible {
+.rail-card-poster-play:focus-visible {
   outline: 3px solid var(--turquoise);
   outline-offset: -3px;
 }

@@ -1,0 +1,36 @@
+.catalog-card-hit-area,
+.rail-card-hit-area,
+.bento-title a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 35%);
+  text-underline-offset: 0.16em;
+  pointer-events: auto;
+}
+
+.catalog-card-hit-area:is(:hover, :focus-visible),
+.rail-card-hit-area:is(:hover, :focus-visible),
+.bento-title a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+  color: var(--turquoise);
+}
+
+.catalog-preview,
+.catalog-preview-fallback,
+.rail-card-media > img,
+.rail-card-media > video,
+.rail-card-new,
+.rail-card-genre,
+.rail-card-capabilities,
+.catalog-media > .genre-pill {
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .rail-card .rail-card-play,
+  .rail-card .rail-card-party,
+  .catalog-media .card-actions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

@@ -1,3 +1,5 @@
+import { inputLabelForCard } from './inputLabelForCard.js';
+import { PlayPoster } from './PlayPoster.js';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { catalogMediaUrl, defaultScreenshotIndex, gamePageHandle, type CatalogEntry } from '../../catalog.js';
@@ -11,7 +13,6 @@ import {
   formatPlayCount,
   formatSessionDuration,
   hasCommunityAuthor,
-  inferInputModes,
   isMobilePlayable,
 } from './catalogCardMeta.js';
 import { localizeGenre } from './catalogGenreLocale.js';
@@ -212,10 +213,7 @@ export function CatalogCard({
   const showAuthor = hasCommunityAuthor(entry);
   const hasContributors = Boolean(entry.contributorHandles && entry.contributorHandles.length > 0);
   const mobilePlayable = isMobilePlayable(entry);
-  const inputLabel = inferInputModes(entry)
-    .slice(0, 2)
-    .map((mode) => t(`catalog.input.${mode}`))
-    .join(' · ');
+  const inputLabel = inputLabelForCard(entry, t);
   const duration = formatSessionDuration(stats);
   const durationLabel = duration
     ? duration.key === 'underMinute'
@@ -254,11 +252,7 @@ export function CatalogCard({
           stopPreview();
         }}
       >
-        <a
-          className="catalog-card-hit-area"
-          href={gamePath(gamePageHandle(entry), entry.slug)}
-          aria-label={`${entry.title} — ${t('catalog.openGame')}`}
-        />
+        <PlayPoster className="catalog-card-poster-play" entry={entry} via="grid" onPlay={onPlayGame} />
         {videoUrl ? (
           <video
             ref={videoRef}
@@ -364,7 +358,13 @@ export function CatalogCard({
         <div className="catalog-overlay">
           <div className="card-copy">
             <h3 className="card-title" title={entry.title}>
-              {entry.title}
+              <a
+                className="catalog-card-hit-area"
+                href={gamePath(gamePageHandle(entry), entry.slug)}
+                aria-label={`${entry.title} — ${t('catalog.openGame')}`}
+              >
+                {entry.title}
+              </a>
             </h3>
             {showAuthor || hasContributors ? (
               <p className="card-author">

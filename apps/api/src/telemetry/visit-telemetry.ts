@@ -43,12 +43,7 @@ const MAX_COMPLETION_EVENTS_PER_VISIT = 50;
 const MAX_VISIT_MS = 24 * 60 * 60 * 1000;
 /** How far back an event may be dated from its flush — bounds client-supplied offsets. */
 const MAX_BACKDATE_MS = 6 * 60 * 60 * 1000;
-/**
- * Hard ceilings on the in-memory bookkeeping. `visitId` is client-supplied, so the
- * cap on visits is what stops a stream of fresh ids from growing the map without
- * bound; the IP ceiling is far higher because evicting a limiter bucket hands that
- * caller a fresh window, and real client addresses are not cheap to vary.
- */
+// Bound client-supplied visit IDs separately from IP limiter buckets.
 const MAX_TRACKED_VISITS = 5000;
 const RouteKindSchema = z.enum(VISIT_ROUTE_KINDS);
 const CreateStepSchema = z.enum(CREATE_STEPS);
@@ -99,10 +94,13 @@ const EventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('route_viewed'), route: RouteKindSchema, ...offsetField }),
   z.object({ type: z.literal('play_started'), via: PlayViaSchema.optional(), ...offsetField }),
+  z.object({ type: z.literal('play_shelf_seen'), via: PlayViaSchema.optional(), ...offsetField }),
+  z.object({ type: z.literal('play_requested'), via: PlayViaSchema.optional(), ...offsetField }),
+  z.object({ type: z.literal('play_engaged'), via: PlayViaSchema.optional(), ...offsetField }),
+  z.object({ type: z.literal('play_retained_30s'), via: PlayViaSchema.optional(), ...offsetField }),
   z.object({
     type: z.literal('how_to_play_opened'),
     via: HowToPlayViaSchema.optional(),
-    /** True only — a client that sends `false` is treated the same as omitting it. */
     reopen: z.literal(true).optional(),
     ...offsetField,
   }),
@@ -332,9 +330,12 @@ export async function registerVisitTelemetryRoutes(
             ...(event.reopen === true ? { reopen: true } : {}),
           };
         case 'play_started':
+        case 'play_shelf_seen':
+        case 'play_requested':
+        case 'play_engaged':
+        case 'play_retained_30s':
           return { ...base, type: event.type, ...(event.via === undefined ? {} : { via: event.via }) };
         default:
-          // Unreachable: every EventSchema member has its own case above.
           return event satisfies never;
       }
     });
@@ -346,8 +347,7 @@ export async function registerVisitTelemetryRoutes(
       MAX_TRACKED_VISITS,
     );
 
-    // Back-dating means one flush can straddle midnight, so events go to the partition
-    // their own timestamp names rather than all following the last one's.
+    // A flush crossing midnight spans two daily partitions.
     const byDate = new Map<string, VisitEvent[]>();
     events.forEach((event) => {
       const dateStr = event.at.slice(0, 10);

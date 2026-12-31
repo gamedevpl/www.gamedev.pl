@@ -6,7 +6,7 @@ import { gamePath, playPath, type AppRoute } from './core/router.js';
 import { parseOAuthReturnParam } from './oauthRedirect.js';
 import { takeSplashPlay } from './splashPlayResume.js';
 import { createPartySession, type PartySession } from './surfaces/party/mpApi.js';
-import type { PlayVia } from './visitTelemetry.js';
+import { isPlayVia, recordVisitEvent, type PlayVia } from './visitTelemetry.js';
 import type { CatalogStatus } from './useCatalogData.js';
 import type { Navigate } from './useAppNavigation.js';
 
@@ -18,6 +18,11 @@ export type StageContent =
       via?: PlayVia;
     }
   | { type: 'party'; game: CatalogEntry; session: PartySession; via?: PlayVia };
+
+function directPlay(game: CatalogEntry): StageContent {
+  const via = new URLSearchParams(window.location.search).get('via');
+  return { type: 'catalog', game, ...(isPlayVia(via) ? { via } : {}) };
+}
 
 export type UseGameTheaterOptions = {
   route: AppRoute;
@@ -81,7 +86,7 @@ export function useGameTheater({
         if (catalogStatus === 'ready' && !nextEntry) {
           setStageContent(null);
         } else if (nextEntry) {
-          setStageContent({ type: 'catalog', game: nextEntry });
+          setStageContent(directPlay(nextEntry));
         }
         return;
       }
@@ -107,7 +112,7 @@ export function useGameTheater({
     // Wait so unknown slugs do not flash a 404 theater.
     if (catalogStatus !== 'ready' || !entry) return;
 
-    setStageContent({ type: 'catalog', game: entry });
+    setStageContent(directPlay(entry));
   }, [route, catalogEntries, catalogStatus, stageContent]);
 
   // A sandboxed game's progress is lost to a stray Cmd-R.
@@ -122,6 +127,7 @@ export function useGameTheater({
   }, [stageContent]);
 
   function handlePlayGame(game: CatalogEntry, via?: PlayVia) {
+    recordVisitEvent({ type: 'play_requested', ...(via ? { via } : {}) });
     const fullEntry = catalogEntries.find((e) => e.slug === game.slug) ?? game;
     setStageContent({ type: 'catalog', game: fullEntry, ...(via === undefined ? {} : { via }) });
     // A game page hosts only its own game.

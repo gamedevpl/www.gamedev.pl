@@ -1,0 +1,81 @@
+.app-loading-screen__content:has(.play-guide) {
+  max-width: min(34rem, 90vw);
+  gap: clamp(8px, 2.8dvh, 20px);
+}
+
+.play-guide {
+  display: grid;
+  gap: clamp(8px, 2.8dvh, 20px);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.play-guide h2,
+.play-guide p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: 1.35;
+}
+.play-guide h2 {
+  font-size: clamp(1.1rem, 4.5dvh, 1.65rem);
+  -webkit-line-clamp: 1;
+}
+.play-guide p {
+  font-size: clamp(0.9rem, 3.2dvh, 1.08rem);
+}
+.play-guide .play-guide-move,
+.game-theater-meta .play-guide-move {
+  color: var(--turquoise);
+  font-weight: 600;
+}
+@media (max-height: 420px) {
+  .play-guide:has(.play-guide-move) p:not(.play-guide-move) {
+    display: none;
+  }
+}
+
+.game-viewport-container:has(.app-loading-screen) :is(.theater-rotate-backdrop, .theater-rotate-hint),
+.game-viewport-container:not(:has(.game-frame)) .play-guide-rotate {
+  display: none;
+}
+
+/* Place rotation and controls in the unused margin below the frame. */
+.play-guide-rotate {
+  position: absolute;
+  inset: calc(50% + 31.25vw + 10px + env(safe-area-inset-top)) 12px max(56px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  pointer-events: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.play-guide-rotate p {
+  margin: 0;
+  max-width: 32rem;
+}
+
+.play-guide-rotate .play-guide-move {
+  color: var(--turquoise);
+}
+
+.play-guide-rotate button {
+  min-height: 44px;
+  pointer-events: auto;
+}
+
+@media (max-height: 580px), (min-aspect-ratio: 3/4) {
+  .play-guide-rotate:has(button) .play-guide-move {
+    display: none;
+  }
+}

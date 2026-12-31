@@ -1,4 +1,5 @@
 import { isPublishedEntry, type CatalogEntry } from '@gamedevpl/contract';
+import { gameOpening } from './catalog-opening.js';
 import { classifyTouchSource } from './catalog-touch.js';
 import {
   countArtifactRichness,
@@ -56,6 +57,11 @@ export async function buildCatalogFromArchive(
     const entry = options.entryFromSpec(slug, specMd, (name) => (name === 'media/metadata.json' ? mediaJson : null));
     if (!entry) continue;
 
+    const gamePath = `games/${slug}/GAME.json`;
+    if (entry.listed !== false && isPublishedEntry(entry) && pathSet.has(gamePath)) {
+      const opening = gameOpening(await readRawFile(gamePath, ref));
+      if (opening) entry.opening = opening;
+    }
     if (entry.media) {
       const screenshots = entry.media.screenshots.filter((shot) => pathSet.has(`games/${slug}/media/${shot.file}`));
       const video =

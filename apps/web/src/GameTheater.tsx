@@ -14,6 +14,7 @@ import { useAgentBridge } from './useAgentBridge.js';
 import { AuthModal } from './AuthModal.js';
 import { BackdropVideo } from './BackdropVideo.js';
 import { GameFrame } from './GameFrame.js';
+import { firstMove, type OpeningCopy } from './firstMove.js';
 import { GameLoadScreen } from './GameLoadScreen.js';
 import { HowToPlayPanel } from './HowToPlayPanel.js';
 import { GameLanguageMenuItem } from './GameLanguageMenuItem.js';
@@ -92,6 +93,7 @@ type GameTheaterProps = {
    * already split into key and action, and present on a deep link where the catalog is
    * never fetched. This still covers a game whose document reports nothing.
    */
+  openingCopy?: OpeningCopy;
   controls?: string;
   touch?: CatalogTouch | null;
   via?: PlayVia;
@@ -119,11 +121,14 @@ export function GameTheater({
   creatorHandle = null,
   publisher = null,
   links,
+  openingCopy,
   controls,
   touch = null,
   via,
 }: GameTheaterProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const guide = firstMove(openingCopy, title, i18n.resolvedLanguage ?? i18n.language);
+  const [orienting, setOrienting] = useState(true);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const exitRef = useRef<HTMLButtonElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
@@ -161,6 +166,7 @@ export function GameTheater({
   const effectiveOrientation: CatalogOrientation = orientation !== 'any' ? orientation : (loadedOrientation ?? 'any');
   const rotateHint = useOrientationMismatch(effectiveOrientation);
   const portrait = usePortraitLetterbox(rotateHint, effectiveOrientation);
+  const inlineRotation = rotateHint && effectiveOrientation === 'landscape' && touch === 'native' && !!openingCopy;
 
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
@@ -244,7 +250,10 @@ export function GameTheater({
     true,
     escapeOrExit,
     dismissMore,
-    notePlayerActivity,
+    () => {
+      setOrienting(false);
+      notePlayerActivity();
+    },
     notePlayerEnd,
     undefined,
     quitGame,
@@ -258,6 +267,16 @@ export function GameTheater({
   // is the only source there, while the bridge itself re-reports once GameKit has wired
   // its input. Recomputing is what lets the control appear when either one lands.
   const controlRows = resolveControlRows(player.controls, controls ?? '');
+  const move = guide?.move;
+  if (move && !controlRows.some((row) => row.action === move || row.keys + ' · ' + row.action === move)) {
+    controlRows.unshift({ keys: '', action: move });
+  }
+  const ready = Boolean(player.meta);
+  useEffect(() => {
+    if (!ready || !move || !orienting) return;
+    const timeout = window.setTimeout(() => setOrienting(false), 30_000);
+    return () => window.clearTimeout(timeout);
+  }, [ready, move, orienting]);
   // A pad counts on its own. A generated game on a phone can mount an on-screen pad while
   // shipping no legend, no hint and no catalog entry — naming its buttons is the whole
   // answer to "how do I play this", and gating the control on keyboard rows hid it.
@@ -504,7 +523,7 @@ export function GameTheater({
 
   return (
     <section
-      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${ownShell.drawsMenu ? ' is-own-menu' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}${portrait.letterboxed ? ' is-portrait-letterbox' : ''}`}
+      className={`panel stage is-playing-full-viewport${fullscreen ? ' is-native-fullscreen' : ''}${chromeIdle ? ' is-player-idle' : ''}${shellMenu ? ' has-shell-menu' : ''}${ownShell.active ? ' is-own-shell' : ''}${ownShell.drawsMenu ? ' is-own-menu' : ''}${agentOpen ? ' has-agent-panel' : ''}${tracksViewport ? ' is-viewport-tracked' : ''}${fitsVisualViewport ? ' is-visual-fit' : ''}${portrait.letterboxed || inlineRotation ? ' is-portrait-letterbox' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
@@ -551,7 +570,13 @@ export function GameTheater({
                 )}
               </span>
             </h2>
-            {player.meta?.desc ? <span className="theater-desc">{player.meta.desc}</span> : meta}
+            {ready && orienting && move ? (
+              <span className="theater-desc play-guide-move">{move}</span>
+            ) : player.meta?.desc ? (
+              <span className="theater-desc">{player.meta.desc}</span>
+            ) : (
+              meta
+            )}
           </div>
           <div className="game-theater-actions">
             {reportSlug && !ownShell.active ? <VoteWidget slug={reportSlug} /> : null}
@@ -762,6 +787,7 @@ export function GameTheater({
             key={source.slug}
             slug={source.slug}
             reviewVersion={source.reviewVersion}
+            guide={guide}
             loadedGame={source.loadedGame}
             title={title}
             frameRef={frameRef}
@@ -798,13 +824,27 @@ export function GameTheater({
               : null}
           </div>
         ) : null}
-        <TheaterRotatePrompt
-          rotateHint={rotateHint}
-          effectiveOrientation={effectiveOrientation}
-          canLock={canFullscreen && canOrientationLock && !fullscreen}
-          onLock={enterFullscreenAndLock}
-          onDismiss={portrait.choose}
-        />
+        {inlineRotation ? (
+          <aside className="play-guide-rotate">
+            {orienting && move && <p className="play-guide-move">{move}</p>}
+            {canFullscreen && canOrientationLock && !fullscreen ? (
+              <button type="button" className="secondary-btn" onClick={enterFullscreenAndLock}>
+                <PixelIcon name="expand" size={16} />
+                {t('player.lockLandscape')}
+              </button>
+            ) : (
+              <p>{t('player.rotateForSpace')}</p>
+            )}
+          </aside>
+        ) : (
+          <TheaterRotatePrompt
+            rotateHint={rotateHint}
+            effectiveOrientation={effectiveOrientation}
+            canLock={canFullscreen && canOrientationLock && !fullscreen}
+            onLock={enterFullscreenAndLock}
+            onDismiss={portrait.choose}
+          />
+        )}
       </div>
       {/* After the iframe in DOM order + high z-index so it isn't buried under the
           game surface. Escape still exits fullscreen via the browser. */}

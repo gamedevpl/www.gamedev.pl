@@ -693,6 +693,7 @@ const FILE_BUCKET = {
   'catalog-touch': 'catalog',
   'catalog-effort': 'catalog',
   'catalog-from-archive': 'catalog',
+  'catalog-opening': 'catalog',
   'catalog-commit-counts': 'catalog',
   'affinity-cache': 'catalog',
   recommend: 'catalog',
