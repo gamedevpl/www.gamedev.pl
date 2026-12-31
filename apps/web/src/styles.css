@@ -7753,6 +7753,21 @@ button.builder-mode-selector:disabled {
   background: #000;
 }
 
+/* The page around a shown landing never scrolls: iOS resolves the shell's 100vh to the large
+   viewport, so a swipe left the frame under the status bar with a grey strip below it. */
+html:has(.game-landing:not(.game-landing--pending)),
+html:has(.game-landing:not(.game-landing--pending)) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* #root's own 100vh is in index.html. */
+#root:has(.game-landing:not(.game-landing--pending)),
+#root:has(.game-landing:not(.game-landing--pending)) > .app {
+  min-height: 0;
+}
+
 /* Keep the same neutral background from the first paint to the frame's ready signal. */
 .game-page-loading {
   background: #0f1418;
