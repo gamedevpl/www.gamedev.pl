@@ -174,9 +174,9 @@ export const privacyEn: LegalDocument = {
           text:
             'This is not personal data and cannot be linked back to you, because we built it so that it cannot be: ' +
             'every time a game is opened it gets a random session identifier that lives only in your browser tab’s ' +
-            'memory and is never written to a cookie or to device storage. Neither your account identifier nor your ' +
-            'IP address reaches the server with it. Two opens of the same game by the same person are two unrelated ' +
-            'sessions to us. We measure games, not people.',
+            'memory and is never written to a cookie or to device storage. Your account identifier is not sent with it. ' +
+            'The server uses your IP address only to limit excessive requests and does not save it with the ' +
+            'statistics. Two opens of the same game by the same person are two unrelated sessions to us. We measure games, not people.',
         },
         {
           kind: 'p',
@@ -299,8 +299,9 @@ export const privacyEn: LegalDocument = {
             ['Apple (Sign in with Apple)', 'Authentication', 'USA / EU'],
             [
               'Google Cloud Vertex AI (Gemini)',
-              'Moderating and refining your game description; checking illustrations of clarifying-question ' +
-                'answers for safety; reading your CLI chat messages; suggesting code completions in the Code editor',
+              'Moderating and refining your game description; generating a starting draft of your game; checking ' +
+                'illustrations of clarifying-question answers for safety; reading your chat messages and the photos ' +
+                'you add to them; suggestions in Edit and in the Code editor; translations, concept sketches and search',
               'USA / global — Standard Contractual Clauses',
             ],
             [
@@ -309,18 +310,13 @@ export const privacyEn: LegalDocument = {
               'USA / global — Standard Contractual Clauses',
             ],
             [
-              'Meta (Muse Spark, Meta Model API)',
-              'Generating a starting draft of your game from your description, before the coding agent begins',
-              'USA — Standard Contractual Clauses',
-            ],
-            [
               'Anthropic (Claude)',
-              'Writing your game as the coding agent, and generating a starting draft from your description',
+              'Writing your game as the coding agent, from your notes and photos; summaries and ideas for concept sketches',
               'USA — Standard Contractual Clauses',
             ],
             [
               'OpenAI',
-              'Generating a starting draft of your game; drawing illustrations for the answers to a clarifying ' +
+              'Drawing illustrations for the answers to a clarifying ' +
                 'question about how your game should look; refining your description into a title and clarifying ' +
                 'questions, and answering your CLI chat messages, if Gemini is unavailable; writing your game as the coding agent when selected; ' +
                 'standing in for the Gemini classifier when unavailable, so moderation never simply stops',
