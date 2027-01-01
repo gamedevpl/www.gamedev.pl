@@ -205,16 +205,13 @@
   white-space: pre-wrap;
 }
 
-.studio-turn-meta {
-  display: flex;
-  flex-wrap: wrap;
+.studio-turn-meta:has(.draft-report) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  align-self: stretch;
   column-gap: 8px;
   max-width: 68ch;
-}
-
-.studio-turn-meta:has(.draft-report) {
-  align-self: stretch;
 }
 
 /* Keep the toggle beside the time and let the expanded form use the next row. */
@@ -222,12 +219,8 @@
   display: contents;
 }
 
-.studio-turn-meta .draft-report-toggle {
-  margin-inline-start: auto;
-}
-
 .studio-turn-meta :is(.draft-report-form, .feedback-sent) {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   min-width: 0;
 }
 
