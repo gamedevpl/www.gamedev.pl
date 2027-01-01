@@ -302,6 +302,7 @@ export interface Store
   readonly gameTrash: import('../store/slices/game-trash.js').GameTrashStore;
   readonly draftPlayCodes: import('../store/slices/draft-play-codes.js').DraftPlayCodes;
   readonly stepUp: import('../store/slices/step-up.js').StepUpStore;
+  readonly points: import('../store/slices/points-ledger.js').PointsLedger;
 }
 
 export { InMemoryStore } from '../store/in-memory.js';

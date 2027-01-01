@@ -2,6 +2,7 @@ import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
 import { DraftPlayCodes } from './slices/draft-play-codes.js';
+import { PointsLedger } from './slices/points-ledger.js';
 import { StepUpStore } from './slices/step-up.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { FirestorePlayJournalsStore } from './slices/play-journals.js';
@@ -117,6 +118,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   readonly ownShellGames: OwnShellGames;
   readonly draftPlayCodes: DraftPlayCodes;
   readonly stepUp: StepUpStore;
+  readonly points: PointsLedger;
   private telemetryStore: TelemetryStore;
   private discoveryJournalStore: DiscoveryRowsStore;
   listTelemetryEventsAcross?: TelemetryStore['listTelemetryEventsAcross'];
@@ -167,6 +169,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
     this.ownShellGames = new OwnShellGames(this.db);
     this.draftPlayCodes = new DraftPlayCodes(this.db);
     this.stepUp = new StepUpStore(this.db);
+    this.points = new PointsLedger(this.db);
     this.telemetryStore = telemetryStoreFor(new FirestoreTelemetryStore(this.db));
     this.listTelemetryEventsAcross = this.telemetryStore.listTelemetryEventsAcross;
     this.discoveryJournalStore = discoveryJournalStoreFor();
@@ -231,7 +234,7 @@ export class FirestoreStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: every access writer reads it transactionally and refuses after this.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid), this.stepUp.erase(uid)]);
+    await Promise.all([this.releaseAlerts, this.draftPlayCodes, this.stepUp, this.points].map((s) => s.erase(uid)));
     // Uncached: another instance's cache can hold a pre-rotation code for 30s.
     const userSnap = await this.db.collection('users').doc(uid).get();
     const user = userSnap.exists ? (userSnap.data() as User) : null;

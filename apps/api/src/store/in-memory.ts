@@ -3,6 +3,7 @@ import { LandingStatsStore } from './slices/landing-stats.js';
 import { ReleaseAlerts } from './slices/release-alerts.js';
 import { OwnShellGames } from './slices/own-shell-games.js';
 import { DraftPlayCodes } from './slices/draft-play-codes.js';
+import { PointsLedger } from './slices/points-ledger.js';
 import { StepUpStore } from './slices/step-up.js';
 import { PlayJournalFacade } from './play-journal-facade.js';
 import { InMemoryPlayJournalsStore } from './slices/play-journals.js';
@@ -237,6 +238,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   readonly ownShellGames = new OwnShellGames();
   readonly draftPlayCodes = new DraftPlayCodes();
   readonly stepUp = new StepUpStore();
+  readonly points = new PointsLedger(null, this.erasedIncarnation);
   private notificationsStore = new InMemoryNotificationsStore();
   private socialStore = new InMemorySocialStore();
   private reviewStore = new InMemoryReviewStore();
@@ -299,7 +301,7 @@ export class InMemoryStore extends PlayJournalFacade implements Store {
   async deleteAccountIdentity(uid: string, at: string): Promise<AccountIdentityDeletionResult> {
     // Fence first: a writer racing this erasure is refused, not scrubbed afterwards.
     await this.gameAccessStore.beginAccountErasure(uid, at);
-    await Promise.all([this.releaseAlerts.erase(uid), this.draftPlayCodes.erase(uid), this.stepUp.erase(uid)]);
+    await Promise.all([this.releaseAlerts, this.draftPlayCodes, this.stepUp, this.points].map((s) => s.erase(uid)));
     const user = this.identityStore.users.get(uid);
     const owned = [...this.submissions.values()].filter((submission) => submission.ownerUid === uid);
     const publishedSlugs = owned
