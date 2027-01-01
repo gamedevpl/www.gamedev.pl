@@ -1,3 +1,22 @@
+.studio-turn-meta:has(.draft-report) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-self: stretch;
+  column-gap: 8px;
+  max-width: 68ch;
+}
+
+/* Keep the toggle beside the time and let the expanded form use the next row. */
+.studio-turn-meta .draft-report {
+  display: contents;
+}
+
+.studio-turn-meta :is(.draft-report-form, .feedback-sent) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
 .draft-report.is-quiet {
   margin-top: 4px;
 }
