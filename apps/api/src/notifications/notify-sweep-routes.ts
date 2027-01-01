@@ -4,6 +4,7 @@ import { currentOwnerUid } from '../platform/game-access-resolve.js';
 import { runShelfRebuildPass } from '../platform/shelf-rebuild-pass.js';
 import { selfBuildConnectDays } from '../platform/self-build-connect-days.js';
 import { createSweepCadence, RECHECK_HOURLY_MS } from '../platform/sweep-cadence.js';
+import { isHandoffAwaitingAck } from '../platform/gate-repair-sweep.js';
 import { isSweepActive } from '../platform/sweep-scope.js';
 import { lastRoundActivityAt, quietRoundDays, shouldAutoAbandonQuietRound } from '../platform/quiet-round.js';
 import { closeJob, type CloseJobDeps } from '../creation/close-job.js';
@@ -172,18 +173,10 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
       const pendingFeedback = new Map<number, string>();
       for (const record of active) {
         try {
-          // A motionless record cannot change between runs; derive it less often.
-          const activityAt = activityByJob.get(record.jobId) ?? lastRoundActivityAt(record);
-          if (!cadence.isDue({ jobId: record.jobId, now: now(), lastActivityAt: activityAt })) {
-            deferred += 1;
-            continue;
-          }
-
-          // Stale handoff ack: outgoing agent may be gone.
+          // Stale handoff ack, ahead of the cadence: a creator is waiting.
           if (
             record.builderHandoff &&
-            record.builderHandoff.awaitsAgentAck !== false &&
-            !record.builderHandoff.acknowledgedAt &&
+            isHandoffAwaitingAck(record.builderHandoff) &&
             now() - Date.parse(record.builderHandoff.requestedAt) > HANDOFF_ACK_STALL_MS
           ) {
             await acknowledgeBuilderHandoff({
@@ -191,6 +184,13 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
               acknowledgedAt: new Date(now()).toISOString(),
               log: request.log,
             });
+            continue;
+          }
+
+          // A motionless record cannot change between runs; derive it less often.
+          const activityAt = activityByJob.get(record.jobId) ?? lastRoundActivityAt(record);
+          if (!cadence.isDue({ jobId: record.jobId, now: now(), lastActivityAt: activityAt })) {
+            deferred += 1;
             continue;
           }
 

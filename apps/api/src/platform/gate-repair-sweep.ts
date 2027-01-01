@@ -6,11 +6,15 @@ export interface SweepScopeRecord {
   lastStatus?: SubmissionState;
   state?: JobState;
   builder?: 'platform' | 'self';
-  builderHandoff?: unknown;
+  builderHandoff?: { awaitsAgentAck?: boolean; acknowledgedAt?: string };
   dispatch?: { refs: string[] };
   roundGeneration?: number;
   gateRepair?: { roundGeneration: number };
   transitions?: { reason?: string }[];
+}
+
+export function isHandoffAwaitingAck(handoff: SweepScopeRecord['builderHandoff']): boolean {
+  return Boolean(handoff && handoff.awaitsAgentAck !== false && !handoff.acknowledgedAt);
 }
 
 export function hasPendingGateRepair(record: SweepScopeRecord): boolean {
