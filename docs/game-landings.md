@@ -166,6 +166,13 @@ no query or hash). Each one is pinned per game in `embeddedVideos` and changes b
 Its TikTok Minis (`https://www.tiktok.com/minis/<id>`, no query or hash) work the same way,
 pinned in `embeddedMinis`. Neither counts as a store visit.
 
+A landing stays loaded while the game plays over it. The site dispatches `gamedev-cover` on the
+landing's `window` when that starts and ends, so it can stop its sound and its drawing:
+
+```js
+addEventListener('gamedev-cover', (e) => (e.detail.on ? pause() : resume()));
+```
+
 ## Store release alerts
 
 A landing can offer one reminder per upcoming store. Add a hidden button to each relevant row before sending `ready`. Give the button an accessible name that includes the store. Keep the existing “coming soon” text visible as a fallback until the host enables the button.

@@ -392,6 +392,7 @@ export function App() {
             onCanonicalPath={(path) => navigate(path, { replace: true })}
             onGameLoaded={setGameTitle}
             pauseLandingUpdates={Boolean(stageContent || isAuthModalOpen)}
+            landingCovered={Boolean(stageContent)}
             catalogEntries={catalogEntries}
           />
         </main>

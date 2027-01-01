@@ -11,7 +11,10 @@ function boot() {
     postMessage: (data: unknown) => overPort.push(data),
     close() {},
   };
-  const frame = { addEventListener() {} } as { gamedevLanding?: { send: (message: object) => void } };
+  const events: Array<{ type: string; detail: unknown }> = [];
+  const frame = { addEventListener() {}, dispatchEvent: (event: CustomEvent) => events.push(event) } as unknown as {
+    gamedevLanding?: { send: (message: object) => void };
+  };
   const page = { addEventListener() {}, querySelector: () => null };
   const code = gameLandingBootstrapScript().slice('<script>'.length, -'</script>'.length);
   new Function('window', 'parent', 'location', 'document', 'MessageChannel', code)(
@@ -24,7 +27,13 @@ function boot() {
     },
   );
   overWindow.length = 0;
-  return { overPort, overWindow, send: frame.gamedevLanding!.send, host: (data: unknown) => port.onmessage!({ data }) };
+  return {
+    events,
+    overPort,
+    overWindow,
+    send: frame.gamedevLanding!.send,
+    host: (data: unknown) => port.onmessage!({ data }),
+  };
 }
 
 const open = { type: 'open', url: 'https://www.tiktok.com/minis/to8gTQNvLmj' };
@@ -45,4 +54,14 @@ it('keeps the port for a page that does not know about taps', () => {
   landing.send(open);
   expect(landing.overWindow).toEqual([]);
   expect(landing.overPort).toEqual([sent]);
+});
+
+it('lets the page know that a game covers it', () => {
+  const landing = boot();
+  landing.host({ type: 'cover', on: true });
+  landing.host({ type: 'cover', on: false });
+  expect(landing.events.map(({ type, detail }) => [type, detail])).toEqual([
+    ['gamedev-cover', { on: true }],
+    ['gamedev-cover', { on: false }],
+  ]);
 });
