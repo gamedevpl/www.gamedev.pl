@@ -16,16 +16,32 @@ Then [`docs/contributing-for-agents.md`](docs/contributing-for-agents.md) for th
   [`.claude/skills/internal-ops-repo/SKILL.md`](.claude/skills/internal-ops-repo/SKILL.md)
   for what's there, when you must consult it, and the leak-hygiene rules (never copy its
   content into this repo, public issues, or PRs).
-- Branch: `master` — **the repo's default branch and the live product.** The closed beta at
-  `https://www.gamedev.pl` deploys from it. Product: a catalog, sandboxed player, and
-  spec-submission surface for an agent-maintained games repo.
-- Target every PR at `master`. The rewrite formerly lived on the `the-new-gamedevpl` branch;
+- Branch: `master` — the repo's default branch. **The site no longer deploys from it**; see
+  [Where changes reach production](#where-changes-reach-production-since-2027-01-02) before you
+  start. Product: a catalog, sandboxed player, and spec-submission surface for an
+  agent-maintained games repo.
+- Target every PR in this repo at `master`. The rewrite formerly lived on the `the-new-gamedevpl` branch;
   that branch has landed on `master` and been deleted, so ignore any stale guidance that calls
   `master` "off-limits" — the previous hand-built games site survives only in early history.
 - **Safety invariant (never break):** generated games render only in an iframe with
   `sandbox="allow-scripts allow-pointer-lock"` and **no `allow-same-origin`**.
 - **ESM only**, TypeScript strict, `.js` extensions in relative imports, Prettier + ESLint
   (zero warnings).
+
+## Where changes reach production (since 2027-01-02)
+
+The server and web app behind `https://www.gamedev.pl` deploy from a **private backend repo**,
+`gamedevpl/www.gamedev.pl-backend`. Merging to `master` here **does not deploy them**:
+`deploy.yml` and `deploy-watchdog.yml` are disabled and must stay disabled.
+
+| Change                                                                      | Where it goes                                                                     |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `apps/cli`, its `listings/` and `skills/` files                             | Here. Merging the `release(cli)` PR publishes to GitHub Releases and npm.         |
+| `publish-games.yml`, `games-catalog-gate.yml`, `verify-erase.yml`           | Here. They still run from `master` against production.                            |
+| `apps/web` and `packages/` files that the CLI or those workflows build from | Here for the CLI or the workflow, and also in the private repo for the site.      |
+| Any other server, web, world or `infra/` change, including security fixes   | The private repo. If you cannot access it, do not open a PR here: tell the owner. |
+
+Never copy code, instructions or findings from the private repo into this one.
 
 ## Green gate — run before finishing any change
 
@@ -141,8 +157,8 @@ different region from deploy commands. That split is deliberate, not a typo.
   revision is a new task on its workspace, so the games repo's `assign-copilot` and
   `relay-creator-feedback` workflows — and the `COPILOT_ASSIGN_TOKEN` PAT they needed — were
   deleted on 2026-07-30.
-- Deploy via [`infra/deploy-api.sh`](infra/deploy-api.sh) (imperative `gcloud`, **not**
-  Terraform — the `infra/*.tf` files are an intentional no-op placeholder). Full deploy state,
+- Do not deploy from this repo: production deploys run only from the private backend repo.
+  `infra/deploy-api.sh` and the `infra/*.tf` placeholder are historical here. Past deploy state,
   the secret table, and how to enable submissions / remove the lock are in
   [`docs/deployment.md`](docs/deployment.md).
 

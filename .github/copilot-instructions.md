@@ -5,11 +5,14 @@ player, and spec-submission surface for agent-maintained browser games. Read
 [`docs/README.md`](../docs/README.md) first; the `docs/` folder is the **plan of record**. This
 file is the short actionable summary.
 
-> ⚠️ **`master` is the repository's default branch and the live product** — the closed beta at
-> `www.gamedev.pl` deploys from it. **Base every PR on `master`.** The rewrite formerly lived
-> on a separate `the-new-gamedevpl` branch; that branch has landed on `master` and been
-> deleted. Ignore any stale guidance that calls `master` "off-limits" or tells you to retarget
-> PRs away from it.
+> ⚠️ **Merging to `master` no longer deploys `www.gamedev.pl`.** Since 2027-01-02 the server and
+> web app deploy from a private backend repo that you cannot access. Work here only on
+> `apps/cli`, the files it builds from, the games publishing workflows, and docs. If a task
+> needs any other change to `apps/api`, `apps/web`, `apps/world` or `infra/`, stop and say so
+> in the issue or task instead of opening a PR: it would pass CI and never reach the site.
+> The full table is in [`AGENTS.md`](../AGENTS.md#where-changes-reach-production-since-2027-01-02).
+>
+> **Base every PR in this repo on `master`**, its default branch. Never re-enable `deploy.yml`.
 
 ## What this is
 
@@ -83,14 +86,11 @@ seated human subscription, not about hosted builders as a category, so the meter
 backend in [`managed-agent-backend.md`](../docs/managed-agent-backend.md) does not reopen
 it. Read [`games-repo.md`](../docs/games-repo.md) before making architectural assumptions.
 
-## Deployment status (2026-07-22)
+## Deployment status (2027-01-02)
 
-Built and **deployed** (M0–M5 merged). The app (web + API, one same-origin service) is **live on
-Cloud Run** at `https://gamedev-app-334141807880.europe-central2.run.app` (project `gamedevpl`);
-the live `www.gamedev.pl` Pages site is untouched. The deployed app is **locked behind HTTP Basic
-Auth** (temporary). Browse/play is live; **submissions are pending the `github-token` secret** and
-return 503 until it exists. Deploy is imperative `gcloud` via `infra/deploy-api.sh` (not Terraform).
-Full state and secret table: [`docs/deployment.md`](../docs/deployment.md).
+The app (web + API, one same-origin service) is live at `https://www.gamedev.pl` on Cloud Run,
+deployed from the private backend repo. This repo still publishes the CLI and the games
+snapshot. [`docs/deployment.md`](../docs/deployment.md) describes the earlier pipeline.
 
 ## Reviewing or verifying work you didn't write
 

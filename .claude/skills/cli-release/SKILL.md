@@ -50,7 +50,10 @@ header by hand when the CLI is ready to promise stability.
    Creator Kits and `gamedevpl update` pin that name.
 5. `curl | bash` and `gamedevpl update` pick it up. The installer falls back to the
    latest release if its baked-in default is not published yet, so the site deploy and
-   the release may land in either order.
+   the release may land in either order. Since 2027-01-02 the site deploys from the private
+   backend repo, so the `CLI_VERSION` bump in `cli-installers.ts` must be carried there and
+   deployed. Until then `curl | bash` installs the previous version; npm and
+   `gamedevpl update` are not affected.
 
 To **hold** a release, leave the release PR open. To **skip** a release for a change,
 file it under `### Internal`. To **cut by hand**: `npm run cli:release -- cut`, commit,

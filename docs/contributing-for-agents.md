@@ -1,7 +1,9 @@
 # Contributing — Guide for Coding Agents
 
 For coding agents (GitHub Copilot, Claude Code, Codex) and humans picking up work on
-**`master`** — the repository's default branch and the live product. Read
+**`master`** — the repository's default branch. The site no longer deploys from it: check
+[where changes reach production](../AGENTS.md#where-changes-reach-production-since-2027-01-02)
+before you start. Read
 [`README.md`](./README.md) and [`architecture.md`](./architecture.md) first for context.
 
 > ℹ️ **History:** the rewrite was built on a separate `the-new-gamedevpl` branch, deliberately
@@ -34,7 +36,7 @@ apps/
 packages/
   contract/    Types, constants and route tables shared across workspaces
   zone-core/   Zone tickets, schema, deterministic cage
-infra/       Non-deployable placeholder until hosting is selected
+infra/       Earlier deploy scripts; production deploys from the private backend repo
 docs/        This documentation set
 ```
 
