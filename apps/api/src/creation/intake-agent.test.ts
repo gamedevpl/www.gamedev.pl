@@ -161,7 +161,7 @@ describe('IntakeChatAgent', () => {
   });
 
   it('throws on timeout so the route can fail closed', async () => {
-    const agent = new IntakeChatAgent({ client: failingClient(new Error('timeout')), timeoutMs: 5 });
+    const agent = new IntakeChatAgent({ client: failingClient(new Error('timeout')), timeoutMs: 500 });
     await expect(agent.decide({ message: 'hej', history: [] })).rejects.toThrow('timeout');
   });
 });
