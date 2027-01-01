@@ -68,25 +68,29 @@ export function ThreadTurn({
             ))}
           </span>
         ) : null}
+      </div>
+      <div className="studio-turn-meta">
+        <time className="studio-turn-time" dateTime={new Date(entry.at).toISOString()}>
+          {entry.pending ? (
+            t('statusView.progress.yourRequestSending')
+          ) : mine && entry.delivered !== undefined ? (
+            <>
+              <span className={`studio-turn-delivery${entry.delivered ? ' is-delivered' : ' is-queued'}`}>
+                {t(
+                  entry.delivered
+                    ? 'statusView.progress.yourRequestDelivered'
+                    : 'statusView.progress.yourRequestQueued',
+                )}
+              </span>
+              {' · '}
+              {formatRelativeTime(entry.at, i18n.language)}
+            </>
+          ) : (
+            formatRelativeTime(entry.at, i18n.language)
+          )}
+        </time>
         {reportable ? <DraftReport token={token} reply={entry.text} /> : null}
       </div>
-      <time className="studio-turn-time" dateTime={new Date(entry.at).toISOString()}>
-        {entry.pending ? (
-          t('statusView.progress.yourRequestSending')
-        ) : mine && entry.delivered !== undefined ? (
-          <>
-            <span className={`studio-turn-delivery${entry.delivered ? ' is-delivered' : ' is-queued'}`}>
-              {t(
-                entry.delivered ? 'statusView.progress.yourRequestDelivered' : 'statusView.progress.yourRequestQueued',
-              )}
-            </span>
-            {' · '}
-            {formatRelativeTime(entry.at, i18n.language)}
-          </>
-        ) : (
-          formatRelativeTime(entry.at, i18n.language)
-        )}
-      </time>
     </li>
   );
 }

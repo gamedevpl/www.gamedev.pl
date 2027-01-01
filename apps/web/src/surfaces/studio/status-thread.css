@@ -205,6 +205,32 @@
   white-space: pre-wrap;
 }
 
+.studio-turn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  max-width: 68ch;
+}
+
+.studio-turn-meta:has(.draft-report) {
+  align-self: stretch;
+}
+
+/* Keep the toggle beside the time and let the expanded form use the next row. */
+.studio-turn-meta .draft-report {
+  display: contents;
+}
+
+.studio-turn-meta .draft-report-toggle {
+  margin-inline-start: auto;
+}
+
+.studio-turn-meta :is(.draft-report-form, .feedback-sent) {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
 .studio-turn-time {
   font-size: 0.72rem;
   color: var(--muted);
