@@ -96,4 +96,30 @@ describe.each<[string, () => Store]>([
     expect(await store.points.refundPurchase('tx-1', LATER)).toBe(true);
     expect(await store.points.balance(UID)).toEqual({ available: 0, held: 0 });
   });
+
+  it.each(['settle', 'refund', 'hold'] as const)('leaves nothing behind when a %s overlaps erasure', async (kind) => {
+    const store = await funded();
+    await store.points.hold({ id: 'round-1', uid: UID, points: 3, at: AT });
+    const overlap = {
+      settle: () => store.points.settle('round-1', 'released', LATER),
+      refund: () => store.points.refundPurchase('tx-1', LATER),
+      hold: () => store.points.hold({ id: 'round-2', uid: UID, points: 1, at: LATER }),
+    }[kind];
+
+    await Promise.all([overlap(), store.deleteAccountIdentity(UID, LATER), overlap()]);
+    await overlap();
+
+    expect(await store.points.balance(UID)).toEqual({ available: 0, held: 0 });
+  });
+
+  it('refuses every write once the account is fenced, before its rows are gone', async () => {
+    const store = await funded();
+    await store.points.hold({ id: 'round-1', uid: UID, points: 3, at: AT });
+    await store.beginAccountErasure(UID, LATER);
+
+    expect(await store.points.settle('round-1', 'released', LATER)).toBe(false);
+    expect(await store.points.hold({ id: 'round-2', uid: UID, points: 1, at: LATER })).toMatchObject({ ok: false });
+    await store.points.refundPurchase('tx-1', LATER);
+    expect(await store.points.balance(UID)).toEqual({ available: 1, held: 3 });
+  });
 });

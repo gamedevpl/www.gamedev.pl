@@ -66,11 +66,10 @@ export class PointsLedger {
     return this.transact(async (rows) => {
       const purchase = await rows.purchase(id);
       if (!purchase || purchase.refundedAt) return false;
-      const account = purchase.uid ? await rows.account(purchase.uid) : undefined;
-      rows.putPurchase({ ...purchase, refundedAt: at });
-      if (purchase.uid) {
-        rows.putAccount(movedAccount(account, purchase.uid, { available: -purchase.points, held: 0 }, at));
-      }
+      const uid = purchase.uid !== null && !(await rows.erased(purchase.uid)) ? purchase.uid : null;
+      const account = uid === null ? undefined : await rows.account(uid);
+      rows.putPurchase({ ...purchase, uid, refundedAt: at });
+      if (uid !== null) rows.putAccount(movedAccount(account, uid, { available: -purchase.points, held: 0 }, at));
       return true;
     });
   }
@@ -79,8 +78,13 @@ export class PointsLedger {
   async hold(input: { id: string; uid: string; points: number; at: string }): Promise<HoldResult> {
     assertPoints(input.points);
     return this.transact(async (rows) => {
-      const [existing, account] = await Promise.all([rows.hold(input.id), rows.account(input.uid)]);
-      const balance = balanceOf(account);
+      const [existing, account, erased] = await Promise.all([
+        rows.hold(input.id),
+        rows.account(input.uid),
+        rows.erased(input.uid),
+      ]);
+      const balance = balanceOf(erased ? undefined : account);
+      if (erased) return { ok: false, reason: 'insufficient', balance };
       if (existing) {
         const live = existing.state === 'held' && existing.uid === input.uid;
         return live ? { ok: true, balance } : { ok: false, reason: 'settled', balance };
@@ -98,7 +102,8 @@ export class PointsLedger {
     return this.transact(async (rows) => {
       const hold = await rows.hold(id);
       if (!hold || hold.state !== 'held') return false;
-      const account = await rows.account(hold.uid);
+      const [account, erased] = await Promise.all([rows.account(hold.uid), rows.erased(hold.uid)]);
+      if (erased) return false;
       const returned = state === 'released' ? hold.points : 0;
       rows.putHold({ ...hold, state, settledAt: at });
       rows.putAccount(movedAccount(account, hold.uid, { available: returned, held: -hold.points }, at));
@@ -106,14 +111,11 @@ export class PointsLedger {
     });
   }
 
+  // Runs after the erasure fence, which every writer above reads.
+
   // Purchases outlive the account without naming it, so none replays.
   async erase(uid: string): Promise<void> {
-    if (!this.db) {
-      this.accounts.delete(uid);
-      for (const [id, row] of [...this.holds]) if (row.uid === uid) this.holds.delete(id);
-      for (const [id, row] of [...this.purchases]) if (row.uid === uid) this.purchases.set(id, { ...row, uid: null });
-      return;
-    }
+    if (!this.db) return this.enqueue(async () => this.eraseLocal(uid));
     const db = this.db;
     const [holds, purchases] = await Promise.all([
       db.collection(HOLDS).where('uid', '==', uid).get(),
@@ -127,12 +129,7 @@ export class PointsLedger {
   }
 
   private transact<T>(action: (rows: Rows) => Promise<T>): Promise<T> {
-    if (!this.db) {
-      // One at a time, as the database would serialize them.
-      const run = this.queue.then(() => action(this.localRows()));
-      this.queue = run.catch(() => undefined);
-      return run;
-    }
+    if (!this.db) return this.enqueue(() => action(this.localRows()));
     const db = this.db;
     return db.runTransaction(async (tx) => {
       const read = async <R>(name: string, id: string) =>
@@ -147,6 +144,19 @@ export class PointsLedger {
         putHold: (row) => void tx.set(db.collection(HOLDS).doc(row.id), row),
       });
     });
+  }
+
+  // One at a time, as the database would serialize them.
+  private enqueue<T>(action: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(action);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private eraseLocal(uid: string): void {
+    this.accounts.delete(uid);
+    for (const [id, row] of [...this.holds]) if (row.uid === uid) this.holds.delete(id);
+    for (const [id, row] of [...this.purchases]) if (row.uid === uid) this.purchases.set(id, { ...row, uid: null });
   }
 
   private localRows(): Rows {
