@@ -231,29 +231,6 @@ describe('GamePage with a custom landing', () => {
     stranger.port1.close();
   });
 
-  it('tells the landing when a game opens over it and when it closes', async () => {
-    const landing = await connect(await renderLanding());
-    const covers: unknown[] = [];
-    landing.port.onmessage = ({ data }) => data.type === 'cover' && covers.push(data.on);
-    await landing.send('ready');
-    for (const landingCovered of [true, true, false]) {
-      await act(async () => {
-        root!.render(
-          <GamePage
-            handle="nightshift"
-            slug="neon-courier"
-            onNavigate={vi.fn()}
-            onPlay={playAction}
-            landingCovered={landingCovered}
-          />,
-        );
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      });
-    }
-    expect(covers).toEqual([true, false]);
-    landing.port.close();
-  });
-
   it('keeps the system trigger until a ready frame offers one and takes it back on failure', async () => {
     const frame = await renderLanding();
     const landing = await connect(frame);

@@ -153,7 +153,7 @@ export function GameLanding({
     markets,
   });
 
-  // The landing stays mounted under the theater, so tell it to go quiet.
+  // The landing stays mounted under the theater: tell it.
   const wasCovered = useRef(false);
   useEffect(() => {
     if (state !== 'shown' || covered === wasCovered.current) return;

@@ -3,11 +3,14 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ReleaseStore } from '@gamedevpl/contract';
 import './i18n/index.js';
 import { GameLanding } from './GameLanding.js';
 
 const store = 'https://apps.apple.com/app/id22222';
 const mini = 'https://www.tiktok.com/minis/to8gTQNvLmj';
+const storeUrls = { appStore: store };
+const markets: ReleaseStore[] = ['appStore', 'steam'];
 const onPlay = vi.fn();
 let root: Root;
 let container: HTMLDivElement;
@@ -34,24 +37,19 @@ async function ready() {
   });
 }
 
-beforeEach(async () => {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  open = vi.spyOn(window, 'open').mockReturnValue({ opener: window } as unknown as Window);
-  onPlay.mockReset();
-  container = document.createElement('div');
-  document.body.append(container);
-  root = createRoot(container);
+async function render(covered = false) {
   await act(async () => {
     root.render(
       <GameLanding
         title="Cozycraft"
         slug="cozycraft"
         src="/landing"
-        storeUrls={{ appStore: store }}
-        markets={['appStore', 'steam']}
+        storeUrls={storeUrls}
+        markets={markets}
         studioHref={null}
         signedIn={false}
         refreshPaused
+        covered={covered}
         onRefresh={vi.fn()}
         fallback={null}
         onPlay={onPlay}
@@ -60,6 +58,16 @@ beforeEach(async () => {
       />,
     );
   });
+}
+
+beforeEach(async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  open = vi.spyOn(window, 'open').mockReturnValue({ opener: window } as unknown as Window);
+  onPlay.mockReset();
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  await render();
   frame = container.querySelector('iframe')!;
   await act(async () => frame.dispatchEvent(new Event('load')));
   nonce = frame.getAttribute('src')!.split('=').at(-1)!;
@@ -97,4 +105,13 @@ it('ignores window messages that are early, foreign or not an approved link', as
   await act(async () => frame.dispatchEvent(new Event('load')));
   await tap({});
   expect(open).not.toHaveBeenCalled();
+});
+
+it('tells the landing when a game opens over it and when it closes', async () => {
+  const covers: unknown[] = [];
+  port.onmessage = ({ data }) => data.type === 'cover' && covers.push(data.on);
+  await ready();
+  for (const covered of [true, true, false]) await render(covered);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(covers).toEqual([true, false]);
 });
