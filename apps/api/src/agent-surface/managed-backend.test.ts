@@ -241,38 +241,6 @@ describe('managed backend', () => {
     expect(second).toMatchObject({ state: 'cancelled', hasCandidate: false, stopReason: 'budget_reached' });
   });
 
-  it('carries the cache split and list cost into the ledger tokens', async () => {
-    const { provider } = fakeProvider({
-      getSession: async () => ({
-        id: 'session-1',
-        state: 'in_progress',
-        usage: {
-          unit: 'tokens',
-          vendor: 'anthropic',
-          model: 'claude-sonnet-5-6',
-          inputTokens: 27_000,
-          outputTokens: 3_200,
-          cacheReadTokens: 20_000,
-          cacheWriteTokens: 2_000,
-          listCostUsd: 1.87,
-        },
-      }),
-    });
-    const backend = createManagedBackend({ provider, tools: TOOLS });
-
-    const observed = await backend.observe('session-1', { hasCandidate: true, jobId: ISSUE, slug: SLUG });
-
-    expect(observed?.sessionTokens).toEqual({
-      vendor: 'anthropic',
-      model: 'claude-sonnet-5-6',
-      input: 27_000,
-      output: 3_200,
-      cached: 20_000,
-      cacheWrite: 2_000,
-      listCostUsd: 1.87,
-    });
-  });
-
   it('cancels a session when the backend wall-clock limit expires', async () => {
     vi.useFakeTimers();
     try {

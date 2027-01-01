@@ -523,6 +523,8 @@ const FILE_BUCKET = {
   'managed-backend': 'agent-surface',
   'managed-idle': 'agent-surface',
   'managed-provider-anthropic': 'agent-surface',
+  'managed-anthropic-session': 'agent-surface',
+  'managed-ledger-tokens': 'agent-surface',
   'managed-anthropic-files': 'agent-surface',
   'managed-anthropic-memory': 'agent-surface',
   'managed-creator-memory': 'agent-surface',

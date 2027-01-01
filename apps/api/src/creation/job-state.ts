@@ -322,7 +322,6 @@ export type AgentSessionTokens =
       model?: string;
       input: number;
       output: number;
-      // Cache reads and writes, both already inside `input`.
       cached?: number;
       cacheWrite?: number;
       // What the vendor says the session cost; prefer it over rates.

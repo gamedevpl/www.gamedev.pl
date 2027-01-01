@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WEB_TOOLS_OFF } from './managed-tool-filter.js';
 import { createManagedProvider, ManagedAgentError } from './managed-agent.js';
-import { ANTHROPIC_VENDOR, createAnthropicManagedProvider } from './managed-provider-anthropic.js';
+import { ANTHROPIC_VENDOR } from './managed-anthropic-session.js';
+import { createAnthropicManagedProvider } from './managed-provider-anthropic.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -197,44 +198,6 @@ describe('anthropic managed provider', () => {
       vendorState: 'completed',
       usage: { unit: 'tokens', vendor: 'anthropic', inputTokens: 1_050, outputTokens: 25, model: 'test-model' },
     });
-  });
-
-  it('reads the model, cache split and list cost off a live session object', async () => {
-    const usage = {
-      input_tokens: 5_000,
-      output_tokens: 3_200,
-      cache_read_input_tokens: 20_000,
-      cache_creation: { ephemeral_5m_input_tokens: 2_000, ephemeral_1h_input_tokens: 100 },
-      list_cost: { amount: '187', currency: 'USD' },
-    };
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ id: 's', status: 'idle', agent: { model: { id: 'claude-sonnet-5-6' } }, usage }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ id: 's', status: 'idle', usage: { ...usage, list_cost: { amount: '1.5', currency: 'EUR' } } }),
-      );
-    const provider = createAnthropicManagedProvider({
-      apiKey: 'k',
-      model: 'test-model',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-    });
-
-    expect((await provider.getSession('s'))?.usage).toEqual({
-      unit: 'tokens',
-      vendor: 'anthropic',
-      model: 'claude-sonnet-5-6',
-      inputTokens: 27_100,
-      outputTokens: 3_200,
-      cacheReadTokens: 20_000,
-      cacheWriteTokens: 2_100,
-      listCostUsd: 1.87,
-    });
-    // An unreadable amount costs the figure, never the session.
-    const odd = (await provider.getSession('s'))?.usage;
-    expect(odd).toMatchObject({ inputTokens: 27_100 });
-    expect(odd).not.toHaveProperty('listCostUsd');
   });
 
   it('answers null for a session the vendor no longer has', async () => {

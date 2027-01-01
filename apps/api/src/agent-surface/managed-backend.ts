@@ -5,7 +5,8 @@ import { buildPrompt } from './build-prompt.js';
 import { startWithWorkspace, type ManagedWorkspace, type ManagedWorkspaceLoader } from './managed-workspace.js';
 import { inlinedBy } from './workspace-context.js';
 import { resolveCreatorMemory, type CreatorMemoryIndex } from './managed-creator-memory.js';
-import type { AgentObservation, AgentSessionTokens } from '../creation/job-state.js';
+import type { AgentObservation } from '../creation/job-state.js';
+import { ledgerTokens } from './managed-ledger-tokens.js';
 import { appendKitDigest, type KitDigestLoader } from './kit-digest.js';
 import { sessionTitle, type CreatorHandleLookup } from './managed-session-title.js';
 import {
@@ -15,9 +16,6 @@ import {
   type ManagedAgentProvider,
   type ManagedBudgetStop,
   type ManagedSessionUsage,
-  type ManagedTokenUsage,
-  type ManagedGeminiTokenUsage,
-  type ManagedOpenAiTokenUsage,
   type ManagedMcpBearerCredential,
   type ManagedUsageBudget,
   type ManagedToolAccess,
@@ -56,44 +54,6 @@ export interface ManagedRoundSignals {
   // Set by `end`, but also by submit and takeover; agentEndedBy says which.
   agentEndedAt?: string;
   agentEndedBy?: 'submit' | 'end' | 'takeover';
-}
-
-// Discriminated by shape: a flat usage's vendor field is just string.
-function ledgerTokens(
-  usage: ManagedTokenUsage | ManagedGeminiTokenUsage | ManagedOpenAiTokenUsage,
-): AgentSessionTokens {
-  if ('toolUseTokens' in usage) {
-    return {
-      vendor: 'gemini',
-      model: usage.model,
-      input: usage.inputTokens,
-      output: usage.outputTokens,
-      total: usage.totalTokens,
-      thought: usage.thoughtTokens,
-      cached: usage.cachedTokens,
-      toolUse: usage.toolUseTokens,
-    };
-  }
-  if ('reasoningTokens' in usage) {
-    return {
-      vendor: 'openai',
-      model: usage.model,
-      input: usage.inputTokens,
-      output: usage.outputTokens,
-      total: usage.totalTokens,
-      reasoning: usage.reasoningTokens,
-      cached: usage.cachedTokens,
-    };
-  }
-  return {
-    input: usage.inputTokens,
-    output: usage.outputTokens,
-    ...(usage.cacheReadTokens === undefined ? {} : { cached: usage.cacheReadTokens }),
-    ...(usage.cacheWriteTokens === undefined ? {} : { cacheWrite: usage.cacheWriteTokens }),
-    ...(usage.listCostUsd === undefined ? {} : { listCostUsd: usage.listCostUsd }),
-    ...(usage.vendor === 'anthropic' ? { vendor: usage.vendor } : {}),
-    ...(usage.model ? { model: usage.model } : {}),
-  };
 }
 
 function observedBudget(
