@@ -14,7 +14,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { registerApiCachePolicy } from './api-cache-policy.js';
 import { isAppConfigRequest, registerAppConfigRoutes } from './app-config-routes.js';
 import { registerApiCompression } from './api-compression.js';
-import { registerCanonicalHostRedirect } from './canonical-host.js';
+import { composeRewriteUrl, registerCanonicalHostRedirect } from './canonical-host.js';
 import { registerClientAddress } from './client-address.js';
 import { registerReadMeterLog } from './read-meter-log.js';
 import { createLoadShedControls } from './load-shedding.js';
@@ -255,7 +255,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     logger: options.logger ?? false,
     trustProxy: (_address, hop) => hop === 0,
     routerOptions: { maxParamLength: MAX_ROUTE_PARAM_LENGTH },
-    rewriteUrl: rewriteOpsUrl,
+    rewriteUrl: composeRewriteUrl(rewriteOpsUrl),
   });
 
   const relayOnly = isRelayOnly() || options.multiplayerRoutes?.relayOnly === true;

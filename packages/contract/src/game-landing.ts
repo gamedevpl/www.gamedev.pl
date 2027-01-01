@@ -381,3 +381,5 @@ export function parseGameLandingMessage(data: unknown): GameLandingMessage | nul
       return null;
   }
 }
+
+export * from './game-slug-alias.js';

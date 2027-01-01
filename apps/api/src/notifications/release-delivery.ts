@@ -1,4 +1,4 @@
-import { RELEASE_STORES, storeProductUrl, type StoreRelease } from '@gamedevpl/contract';
+import { RELEASE_STORES, storeProductUrl, type StoreRelease, publicGameSlug } from '@gamedevpl/contract';
 import { releaseKey, releaseTarget, type ReleaseAlert } from '../store/slices/release-alerts.js';
 import type { EmitDeps } from './notify.js';
 import { createPusherFromEnv } from './pusher.js';
@@ -16,7 +16,7 @@ export function releaseMessage(item: StoreRelease, url: string, locale: 'pl' | '
     subject,
     text: [subject, url, why].join('\n\n'),
     push: pl ? 'Gra jest już dostępna ' + where + '.' : 'Available now on ' + market + '.',
-    link: '/games/' + item.slug,
+    link: '/games/' + publicGameSlug(item.slug),
   };
 }
 

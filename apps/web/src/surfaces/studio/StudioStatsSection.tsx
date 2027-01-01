@@ -7,6 +7,7 @@ import { formatSeconds } from '../../relativeTime.js';
 import { fetchLandingStatus } from '../../landingMessage.js';
 import { StudioDaysSwitch } from './StudioDaysSwitch.js';
 import { StudioLandingStats } from './StudioLandingStats.js';
+import { GAMES_PATH_SEGMENT, gamePath } from '../../core/router.js';
 
 function percent(rate: number): string {
   return `${Math.round(rate * 100)}%`;
@@ -27,7 +28,7 @@ function useLandingReport(slug: string | undefined): LandingSource | null {
       .then((status) => {
         if (cancelled || !status.allowed || !status.published) return;
         setSource({
-          path: status.pagePath ?? `/games/${encodeURIComponent(slug)}`,
+          path: status.pagePath ?? gamePath(GAMES_PATH_SEGMENT, slug),
           canManage: status.canManageStores === true,
         });
       })

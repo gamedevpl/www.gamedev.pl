@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PixelIcon } from './PixelIcon.js';
 import { platform } from './platform/index.js';
+import { playPath } from './core/router.js';
 
 /**
  * One-tap share of a published game.
@@ -30,7 +31,7 @@ export function ShareGameButton({
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = () => `${window.location.origin}${path ?? `/play/${encodeURIComponent(slug)}`}`;
+  const shareUrl = () => `${window.location.origin}${path ?? playPath(slug)}`;
 
   const share = async () => {
     const url = shareUrl();

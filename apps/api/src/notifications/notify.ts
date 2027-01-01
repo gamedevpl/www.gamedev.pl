@@ -54,6 +54,7 @@ import type {
   SubmissionStatusResponse,
 } from '../platform/submission-status.js';
 import { mintUnsubscribeToken, unsubscribeSecretFromEnv } from './unsubscribe-token.js';
+import { publicGameSlug } from '@gamedevpl/contract';
 
 const SHORT_TYPE: Record<SubmissionNotificationType, string> = {
   'submission.building': 'building',
@@ -363,7 +364,7 @@ const WAITLIST_ALERT_LINK = '/';
 const REVIEW_SWEEP_LINK = '/review';
 
 // The reported game itself; the takedown lives in the ops console.
-const moderationFlagLink = (slug: string) => `/play/${encodeURIComponent(slug)}`;
+const moderationFlagLink = (slug: string) => `/play/${encodeURIComponent(publicGameSlug(slug))}`;
 
 // One report is actionable alone, so it pages.
 export async function emitModerationFlag(
@@ -600,7 +601,7 @@ export async function emitSubmissionNotification(
   // status page.
   const link =
     event.type === 'submission.published' && event.slug
-      ? `/play/${event.slug}`
+      ? `/play/${publicGameSlug(event.slug)}`
       : event.type === 'submission.game_health'
         ? studioGameLink(event.slug)
         : `/status/${event.statusToken}`;

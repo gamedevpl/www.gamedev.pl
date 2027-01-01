@@ -1,7 +1,7 @@
 // Link previews for shared game links: unfurlers never run the SPA.
 
 import { attachCatalogEnrichment } from '../catalog/catalog-enricher.js';
-import type { GamePublisherIdentity } from '@gamedevpl/contract';
+import { publicGameSlug, storedGameSlug, type GamePublisherIdentity } from '@gamedevpl/contract';
 import { catalogEntryFromSpec, type CatalogGameEntry } from '../catalog/github-client.js';
 import { parseGamePublisher } from '../catalog/game-publisher.js';
 import type { GamesStore } from '../delivery/games-store.js';
@@ -30,7 +30,7 @@ const DESCRIPTION_MAX = 200;
 function decodedSlug(segment: string): string | null {
   try {
     const slug = decodeURIComponent(segment);
-    return SLUG_ONLY.test(slug) ? slug : null;
+    return SLUG_ONLY.test(slug) ? storedGameSlug(slug) : null;
   } catch {
     return null;
   }
@@ -45,7 +45,7 @@ export function shareableGameSlug(urlOrPath: string): string | null {
   const page = pathname.match(GAME_PAGE_PATH);
   // `/studio/<token>` shares the shape; reserved words are never handles.
   if (!page?.[1] || !page[2]) return null;
-  return isGamePageSegment(page[1]) ? page[2] : null;
+  return isGamePageSegment(page[1]) ? storedGameSlug(page[2]) : null;
 }
 
 // A gameplay capture beats the opening, as on the game page.
@@ -113,7 +113,7 @@ export function renderShareMeta({ entry, origin, publisher = null, landing }: Sh
     DESCRIPTION_MAX,
   );
   const screenshot = previewScreenshotFile(entry);
-  const slug = encodeURIComponent(entry.slug);
+  const slug = encodeURIComponent(publicGameSlug(entry.slug));
   const image = landing?.og
     ? `${origin}/api/games/${slug}/landing/og.png?v=${encodeURIComponent(landing.og)}`
     : screenshot
