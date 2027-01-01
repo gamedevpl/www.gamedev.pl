@@ -152,6 +152,7 @@ describe('delivery contract (website half)', () => {
   });
 
   it('applies owner upload-budget exceptions only to exact slugs and keeps body limit above them', () => {
+    expect(deliveryMaxUploadBytesFor('airtime')).toBe(10 * 1024 * 1024);
     const wcLimit = deliveryMaxUploadBytesFor('winter-command');
     expect(wcLimit).toBe(10 * 1024 * 1024);
     expect(deliveryMaxUploadBytesFor('transport-tycoon-remake')).toBe(10 * 1024 * 1024);

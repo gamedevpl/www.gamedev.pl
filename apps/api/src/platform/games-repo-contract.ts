@@ -322,6 +322,7 @@ export const DELIVERY_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 // Per-game upload budgets approved by the owner.
 const DELIVERY_UPLOAD_BYTES_EXCEPTIONS: Readonly<Record<string, number>> = {
+  airtime: 10 * 1024 * 1024,
   'winter-command': 10 * 1024 * 1024,
   'transport-tycoon-remake': 10 * 1024 * 1024,
 };
