@@ -42,12 +42,14 @@ describe('spend brake payload reading', () => {
       lanes: ['managed'],
       incidentId: 'budget:zł130 Monthly Budget Alert:forecast:1.2',
       policyName: 'zł130 Monthly Budget Alert',
+      sparesPaid: true,
     });
     // Spent over: plus round 0, concept art and the gate.
     expect(lanesFromNotification({ ...budget, alertThresholdExceeded: 1.0 })).toEqual({
       lanes: ['managed', 'seeding', 'dreams', 'gate', 'remoteCapture', 'assistant'],
       incidentId: 'budget:zł130 Monthly Budget Alert:spent:1',
       policyName: 'zł130 Monthly Budget Alert',
+      sparesPaid: true,
     });
     // 125% spent: the catalog gets uglier, not absent.
     expect(lanesFromNotification({ ...budget, alertThresholdExceeded: 1.25 }).lanes).toEqual([

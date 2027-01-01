@@ -34,6 +34,12 @@ export type PauseableLane = keyof typeof PAUSEABLE;
 // Exported so a test walks every lane, not a hand-kept list.
 export const PAUSEABLE_LANES = Object.keys(PAUSEABLE) as PauseableLane[];
 
+// Prepaid rounds cover their own cost, so budget pauses spare them.
+const SPARES_PAID: Partial<Record<PauseableLane, Partial<CreationLimits>>> = {
+  managed: { managedSparesPaid: true },
+  gate: { gateSparesPaid: true },
+};
+
 // What pausing one lane writes to the operator document.
 export function lanePatch(lane: PauseableLane): Partial<CreationLimits> {
   return { ...PAUSEABLE[lane] };
@@ -77,11 +83,15 @@ export interface BrakeNotification {
   reason?: BrakeSkipReason;
   // A routine budget tick under every threshold: expected, not worth a warning.
   quiet?: boolean;
+  // Set by the monthly budget until its final, close-everything step.
+  sparesPaid?: boolean;
 }
+
+const CLOSE_EVERYTHING = 1.5;
 
 // Graded by how far over: the agent first, the pennies last.
 export function budgetLanes(spent: number, forecast: number): PauseableLane[] {
-  if (spent >= 1.5) return Object.keys(PAUSEABLE) as PauseableLane[];
+  if (spent >= CLOSE_EVERYTHING) return Object.keys(PAUSEABLE) as PauseableLane[];
   if (spent >= 1.25) return ['managed', 'seeding', 'dreams', 'gate', 'remoteCapture', 'assistant', 'video', 'media'];
   if (spent >= 1) return ['managed', 'seeding', 'dreams', 'gate', 'remoteCapture', 'assistant'];
   if (forecast >= 1) return ['managed'];
@@ -117,7 +127,8 @@ export function lanesFromBudget(body: unknown): BrakeNotification | undefined {
   const lanes = budgetLanes(spent, forecast);
   if (lanes.length === 0) return { lanes, policyName, reason: 'budget_under_threshold', quiet: true };
   const basis = spent >= 1 ? `spent:${spent}` : `forecast:${forecast}`;
-  return { lanes, incidentId: `budget:${policyName}${interval}:${basis}`, policyName };
+  const sparesPaid = spent < CLOSE_EVERYTHING;
+  return { lanes, incidentId: `budget:${policyName}${interval}:${basis}`, policyName, sparesPaid };
 }
 
 // An unrecognised lane pauses nothing, which is right.
@@ -180,7 +191,8 @@ export async function registerSpendBrakeRoutes(app: FastifyInstance, options: Sp
       if (!store) return reply.status(503).send({ error: 'the spend brake is not configured' });
 
       const payload = decodePushEnvelope(request.body);
-      const { lanes, incidentId, policyName, state, rawLanes, reason, quiet } = lanesFromNotification(payload);
+      const { lanes, incidentId, policyName, state, rawLanes, reason, quiet, sparesPaid } =
+        lanesFromNotification(payload);
       // Dedicated incidents never write creation limits or pause another lane.
       if (rawLanes === 'spectators' && state?.toLowerCase() === 'open' && incidentId) {
         if (!options.stopSpectators) return reply.send({ paused: [], reason: 'spectators_off' });
@@ -245,7 +257,7 @@ export async function registerSpendBrakeRoutes(app: FastifyInstance, options: Sp
       const patch: Partial<CreationLimits> = incidentId
         ? { handledBrakeIncidents: [...handled.slice(-(HANDLED_INCIDENTS_KEPT - 1)), incidentId] }
         : {};
-      for (const lane of lanes) Object.assign(patch, PAUSEABLE[lane]);
+      for (const lane of lanes) Object.assign(patch, PAUSEABLE[lane], sparesPaid ? SPARES_PAID[lane] : {});
       await store.setCreationLimits(patch, `alert:${incidentId ?? 'unknown'}`);
       request.log.error({ incidentId, policyName, lanes }, 'spend brake pulled by a monitoring alert');
       // A 503 makes Pub/Sub redeliver; the pause is already recorded.
