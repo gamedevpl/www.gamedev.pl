@@ -37,11 +37,11 @@ describe('spend brake payload reading', () => {
 
   it('graduates a budget by how far over it is, cheapest lanes last', () => {
     const budget = { budgetDisplayName: 'zł130 Monthly Budget Alert', costAmount: 140, budgetAmount: 130 };
-    // Forecast over: only the agent, the biggest line on the bill.
+    // Forecast over: a warning, since nothing is overspent yet.
     expect(lanesFromNotification({ ...budget, forecastThresholdExceeded: 1.2 })).toEqual({
-      lanes: ['managed'],
-      incidentId: 'budget:zł130 Monthly Budget Alert:forecast:1.2',
+      lanes: [],
       policyName: 'zł130 Monthly Budget Alert',
+      reason: 'forecast_only',
     });
     // Spent over: plus round 0, concept art and the gate.
     expect(lanesFromNotification({ ...budget, alertThresholdExceeded: 1.0 })).toEqual({
@@ -155,10 +155,12 @@ describe('spend brake payload reading', () => {
     expect(
       lanesFromNotification({ budgetDisplayName: 'Cloud Build lanes=gate', forecastThresholdExceeded: 0.9 }),
     ).toEqual({ lanes: [], policyName: 'Cloud Build lanes=gate', reason: 'budget_under_threshold', quiet: true });
-    // Unnamed budgets still grade a forecast: `managed` alone.
-    expect(lanesFromNotification({ budgetDisplayName: 'Monthly', forecastThresholdExceeded: 1 }).lanes).toEqual([
-      'managed',
-    ]);
+    // Unnamed budgets wait for real spend too.
+    expect(lanesFromNotification({ budgetDisplayName: 'Monthly', forecastThresholdExceeded: 1 })).toEqual({
+      lanes: [],
+      policyName: 'Monthly',
+      reason: 'forecast_only',
+    });
   });
 
   it('stays quiet on a routine budget tick under every threshold', () => {
