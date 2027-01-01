@@ -317,7 +317,17 @@ export interface AgentObservation {
 }
 
 export type AgentSessionTokens =
-  | { input: number; output: number; cached?: number; vendor?: 'anthropic' | 'copilot'; model?: string }
+  | {
+      vendor?: 'anthropic' | 'copilot';
+      model?: string;
+      input: number;
+      output: number;
+      // Cache reads and writes, both already inside `input`.
+      cached?: number;
+      cacheWrite?: number;
+      // What the vendor says the session cost; prefer it over rates.
+      listCostUsd?: number;
+    }
   | {
       vendor: 'gemini';
       model: string;

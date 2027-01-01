@@ -88,6 +88,9 @@ function ledgerTokens(
   return {
     input: usage.inputTokens,
     output: usage.outputTokens,
+    ...(usage.cacheReadTokens === undefined ? {} : { cached: usage.cacheReadTokens }),
+    ...(usage.cacheWriteTokens === undefined ? {} : { cacheWrite: usage.cacheWriteTokens }),
+    ...(usage.listCostUsd === undefined ? {} : { listCostUsd: usage.listCostUsd }),
     ...(usage.vendor === 'anthropic' ? { vendor: usage.vendor } : {}),
     ...(usage.model ? { model: usage.model } : {}),
   };

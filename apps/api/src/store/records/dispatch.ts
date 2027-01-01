@@ -119,6 +119,9 @@ export function applyMeasuredTokens(
     return (
       left.input === right.input &&
       left.output === right.output &&
+      left.cached === right.cached &&
+      left.cacheWrite === right.cacheWrite &&
+      left.listCostUsd === right.listCostUsd &&
       left.vendor === right.vendor &&
       left.model === right.model
     );

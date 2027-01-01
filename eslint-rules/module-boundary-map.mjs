@@ -419,6 +419,7 @@ const FILE_BUCKET = {
   'seed-paths': 'creation',
   'session-crash': 'creation',
   'session-crash-record': 'creation',
+  'session-usage-open': 'creation',
   'observe-error-round-guard': 'creation',
   scorecard: 'creation',
   'scorecard-aggregate-log': 'creation',

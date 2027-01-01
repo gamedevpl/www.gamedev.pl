@@ -15,6 +15,7 @@ import { activeGateHold, endHeldSession } from '../platform/gate-hold.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { hasPendingGateRepair } from '../platform/gate-repair-sweep.js';
 import { canTransition, reconcileAgentObservation, type JobState, type JobTransition } from './job-state.js';
+import { sessionUsageOpen } from './session-usage-open.js';
 import { clearObserveFailures, noteObserveFailure } from './session-crash.js';
 import { recordSessionCrash } from './session-crash-record.js';
 
@@ -134,11 +135,12 @@ export function createJobReconciler(deps: JobReconcilerDeps): JobReconciler {
       (entry) => entry.kind === 'agent_session' && entry.ref === lastRef && !entry.creditsMeasured && !entry.tokens,
     );
     const repairNeedsObservation = hasPendingGateRepair(record);
+    const usageOpen = sessionUsageOpen(record, lastRef, now());
     // Observe lifecycle only while the agent's lifecycle is still the question.
 
     // Past the agent, a session is no longer authoritative for state.
     const agentActive = state === 'queued' || state === 'dispatched' || state === 'building';
-    if (!agentActive && !costPending && !repairNeedsObservation) return null;
+    if (!agentActive && !costPending && !usageOpen && !repairNeedsObservation) return null;
     const quietFrom = record.lastAgentSignalAt ?? record.stateSince ?? record.createdAt;
     const silence = now() - Date.parse(quietFrom);
     // A job whose branch we never learned is always asked about.

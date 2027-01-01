@@ -20,6 +20,11 @@ export interface ManagedTokenUsageBase {
 
 export interface ManagedTokenUsage extends ManagedTokenUsageBase {
   vendor: string;
+  // Both are already counted in inputTokens.
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  // The vendor's own figure for the whole session.
+  listCostUsd?: number;
 }
 
 export interface ManagedGeminiTokenUsage extends ManagedTokenUsageBase {

@@ -54,6 +54,18 @@ describe('InMemoryStore', () => {
     expect(entry.state).toBe('completed');
   });
 
+  it('persists a later list cost even when the token counts are unchanged', async () => {
+    const store = new InMemoryStore();
+    await store.createSubmission(1, 'g:123', 'A game');
+    await store.recordJobCost(1, { kind: 'agent_session', at: '2027-01-01T10:00:00Z', by: 'managed', ref: 's1' });
+    const tokens = { vendor: 'anthropic' as const, input: 100, output: 50, cached: 80, cacheWrite: 10 };
+
+    await store.setJobCostTokens(1, 's1', { ...tokens, listCostUsd: 0.1 });
+    await store.setJobCostTokens(1, 's1', { ...tokens, listCostUsd: 0.12 });
+
+    expect((await store.getSubmission(1))?.costs?.[0].tokens).toEqual({ ...tokens, listCostUsd: 0.12 });
+  });
+
   it('persists a later OpenAI usage breakdown even when input/output are unchanged', async () => {
     const store = new InMemoryStore();
     await store.createSubmission(1, 'g:123', 'A game');
