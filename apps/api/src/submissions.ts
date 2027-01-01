@@ -22,11 +22,8 @@ import {
   type ChatGate,
   type CreationGate,
 } from './creation/creation-limits.js';
-import {
-  createManagedAvailabilityGate,
-  type ManagedAvailabilityGate,
-  type ManagedUnavailableReason,
-} from './agent-surface/managed-availability.js';
+import { createManagedAvailabilityGate, type ManagedUnavailableReason } from './agent-surface/managed-availability.js';
+import { admitRound, withPoints, type PointsGate } from './creation/round-points.js';
 import {
   createGitHubClient,
   parseSpecTitle,
@@ -192,7 +189,7 @@ export interface SubmissionRoutesOptions {
    * pre-breaker behaviour pass.
    */
   creationGate?: CreationGate | null;
-  managedAvailabilityGate?: ManagedAvailabilityGate | null;
+  managedAvailabilityGate?: PointsGate | null;
   /** Global ceiling used when the Firestore config doc sets none. See creation-limits.ts. */
   globalDailySubmissionCap?: number;
   /** How long the breaker's config is cached — the delay on a flip taking effect. */
@@ -560,15 +557,19 @@ export async function registerSubmissionRoutes(
 
   const managedAvailabilityGate =
     options.managedAvailabilityGate === undefined
-      ? createManagedAvailabilityGate({
+      ? withPoints(
+          createManagedAvailabilityGate({
+            store,
+            now,
+            ttlMs: options.creationLimitsTtlMs,
+            hasPlatformBackend: agentBackends.platformByVendor.size > 0,
+            configuredVendors: new Set(agentBackends.platformByVendor.keys()),
+            ...(agentBackends.defaultVendor ? { defaultVendor: agentBackends.defaultVendor } : {}),
+            logWarn: (payload, message) => app.log.warn(payload, message),
+          }),
           store,
           now,
-          ttlMs: options.creationLimitsTtlMs,
-          hasPlatformBackend: agentBackends.platformByVendor.size > 0,
-          configuredVendors: new Set(agentBackends.platformByVendor.keys()),
-          ...(agentBackends.defaultVendor ? { defaultVendor: agentBackends.defaultVendor } : {}),
-          logWarn: (payload, message) => app.log.warn(payload, message),
-        })
+        )
       : options.managedAvailabilityGate;
 
   // Mirrors what gameSeeder was built from. No seeder, nothing is really reachable.
@@ -867,9 +868,8 @@ export async function registerSubmissionRoutes(
           return null;
         }
         if (builder === 'platform' && managedAvailabilityGate) {
-          const ownerUid = input.ownerUid ?? source.ownerUid;
-          const dateStr = new Date(now()).toISOString().slice(0, 10);
-          const availability = await managedAvailabilityGate.checkAndSpend(ownerUid, dateStr);
+          const round = { jobId, uid: input.ownerUid ?? source.ownerUid, action: 'change', now } as const;
+          const availability = await admitRound(managedAvailabilityGate, round);
           if (!availability.available) {
             await abandonImprovement(store, jobId, now);
             return { route: 'unavailable' as const, reason: availability.reason };

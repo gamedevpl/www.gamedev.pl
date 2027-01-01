@@ -32,6 +32,7 @@ describe.each<[string, () => Store]>([
     const { points } = await funded();
     expect(await points.hold({ id: 'round-1', uid: UID, points: 3, at: AT })).toEqual({
       ok: true,
+      fresh: true,
       balance: { available: 1, held: 3 },
     });
     expect(await points.settle('round-1', 'spent', LATER)).toBe(true);
@@ -39,14 +40,15 @@ describe.each<[string, () => Store]>([
     expect(await points.balance(UID)).toEqual({ available: 1, held: 0 });
   });
 
-  it('returns a released hold, which cannot be reused', async () => {
+  it('returns a released hold, which may be held again', async () => {
     const { points } = await funded();
     await points.hold({ id: 'round-1', uid: UID, points: 3, at: AT });
     await points.settle('round-1', 'released', LATER);
     expect(await points.balance(UID)).toEqual({ available: 4, held: 0 });
     expect(await points.hold({ id: 'round-1', uid: UID, points: 3, at: LATER })).toMatchObject({
-      ok: false,
-      reason: 'settled',
+      ok: true,
+      fresh: true,
+      balance: { available: 1, held: 3 },
     });
   });
 

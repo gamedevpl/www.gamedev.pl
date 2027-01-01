@@ -1,5 +1,6 @@
 import type { CreationLimits } from '../records/quota.js';
 import { mergePaidSpares, readPaidSpares } from './brake-spares-paid.js';
+import { mergeRoundPoints, readRoundPoints } from './round-points-limits.js';
 import { mergeTokenLaneLimits, readTokenLaneLimits } from './assistant-quota.js';
 
 export const APP_PLAY_PAUSE_FIELDS = [
@@ -35,9 +36,15 @@ export function mergeLaneSwitches(patch: Partial<CreationLimits>, stored: Partia
     ...mergeTokenLaneLimits(patch, stored),
     ...mergeAppPlayLimits(patch, stored),
     ...mergePaidSpares(patch, stored),
+    ...mergeRoundPoints(patch, stored),
   };
 }
 
 export function readLaneSwitches(data: Partial<CreationLimits> | undefined) {
-  return { ...readTokenLaneLimits(data), ...readAppPlayLimits(data), ...readPaidSpares(data) };
+  return {
+    ...readTokenLaneLimits(data),
+    ...readAppPlayLimits(data),
+    ...readPaidSpares(data),
+    ...readRoundPoints(data),
+  };
 }

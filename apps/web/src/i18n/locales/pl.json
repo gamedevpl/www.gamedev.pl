@@ -2352,19 +2352,22 @@
           "coming_soon": "Już wkrótce",
           "outage": "Chwilowo niedostępny",
           "global_limit": "Dzienny limit osiągnięty",
-          "user_limit": "Twój dzienny limit osiągnięty"
+          "user_limit": "Twój dzienny limit osiągnięty",
+          "no_points": "Brak punktów"
         },
         "note": {
           "coming_soon": "Jeszcze tu nie wystartował.",
           "outage": "Chwilowo nie działa — spróbuj za chwilę.",
           "global_limit": "Dzisiejsza wspólna pula budów się skończyła.",
-          "user_limit": "Wykorzystałeś dzisiejszą pulę budów."
+          "user_limit": "Wykorzystałeś dzisiejszą pulę budów.",
+          "no_points": "Ta runda wymaga punktów."
         },
         "detail": {
           "coming_soon": "Agent kodujący Gamedev.pl nie wystartował jeszcze w tym środowisku. Użyj własnego agenta kodującego.",
           "outage": "Agent kodujący Gamedev.pl jest chwilowo niedostępny. Użyj własnego agenta kodującego albo spróbuj ponownie za chwilę.",
           "global_limit": "Agent kodujący Gamedev.pl osiągnął dzisiejszy wspólny limit budów. Użyj własnego agenta kodującego albo spróbuj jutro.",
-          "user_limit": "Osiągnąłeś dzisiejszy limit agenta kodującego Gamedev.pl. Użyj własnego agenta kodującego albo spróbuj jutro."
+          "user_limit": "Osiągnąłeś dzisiejszy limit agenta kodującego Gamedev.pl. Użyj własnego agenta kodującego albo spróbuj jutro.",
+          "no_points": "Masz za mało punktów na agenta kodującego Gamedev.pl. Użyj własnego agenta kodującego albo kup punkty w aplikacji Gamedev.pl Studio."
         }
       }
     },

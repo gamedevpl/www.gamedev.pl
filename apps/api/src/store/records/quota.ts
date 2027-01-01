@@ -1,4 +1,5 @@
 import { type ManagedAgentVendorName, type ManagedBuilderMode } from '@gamedevpl/contract';
+import type { RoundPointsLimits } from './points.js';
 
 /**
  * The creation circuit-breaker, stored rather than deployed.
@@ -13,7 +14,7 @@ import { type ManagedAgentVendorName, type ManagedBuilderMode } from '@gamedevpl
  * breaker. Readers cache with a short TTL, so a flip takes effect within about a
  * minute on every instance and costs a document read a minute in between.
  */
-export interface CreationLimits {
+export interface CreationLimits extends RoundPointsLimits {
   /** Refuse new game creation entirely, with a message that says so honestly. */
   paused: boolean;
   /**
@@ -75,7 +76,6 @@ export interface CreationLimits {
   managedAgentVendorOverride?: ManagedAgentVendorName | null;
   // Shared daily ceiling on platform rounds started. `null` = no cap.
   managedDailyCap: number | null;
-  // Same ceiling, per creator per UTC day.
   managedDailyUserCap: number | null;
   // Round 0's kill switch; no env var exists for it.
   seedingMode?: 'auto' | 'off';

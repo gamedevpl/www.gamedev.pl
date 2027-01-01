@@ -971,7 +971,7 @@
     "packages/contract/src/build-event.test.ts": 23,
     "packages/contract/src/build-event.ts": 16,
     "packages/contract/src/builder-availability.test.ts": 8,
-    "packages/contract/src/builder-availability.ts": 3,
+    "packages/contract/src/builder-availability.ts": 9,
     "packages/contract/src/catalog-entry.test.ts": 65,
     "packages/contract/src/catalog-entry.ts": 86,
     "packages/contract/src/catalog-vocab.test.ts": 14,

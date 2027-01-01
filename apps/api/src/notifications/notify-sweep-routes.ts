@@ -9,11 +9,11 @@ import { isSweepActive } from '../platform/sweep-scope.js';
 import { lastRoundActivityAt, quietRoundDays, shouldAutoAbandonQuietRound } from '../platform/quiet-round.js';
 import { closeJob, type CloseJobDeps } from '../creation/close-job.js';
 import { shouldAutoAbandonSelfRound, type JobTransition } from '../creation/job-state.js';
-import type { GamesStore } from '../delivery/games-store.js';
+import type { GamesStore, PublicationRecord } from '../delivery/games-store.js';
 import type { GitHubClient } from '../catalog/github-client.js';
 import type { InternalAuthVerifier } from '../platform/internal-auth.js';
 import type { Store, SubmissionRecord } from '../platform/store.js';
-import type { PublicationRecord } from '../delivery/games-store.js';
+import { settleEndedRounds } from '../platform/settle-round-points.js';
 import type { SubmissionStatus, SubmissionStatusResponse } from '../platform/submission-status.js';
 import { mintToken } from '../platform/submission-token.js';
 import { emitOperatorAlert, emitSubmissionNotification, notifyOnTransition, type EmitDeps } from './notify.js';
@@ -165,8 +165,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
       }
 
       const active = openRounds.filter((record) => isSweepActive(record) && !closedIds.has(record.jobId));
-      let emitted = 0,
-        deferred = 0;
+      let [emitted, deferred] = [0, 0];
       const stalledIssues: number[] = [];
       const stalledCauses: Record<string, UncollectedFeedbackCause> = {};
       // Oldest uncollected change request per job, so the alert pass rereads nothing.
@@ -328,6 +327,7 @@ export function registerNotifySweepRoutes(app: FastifyInstance, deps: NotifySwee
           }
         }
       }
+      await settleEndedRounds(store, now, request.log);
       const shelfRebuild = await runShelfRebuildPass({ store, now });
       await deliverStoreReleases(buildNotifyDeps()).catch(() => request.log.error('store release sweep failed'));
       const emailRetry = await retryPendingNotificationEmails(buildNotifyDeps(), { nowMs: now() })

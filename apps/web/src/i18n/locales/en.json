@@ -2330,19 +2330,22 @@
           "coming_soon": "Coming soon",
           "outage": "Temporarily unavailable",
           "global_limit": "Daily limit reached",
-          "user_limit": "Your daily limit reached"
+          "user_limit": "Your daily limit reached",
+          "no_points": "No points left"
         },
         "note": {
           "coming_soon": "Not launched here yet.",
           "outage": "Down for a bit — try again shortly.",
           "global_limit": "Everyone's used up today's builds.",
-          "user_limit": "You've used today's builds."
+          "user_limit": "You've used today's builds.",
+          "no_points": "This build needs points."
         },
         "detail": {
           "coming_soon": "The Gamedev.pl coding agent hasn't launched in this environment yet. Use your own coding agent instead.",
           "outage": "The Gamedev.pl coding agent is temporarily unavailable. Use your own coding agent, or try again shortly.",
           "global_limit": "The Gamedev.pl coding agent has reached today's shared build limit. Use your own coding agent, or try again tomorrow.",
-          "user_limit": "You've reached your daily limit for the Gamedev.pl coding agent. Use your own coding agent, or try again tomorrow."
+          "user_limit": "You've reached your daily limit for the Gamedev.pl coding agent. Use your own coding agent, or try again tomorrow.",
+          "no_points": "You don't have enough points for the Gamedev.pl coding agent. Use your own coding agent, or buy points in the Gamedev.pl Studio app."
         }
       }
     },

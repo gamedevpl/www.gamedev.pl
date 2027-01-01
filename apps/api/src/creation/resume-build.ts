@@ -1,7 +1,8 @@
 import type { AgentBackend, SeedFiles } from '../agent-surface/agent-backend.js';
 import { isRetiredBackend } from './retired-backends.js';
 import { mintAgentToken, mintManagedMcpOpener } from '../platform/agent-token.js';
-import type { ManagedAvailabilityGate, ManagedUnavailableReason } from '../agent-surface/managed-availability.js';
+import type { PointsGate, RoundReservation } from './round-points.js';
+import type { ManagedUnavailableReason } from '../agent-surface/managed-availability.js';
 import { DELETED_ACCOUNT_UID, type Store, type SubmissionRecord } from '../platform/store.js';
 import type { BuilderKind } from './builder.js';
 import { canTransition, type JobTransition } from './job-state.js';
@@ -40,7 +41,7 @@ export function classifyResumeFailure(error: unknown): ResumeFailureReason {
 export interface ResumeBuildDeps {
   store: Store | undefined;
   submissionTokenSecret: string | undefined;
-  managedAvailabilityGate: ManagedAvailabilityGate | null | undefined;
+  managedAvailabilityGate: PointsGate | null | undefined;
   now: () => number;
   notifyAppBaseUrl: string;
   backendFor: (builder: BuilderKind | undefined) => Promise<AgentBackend | undefined>;
@@ -123,13 +124,18 @@ export function createResumeBuild(deps: ResumeBuildDeps) {
     // Skip for undelivered continuations — not a fresh dispatch.
     if (builder === 'platform' && !input.undelivered && managedAvailabilityGate && spendingUid) {
       const dateStr = new Date(now()).toISOString().slice(0, 10);
-      const availability = await managedAvailabilityGate.checkAndSpend(spendingUid, dateStr);
+      const availability = await managedAvailabilityGate.checkAndSpend(
+        spendingUid,
+        dateStr,
+        input.transition?.by === 'operator' ? false : undefined,
+      );
       if (!availability.available) {
         return { started: false, reason: 'platform_unavailable', unavailableReason: availability.reason };
       }
     }
     let builderActivated = false;
     let dispatchSucceeded = false;
+    let reservation: RoundReservation | undefined;
     try {
       // A new round closes the previous token, so bump before minting.
 
@@ -147,6 +153,18 @@ export function createResumeBuild(deps: ResumeBuildDeps) {
               input.jobId,
               builder !== previousBuilder ? 'builder_handoff' : 'new_round',
             )) ?? (record?.roundGeneration ?? 0) + 1);
+      // Creator rounds need points; our own nudges and retries do not.
+      const asked = input.transition ? ['creator', 'agent'].includes(input.transition.by) : !input.undelivered;
+      if (builder === 'platform' && asked && spendingUid && managedAvailabilityGate?.points) {
+        reservation = await managedAvailabilityGate.points.reserve({
+          jobId: input.jobId,
+          uid: spendingUid,
+          action: 'change',
+        });
+        if (!reservation.ok) {
+          return { started: false, reason: 'platform_unavailable', unavailableReason: 'no_points' };
+        }
+      }
       if (!input.undelivered && builder !== previousBuilder) {
         // Switch builder at the bump, so the old one cannot reopen.
         await store.setRoundBuilder(input.jobId, builder, {
@@ -254,6 +272,11 @@ export function createResumeBuild(deps: ResumeBuildDeps) {
       }
       return { started: true };
     } catch (error) {
+      if (reservation?.ok && !dispatchSucceeded) {
+        await reservation.release().catch((releaseError: unknown) => {
+          input.log.error({ err: releaseError, jobId: input.jobId }, 'points release failed');
+        });
+      }
       if (builderActivated && !dispatchSucceeded) {
         try {
           await store.setRoundBuilder(input.jobId, previousBuilder, { resetRoundBudget: false });

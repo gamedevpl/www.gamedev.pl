@@ -1,7 +1,7 @@
 import { BUILDERS, MAX_TITLE_LENGTH } from '@gamedevpl/contract';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { ManagedAvailabilityGate } from '../agent-surface/managed-availability.js';
+import type { PointsGate } from './round-points.js';
 import { MANAGED_UNAVAILABLE_ERROR } from '../platform/managed-builder-error.js';
 import type { ManagedUnavailableReason } from '../agent-surface/managed-availability.js';
 import type { GitHubClient } from '../catalog/github-client.js';
@@ -66,7 +66,7 @@ export interface CreateGameDeps {
   submissionTokenSecret: string | undefined;
   contentChecker: ContentChecker;
   creationGate: CreationGate | null;
-  managedAvailabilityGate: ManagedAvailabilityGate | null | undefined;
+  managedAvailabilityGate: PointsGate | null | undefined;
   now: () => number;
   log: FastifyBaseLogger;
   dailySubmissionQuota: number;
@@ -153,6 +153,12 @@ export function createGameCreator(deps: CreateGameDeps): {
       return { ok: false, status: rejection.status, error: rejection.error, category: rejection.category };
     }
 
+    const requestedBuilder: BuilderKind = parsed.data.builder ?? 'platform';
+    if (requestedBuilder === 'platform') {
+      const refusal = await managedAvailabilityGate?.points?.refusal(input.uid, dateStr, 'newGame');
+      if (refusal) return { ok: false, status: 409, error: MANAGED_UNAVAILABLE_ERROR, reason: refusal.reason };
+    }
+
     if (creationGate) {
       const gate = await creationGate.checkAndSpend(input.uid, dateStr);
       if (!gate.allowed) {
@@ -160,7 +166,6 @@ export function createGameCreator(deps: CreateGameDeps): {
       }
     }
 
-    const requestedBuilder: BuilderKind = parsed.data.builder ?? 'platform';
     if (requestedBuilder === 'platform' && managedAvailabilityGate) {
       const availability = await managedAvailabilityGate.checkAndSpend(input.uid, dateStr);
       if (!availability.available) {
@@ -242,6 +247,12 @@ export function createGameCreator(deps: CreateGameDeps): {
         const { spec: rawSpec, qa } = splitConceptBrief(parsed.data.concept);
         const briefSpec = sanitizeCreatorText(rawSpec, { singleLine: false });
         await store.setSubmissionBrief(jobId, { spec: briefSpec, qa });
+      }
+      // Before the queue, so nothing unpaid is ever picked up.
+      const points = requestedBuilder === 'platform' ? managedAvailabilityGate?.points : undefined;
+      if (points && !(await points.reserve({ jobId, uid: input.uid, action: 'newGame' })).ok) {
+        await store.setSubmissionAbandoned(jobId, new Date(now()).toISOString());
+        return { ok: false, status: 409, error: MANAGED_UNAVAILABLE_ERROR, reason: 'no_points' };
       }
       await store.recordJobTransition(jobId, {
         to: 'queued',

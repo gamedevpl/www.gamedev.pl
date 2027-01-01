@@ -15,6 +15,8 @@ import { erasedInTransaction } from './erasure-fence.js';
 const ACCOUNTS = 'pointsAccounts';
 const PURCHASES = 'pointsPurchases';
 const HOLDS = 'pointsHolds';
+// Far above what the daily round cap lets stay open.
+const MAX_OPEN_HOLDS = 500;
 
 // What one operation reads before it writes anything.
 interface Rows {
@@ -75,7 +77,7 @@ export class PointsLedger {
   }
 
   // Sets points aside before the work starts; repeating it is free.
-  async hold(input: { id: string; uid: string; points: number; at: string }): Promise<HoldResult> {
+  async hold(input: Omit<PointsHold, 'state' | 'settledAt'>): Promise<HoldResult> {
     assertPoints(input.points);
     return this.transact(async (rows) => {
       const [existing, account, erased] = await Promise.all([
@@ -85,16 +87,23 @@ export class PointsLedger {
       ]);
       const balance = balanceOf(erased ? undefined : account);
       if (erased) return { ok: false, reason: 'insufficient', balance };
-      if (existing) {
+      // Released points were given back, so they may be held again.
+      if (existing && (existing.state !== 'released' || existing.uid !== input.uid)) {
         const live = existing.state === 'held' && existing.uid === input.uid;
-        return live ? { ok: true, balance } : { ok: false, reason: 'settled', balance };
+        return live ? { ok: true, fresh: false, balance } : { ok: false, reason: 'settled', balance };
       }
       if (balance.available < input.points) return { ok: false, reason: 'insufficient', balance };
       const next = movedAccount(account, input.uid, { available: -input.points, held: input.points }, input.at);
-      rows.putHold({ id: input.id, uid: input.uid, points: input.points, state: 'held', at: input.at });
+      rows.putHold({ ...input, state: 'held' });
       rows.putAccount(next);
-      return { ok: true, balance: balanceOf(next) };
+      return { ok: true, fresh: true, balance: balanceOf(next) };
     });
+  }
+
+  async openHolds(): Promise<PointsHold[]> {
+    if (!this.db) return [...this.holds.values()].filter((row) => row.state === 'held');
+    const open = await this.db.collection(HOLDS).where('state', '==', 'held').limit(MAX_OPEN_HOLDS).get();
+    return open.docs.map((doc) => doc.data() as PointsHold);
   }
 
   // First answer wins: a spent hold is never given back.

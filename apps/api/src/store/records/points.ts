@@ -25,7 +25,18 @@ export interface PointsHold {
   points: number;
   state: PointsHoldState;
   at: string;
+  // The build round it pays for, which decides how it settles.
+  round?: { jobId: number; generation: number };
   settledAt?: string;
+}
+
+export type RoundAction = 'newGame' | 'change';
+export type RoundPrices = Record<RoundAction, number>;
+
+// Whether platform rounds cost points, and how many each kind costs.
+export interface RoundPointsLimits {
+  roundPointsMode?: 'on' | 'off';
+  roundPointsPrices?: RoundPrices;
 }
 
 export type PointsBalance = Pick<PointsAccount, 'available' | 'held'>;
@@ -33,7 +44,8 @@ export type PointsBalance = Pick<PointsAccount, 'available' | 'held'>;
 export type CreditResult = 'credited' | 'duplicate' | 'refused';
 
 export type HoldResult =
-  { ok: true; balance: PointsBalance } | { ok: false; reason: 'insufficient' | 'settled'; balance: PointsBalance };
+  | { ok: true; fresh: boolean; balance: PointsBalance }
+  | { ok: false; reason: 'insufficient' | 'settled'; balance: PointsBalance };
 
 export function assertPoints(points: number): void {
   if (!Number.isSafeInteger(points) || points <= 0) throw new RangeError('points must be a positive whole number');

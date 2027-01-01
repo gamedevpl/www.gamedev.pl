@@ -42,11 +42,10 @@ export interface ManagedAvailabilityGate {
   checkAndSpend(uid: string, dateStr: string, paid?: boolean): Promise<ManagedAvailability>;
   // Vendor a fresh dispatch should use: stored override, else defaultVendor.
   resolveVendor(): Promise<string | undefined>;
+  limits?(): Promise<CreationLimits | null>;
 }
 
-function bypassesBreaker(uid: string): boolean {
-  return uid.startsWith(BOT_UID_PREFIX);
-}
+const bypassesBreaker = (uid: string): boolean => uid.startsWith(BOT_UID_PREFIX);
 
 const DEFAULT_MANAGED_PEEK_TTL_MS = 10_000;
 const MAX_PEEKED_CREATORS = 500;
@@ -182,5 +181,6 @@ export function createManagedAvailabilityGate(options: ManagedAvailabilityOption
       return resolve(uid, dateStr, true, paid);
     },
     resolveVendor,
+    limits: config,
   };
 }
