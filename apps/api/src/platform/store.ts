@@ -47,6 +47,9 @@ export type { GameQuotaStore };
 
 // Automation accounts' uid namespace; see docs/agent-access-tokens.md.
 export const BOT_UID_PREFIX = 'bot:';
+// Store reviewers' account; it owns its games like a creator.
+export const APP_REVIEW_UID = `${BOT_UID_PREFIX}app-review`;
+export const isPlatformBotUid = (uid: string): boolean => uid.startsWith(BOT_UID_PREFIX) && uid !== APP_REVIEW_UID;
 
 // Record types moved to store/records/*.ts (Phase 2 wave 1). Re-exported here so
 // every existing importer keeps working unchanged; each slice's own consumers
