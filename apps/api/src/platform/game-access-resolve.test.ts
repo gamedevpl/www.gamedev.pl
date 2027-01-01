@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FirestoreStore, InMemoryStore, DELETED_ACCOUNT_UID, type Store } from './store.js';
+import { APP_REVIEW_UID, FirestoreStore, InMemoryStore, DELETED_ACCOUNT_UID, type Store } from './store.js';
 import { fakeFirestore } from '../store/fake-firestore.js';
 import { classifyOwnerUid, gameAccessMatchesDerived, ownsGame, resolveGameAccess } from './game-access-resolve.js';
+import { canActOnSlug } from './game-access-permissions.js';
 import { creatorOwnsSlug, settleSlugClaim } from './slug-ownership.js';
 import { claimAvailableSlug } from './atomic-slug-claim.js';
 import type { GameAccessStore } from '../store/slices/game-access.js';
@@ -97,6 +98,18 @@ for (const [implName, makeStore] of IMPLEMENTATIONS) {
       expect(await store.listGameAccessByMember('g:hopper')).toEqual([]);
     });
 
+    it('lets the store review account build its own game, and no other bot', async () => {
+      const store = makeStore();
+      await submit(store, 1, APP_REVIEW_UID, 'lantern-hop');
+      await submit(store, 2, 'bot:e2e', 'bot-built');
+
+      expect(await canActOnSlug(store, 'lantern-hop', APP_REVIEW_UID, 'build')).toBe(true);
+      expect(await canActOnSlug(store, 'lantern-hop', 'bot:e2e', 'build')).toBe(false);
+      expect(await canActOnSlug(store, 'lantern-hop', 'g:ada', 'build')).toBe(false);
+      expect(await canActOnSlug(store, 'bot-built', 'bot:e2e', 'build')).toBe(false);
+      expect(await canActOnSlug(store, 'bot-built', APP_REVIEW_UID, 'build')).toBe(false);
+    });
+
     it('classifies platform-held games rather than naming a human owner', async () => {
       const store = makeStore();
       await submit(store, 1, 'bot:e2e', 'bot-built');
@@ -120,6 +133,8 @@ describe('owner classification', () => {
   it('reads a uid the same way wherever it came from', () => {
     expect(classifyOwnerUid('g:ada')).toEqual({ kind: 'creator', uid: 'g:ada' });
     expect(classifyOwnerUid('bot:e2e')).toEqual({ kind: 'platform', reason: 'bot_owned' });
+    expect(classifyOwnerUid(APP_REVIEW_UID)).toEqual({ kind: 'creator', uid: APP_REVIEW_UID });
+    expect(classifyOwnerUid(`${APP_REVIEW_UID}-2`)).toEqual({ kind: 'platform', reason: 'bot_owned' });
     expect(classifyOwnerUid(DELETED_ACCOUNT_UID)).toEqual({ kind: 'platform', reason: 'owner_deleted' });
   });
 });

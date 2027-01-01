@@ -80,6 +80,10 @@ metrics exclude `bot:` submissions, and a token-authenticated request never reco
 `activeDays` entry, so an agent on a cron cannot report perfect retention for an account
 that is not a person.
 
+A game made under a `bot:` uid belongs to the platform, so the account cannot build or
+publish it. `bot:app-review`, which app store reviewers sign in to, is the one exception:
+it owns its games like a creator.
+
 ## Issuing a token (operator)
 
 Two paths, both calling the same `mintAccessTokenFor` so the rules cannot drift.
