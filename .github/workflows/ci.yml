@@ -75,6 +75,17 @@ jobs:
         run: |
           files=$(gh pr diff "${{ github.event.pull_request.number }}" --name-only | paste -sd, -)
           node eslint-rules/cli-changelog-check.mjs --files "$files"
+      # Warn only: the CLI and games publishing still build from some of these paths.
+      - name: Site change notice
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh pr diff "$PR_NUMBER" --name-only)
+          if grep -qE '^(apps/(api|web|world)|packages|infra)/' <<< "$files"; then
+            echo "::warning title=Does not deploy to www.gamedev.pl::This PR changes server, web or infra files. Merging it here does not update the site; see 'Where changes reach production' in AGENTS.md."
+          fi
       - run: npm run type-check
       - run: npm run test
       - run: npm run build

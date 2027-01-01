@@ -29,6 +29,8 @@ Delegate when the task is:
 
 Do **not** delegate when:
 
+- **It changes the server or web app.** Since 2027-01-02 those deploy from the private backend
+  repo, so a Copilot PR here would pass CI and never reach the site. See `AGENTS.md`.
 - **The hard part is empirical** — needing real credentials, a running daemon, Docker,
   external services, or iterating against live behaviour. Copilot's sandbox can't do this, so
   it returns confident, plausible, **never-executed** code. Worst outcome for infra work.

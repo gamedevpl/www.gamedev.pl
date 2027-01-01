@@ -1,7 +1,11 @@
 # Deployment
 
-> **Status: ✅ Live in closed beta at [www.gamedev.pl](https://www.gamedev.pl)**, deployed
-> automatically by GitHub Actions (`deploy.yml`) after CI succeeds on `master`.
+> **Since 2027-01-02 this pipeline is retired.** The site deploys from a private backend repo;
+> `deploy.yml` and `deploy-watchdog.yml` here are disabled, and merging to `master` deploys
+> nothing. See [`AGENTS.md`](../AGENTS.md#where-changes-reach-production-since-2027-01-02).
+> The rest of this page describes the service and the earlier pipeline.
+>
+> **Status: ✅ Live in closed beta at [www.gamedev.pl](https://www.gamedev.pl)**.
 >
 > The app (web + API) runs as **one Cloud Run service**: project `gamedevpl`, region
 > **`europe-west1`**, service `gamedev-app`, scale-to-zero and pinned to **one instance** until
@@ -27,9 +31,9 @@ gcloud run services describe gamedev-app --region europe-west1 --project gamedev
 gcloud secrets list --project gamedevpl
 ```
 
-## Automated CD Pipeline (`.github/workflows/deploy.yml`)
+## Automated CD Pipeline (`.github/workflows/deploy.yml`, disabled)
 
-Deployments to Cloud Run start when the **CI** workflow completes successfully on
+Until 2027-01-02, deployments to Cloud Run started when the **CI** workflow completes successfully on
 `master` (`workflow_run`) — not on the push itself. That way lint / type-check / test /
 build / image-boot run once (in CI), and deploy does not re-pay for them. Manual
 `workflow_dispatch` on `deploy.yml` is the escape hatch for redeploying the current tip.
