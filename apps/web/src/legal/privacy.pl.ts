@@ -176,8 +176,9 @@ export const privacyPl: LegalDocument = {
           text:
             'Te dane nie są danymi osobowymi i nie da się ich z Tobą powiązać, ponieważ zbudowaliśmy je tak, żeby to ' +
             'było niemożliwe: każde otwarcie gry dostaje losowy identyfikator sesji istniejący wyłącznie w pamięci ' +
-            'karty przeglądarki, nigdy zapisywany w pliku cookie ani w pamięci urządzenia. Do serwera nie trafia ' +
-            'ani identyfikator Twojego konta, ani adres IP. Dwa otwarcia tej samej gry przez tę samą osobę są dla ' +
+            'karty przeglądarki, nigdy zapisywany w pliku cookie ani w pamięci urządzenia. Identyfikator ' +
+            'Twojego konta nie jest z nim wysyłany. Adresu IP serwer używa tylko do ograniczania nadmiaru żądań ' +
+            'i nie zapisuje go razem ze statystykami. Dwa otwarcia tej samej gry przez tę samą osobę są dla ' +
             'nas dwiema niepowiązanymi sesjami. Mierzymy gry, nie ludzi.',
         },
         {
@@ -307,8 +308,9 @@ export const privacyPl: LegalDocument = {
             ['Apple (logowanie kontem Apple)', 'Uwierzytelnianie', 'USA / UE'],
             [
               'Google Cloud Vertex AI (Gemini)',
-              'Moderacja i doprecyzowanie opisu gry; sprawdzanie bezpieczeństwa ilustracji do odpowiedzi na pytania ' +
-                'pomocnicze; rozumienie Twoich wiadomości w czacie CLI; podpowiedzi uzupełnień kodu w edytorze kodu',
+              'Moderacja i doprecyzowanie opisu gry; wstępny szkic gry; sprawdzanie bezpieczeństwa ilustracji do ' +
+                'odpowiedzi na pytania pomocnicze; rozumienie Twoich wiadomości w czacie i dodanych do nich zdjęć; ' +
+                'podpowiedzi w trybie Edytuj i w edytorze kodu; tłumaczenia, szkice koncepcji i wyszukiwanie',
               'USA / globalnie — standardowe klauzule umowne',
             ],
             [
@@ -317,18 +319,13 @@ export const privacyPl: LegalDocument = {
               'USA / globalnie — standardowe klauzule umowne',
             ],
             [
-              'Meta (Muse Spark, Meta Model API)',
-              'Wygenerowanie wstępnego szkicu gry na podstawie Twojego opisu, zanim zajmie się nią agent kodujący',
-              'USA — standardowe klauzule umowne',
-            ],
-            [
               'Anthropic (Claude)',
-              'Pisze Twoją grę jako agent kodujący oraz generuje wstępny szkic na podstawie Twojego opisu',
+              'Pisze Twoją grę jako agent kodujący, na podstawie Twoich uwag i zdjęć; streszczenia i pomysły na szkice koncepcji',
               'USA — standardowe klauzule umowne',
             ],
             [
               'OpenAI',
-              'Generuje wstępny szkic Twojej gry; rysuje ilustracje do odpowiedzi na pytanie pomocnicze o wygląd ' +
+              'Rysuje ilustracje do odpowiedzi na pytanie pomocnicze o wygląd ' +
                 'gry; proponuje tytuł i pytania do opisu oraz odpowiada w czacie CLI, gdy Gemini nie działa; pisze grę jako wybrany agent; ' +
                 'zastępuje klasyfikator Gemini, gdy jest niedostępny, żeby moderacja nigdy nie ustała',
               'USA — standardowe klauzule umowne',
