@@ -52,6 +52,7 @@ export function GameLanding({
   metrics,
   signedIn,
   refreshPaused,
+  covered = false,
   onRefresh,
   fallback,
   onPlay,
@@ -72,6 +73,8 @@ export function GameLanding({
   metrics?: LandingMetrics | undefined;
   signedIn: boolean;
   refreshPaused: boolean;
+  // A game is open over the landing.
+  covered?: boolean;
   onRefresh: (page: GamePage) => void;
   fallback: ReactNode;
   onPlay: () => void;
@@ -149,6 +152,14 @@ export function GameLanding({
     alertStore,
     markets,
   });
+
+  // The landing stays mounted under the theater: tell it.
+  const wasCovered = useRef(false);
+  useEffect(() => {
+    if (state !== 'shown' || covered === wasCovered.current) return;
+    wasCovered.current = covered;
+    port.current?.postMessage({ type: 'cover', on: covered });
+  }, [covered, state]);
 
   useEffect(() => {
     let ready = false;

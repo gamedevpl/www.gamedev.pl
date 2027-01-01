@@ -219,6 +219,8 @@ export function gameLandingBootstrapScript() {
       var visit={};
       ['utmSource','utmMedium','utmCampaign'].forEach(function(k){if(typeof data[k]==='string')visit[k]=data[k];});
       window.dispatchEvent(new CustomEvent('gamedev-visit',{detail:Object.freeze(visit)}));
+    }else if(data.type==='cover'){
+      window.dispatchEvent(new CustomEvent('gamedev-cover',{detail:Object.freeze({on:data.on===true})}));
     }else if(data.type==='menu-state'&&button){
       button.setAttribute('aria-expanded',String(data.open));
       if(data.focus)button.focus({preventScroll:true});

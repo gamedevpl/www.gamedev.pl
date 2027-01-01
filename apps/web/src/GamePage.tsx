@@ -46,6 +46,7 @@ export function GamePage({
   onNavigate,
   onCanonicalPath,
   pauseLandingUpdates = false,
+  landingCovered = false,
   onGameLoaded,
   onPlay,
   onPlayTogether,
@@ -55,6 +56,7 @@ export function GamePage({
   slug: string;
   onNavigate: (path: string) => void;
   pauseLandingUpdates?: boolean;
+  landingCovered?: boolean;
   onCanonicalPath?: (path: string) => void;
   onGameLoaded?: (title: string) => void;
   onPlay?: (game: CatalogEntry, via?: PlayVia) => void;
@@ -336,6 +338,7 @@ export function GamePage({
           ])}
           signedIn={Boolean(user)}
           refreshPaused={pauseLandingUpdates || authOpen}
+          covered={landingCovered}
           onRefresh={refreshLanding}
           slug={slug}
           title={entry.title}
