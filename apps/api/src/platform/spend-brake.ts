@@ -80,11 +80,10 @@ export interface BrakeNotification {
 }
 
 // Graded by how far over: the agent first, the pennies last.
-export function budgetLanes(spent: number, forecast: number): PauseableLane[] {
+export function budgetLanes(spent: number): PauseableLane[] {
   if (spent >= 1.5) return Object.keys(PAUSEABLE) as PauseableLane[];
   if (spent >= 1.25) return ['managed', 'seeding', 'dreams', 'gate', 'remoteCapture', 'assistant', 'video', 'media'];
   if (spent >= 1) return ['managed', 'seeding', 'dreams', 'gate', 'remoteCapture', 'assistant'];
-  if (forecast >= 1) return ['managed'];
   return [];
 }
 
@@ -114,10 +113,11 @@ export function lanesFromBudget(body: unknown): BrakeNotification | undefined {
     return { lanes: named, incidentId: `budget:${policyName}${interval}:spent:${spent}`, policyName, rawLanes };
   }
 
-  const lanes = budgetLanes(spent, forecast);
-  if (lanes.length === 0) return { lanes, policyName, reason: 'budget_under_threshold', quiet: true };
-  const basis = spent >= 1 ? `spent:${spent}` : `forecast:${forecast}`;
-  return { lanes, incidentId: `budget:${policyName}${interval}:${basis}`, policyName };
+  // A forecast only warns; money actually spent is what pauses.
+  const lanes = budgetLanes(spent);
+  if (lanes.length > 0) return { lanes, incidentId: `budget:${policyName}${interval}:spent:${spent}`, policyName };
+  if (forecast >= 1) return { lanes, policyName, reason: 'forecast_only' };
+  return { lanes, policyName, reason: 'budget_under_threshold', quiet: true };
 }
 
 // An unrecognised lane pauses nothing, which is right.
@@ -196,7 +196,7 @@ export async function registerSpendBrakeRoutes(app: FastifyInstance, options: Sp
         const message = quiet
           ? 'spend brake heard a budget tick under threshold'
           : reason === 'forecast_only'
-            ? 'spend brake heard a named budget forecast over 100%; not pausing until it is spent'
+            ? 'spend brake heard a budget forecast over 100%; not pausing until it is spent'
             : 'spend brake fired with no recognised lane';
         request.log[quiet ? 'info' : 'warn'](
           { incidentId, policyName, state, rawLanes, reason, decoded: payload !== undefined },
