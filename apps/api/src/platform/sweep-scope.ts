@@ -1,6 +1,6 @@
 // Which submissions the notify sweep still has business looking at.
 
-import { hasPendingGateRepair, type SweepScopeRecord } from './gate-repair-sweep.js';
+import { hasPendingGateRepair, isHandoffAwaitingAck, type SweepScopeRecord } from './gate-repair-sweep.js';
 export type { SweepScopeRecord } from './gate-repair-sweep.js';
 
 // `needs_changes` is what was last told, not what the job does.
@@ -9,6 +9,8 @@ export function isSweepActive(record: SweepScopeRecord): boolean {
   if (record.lastNotifiedStatus === 'published') return false;
   // The gate owes a verdict, so the sweep must reach it.
   if (record.state === 'submitted') return true;
+  // A vanished agent never acks; the sweep must do it.
+  if (isHandoffAwaitingAck(record.builderHandoff)) return true;
   if (hasPendingGateRepair(record)) return true;
   return record.lastNotifiedStatus !== 'needs_changes';
 }

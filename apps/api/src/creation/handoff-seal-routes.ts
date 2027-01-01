@@ -10,7 +10,7 @@ import { canActOnSubmissionOrSlug } from '../platform/game-access-permissions.js
 import type { Store, SubmissionRecord } from '../platform/store.js';
 import { InvalidTokenError, verifyToken } from '../platform/submission-token.js';
 import { allowsCreatorBuilderHandoff, isActiveBuildRound, type BuilderKind } from './builder.js';
-import { detectStall, type JobTransition } from './job-state.js';
+import { DEFAULT_STALL_THRESHOLDS, detectStall, type JobTransition } from './job-state.js';
 import { registerRetryGateRoute } from './retry-gate-route.js';
 import { registerStopRoundRoute, type StopRoundRouteOptions } from './stop-round-route.js';
 import type { ResumeOutcome } from './resume-build.js';
@@ -44,6 +44,13 @@ export interface HandoffSealRoutesOptions {
         mode?: 'health' | 'preview' | 'proposal';
       }) => Promise<{ buildId?: string; accepted?: boolean } | void> | void)
     | undefined;
+}
+
+// Both clocks: a fresh gate verdict gives the agent time to react.
+function selfAgentSilent(record: SubmissionRecord, at: number): boolean {
+  if (record.state === 'submitted') return false;
+  const silentSince = Math.max(Date.parse(record.lastAgentSignalAt ?? ''), Date.parse(record.stateSince ?? ''));
+  return Number.isFinite(silentSince) && at - silentSince > DEFAULT_STALL_THRESHOLDS.quietMs;
 }
 
 // Creator changes of course on a round: swap builder, seal a preview.
@@ -186,7 +193,10 @@ export function registerHandoffSealRoutes(app: FastifyInstance, options: Handoff
 
       // Same if never dispatched: no agent exists to ack.
       const neverDispatched = !record.dispatch?.refs?.length;
-      const awaitsAgentAck = creatorRequested && stall !== 'ended' && !neverDispatched && !roundAlreadyClosed;
+      // A red gate hides silence from detectStall, so measure it here.
+      const agentGone = currentBuilder === 'self' && selfAgentSilent(record, now());
+      const awaitsAgentAck =
+        creatorRequested && stall !== 'ended' && !agentGone && !neverDispatched && !roundAlreadyClosed;
       const requestedAt = new Date(now()).toISOString();
       const accepted = await store.requestBuilderHandoff(
         jobId,
