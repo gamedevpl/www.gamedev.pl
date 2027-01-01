@@ -791,10 +791,10 @@ export function resolveDefaultGlobalDailyGateRunCap(override?: number, env: Node
 }
 
 export interface GateRunGate {
-  // Spends a gate-build slot immediately before one starts.
-  checkAndSpend(uid: string, dateStr: string): Promise<CreationGateOutcome>;
+  // `paid` marks a prepaid round's build, which a budget brake spares.
+  checkAndSpend(uid: string, dateStr: string, paid?: boolean): Promise<CreationGateOutcome>;
   // Read-only headroom, for refusing a delivery before it writes anything.
-  peek(uid: string, dateStr: string): Promise<CreationGateOutcome>;
+  peek(uid: string, dateStr: string, paid?: boolean): Promise<CreationGateOutcome>;
 }
 
 // Same chassis as the other breakers, guarding Cloud Build minutes.
@@ -834,10 +834,10 @@ export function createGateRunGate(options: CreationGateOptions): GateRunGate {
   }
 
   return {
-    async peek(uid, dateStr) {
+    async peek(uid, dateStr, paid = false) {
       if (isAutomationAccount(uid)) return { allowed: true };
       const value = await limits();
-      if (value.gatePaused) return { allowed: false, reason: 'paused' };
+      if (value.gatePaused && !(paid && value.gateSparesPaid)) return { allowed: false, reason: 'paused' };
       const cap = value.globalDailyGateRunCap ?? defaultCap;
       if (cap <= 0) return { allowed: false, reason: 'over_capacity' };
       try {
@@ -850,10 +850,10 @@ export function createGateRunGate(options: CreationGateOptions): GateRunGate {
       }
     },
 
-    async checkAndSpend(uid, dateStr) {
+    async checkAndSpend(uid, dateStr, paid = false) {
       if (isAutomationAccount(uid)) return spendBotAllowance(store, dateStr, logWarn);
       const value = await limits();
-      if (value.gatePaused) return { allowed: false, reason: 'paused' };
+      if (value.gatePaused && !(paid && value.gateSparesPaid)) return { allowed: false, reason: 'paused' };
       const cap = value.globalDailyGateRunCap ?? defaultCap;
       if (cap <= 0) return { allowed: false, reason: 'over_capacity' };
       try {

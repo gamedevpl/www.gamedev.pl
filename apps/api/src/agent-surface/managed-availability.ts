@@ -36,10 +36,10 @@ export interface ManagedAvailabilityOptions {
 }
 
 export interface ManagedAvailabilityGate {
-  // Read-only — never spends a slot. For display and pre-flight checks.
-  peek(uid: string, dateStr: string): Promise<ManagedAvailability>;
+  // Read-only; `paid` marks a prepaid round, which a budget brake spares.
+  peek(uid: string, dateStr: string, paid?: boolean): Promise<ManagedAvailability>;
   // Spends the daily slot on success. Call right before a fresh dispatch.
-  checkAndSpend(uid: string, dateStr: string): Promise<ManagedAvailability>;
+  checkAndSpend(uid: string, dateStr: string, paid?: boolean): Promise<ManagedAvailability>;
   // Vendor a fresh dispatch should use: stored override, else defaultVendor.
   resolveVendor(): Promise<string | undefined>;
 }
@@ -77,10 +77,10 @@ export function createManagedAvailabilityGate(options: ManagedAvailabilityOption
     }
   }
 
-  async function baseAvailability(): Promise<ManagedAvailability> {
+  async function baseAvailability(paid: boolean): Promise<ManagedAvailability> {
     const stored = await config();
     const mode = stored?.managedBuilderMode ?? 'auto';
-    if (mode === 'off') return { available: false, reason: 'outage' };
+    if (mode === 'off' && !(paid && stored?.managedSparesPaid)) return { available: false, reason: 'outage' };
     if (mode === 'coming_soon') return { available: false, reason: 'coming_soon' };
     if (!hasPlatformBackend) return { available: false, reason: 'coming_soon' };
     // A built backend alone doesn't mean one is actually selected.
@@ -142,8 +142,8 @@ export function createManagedAvailabilityGate(options: ManagedAvailabilityOption
     return { available: true };
   }
 
-  async function resolve(uid: string, dateStr: string, spend: boolean): Promise<ManagedAvailability> {
-    const base = await baseAvailability();
+  async function resolve(uid: string, dateStr: string, spend: boolean, paid: boolean): Promise<ManagedAvailability> {
+    const base = await baseAvailability(paid);
     if (!base.available) return base;
     return checkCaps(uid, dateStr, spend);
   }
@@ -160,12 +160,12 @@ export function createManagedAvailabilityGate(options: ManagedAvailabilityOption
   const peeked = new Map<string, { expiresAt: number; value: ManagedAvailability }>();
   let spends = 0;
 
-  async function peek(uid: string, dateStr: string): Promise<ManagedAvailability> {
-    const key = `${uid}|${dateStr}`;
+  async function peek(uid: string, dateStr: string, paid = false): Promise<ManagedAvailability> {
+    const key = `${uid}|${dateStr}|${paid}`;
     const hit = peeked.get(key);
     if (hit && hit.expiresAt > now()) return hit.value;
     const spendsAtStart = spends;
-    const value = await resolve(uid, dateStr, false);
+    const value = await resolve(uid, dateStr, false, paid);
     // A spend landed mid-read, so this answer is behind.
     if (spends === spendsAtStart) {
       rememberBounded(peeked, key, { expiresAt: now() + peekTtlMs, value }, MAX_PEEKED_CREATORS);
@@ -176,10 +176,10 @@ export function createManagedAvailabilityGate(options: ManagedAvailabilityOption
   return {
     peek,
     // Spending moves the global counter, so nobody's peek survives it.
-    checkAndSpend: async (uid, dateStr) => {
+    checkAndSpend: async (uid, dateStr, paid = false) => {
       spends += 1;
       peeked.clear();
-      return resolve(uid, dateStr, true);
+      return resolve(uid, dateStr, true, paid);
     },
     resolveVendor,
   };

@@ -50,6 +50,9 @@ export interface CreationLimits {
   searchPaused?: boolean;
   // Refuse to start new gate builds; delivered sources are kept, not lost.
   gatePaused?: boolean;
+  // The budget brake closed these lanes, but not to prepaid rounds.
+  managedSparesPaid?: boolean;
+  gateSparesPaid?: boolean;
   // Daily gate builds, everyone together. Each is a 30-minute E2_HIGHCPU_8 run.
   globalDailyGateRunCap?: number | null;
   // Daily query embeddings, everyone together — anonymous traffic's only ceiling.
