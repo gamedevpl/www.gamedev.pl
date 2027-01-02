@@ -6,7 +6,7 @@ import {
   type JobState,
 } from '../../creation/job-state.js';
 import type { JobTransition } from '../../creation/job-state.js';
-import type { SubmissionRecord } from '../records/submission.js';
+import { fromStoredSubmission, type SubmissionRecord } from '../records/submission.js';
 import type { RoundClosedReason } from '../records/rounds.js';
 import { lastRoundActivityAt } from '../../platform/quiet-round.js';
 
@@ -14,6 +14,8 @@ import { lastRoundActivityAt } from '../../platform/quiet-round.js';
 export interface TransitionGuard {
   // The round's newest activity stamp.
   state?: JobState;
+  // The stored state an observer read; null when it had none.
+  observedState?: JobState | null;
   undispatched?: boolean;
   activityAt?: number;
   roundGeneration?: number;
@@ -30,11 +32,21 @@ export function guardHolds(sub: SubmissionRecord, guard: TransitionGuard): boole
   )
     return false;
   if (guard.state !== undefined && (resolveJobState(sub) ?? 'queued') !== guard.state) return false;
+  if (
+    guard.observedState !== undefined &&
+    (sub.abandonedAt || (fromStoredSubmission(sub).state ?? null) !== guard.observedState)
+  )
+    return false;
   if (guard.activityAt !== undefined && lastRoundActivityAt(sub) !== guard.activityAt) return false;
   if (guard.roundGeneration !== undefined && (sub.roundGeneration ?? 1) !== guard.roundGeneration) return false;
   if ('deliveredVersion' in guard && sub.deliveredVersion !== guard.deliveredVersion) return false;
   if ('previewVersion' in guard && sub.previewVersion !== guard.previewVersion) return false;
   return guard.dispatchRef === undefined || (sub.dispatch?.refs.at(-1) ?? null) === guard.dispatchRef;
+}
+
+// Only a live queued job without a session may be claimed.
+export function awaitsDispatch(sub: SubmissionRecord): boolean {
+  return sub.state === 'queued' && !sub.abandonedAt && !sub.dispatch?.refs?.length;
 }
 
 // Operators may re-record; a creator may close a still-open round.

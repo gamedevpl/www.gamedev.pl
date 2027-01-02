@@ -17,7 +17,7 @@ import {
 } from '../records/dispatch.js';
 import type { SubmissionRecord } from '../records/submission.js';
 import { erasedInTransaction } from './erasure-fence.js';
-import { closeRoundRecord, guardHolds, sameStateMayMove, type TransitionGuard } from './round-close.js';
+import { awaitsDispatch, closeRoundRecord, guardHolds, sameStateMayMove, type TransitionGuard } from './round-close.js';
 
 export type { TransitionGuard } from './round-close.js';
 
@@ -224,18 +224,14 @@ export class InMemoryDispatchStore implements DispatchStore {
 
   async claimInitialDispatch(jobId: number, at: string): Promise<boolean> {
     const sub = this.submissions.get(jobId);
-    if (!sub || sub.state !== 'queued' || sub.initialDispatchClaimedAt || (sub.dispatch?.refs?.length ?? 0) > 0) {
-      return false;
-    }
+    if (!sub || sub.initialDispatchClaimedAt || !awaitsDispatch(sub)) return false;
     this.submissions.set(jobId, { ...sub, initialDispatchClaimedAt: at });
     return true;
   }
 
   async claimDispatchReaperAttempt(jobId: number, at: string): Promise<boolean> {
     const sub = this.submissions.get(jobId);
-    if (!sub || sub.state !== 'queued' || sub.dispatchReaperAttemptedAt || (sub.dispatch?.refs?.length ?? 0) > 0) {
-      return false;
-    }
+    if (!sub || sub.dispatchReaperAttemptedAt || !awaitsDispatch(sub)) return false;
     this.submissions.set(jobId, { ...sub, dispatchReaperAttemptedAt: at });
     return true;
   }
@@ -452,9 +448,7 @@ export class FirestoreDispatchStore implements DispatchStore {
       const snap = await tx.get(ref);
       if (!snap.exists) return false;
       const current = snap.data() as SubmissionRecord;
-      if (current.state !== 'queued' || current.initialDispatchClaimedAt || (current.dispatch?.refs?.length ?? 0) > 0) {
-        return false;
-      }
+      if (current.initialDispatchClaimedAt || !awaitsDispatch(current)) return false;
       tx.set(ref, { initialDispatchClaimedAt: at }, { merge: true });
       return true;
     });
@@ -466,13 +460,7 @@ export class FirestoreDispatchStore implements DispatchStore {
       const snap = await tx.get(ref);
       if (!snap.exists) return false;
       const current = snap.data() as SubmissionRecord;
-      if (
-        current.state !== 'queued' ||
-        current.dispatchReaperAttemptedAt ||
-        (current.dispatch?.refs?.length ?? 0) > 0
-      ) {
-        return false;
-      }
+      if (current.dispatchReaperAttemptedAt || !awaitsDispatch(current)) return false;
       tx.set(ref, { dispatchReaperAttemptedAt: at }, { merge: true });
       return true;
     });
