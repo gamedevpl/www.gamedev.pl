@@ -625,12 +625,10 @@ export async function registerSubmissionRoutes(
    *
    * Both the status poll and the sweep call this, so an in-flight build accumulates a
    * real state and history whichever one happens to observe it first. It is additive
-   * for now — the status route still answers from the derivation — but it is what
-   * populates the record that will answer instead, and it makes time-in-state and
-   * stall detection available immediately for jobs that predate the job model.
+   * for now — the status route still answers from the derivation — but it populates the
+   * record, so time-in-state and stall detection work for jobs that predate the model.
    *
-   * Best effort by design: this is bookkeeping, and a failed write must never turn a
-   * creator's status poll into an error.
+   * Best effort: a failed write must never turn a status poll into an error.
    */
   async function recordDerivedJobState(
     record: SubmissionRecord,
@@ -640,7 +638,9 @@ export async function registerSubmissionRoutes(
     const transition = planObservedStatusTransition(record.state, observed, new Date(now()).toISOString());
     if (!transition) return null;
     try {
-      await store.recordJobTransition(record.jobId, transition);
+      // Guarded: the caller's copy can be older than a close.
+      const guard = { observedState: record.state ?? null };
+      if (!(await store.recordJobTransition(record.jobId, transition, guard))) return null;
     } catch (error) {
       app.log.error({ err: error, jobId: record.jobId }, 'job transition write failed');
       return null;

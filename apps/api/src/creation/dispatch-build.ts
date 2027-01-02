@@ -233,6 +233,7 @@ export function createDispatcher(deps: DispatcherDeps) {
     if (!store) return { outcome: 'skipped', reason: 'store_unavailable' };
     const record = await store.getSubmission(input.jobId);
     if (!record) return { outcome: 'skipped', reason: 'not_found' };
+    if (record.abandonedAt) return { outcome: 'skipped', reason: 'abandoned' };
     if (record.state !== 'queued' || (record.dispatch?.refs?.length ?? 0) > 0) {
       return { outcome: 'skipped', reason: 'not_stuck' };
     }
@@ -281,6 +282,7 @@ export function createDispatcher(deps: DispatcherDeps) {
     if (!store) return { outcome: 'skipped', reason: 'store_unavailable' };
     const record = await store.getSubmission(input.jobId);
     if (!record) return { outcome: 'skipped', reason: 'not_found' };
+    if (record.abandonedAt) return { outcome: 'skipped', reason: 'abandoned' };
     if (record.state !== 'queued' || (record.dispatch?.refs?.length ?? 0) > 0) {
       return { outcome: 'skipped', reason: 'not_queued' };
     }
